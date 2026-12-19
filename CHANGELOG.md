@@ -8,6 +8,20 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 
 ## [Unreleased]
 
+### Added
+- **Restore drill (#1630).** `scripts/restore-drill.sh <archive>` restores a backup
+  into a throwaway Docker Compose project of its own and never into the running
+  stack; it refuses the live project's name. It checks the rows per tenant of every
+  table with a `tenant_id` against the counts recorded with the backup, every
+  evidence file against its `content_hash`, every tenant's audit chain and the
+  archive's `uploads.sha256`, writes `backups/drill-<date>.md` (start, end, archive
+  name and size, restore duration) and removes everything it created. It exits 1
+  when a check fails and 2 when it cannot run. `scripts/backup.sh` now adds
+  `row-counts.tsv` to each archive; an older archive is checked against counts taken
+  from its own dump, which the report says. The checks run as
+  `openrisk restore-check` in the backend image. CI runs one scenario per criterion
+  of the issue and keeps the reports as a build artefact.
+
 ### Planned
 - Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
 - Mobile app (React Native)
