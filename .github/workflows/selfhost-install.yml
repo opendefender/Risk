@@ -18,6 +18,11 @@ on:
       - 'scripts/backup-schedule.sh'
       - 'scripts/backup-status.sh'
       - 'scripts/restore.sh'
+      - 'scripts/restore-drill.sh'
+      - 'scripts/lib/dump-counts.awk'
+      - 'scripts/ci/restore-drill-proof.sh'
+      - 'backend/internal/restoredrill/**'
+      - 'backend/cmd/server/restore_check.go'
       - 'scripts/lib/backup-settings.sh'
       - 'scripts/ci/selfhost-backup-proof.sh'
       - 'scripts/migrate-uploads.sh'
@@ -140,6 +145,20 @@ jobs:
           latest=$(ls -t backups/*.tar.gz | head -1)
           ./scripts/restore.sh "$latest"
           curl -fsS http://localhost:8080/api/v1/health
+
+      # #1630: the restore drill on an archive of this stack, in a compose
+      # project of its own, one scenario per criterion of the issue. The live
+      # stack is never restored over; the proof checks that it did not move.
+      - name: Restore drill into a throwaway stack (#1630)
+        run: ./scripts/ci/restore-drill-proof.sh backups/drill-proof
+
+      - name: Upload the restore drill reports (#1630)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: restore-drill-reports
+          path: backups/drill-proof/**/drill-*.md
+          if-no-files-found: warn
 
       # #1629: the nightly timer (and its cron fallback), retention after a
       # success only, age encryption, the refused unencrypted push, a failing
