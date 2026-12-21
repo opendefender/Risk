@@ -8,6 +8,13 @@
 
   **The open-source risk register where every score shows its arithmetic.**
 
+  Risk management and compliance for banks, microfinance institutions and SMEs, self-hosted or hosted.
+
+  [Website](https://opendefender.app/?utm_source=github&utm_medium=readme) ·
+  [Self-host it](#quick-start-self-hosting) ·
+  [Hosted beta, opening 18 January 2027](https://risk.opendefender.app/?utm_source=github&utm_medium=readme) ·
+  [Discussions](https://github.com/opendefender/Risk/discussions)
+
   Self-hosted or hosted GRC for banks, microfinance institutions and SMEs.<br />
   COBAC, BCEAO and ANTIC Cameroon, next to ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more.
 
@@ -22,6 +29,7 @@
   [![CI](https://github.com/opendefender/Risk/workflows/CI%20Pipeline/badge.svg)](https://github.com/opendefender/Risk/actions/workflows/ci.yml)
 
   <img src="docs/assets/crq-dashboard.png" width="860" alt="Financial quantification screen: annual loss expectancy per risk, in FCFA" />
+  [![GitHub stars](https://img.shields.io/github/stars/opendefender/Risk?style=flat)](https://github.com/opendefender/Risk/stargazers)
 
   **English** · [Français](README.fr.md)
 
@@ -39,6 +47,20 @@ Most risk platforms hand you a number and ask you to trust it. OpenDefender Risk
 - **Regional frameworks first.** COBAC, BCEAO and ANTIC Cameroon ship next to ISO 27001, NIST CSF, SOC 2, DORA and NIS2.
 - **Yours to run.** AGPL-3.0 core, an installer that generates every secret, and no cap on users, risks or assets when self-hosted.
 - **Nothing claimed without proof.** Every capability below carries a maturity level and the test or claim matrix row behind it.
+
+---
+
+## Why OpenDefender Risk
+
+Most risk tools hand you a number and ask you to trust it. OpenDefender Risk hands you the working.
+
+- **A score you can check.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality, the same formula for every risk ([Risk management](#1-risk-management)).
+- **Risk in money.** A FAIR-style annual loss expectancy per risk, computed in XAF and shown in eight currencies (Beta).
+- **Regional frameworks next to the global ones.** COBAC, BCEAO and ANTIC Cameroon ship with ISO 27001, NIST CSF, SOC 2, DORA and NIS2, reformulated and pending professional review ([Compliance content](#compliance-content)).
+- **Yours to run.** AGPL-3.0 core, one installer script, no cap on users, risks or assets when self-hosted (Beta).
+- **Claims with evidence.** Every capability on this page carries a maturity level and the test or claim that backs it. The known gaps are listed too.
+
+> If OpenDefender Risk is useful to you or your team, a star helps other risk teams find it.
 
 ---
 
