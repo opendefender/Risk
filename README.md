@@ -36,7 +36,7 @@ Most risk tools hand you a number and ask you to trust it. OpenDefender Risk han
 
 - **A score you can check.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality, the same formula for every risk, with fixed thresholds ([formula](docs/SCORE_ENGINE_FORMULA.md), [Risk management](#1-risk-management)).
 - **Risk in money.** A FAIR-style annual loss expectancy per risk, computed in XAF and shown in eight currencies (Beta).
-- **Regional frameworks next to the global ones.** COBAC, BCEAO and ANTIC Cameroon ship with ISO 27001, NIST CSF, SOC 2, DORA and NIS2, reformulated and pending professional review ([Compliance content](#compliance-content)).
+- **Regional frameworks next to the global ones.** COBAC, BCEAO and ANTIC Cameroon ship with the product; ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more are importable. Control text is reformulated and pending professional review (Beta, [Compliance content](#compliance-content)).
 - **Yours to run.** AGPL-3.0 core, one installer script, no cap on users, risks or assets when self-hosted (Beta).
 - **Claims with evidence.** Every capability on this page carries a maturity level and the test or claim that backs it. The known gaps are listed too.
 

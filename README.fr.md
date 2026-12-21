@@ -34,9 +34,9 @@
 
 La plupart des outils de gestion des risques vous donnent un nombre et vous demandent de lui faire confiance. OpenDefender Risk vous donne le calcul.
 
-- **Un score vérifiable.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif, la même formule pour chaque risque, avec des seuils fixes ([formule](docs/SCORE_ENGINE_FORMULA.md)).
+- **Un score vérifiable.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif, la même formule pour chaque risque, avec des seuils fixes ([formule](docs/SCORE_ENGINE_FORMULA.md), [Gestion des risques](#1-gestion-des-risques)).
 - **Le risque en argent.** Une perte annuelle attendue par risque, de type FAIR, calculée en XAF et affichée en huit devises (Beta).
-- **Les référentiels régionaux à côté des référentiels mondiaux.** COBAC, BCEAO et ANTIC Cameroun sont livrés avec ISO 27001, NIST CSF, SOC 2, DORA et NIS2, reformulés et en attente de revue professionnelle.
+- **Les référentiels régionaux à côté des référentiels mondiaux.** COBAC, BCEAO et ANTIC Cameroun sont livrés avec le produit ; ISO 27001, NIST CSF, SOC 2, DORA, NIS2 et d'autres sont importables. Le texte des contrôles est reformulé et en attente de revue professionnelle (Beta, [Contenu de conformité](#contenu-de-conformité)).
 - **À vous de le faire tourner.** Cœur sous AGPL-3.0, un script d'installation, aucune limite d'utilisateurs, de risques ou d'actifs en auto-hébergement (Beta).
 - **Des affirmations prouvées.** Chaque fonction de cette page porte un niveau de maturité et le test ou la ligne de la claim matrix qui la fonde. Les manques connus sont listés aussi.
 
