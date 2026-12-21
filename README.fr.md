@@ -15,15 +15,38 @@
   [Bêta hébergée, ouverture le 18 janvier 2027](https://risk.opendefender.app/?utm_source=github&utm_medium=readme_fr) ·
   [Discussions](https://github.com/opendefender/Risk/discussions)
 
-  Fait partie de l'écosystème [OpenDefender](https://github.com/opendefender). Anciennement OpenRisk.
+  GRC auto-hébergé ou hébergé pour les banques, les établissements de microfinance et les PME.<br />
+  COBAC, BCEAO et ANTIC Cameroun, à côté d'ISO 27001, NIST CSF, SOC 2, DORA, NIS2 et d'autres.
 
+  [Site web](https://opendefender.app/?utm_source=github&utm_medium=readme_fr) ·
+  [Auto-héberger en une commande](#démarrage-rapide-auto-hébergement) ·
+  [Beta hébergée (18 janvier)](https://risk.opendefender.app/?utm_source=github&utm_medium=readme_fr) ·
+  [Discussions](https://github.com/opendefender/Risk/discussions)
+
+  [![GitHub stars](https://img.shields.io/github/stars/opendefender/Risk?style=flat)](https://github.com/opendefender/Risk/stargazers)
   [![Licence : AGPL v3 + commerciale](https://img.shields.io/badge/license-AGPL%20v3%20%2B%20Commercial-blue.svg)](LICENSING.md)
   [![Dernière version](https://img.shields.io/github/v/release/opendefender/Risk?include_prereleases)](https://github.com/opendefender/Risk/releases)
   [![CI](https://github.com/opendefender/Risk/workflows/CI%20Pipeline/badge.svg)](https://github.com/opendefender/Risk/actions/workflows/ci.yml)
+
+  <img src="docs/assets/crq-dashboard.png" width="860" alt="Écran de quantification financière : perte annuelle attendue par risque, en FCFA" />
   [![Étoiles GitHub](https://img.shields.io/github/stars/opendefender/Risk?style=flat)](https://github.com/opendefender/Risk/stargazers)
 
   [English](README.md) · **Français**
+
+  Fait partie de l'écosystème [OpenDefender](https://github.com/opendefender). Anciennement OpenRisk.
 </div>
+
+> Si OpenDefender Risk vous est utile, une étoile aide d'autres équipes risques à le trouver.
+
+## Pourquoi un outil GRC de plus ?
+
+La plupart des plateformes de risque vous donnent un chiffre et vous demandent d'y croire. OpenDefender Risk vous donne le calcul.
+
+- **Des scores vérifiables.** Le score d'un risque vaut probabilité × impact × criticité de l'actif, avec des seuils fixes. La formule est dans [docs/SCORE_ENGINE_FORMULA.md](docs/SCORE_ENGINE_FORMULA.md).
+- **Le risque en argent.** Perte annuelle attendue (ALE) par risque, façon FAIR, calculée en XAF et affichée en huit devises.
+- **Les référentiels régionaux d'abord.** COBAC, BCEAO et ANTIC Cameroun sont livrés à côté d'ISO 27001, NIST CSF, SOC 2, DORA et NIS2.
+- **À vous de l'exploiter.** Cœur sous AGPL-3.0, un installeur qui génère tous les secrets, et aucun plafond d'utilisateurs, de risques ou d'actifs en auto-hébergement.
+- **Rien d'affirmé sans preuve.** Chaque capacité ci-dessous porte un niveau de maturité et le test ou la ligne de la claim matrix qui la soutient.
 
 ---
 

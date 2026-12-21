@@ -15,15 +15,38 @@
   [Hosted beta, opening 18 January 2027](https://risk.opendefender.app/?utm_source=github&utm_medium=readme) ·
   [Discussions](https://github.com/opendefender/Risk/discussions)
 
-  Part of the [OpenDefender](https://github.com/opendefender) ecosystem. Formerly named OpenRisk.
+  Self-hosted or hosted GRC for banks, microfinance institutions and SMEs.<br />
+  COBAC, BCEAO and ANTIC Cameroon, next to ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more.
 
+  [Website](https://opendefender.app/?utm_source=github&utm_medium=readme) ·
+  [Self-host in one command](#quick-start-self-hosting) ·
+  [Hosted beta (January 18)](https://risk.opendefender.app/?utm_source=github&utm_medium=readme) ·
+  [Discussions](https://github.com/opendefender/Risk/discussions)
+
+  [![GitHub stars](https://img.shields.io/github/stars/opendefender/Risk?style=flat)](https://github.com/opendefender/Risk/stargazers)
   [![License: AGPL v3 + Commercial](https://img.shields.io/badge/license-AGPL%20v3%20%2B%20Commercial-blue.svg)](LICENSING.md)
   [![Latest release](https://img.shields.io/github/v/release/opendefender/Risk?include_prereleases)](https://github.com/opendefender/Risk/releases)
   [![CI](https://github.com/opendefender/Risk/workflows/CI%20Pipeline/badge.svg)](https://github.com/opendefender/Risk/actions/workflows/ci.yml)
+
+  <img src="docs/assets/crq-dashboard.png" width="860" alt="Financial quantification screen: annual loss expectancy per risk, in FCFA" />
   [![GitHub stars](https://img.shields.io/github/stars/opendefender/Risk?style=flat)](https://github.com/opendefender/Risk/stargazers)
 
   **English** · [Français](README.fr.md)
+
+  Part of the [OpenDefender](https://github.com/opendefender) ecosystem. Formerly named OpenRisk.
 </div>
+
+> If OpenDefender Risk is useful to you, a star helps other risk teams find it.
+
+## Why another GRC tool?
+
+Most risk platforms hand you a number and ask you to trust it. OpenDefender Risk hands you the arithmetic.
+
+- **Scores you can check.** A risk score is probability × impact × asset criticality, with fixed thresholds. The formula is in [docs/SCORE_ENGINE_FORMULA.md](docs/SCORE_ENGINE_FORMULA.md).
+- **Risk in money.** FAIR-style annual loss expectancy per risk, computed in XAF and shown in eight currencies.
+- **Regional frameworks first.** COBAC, BCEAO and ANTIC Cameroon ship next to ISO 27001, NIST CSF, SOC 2, DORA and NIS2.
+- **Yours to run.** AGPL-3.0 core, an installer that generates every secret, and no cap on users, risks or assets when self-hosted.
+- **Nothing claimed without proof.** Every capability below carries a maturity level and the test or claim matrix row behind it.
 
 ---
 
