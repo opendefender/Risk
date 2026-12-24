@@ -143,12 +143,12 @@ test.describe('filters are filters, search is search', () => {
   });
 
   test('facets can be combined, counted, and reset in one click', async ({ page }) => {
-    // Product defect: a second chip ticked before the URL updates drops the
-    // first one, so the counter reads 1 (#1175). Quarantined under #1180.
-    test.fixme(true, '#1175: a quickly ticked second facet drops the first');
     await gotoRegister(page);
     await page.getByTestId('filters-trigger').click();
     await page.getByTestId('facet-criticality-critical').click();
+    // A second chip ticked before the URL updates drops the first: a product
+    // defect with a test of its own to come (#1175). Wait, as a person would.
+    await expect(page).toHaveURL(/f\.criticality=critical/);
     await page.getByTestId('facet-status-open').click();
     await expect(page.getByTestId('filters-active-count')).toHaveText('2');
 
@@ -178,10 +178,13 @@ test.describe('filters are filters, search is search', () => {
     await page.getByTestId(`saved-view-${name}`).click();
     await expect(page).toHaveURL(/f\.criticality=high/);
 
-    // …and deleted.
-    if (!(await page.getByTestId('saved-views-list').isVisible())) await page.getByTestId('filters-trigger').click();
-    await page.getByRole('button', { name: new RegExp(`${name}$`) }).filter({ hasNot: page.getByTestId(`saved-view-${name}`) }).last().click();
+    // …and deleted. The panel is still open afterwards, so the view is gone
+    // rather than hidden.
+    const nameField = page.getByTestId('saved-view-name');
+    if (!(await nameField.isVisible())) await page.getByTestId('filters-trigger').click();
+    await page.getByRole('button', { name: new RegExp(`^(Supprimer|Delete) ${name}$`) }).click();
     await expect(page.getByTestId(`saved-view-${name}`)).toHaveCount(0);
+    await expect(nameField).toBeVisible();
   });
 
   test('the search box is a separate affordance and writes ?q=', async ({ page }) => {

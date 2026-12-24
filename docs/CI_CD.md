@@ -160,7 +160,8 @@ docker run -p 8080:8080 openrisk:latest
 
 ## End-to-end tests (Playwright)
 
-Located in `.github/workflows/e2e.yml`. Three jobs:
+Located in `.github/workflows/e2e.yml` (pushes and PRs, the first job below) and
+`.github/workflows/e2e-nightly.yml` (the schedule, the two others):
 
 - **E2E (chromium + Mobile Chrome)** runs on every push and PR to `master`/`develop`/`staging`.
   It runs only the curated blocking set listed in `tests/e2e/pr-gate.txt`, within 25 minutes.
@@ -172,8 +173,10 @@ Located in `.github/workflows/e2e.yml`. Three jobs:
 - **`E2E nightly (<project> <n>/3)`** runs on the schedule only, against `staging`. It
   runs the whole suite on chromium, Mobile Chrome, Firefox and WebKit, each project split
   into three Playwright shards (`--shard=n/3`), so twelve runners of up to 45 minutes. Each
-  shard has its own PostgreSQL and Redis, and one worker. Before #1180 the suite ran as
-  two jobs, and both hit their time limit every night: see **Session lifetime** below.
+  shard has its own PostgreSQL and Redis, and one worker. The workflow file
+  comes from `develop` and the specs and harness from `staging`, so a change to a spec
+  reaches the nightly once it is promoted. Before #1180 the suite ran as two jobs, and
+  38 of 40 nights were cancelled at the time limit: see **Session lifetime** below.
 - **E2E nightly report** runs after the shards on the schedule. When the night is not
   green (a failed or cancelled shard), it opens the issue **Nightly E2E is red**, or
   comments on it if it is already open. While that issue is open it also comments on
@@ -206,8 +209,8 @@ Located in `.github/workflows/e2e.yml`. Three jobs:
 
 **Session lifetime.** An access token lives 15 minutes, and a run can take longer. While
 the run lasts, `tests/e2e/support/session-keeper.ts` renews the admin's session every five
-minutes and rewrites `tests/e2e/.auth/admin.json`. Without it, every signed-in test after
-minute 15 is signed out and fails (#1180). The analyst and auditor files are not renewed:
+minutes and rewrites `tests/e2e/.auth/admin.json`. Without it, the tests that need the
+session fail from minute 15 on (#1180). The analyst and auditor files are not renewed:
 a spec that uses one checks its expiry first, as `journey.rbac.spec.ts` does.
 
 **Sign-in budget.** `/auth/login` and `/auth/register` allow **15 requests per IP every

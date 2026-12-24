@@ -4,9 +4,9 @@
 // and global-setup used to sign the admin in once. Any run longer than that then
 // handed every later test an expired cookie: the first page renewed it in its own
 // context, which spent the refresh token in the file, and every page after it
-// replayed a spent token and was signed out. From minute 15 on, each signed-in
-// test failed three times over, which is what carried the nightly past its
-// time limit for 40 nights (#1180).
+// replayed a spent token and was signed out. From minute 15 on, the tests that
+// needed the session failed three times over, which carried the nightly past its
+// time limit (#1180).
 //
 // The keeper renews through /auth/refresh rather than signing in again: a sign-in
 // spends a TOTP step, and the backend refuses a step already used, so a periodic
@@ -18,6 +18,12 @@ import { API_URL } from './env';
 
 /** Well under the 15-minute access lifetime: a test never starts with less than ten left. */
 const RENEW_EVERY_MS = 5 * 60_000;
+
+/**
+ * A failed request's message goes on to list its headers, session cookies
+ * included, and the job log is public: keep its first line only.
+ */
+const reason = (e: unknown) => (e as Error).message.split('\n')[0];
 
 /** Replaces the file in one step, so a test never reads half of it. */
 export function writeStateFile(file: string, state: unknown) {
@@ -48,11 +54,11 @@ export function keepSessionFresh(ctx: APIRequestContext, file: string, signIn: (
     try {
       await renewStateFile(ctx, file);
     } catch (e) {
-      console.warn(`[session-keeper] ${(e as Error).message}; signing in again`);
+      console.warn(`[session-keeper] ${reason(e)}; signing in again`);
       try {
         await signIn();
       } catch (again) {
-        console.error(`[session-keeper] sign-in failed, retrying in five minutes: ${(again as Error).message}`);
+        console.error(`[session-keeper] sign-in failed, retrying in five minutes: ${reason(again)}`);
       }
     }
   };

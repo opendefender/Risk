@@ -20,7 +20,8 @@ const INVENTORY_HEADING = /^(Inventaire|Inventory)$/;
 
 async function expectInventory(page: Page, res: Response | null) {
   expect(res, 'navigation produced a response').not.toBeNull();
-  expect(res!.status(), 'document status').toBe(200);
+  // Firefox reports the 304 of a revalidated reload, where Chromium reports 200.
+  expect([200, 304], 'document status').toContain(res!.status());
   // A redirect to `/assets/` is the first half of the 403, so it fails too.
   expect(new URL(page.url()).pathname, 'no redirect to the static directory').toBe('/assets');
   await expect(page.getByRole('heading', { level: 1, name: INVENTORY_HEADING })).toBeVisible();
