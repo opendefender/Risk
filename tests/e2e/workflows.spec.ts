@@ -28,11 +28,13 @@ test('risk lifecycle: create → appears in register → open detail', async ({ 
   await page.locator('textarea').first().fill('End-to-end lifecycle risk.');
   await page.locator('button[type="submit"]').first().click();
 
-  // Appears in the register.
-  const row = page.getByText(title, { exact: false }).first();
-  await expect(row).toBeVisible({ timeout: 15_000 });
+  // The new risk opens in the register's drawer by itself (#913, #1180).
+  const drawer = page.getByRole('dialog', { name: title });
+  await expect(drawer).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
 
-  // Open its detail (drawer / row click) and confirm the title renders there.
-  await row.click();
-  await expect(page.getByText(title, { exact: false }).first()).toBeVisible();
+  // It is in the register, and its row opens the same detail.
+  await page.getByRole('table').getByText(title, { exact: true }).click();
+  await expect(drawer.getByRole('heading', { name: title })).toBeVisible();
 });

@@ -102,8 +102,8 @@ const FAMILIES = {
     checks:
       - workflow: .github/workflows/e2e.yml
         job: e2e
-      - workflow: .github/workflows/e2e.yml
-        job: e2e-crossbrowser
+      - workflow: .github/workflows/e2e-nightly.yml
+        job: e2e-nightly
 `,
 };
 
@@ -185,11 +185,15 @@ test('the recorded red commit: a failed job fails its gate, the green ones still
   assert.match(r.text, /ci\.yml#frontend-design-system: failure \(run 48378206851, merge_group\)/);
 });
 
-test('a skipped job does not pass its gate (the nightly cross-browser run on a merge-queue commit)', () => {
-  const r = run(GREEN, withStaging(recorded(GREEN), GREEN, 'success'), ['e2e']);
+test('a nightly-only job does not pass its gate on a merge-queue commit', () => {
+  // The recording predates e2e-nightly.yml (#1180), so the empty answer GitHub
+  // gives for a workflow with no run on the commit is added here.
+  const responses = withStaging(recorded(GREEN), GREEN, 'success');
+  responses[`repos/${REPO}/actions/workflows/e2e-nightly.yml/runs?head_sha=${GREEN}&per_page=100&page=1`] = { total_count: 0, workflow_runs: [] };
+  const r = run(GREEN, responses, ['e2e']);
   assert.equal(r.code, 1);
   assert.match(r.text, /e2e\.yml#e2e: success/);
-  assert.match(r.text, /e2e\.yml#e2e-crossbrowser: skipped/);
+  assert.match(r.text, /e2e-nightly\.yml#e2e-nightly: no run on this commit/);
 });
 
 // --- AC 3 -----------------------------------------------------------------------
@@ -409,6 +413,10 @@ test('job display names come from the workflow, matrix and expression names incl
   const m = nameMatcher('install on ${{ matrix.os }}');
   assert.ok(m('install on ubuntu-24.04'));
   assert.ok(!m('install on '));
+  const e2e = readFileSync(join(repoRoot, '.github/workflows/e2e-nightly.yml'), 'utf8');
+  const nightly = nameMatcher(jobDisplayName(e2e, 'e2e-nightly'));
+  assert.ok(nightly('E2E nightly (Mobile Chrome 2/3)') && nightly('E2E nightly (webkit 1/3)'));
+  assert.ok(!nightly('E2E nightly (firefox + webkit)'));
   const b = nameMatcher('Build Frontend');
   assert.ok(b('Build Frontend') && b('Build Frontend (node 22)') && b('Build Frontend / build'));
   assert.ok(!b('Build Frontend Extra'));
