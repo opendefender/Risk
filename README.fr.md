@@ -34,7 +34,7 @@
 
 Un risque ne vit jamais seul. Il touche un actif, il dépend d'un contrôle, il vient parfois d'un fournisseur, et un jour il faut montrer à un auditeur ce qui a été fait. OpenDefender Risk garde ces liens dans une seule application web, pour les équipes risques, les RSSI, les responsables conformité et les consultants.
 
-- **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. Vous pouvez le refaire à la main. Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation, import TheHive) ne reçoivent pas cette formule à leur création.
+- **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. Vous pouvez le refaire à la main. Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) ne reçoivent pas cette formule à leur création.
 - **La conformité.** Dix-sept référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
 - **Les preuves et les audits.** Chaque fichier est haché au dépôt et revérifié à chaque téléchargement, et la piste d'audit détecte les altérations.
 - **Actifs, vulnérabilités, incidents, fournisseurs.** Un registre pour chacun, à côté des risques, avec des approbations et des automatisations pour la suite (fournisseurs en Beta).
@@ -72,7 +72,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Tenir un registre des risques : créer, modifier, importer, suivre chaque risque dans son cycle de vie et sa chronologie | **GA** | — | C-013 |
-| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation, import TheHive) ne la reçoivent pas à leur création. | C-014 |
+| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) ne la reçoivent pas à leur création. | C-014 |
 | Ouvrir un score pour voir ses termes, les actifs liés et le calcul | Beta | Servi par un point d'API dédié ; sa présence dans les réponses de liste et de détail n'a pas été vérifiée. | C-096 |
 | Voir un SmartScore (0–100, huit facteurs pondérés) à côté du score de risque | **GA** | Il ne remplace jamais le score de risque. Dépend du plan sur l'offre hébergée. | C-015 |
 | Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Vos propres catégories se créent par l'API seulement. Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |

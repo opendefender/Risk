@@ -34,7 +34,7 @@
 
 A risk never lives alone. It touches an asset, depends on a control, sometimes comes from a vendor, and one day you have to show an auditor what was done about it. OpenDefender Risk keeps those links in one web application, for risk teams, CISOs, compliance officers and consultants.
 
-- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. You can redo it by hand. Risks the system opens by itself (threat match, vulnerability rule, automation, TheHive import) do not get this formula when they are created.
+- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. You can redo it by hand. Risks the system opens by itself (threat match, vulnerability rule, automation) do not get this formula when they are created.
 - **Compliance.** Seventeen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
 - **Evidence and audits.** Each file is hashed on upload and checked again on every download, and the audit trail detects tampering.
 - **Assets, vulnerabilities, incidents, vendors.** A register for each, next to the risks, with approvals and automation to follow up (vendors in Beta).
@@ -72,7 +72,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Keep a risk register: create, edit, import, follow each risk through its lifecycle and timeline | **GA** | — | C-013 |
-| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md). Risks the system opens by itself (threat match, vulnerability rule, automation, TheHive import) do not get it when they are created. | C-014 |
+| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md). Risks the system opens by itself (threat match, vulnerability rule, automation) do not get it when they are created. | C-014 |
 | Open a score to see its terms, the linked assets and the working | Beta | Served by a dedicated API endpoint; list and detail responses were not checked for it. | C-096 |
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
 | Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
