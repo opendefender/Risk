@@ -56,18 +56,29 @@ func TestCrossTenant_ReportSeed_BusyQueue(t *testing.T) {
 // queueReports queues reportBacklog reports for tenant A and does not wait for
 // them. The worker takes the oldest report of any tenant first, so a report
 // created next waits behind them.
+//
+// Without a backlog a seed that does not wait could pass too, so the newest
+// report must still be queued. A worker that wakes up during the batch can keep
+// up with it; it then sleeps until its next tick, and another batch gets ahead.
 func (h *harness) queueReports(t *testing.T) {
 	t.Helper()
-	last := ""
-	for range reportBacklog {
-		last = h.create(h.A, "/api/v1/reports", jb(map[string]any{
-			"type": "executive_summary", "title": h.canary(h.A, KindReport), "format": "pdf",
-		}))
-		if last == "" {
-			t.Fatal("suite defect: cannot queue a report for tenant A")
+	const batches = 5
+	state := ""
+	for range batches {
+		last := ""
+		for range reportBacklog {
+			last = h.create(h.A, "/api/v1/reports", jb(map[string]any{
+				"type": "executive_summary", "format": "pdf",
+			}))
+			if last == "" {
+				t.Fatal("suite defect: cannot queue a report for tenant A")
+			}
+		}
+		if state = h.reportState(t, h.A, last); state == "queued" {
+			return
 		}
 	}
-	t.Logf("%d reports queued ahead, the newest is %s", reportBacklog, h.reportState(t, h.A, last))
+	t.Fatalf("suite defect: the newest report is %q after %d batches of %d, so the queue is never busy; raise reportBacklog", state, batches, reportBacklog)
 }
 
 // reportState is the run_state p reads on its own report.
