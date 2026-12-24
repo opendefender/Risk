@@ -8,7 +8,7 @@
 
   **The open-source GRC platform that links risks, assets, compliance, evidence and vendors.**
 
-  Every risk score shows its arithmetic. Run it on your own server, or join the hosted beta.<br />
+  Open a risk to see how its score was computed. Run it on your own server, or join the hosted beta.<br />
   COBAC, BCEAO and ANTIC Cameroon, next to ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more.
 
   [Website](https://opendefender.app/?utm_source=github&utm_medium=readme) ·
@@ -34,9 +34,9 @@
 
 A risk never lives alone. It touches an asset, depends on a control, sometimes comes from a vendor, and one day you have to show an auditor what was done about it. OpenDefender Risk keeps those links in one web application, for risk teams, CISOs, compliance officers and consultants.
 
-- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. The same formula for every risk, and you can redo it by hand.
+- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. You can redo it by hand. Only a risk opened by a threat match is scored differently (C-082).
 - **Compliance.** Seventeen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
-- **Evidence and audits.** Files are checked on every download, and the audit trail detects tampering.
+- **Evidence and audits.** Each file is hashed on upload and checked again on every download, and the audit trail detects tampering.
 - **Assets, vulnerabilities, incidents, vendors.** A register for each, next to the risks, with approvals and automation to follow up (vendors in Beta).
 - **Risk in money.** An estimated annual loss per risk, computed in XAF and shown in eight currencies (Beta).
 
@@ -72,14 +72,14 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Keep a risk register: create, edit, import, follow each risk through its lifecycle and timeline | **GA** | — | C-013 |
-| Score every risk with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md) | C-014 |
+| Score every risk with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md). One exception: a risk opened by a threat match (C-082). | C-014 |
 | Open a score to see its terms, the linked assets and the working | Beta | Served by a dedicated API endpoint; list and detail responses were not checked for it. | C-096 |
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
-| Classify risks in your own categories and choose the SmartScore weights | Beta | The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
-| Plan the treatment: mitigation plans with sub-actions and progress | **GA** | — | C-016 |
+| Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
+| Plan the treatment: mitigation plans with sub-actions and progress | **GA** | Sub-actions are available through the API only; no screen yet. | C-016 |
 | Put a yearly cost on a risk (FAIR-style), computed in XAF and shown in eight currencies | Beta | Per-risk figure on every hosted plan; portfolio dashboard and Monte-Carlo from Pro. No live run on a reproducible stack is recorded, and the projection chart clips its axis labels ([#655](https://github.com/opendefender/Risk/issues/655)). | C-004 |
-| Change status, tags or owner, or delete, on many risks at once | Beta | Tested on the engine and the handler; no browser run is recorded. | C-079 |
-| Add your own fields to the register | Beta | Created through the API only; the settings screen lists them but cannot edit them yet. | C-078 |
+| Change the status or owner of many risks at once, export them or delete them | Beta | Tested on the engine and the handler; no browser run is recorded. | C-079 |
+| Define your own fields, without a schema migration | Beta | Definitions only, through the API: the fields cannot be filled in or shown on a risk yet. | C-078 |
 
 ### Know your assets and vulnerabilities
 
@@ -92,7 +92,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Keep a vulnerability register sorted from P1 to P4 | **GA** | A vulnerability known to be exploited (CISA KEV) is always P1. | C-026 |
 | Bring in findings from Nessus, OpenVAS, Qualys VMDR, Microsoft Defender (Endpoint and Cloud), AWS Inspector and CrowdStrike Falcon Spotlight | Beta | Only Nessus has an end-to-end ingestion test. | C-072 |
 | Receive findings through a webhook, with one token per integration | Beta | The token check itself has no test. | C-073 |
-| Poll a scanner on demand or on a schedule (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Enterprise Edition code. The schedule is off unless `VULN_LIVEPULL_ENABLED=true`; Defender for Cloud has no test. | C-074 |
+| Poll a scanner on demand or on a schedule (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Enterprise Edition code. The schedule needs `VULN_LIVEPULL_ENABLED=true`, which the self-hosting Compose file does not pass yet; Defender for Cloud has no test. | C-074 |
 | Attach a finding to the asset it concerns | Beta | Only when the match is certain; the others wait for your review. | C-075 |
 | Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | Tested on the rule and the ingestion; no live run is recorded. | C-076 |
 
@@ -105,9 +105,9 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Import your own framework from a JSON file | **GA** | 2 MiB and 2000 controls at most, all or nothing. No CSV, no OSCAL. | C-011 |
 | Export a framework as JSON | **GA** | JSON only. | C-012 |
 | See the gaps and produce a compliance report per framework | **GA** | — | C-021 |
-| Get each control's status computed from its evidence and tests | Beta | Unit-tested; its database tests were skipped in the last sweep. | C-022 |
-| Record exceptions per control | **GA** | — | C-023 |
-| Let work done for one framework count towards another | Beta | Only for the pairs of controls that have been mapped, and only for full matches backed by evidence. | C-081 |
+| Get each control's status computed from its evidence and tests | Beta | Through the API only: the screens and figures still use the status set by hand ([#1429](https://github.com/opendefender/Risk/issues/1429), [#1465](https://github.com/opendefender/Risk/issues/1465)). Its database tests were skipped in the last sweep. | C-022 |
+| Record exceptions per control | **GA** | Through the API only; no screen yet. | C-023 |
+| Let work done for one framework count towards another | Beta | The resulting coverage is available through the API; no screen shows it yet. Only mapped controls count, on full matches backed by evidence. | C-081 |
 
 ### Keep evidence and pass audits
 
@@ -130,7 +130,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Give each person a role, and create personal access tokens | **GA** | — | C-019 |
 | Automate the follow-up: rules triggered by events, SLA tracking and escalation | **GA** | Enterprise Edition code. | C-020 |
 | Try an automation rule on real data, without side effects, before turning it on | Beta | Enterprise Edition code. | C-086 |
-| Get notified in the console, by email, in Slack or in Microsoft Teams | Beta | The dispatcher that picks the channel has no test. Slack and Teams are Enterprise Edition code. | C-084 |
+| Get notified in the console, by email, in Slack or in Microsoft Teams | Beta | The self-hosting Compose file does not pass the email settings yet, so add them to it to send email. The dispatcher that picks the channel has no test. Slack and Teams are Enterprise Edition code. | C-084 |
 | Open a Jira or ServiceNow ticket from a finding, by hand or by rule | Beta | Tested against simulated servers only. Enterprise Edition code. | C-085 |
 
 ### Assess your vendors
@@ -146,7 +146,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Follow a threat list and dismiss what does not concern you | **GA** | Business and above on the hosted offer; every self-hosted install. | C-034 |
 | Match public CVEs to your assets and enrich your vulnerabilities | Beta | Tested on simulated data; no run against the real NVD API is recorded. Depends on the plan on the hosted offer. | C-035 |
 | Let a threat match open a risk that records where it came from | Beta | This path has no test, and it scores the new risk with a fixed factor instead of the asset's criticality. | C-082 |
-| Ask the AI advisor for treatment plans, emerging risks, an audit summary or an evidence analysis | Beta | Enterprise Edition code; depends on the plan on the hosted offer. The path that calls a model has no recorded run. | C-036 |
+| Ask the AI advisor for treatment plans, emerging risks, an audit summary or an evidence analysis | Beta | Enterprise Edition code; depends on the plan on the hosted offer. When self-hosting, add your `ANTHROPIC_API_KEY` to the Compose file, which does not pass it yet. The path that calls a model has no recorded run. | C-036 |
 | Use the advisor without an API key: fixed templates answer instead of a model | Beta | Unit-tested only ([#559](https://github.com/opendefender/Risk/issues/559)). | C-037 |
 
 ### Report and decide
@@ -197,7 +197,7 @@ What is missing or not proven today:
 - **Single sign-on is not usable yet.** SAML2 is turned off ([#1045](https://github.com/opendefender/Risk/issues/1045)) and no screen creates an SSO account ([#1165](https://github.com/opendefender/Risk/issues/1165)).
 - **No framework has been reviewed by a qualified professional** ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - **Release artifacts and container images are not signed** ([#795](https://github.com/opendefender/Risk/issues/795)).
-- **Evidence signatures are stored but never verified.** The chain of custody is in development ([#1450](https://github.com/opendefender/Risk/issues/1450)) and the tamper-evident vault is planned ([#380](https://github.com/opendefender/Risk/issues/380)).
+- **Evidence signatures are stored but never verified.** The chain of custody is recorded, but no screen shows it yet and its matrix row awaits verification; the tamper-evident vault is planned ([#380](https://github.com/opendefender/Risk/issues/380)).
 - **No performance figure is published.** Benchmark code exists ([procedure](docs/LOAD_TESTING_PROCEDURE.md)), but no result has been published with its hardware and date.
 
 ---
@@ -237,7 +237,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 
 ## Check it yourself
 
-The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` row is Beta. Only our `product-verifier` review can set `VERIFIED`. A statement marked `MOCKED` or `ABSENT` in the matrix never appears here as something that exists. Last full sweep: 17 December 2026.
+The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` row is Beta. Only our `product-verifier` review can set `VERIFIED`. A statement marked `MOCKED` or `ABSENT` in the matrix never appears here as something that exists. Last full sweep: 17 December 2026; rows C-070 to C-096 were added on 19 December.
 
 <details>
 <summary><b>Code and tests behind each claim</b></summary>
@@ -329,7 +329,7 @@ A Go API, a React frontend, PostgreSQL and Redis. Several organisations can shar
 <details>
 <summary><b>Components, and where to find them in the code</b></summary>
 
-Each component is described from code that exists; the directory is where to check it.
+Each component is described from code that exists; the directory is where to check it. The Eventing and Workers rows are Beta (C-047, C-048): part of their tests need a database and were skipped in the last sweep.
 
 | Component | What exists | Where |
 |---|---|---|
@@ -357,9 +357,9 @@ Architecture decisions: [docs/adr/](docs/adr/).
 Nothing in this section is available today. Module status lives in
 [ROADMAP.md](ROADMAP.md); the work lives in GitHub milestones:
 
-- [v1.0 — Launch](https://github.com/opendefender/Risk/milestone/21): will include the evidence chain of custody ([#1450](https://github.com/opendefender/Risk/issues/1450)) and the catalogue review record ([#1469](https://github.com/opendefender/Risk/issues/1469)).
+- [v1.0 — Launch](https://github.com/opendefender/Risk/milestone/21): will include the catalogue review record ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - [trust-v1](https://github.com/opendefender/Risk/milestone/11): will sign release artifacts and images ([#795](https://github.com/opendefender/Risk/issues/795)).
-- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15): will add the tamper-evident evidence vault ([#380](https://github.com/opendefender/Risk/issues/380)) and the chain of custody screen ([#1450](https://github.com/opendefender/Risk/issues/1450)).
+- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15): will add the tamper-evident evidence vault ([#380](https://github.com/opendefender/Risk/issues/380)) and the chain of custody screen.
 - [Release 1.5 — Governed AI](https://github.com/opendefender/Risk/milestone/16)
 - [Release 1.6 — IT-native & Ecosystem](https://github.com/opendefender/Risk/milestone/17)
 

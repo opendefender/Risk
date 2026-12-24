@@ -8,7 +8,7 @@
 
   **La plateforme GRC open source qui relie risques, actifs, conformité, preuves et fournisseurs.**
 
-  Chaque score de risque montre son calcul. Installez-la sur votre serveur, ou rejoignez la bêta hébergée.<br />
+  Ouvrez un risque pour voir comment son score a été calculé. Installez-la sur votre serveur, ou rejoignez la bêta hébergée.<br />
   COBAC, BCEAO et ANTIC Cameroun, à côté d'ISO 27001, NIST CSF, SOC 2, DORA, NIS2 et d'autres.
 
   [Site](https://opendefender.app/?utm_source=github&utm_medium=readme_fr) ·
@@ -34,9 +34,9 @@
 
 Un risque ne vit jamais seul. Il touche un actif, il dépend d'un contrôle, il vient parfois d'un fournisseur, et un jour il faut montrer à un auditeur ce qui a été fait. OpenDefender Risk garde ces liens dans une seule application web, pour les équipes risques, les RSSI, les responsables conformité et les consultants.
 
-- **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. La même formule pour chaque risque, et vous pouvez la refaire à la main.
+- **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. Vous pouvez le refaire à la main. Seul un risque ouvert par une correspondance de menace est noté autrement (C-082).
 - **La conformité.** Dix-sept référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
-- **Les preuves et les audits.** Les fichiers sont vérifiés à chaque téléchargement, et la piste d'audit détecte les altérations.
+- **Les preuves et les audits.** Chaque fichier est haché au dépôt et revérifié à chaque téléchargement, et la piste d'audit détecte les altérations.
 - **Actifs, vulnérabilités, incidents, fournisseurs.** Un registre pour chacun, à côté des risques, avec des approbations et des automatisations pour la suite (fournisseurs en Beta).
 - **Le risque en argent.** Une perte annuelle estimée par risque, calculée en XAF et affichée en huit devises (Beta).
 
@@ -72,14 +72,14 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Tenir un registre des risques : créer, modifier, importer, suivre chaque risque dans son cycle de vie et sa chronologie | **GA** | — | C-013 |
-| Noter chaque risque avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md) | C-014 |
+| Noter chaque risque avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md). Une exception : un risque ouvert par une correspondance de menace (C-082). | C-014 |
 | Ouvrir un score pour voir ses termes, les actifs liés et le calcul | Beta | Servi par un point d'API dédié ; sa présence dans les réponses de liste et de détail n'a pas été vérifiée. | C-096 |
 | Voir un SmartScore (0–100, huit facteurs pondérés) à côté du score de risque | **GA** | Il ne remplace jamais le score de risque. Dépend du plan sur l'offre hébergée. | C-015 |
-| Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |
-| Planifier le traitement : plans avec sous-actions et avancement | **GA** | — | C-016 |
+| Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Vos propres catégories se créent par l'API seulement. Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |
+| Planifier le traitement : plans avec sous-actions et avancement | **GA** | Les sous-actions passent par l'API seulement ; aucun écran pour l'instant. | C-016 |
 | Donner un coût annuel à un risque (type FAIR), calculé en XAF et affiché en huit devises | Beta | Montant par risque sur tous les plans hébergés ; tableau de bord du portefeuille et Monte-Carlo à partir de Pro. Aucun passage réel sur une pile reproductible n'est consigné, et le graphique de projection tronque les libellés de son axe ([#655](https://github.com/opendefender/Risk/issues/655)). | C-004 |
-| Changer le statut, les étiquettes ou le responsable de plusieurs risques à la fois, ou les supprimer | Beta | Testé sur le moteur et le handler ; aucun passage en navigateur n'est consigné. | C-079 |
-| Ajouter vos propres champs au registre | Beta | Création par l'API seulement ; l'écran des réglages les liste mais ne permet pas encore de les modifier. | C-078 |
+| Changer le statut ou le responsable de plusieurs risques à la fois, les exporter ou les supprimer | Beta | Testé sur le moteur et le handler ; aucun passage en navigateur n'est consigné. | C-079 |
+| Définir vos propres champs, sans migration de schéma | Beta | Définitions seulement, par l'API : ces champs ne peuvent pas encore être remplis ni affichés sur un risque. | C-078 |
 
 ### Connaître vos actifs et vos vulnérabilités
 
@@ -92,7 +92,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Tenir un registre des vulnérabilités classées de P1 à P4 | **GA** | Une vulnérabilité dont l'exploitation est connue (CISA KEV) est toujours P1. | C-026 |
 | Récupérer les constats de Nessus, OpenVAS, Qualys VMDR, Microsoft Defender (Endpoint et Cloud), AWS Inspector et CrowdStrike Falcon Spotlight | Beta | Seul Nessus a un test d'ingestion de bout en bout. | C-072 |
 | Recevoir des constats par webhook, avec un jeton par intégration | Beta | La vérification du jeton n'a pas de test. | C-073 |
-| Interroger un scanner à la demande ou selon une planification (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Code Enterprise Edition. La planification est inactive sans `VULN_LIVEPULL_ENABLED=true` ; Defender for Cloud n'a pas de test. | C-074 |
+| Interroger un scanner à la demande ou selon une planification (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Code Enterprise Edition. La planification demande `VULN_LIVEPULL_ENABLED=true`, que le fichier Compose d'auto-hébergement ne transmet pas encore ; Defender for Cloud n'a pas de test. | C-074 |
 | Rattacher un constat à l'actif qu'il concerne | Beta | Seulement quand la correspondance est sûre ; les autres attendent votre revue. | C-075 |
 | Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Testé sur la règle et l'ingestion ; aucun passage réel n'est consigné. | C-076 |
 
@@ -105,9 +105,9 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Importer votre propre référentiel depuis un fichier JSON | **GA** | 2 Mio et 2000 contrôles au plus, tout ou rien. Ni CSV, ni OSCAL. | C-011 |
 | Exporter un référentiel en JSON | **GA** | JSON uniquement. | C-012 |
 | Voir les écarts et produire un rapport de conformité par référentiel | **GA** | — | C-021 |
-| Obtenir le statut de chaque contrôle, calculé à partir de ses preuves et de ses tests | Beta | Testé unitairement ; ses tests en base ont été ignorés lors de la dernière revue. | C-022 |
-| Consigner des exceptions par contrôle | **GA** | — | C-023 |
-| Faire compter le travail fait pour un référentiel dans un autre | Beta | Seulement pour les paires de contrôles mises en correspondance, et seulement si la correspondance est complète et prouvée. | C-081 |
+| Obtenir le statut de chaque contrôle, calculé à partir de ses preuves et de ses tests | Beta | Par l'API seulement : les écrans et les chiffres utilisent encore le statut posé à la main ([#1429](https://github.com/opendefender/Risk/issues/1429), [#1465](https://github.com/opendefender/Risk/issues/1465)). Ses tests en base ont été ignorés lors de la dernière revue. | C-022 |
+| Consigner des exceptions par contrôle | **GA** | Par l'API seulement ; aucun écran pour l'instant. | C-023 |
+| Faire compter le travail fait pour un référentiel dans un autre | Beta | La couverture obtenue est disponible par l'API ; aucun écran ne l'affiche encore. Elle ne compte que les contrôles dont la correspondance est complète et prouvée. | C-081 |
 
 ### Garder les preuves et passer les audits
 
@@ -130,7 +130,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Donner un rôle à chacun, et créer des jetons d'accès personnels | **GA** | — | C-019 |
 | Automatiser le suivi : règles déclenchées par des événements, suivi des SLA et escalade | **GA** | Code Enterprise Edition. | C-020 |
 | Essayer une règle d'automatisation sur des données réelles, sans effet, avant de l'activer | Beta | Code Enterprise Edition. | C-086 |
-| Être notifié dans la console, par e-mail, dans Slack ou dans Microsoft Teams | Beta | Le composant qui choisit le canal n'a pas de test. Slack et Teams sont du code Enterprise Edition. | C-084 |
+| Être notifié dans la console, par e-mail, dans Slack ou dans Microsoft Teams | Beta | Le fichier Compose d'auto-hébergement ne transmet pas encore les réglages d'e-mail : ajoutez-les-y pour envoyer des e-mails. Le composant qui choisit le canal n'a pas de test. Slack et Teams sont du code Enterprise Edition. | C-084 |
 | Ouvrir un ticket Jira ou ServiceNow depuis un constat, à la main ou par règle | Beta | Testé contre des serveurs simulés seulement. Code Enterprise Edition. | C-085 |
 
 ### Évaluer vos fournisseurs
@@ -146,7 +146,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Suivre une liste de menaces et écarter ce qui ne vous concerne pas | **GA** | À partir de Business sur l'offre hébergée ; toute installation auto-hébergée. | C-034 |
 | Rapprocher les CVE publiques de vos actifs et enrichir vos vulnérabilités | Beta | Testé sur des données simulées ; aucun passage contre la vraie API NVD n'est consigné. Dépend du plan sur l'offre hébergée. | C-035 |
 | Laisser une correspondance de menace ouvrir un risque qui garde la trace de son origine | Beta | Ce chemin n'a pas de test, et il note le nouveau risque avec un facteur fixe au lieu de la criticité de l'actif. | C-082 |
-| Demander à l'assistant IA des plans de traitement, les risques émergents, une synthèse d'audit ou une analyse de preuves | Beta | Code Enterprise Edition ; dépend du plan sur l'offre hébergée. Aucun passage avec un vrai modèle n'est consigné. | C-036 |
+| Demander à l'assistant IA des plans de traitement, les risques émergents, une synthèse d'audit ou une analyse de preuves | Beta | Code Enterprise Edition ; dépend du plan sur l'offre hébergée. En auto-hébergement, ajoutez votre `ANTHROPIC_API_KEY` au fichier Compose, qui ne la transmet pas encore. Aucun passage avec un vrai modèle n'est consigné. | C-036 |
 | Utiliser l'assistant sans clé d'API : des modèles de texte fixes répondent à la place de l'IA | Beta | Testé unitairement seulement ([#559](https://github.com/opendefender/Risk/issues/559)). | C-037 |
 
 ### Rendre compte et décider
@@ -197,7 +197,7 @@ Ce qui manque ou n'est pas prouvé aujourd'hui :
 - **L'authentification unique (SSO) n'est pas encore utilisable.** SAML2 est désactivé ([#1045](https://github.com/opendefender/Risk/issues/1045)) et aucun écran ne crée de compte SSO ([#1165](https://github.com/opendefender/Risk/issues/1165)).
 - **Aucun référentiel n'a été relu par un professionnel qualifié** ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - **Les artefacts de version et les images conteneur ne sont pas signés** ([#795](https://github.com/opendefender/Risk/issues/795)).
-- **Les signatures de preuve sont stockées mais jamais vérifiées.** La chaîne de garde est en développement ([#1450](https://github.com/opendefender/Risk/issues/1450)) et le coffre inviolable est prévu ([#380](https://github.com/opendefender/Risk/issues/380)).
+- **Les signatures de preuve sont stockées mais jamais vérifiées.** La chaîne de garde est enregistrée, mais aucun écran ne l'affiche et sa ligne de matrice attend une vérification ; le coffre inviolable est prévu ([#380](https://github.com/opendefender/Risk/issues/380)).
 - **Aucun chiffre de performance n'est publié.** Du code de benchmark existe ([procédure](docs/LOAD_TESTING_PROCEDURE.md)), mais aucun résultat n'a été publié avec son matériel et sa date.
 
 ---
@@ -237,7 +237,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 
 ## Vérifier par vous-même
 
-Les niveaux suivent une seule règle : une ligne `VERIFIED` de la matrice donne GA, une ligne `PARTIAL` donne Beta. Seule notre revue `product-verifier` peut poser `VERIFIED`. Une affirmation marquée `MOCKED` ou `ABSENT` dans la matrice n'apparaît jamais ici comme existante. Dernière revue complète : 17 décembre 2026.
+Les niveaux suivent une seule règle : une ligne `VERIFIED` de la matrice donne GA, une ligne `PARTIAL` donne Beta. Seule notre revue `product-verifier` peut poser `VERIFIED`. Une affirmation marquée `MOCKED` ou `ABSENT` dans la matrice n'apparaît jamais ici comme existante. Dernière revue complète : 17 décembre 2026 ; les lignes C-070 à C-096 ont été ajoutées le 19 décembre.
 
 <details>
 <summary><b>Code et tests derrière chaque ligne</b></summary>
@@ -329,7 +329,7 @@ Une API Go, un frontend React, PostgreSQL et Redis. Plusieurs organisations peuv
 <details>
 <summary><b>Les composants, et où les trouver dans le code</b></summary>
 
-Chaque composant est décrit à partir du code existant ; le dossier indiqué permet de le vérifier.
+Chaque composant est décrit à partir du code existant ; le dossier indiqué permet de le vérifier. Les lignes Événements et Workers sont en Beta (C-047, C-048) : une partie de leurs tests demande une base et a été ignorée lors de la dernière revue.
 
 | Composant | Ce qui existe | Où |
 |---|---|---|
@@ -357,9 +357,9 @@ Décisions d'architecture : [docs/adr/](docs/adr/).
 Rien dans cette section n'est disponible aujourd'hui. Le statut par module est dans
 [ROADMAP.md](ROADMAP.md) ; le travail est suivi dans les jalons GitHub :
 
-- [v1.0 — Launch](https://github.com/opendefender/Risk/milestone/21) : apportera la chaîne de garde des preuves ([#1450](https://github.com/opendefender/Risk/issues/1450)) et l'enregistrement de la revue des référentiels ([#1469](https://github.com/opendefender/Risk/issues/1469)).
+- [v1.0 — Launch](https://github.com/opendefender/Risk/milestone/21) : apportera l'enregistrement de la revue des référentiels ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - [trust-v1](https://github.com/opendefender/Risk/milestone/11) : signera les artefacts de version et les images ([#795](https://github.com/opendefender/Risk/issues/795)).
-- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15) : ajoutera le coffre de preuves inviolable ([#380](https://github.com/opendefender/Risk/issues/380)) et l'écran de la chaîne de garde ([#1450](https://github.com/opendefender/Risk/issues/1450)).
+- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15) : ajoutera le coffre de preuves inviolable ([#380](https://github.com/opendefender/Risk/issues/380)) et l'écran de la chaîne de garde.
 - [Release 1.5 — Governed AI](https://github.com/opendefender/Risk/milestone/16)
 - [Release 1.6 — IT-native & Ecosystem](https://github.com/opendefender/Risk/milestone/17)
 
