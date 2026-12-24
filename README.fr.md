@@ -34,7 +34,7 @@
 
 Un risque ne vit jamais seul. Il touche un actif, il dépend d'un contrôle, il vient parfois d'un fournisseur, et un jour il faut montrer à un auditeur ce qui a été fait. OpenDefender Risk garde ces liens dans une seule application web, pour les équipes risques, les RSSI, les responsables conformité et les consultants.
 
-- **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. Vous pouvez le refaire à la main. Seul un risque ouvert par une correspondance de menace est noté autrement (C-082).
+- **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. Vous pouvez le refaire à la main. Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation, import TheHive) ne reçoivent pas cette formule à leur création.
 - **La conformité.** Dix-sept référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
 - **Les preuves et les audits.** Chaque fichier est haché au dépôt et revérifié à chaque téléchargement, et la piste d'audit détecte les altérations.
 - **Actifs, vulnérabilités, incidents, fournisseurs.** Un registre pour chacun, à côté des risques, avec des approbations et des automatisations pour la suite (fournisseurs en Beta).
@@ -72,7 +72,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Tenir un registre des risques : créer, modifier, importer, suivre chaque risque dans son cycle de vie et sa chronologie | **GA** | — | C-013 |
-| Noter chaque risque avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md). Une exception : un risque ouvert par une correspondance de menace (C-082). | C-014 |
+| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation, import TheHive) ne la reçoivent pas à leur création. | C-014 |
 | Ouvrir un score pour voir ses termes, les actifs liés et le calcul | Beta | Servi par un point d'API dédié ; sa présence dans les réponses de liste et de détail n'a pas été vérifiée. | C-096 |
 | Voir un SmartScore (0–100, huit facteurs pondérés) à côté du score de risque | **GA** | Il ne remplace jamais le score de risque. Dépend du plan sur l'offre hébergée. | C-015 |
 | Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Vos propres catégories se créent par l'API seulement. Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |
@@ -94,7 +94,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Recevoir des constats par webhook, avec un jeton par intégration | Beta | La vérification du jeton n'a pas de test. | C-073 |
 | Interroger un scanner à la demande ou selon une planification (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Code Enterprise Edition. La planification demande `VULN_LIVEPULL_ENABLED=true`, que le fichier Compose d'auto-hébergement ne transmet pas encore ; Defender for Cloud n'a pas de test. | C-074 |
 | Rattacher un constat à l'actif qu'il concerne | Beta | Seulement quand la correspondance est sûre ; les autres attendent votre revue. | C-075 |
-| Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Testé sur la règle et l'ingestion ; aucun passage réel n'est consigné. | C-076 |
+| Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Le risque ouvert est noté avec un facteur fixe, pas avec la criticité de l'actif. Testé sur la règle et l'ingestion ; aucun passage réel n'est consigné. | C-076 |
 
 ### Suivre votre conformité
 
@@ -105,7 +105,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Importer votre propre référentiel depuis un fichier JSON | **GA** | 2 Mio et 2000 contrôles au plus, tout ou rien. Ni CSV, ni OSCAL. | C-011 |
 | Exporter un référentiel en JSON | **GA** | JSON uniquement. | C-012 |
 | Voir les écarts et produire un rapport de conformité par référentiel | **GA** | — | C-021 |
-| Obtenir le statut de chaque contrôle, calculé à partir de ses preuves et de ses tests | Beta | Par l'API seulement : les écrans et les chiffres utilisent encore le statut posé à la main ([#1429](https://github.com/opendefender/Risk/issues/1429), [#1465](https://github.com/opendefender/Risk/issues/1465)). Ses tests en base ont été ignorés lors de la dernière revue. | C-022 |
+| Obtenir le statut de vos contrôles internes, calculé à partir de leurs preuves et de leurs tests | Beta | Par l'API seulement : les écrans et les chiffres utilisent encore le statut posé à la main ([#1429](https://github.com/opendefender/Risk/issues/1429), [#1465](https://github.com/opendefender/Risk/issues/1465)). Ses tests en base ont été ignorés lors de la dernière revue. | C-022 |
 | Consigner des exceptions par contrôle | **GA** | Par l'API seulement ; aucun écran pour l'instant. | C-023 |
 | Faire compter le travail fait pour un référentiel dans un autre | Beta | La couverture obtenue est disponible par l'API ; aucun écran ne l'affiche encore. Elle ne compte que les contrôles dont la correspondance est complète et prouvée. | C-081 |
 
@@ -329,7 +329,7 @@ Une API Go, un frontend React, PostgreSQL et Redis. Plusieurs organisations peuv
 <details>
 <summary><b>Les composants, et où les trouver dans le code</b></summary>
 
-Chaque composant est décrit à partir du code existant ; le dossier indiqué permet de le vérifier. Les lignes Événements et Workers sont en Beta (C-047, C-048) : une partie de leurs tests demande une base et a été ignorée lors de la dernière revue.
+Chaque composant est décrit à partir du code existant ; le dossier indiqué permet de le vérifier. Les lignes Événements et Workers sont en Beta (C-047, C-048) : tout n'a pas été vérifié lors de la dernière revue.
 
 | Composant | Ce qui existe | Où |
 |---|---|---|
@@ -359,7 +359,7 @@ Rien dans cette section n'est disponible aujourd'hui. Le statut par module est d
 
 - [v1.0 — Launch](https://github.com/opendefender/Risk/milestone/21) : apportera l'enregistrement de la revue des référentiels ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - [trust-v1](https://github.com/opendefender/Risk/milestone/11) : signera les artefacts de version et les images ([#795](https://github.com/opendefender/Risk/issues/795)).
-- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15) : ajoutera le coffre de preuves inviolable ([#380](https://github.com/opendefender/Risk/issues/380)) et l'écran de la chaîne de garde.
+- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15) : ajoutera le coffre de preuves inviolable ([#380](https://github.com/opendefender/Risk/issues/380)).
 - [Release 1.5 — Governed AI](https://github.com/opendefender/Risk/milestone/16)
 - [Release 1.6 — IT-native & Ecosystem](https://github.com/opendefender/Risk/milestone/17)
 

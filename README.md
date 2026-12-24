@@ -34,7 +34,7 @@
 
 A risk never lives alone. It touches an asset, depends on a control, sometimes comes from a vendor, and one day you have to show an auditor what was done about it. OpenDefender Risk keeps those links in one web application, for risk teams, CISOs, compliance officers and consultants.
 
-- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. You can redo it by hand. Only a risk opened by a threat match is scored differently (C-082).
+- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. You can redo it by hand. Risks the system opens by itself (threat match, vulnerability rule, automation, TheHive import) do not get this formula when they are created.
 - **Compliance.** Seventeen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
 - **Evidence and audits.** Each file is hashed on upload and checked again on every download, and the audit trail detects tampering.
 - **Assets, vulnerabilities, incidents, vendors.** A register for each, next to the risks, with approvals and automation to follow up (vendors in Beta).
@@ -72,7 +72,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Keep a risk register: create, edit, import, follow each risk through its lifecycle and timeline | **GA** | — | C-013 |
-| Score every risk with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md). One exception: a risk opened by a threat match (C-082). | C-014 |
+| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md). Risks the system opens by itself (threat match, vulnerability rule, automation, TheHive import) do not get it when they are created. | C-014 |
 | Open a score to see its terms, the linked assets and the working | Beta | Served by a dedicated API endpoint; list and detail responses were not checked for it. | C-096 |
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
 | Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
@@ -94,7 +94,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Receive findings through a webhook, with one token per integration | Beta | The token check itself has no test. | C-073 |
 | Poll a scanner on demand or on a schedule (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Enterprise Edition code. The schedule needs `VULN_LIVEPULL_ENABLED=true`, which the self-hosting Compose file does not pass yet; Defender for Cloud has no test. | C-074 |
 | Attach a finding to the asset it concerns | Beta | Only when the match is certain; the others wait for your review. | C-075 |
-| Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | Tested on the rule and the ingestion; no live run is recorded. | C-076 |
+| Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | The risk it opens is scored with a fixed factor, not the asset's criticality. Tested on the rule and the ingestion; no live run is recorded. | C-076 |
 
 ### Follow your compliance
 
@@ -105,7 +105,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Import your own framework from a JSON file | **GA** | 2 MiB and 2000 controls at most, all or nothing. No CSV, no OSCAL. | C-011 |
 | Export a framework as JSON | **GA** | JSON only. | C-012 |
 | See the gaps and produce a compliance report per framework | **GA** | — | C-021 |
-| Get each control's status computed from its evidence and tests | Beta | Through the API only: the screens and figures still use the status set by hand ([#1429](https://github.com/opendefender/Risk/issues/1429), [#1465](https://github.com/opendefender/Risk/issues/1465)). Its database tests were skipped in the last sweep. | C-022 |
+| Get the status of your internal controls computed from their evidence and tests | Beta | Through the API only: the screens and figures still use the status set by hand ([#1429](https://github.com/opendefender/Risk/issues/1429), [#1465](https://github.com/opendefender/Risk/issues/1465)). Its database tests were skipped in the last sweep. | C-022 |
 | Record exceptions per control | **GA** | Through the API only; no screen yet. | C-023 |
 | Let work done for one framework count towards another | Beta | The resulting coverage is available through the API; no screen shows it yet. Only mapped controls count, on full matches backed by evidence. | C-081 |
 
@@ -329,7 +329,7 @@ A Go API, a React frontend, PostgreSQL and Redis. Several organisations can shar
 <details>
 <summary><b>Components, and where to find them in the code</b></summary>
 
-Each component is described from code that exists; the directory is where to check it. The Eventing and Workers rows are Beta (C-047, C-048): part of their tests need a database and were skipped in the last sweep.
+Each component is described from code that exists; the directory is where to check it. The Eventing and Workers rows are Beta (C-047, C-048): not every part was verified in the last sweep.
 
 | Component | What exists | Where |
 |---|---|---|
@@ -359,7 +359,7 @@ Nothing in this section is available today. Module status lives in
 
 - [v1.0 — Launch](https://github.com/opendefender/Risk/milestone/21): will include the catalogue review record ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - [trust-v1](https://github.com/opendefender/Risk/milestone/11): will sign release artifacts and images ([#795](https://github.com/opendefender/Risk/issues/795)).
-- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15): will add the tamper-evident evidence vault ([#380](https://github.com/opendefender/Risk/issues/380)) and the chain of custody screen.
+- [Release 1.4 — Evidence Fabric](https://github.com/opendefender/Risk/milestone/15): will add the tamper-evident evidence vault ([#380](https://github.com/opendefender/Risk/issues/380)).
 - [Release 1.5 — Governed AI](https://github.com/opendefender/Risk/milestone/16)
 - [Release 1.6 — IT-native & Ecosystem](https://github.com/opendefender/Risk/milestone/17)
 
