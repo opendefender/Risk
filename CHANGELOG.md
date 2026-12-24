@@ -26,6 +26,15 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
 - Mobile app (React Native)
 
+### Security
+- **The audit trail is append-only in the database on compose installs too.** The
+  compose files boot with `DB_HOST` and no `DATABASE_URL`, so migration 0055 never
+  ran there: `audit_events` and `admin_audit_events` had no trigger, and an UPDATE
+  or DELETE in `psql` rewrote the trail. The backend now installs both triggers at
+  every boot, after AutoMigrate, as it already did for the chain of custody (#1450).
+  A database restored from such an install's backup gets them at its first boot.
+  Retention pruning still works: it sets the maintenance flag, as before.
+
 ## [1.1.0-rc.10] - 2026-12-18
 
 > **Evidence record and control chain release.** This release candidate adds the
