@@ -26,14 +26,15 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - **BCEAO catalogue re-read against the texts in force, content 2.0.0 (#1182, #1189).**
   `BCEAO-ME-5` tested e-money ceilings that Instruction n°020 of 8 October 2026
   replaced on 2 November 2026: it now checks 4 M FCFA of holdings per identified
-  client and 15 M FCFA of monthly recharges, and cites "Instruction 008-05-2015
+  client and 15 M FCFA of monthly recharges, and cites "Instruction n°008-05-2015
   modifiée par l'Instruction n°020 du 08/10/2026". The new `BCEAO-ME-12` covers
   article 34, the placement of the counterpart funds (at least 65 % in demand
   deposits). `BCEAO-SURV-1` and `BCEAO-SURV-2` move from the repealed Instruction
   127-07-08 to Instruction 001-03-2021 (incident threshold 2 hours, report within
-  3 days). Every other row was re-read article by article. 24 rows were rewritten
-  where they dropped a deadline, a condition or the party bound, and 22 controls were
-  added: missing obligations of the texts already cited, plus Instruction
+  3 days). Every other row was re-read article by article. 20 drifted rows were
+  rewritten where they dropped a deadline or a condition, named the wrong party, or
+  turned a rule of evidence into a duty; `BCEAO-RELEVE-1` now cites art. 43, al. 4.
+  22 controls were added: missing obligations of the texts already cited, plus Instruction
   001-01-2024 (payment services) and Avis n°0019 (PI-SPI). `BCEAO-CARTE-4` is
   retired because article 141 binds the merchant, not the bank. The catalogue goes
   from 35 to 56 controls. Sources and verdicts:

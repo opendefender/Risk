@@ -18,8 +18,8 @@ package compliance
 //
 // Les descriptions sont des reformulations rédigées pour ce produit ; elles ne
 // reproduisent pas le texte réglementaire. La SourceReference cite l'article dont le
-// contrôle découle. Contenu 2.0.0 : chaque contrôle a été relu article par article sur les
-// textes officiels publiés par la BCEAO les 2026-12-24 et 2026-12-25 (#1182) ; sources,
+// contrôle découle. Contenu 2.0.0 : chaque contrôle a été relu article par article, les
+// 2026-12-24 et 2026-12-25, sur les textes officiels publiés par la BCEAO (#1182) ; sources,
 // verdicts et limites dans docs/compliance/reviews/bceao-2026-12-25.md. Cette relecture
 // est celle d'un agent : elle ne vaut pas sign-off (D-120), d'où ReviewUnreviewed.
 //
@@ -33,7 +33,7 @@ func init() {
 		Key:         "bceao",
 		Name:        "BCEAO / UEMOA — Systèmes et moyens de paiement",
 		Version:     "2002",
-		Description: "Obligations des banques, établissements de monnaie électronique et prestataires de services de paiement au titre du Règlement n°15/2002/CM/UEMOA et de ses textes d'application (chèque, carte, virement électronique, monnaie électronique, incidents de paiement, surveillance, services de paiement, PI-SPI).",
+		Description: "Obligations des banques, établissements de monnaie électronique et prestataires de services de paiement au titre du Règlement n°15/2002/CM/UEMOA et de ses textes d'application (notamment chèque, carte, virement électronique, monnaie électronique, incidents de paiement, surveillance, services de paiement, PI-SPI).",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    bceaoControls,
@@ -45,7 +45,7 @@ const (
 	bceaoME  = "Instruction n°008-05-2015 (monnaie électronique), art. "
 	// Articles 31 and 34 as rewritten by Instruction n°020 du 08/10/2026 (#1182).
 	bceaoME020 = "Instruction n°008-05-2015 modifiée par l'Instruction n°020 du 08/10/2026 (monnaie électronique), art. "
-	// Replaces Instruction n°127-07-08, repealed by its art. 16 (#1189).
+	// Replaces Instruction n°127-07-08, repealed by art. 16 of Instruction n°001-03-2021 (#1189).
 	bceaoSurv2021 = "Instruction n°001-03-2021 du 12 mars 2021 (surveillance des IMF, des moyens et des services de paiement), art. "
 	bceaoCIP      = "Instruction n°009/07/RSP/2010 (centralisation des incidents de paiement), art. "
 	bceaoErel     = "Avis n°001-09-2012 du 21 septembre 2012 (transmission électronique des relevés de compte)"
