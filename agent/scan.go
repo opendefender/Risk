@@ -80,7 +80,7 @@ func (a *Agent) runJob(ctx context.Context, d jobDispatch) {
 		if err := validateTarget(t); err != nil {
 			scanErrs = append(scanErrs, err.Error())
 		} else {
-			valid = append(valid, t)
+			valid = append(valid, strings.TrimSpace(t))
 		}
 	}
 
@@ -131,7 +131,9 @@ func scanTypeOf(t string) string {
 
 // nmapArgs builds the nmap command line for a scan type. Discovery finds live
 // hosts and their service versions and stops there: no vulnerability scripts,
-// a lighter version probe and a shorter per-host cap.
+// a lighter version probe and a shorter per-host cap. The "--" before the
+// targets ends option parsing, so a target can never be read as an option even
+// if one slipped past validateTarget (GHSA-7qhf-897r-4rhq).
 func nmapArgs(scanType string, root bool, targets []string) []string {
 	var args []string
 	if scanTypeOf(scanType) == scanDiscovery {
@@ -142,6 +144,7 @@ func nmapArgs(scanType string, root bool, targets []string) []string {
 	if root {
 		args = append(args, "-O") // OS detection needs raw sockets (root)
 	}
+	args = append(args, "--")
 	return append(args, targets...)
 }
 
@@ -375,11 +378,34 @@ func validateTarget(t string) error {
 	if net.ParseIP(t) != nil {
 		return nil
 	}
-	// bare hostname
-	if len(t) <= 253 {
+	if isHostname(t) {
 		return nil
 	}
-	return fmt.Errorf("invalid target %q", t)
+	return fmt.Errorf("invalid target %q: not an IP, hostname or CIDR", t)
+}
+
+// isHostname accepts an RFC 1123 hostname: dot-separated labels of 1–63
+// letters, digits or hyphens, never starting or ending with a hyphen. A target
+// that starts with "-" would otherwise reach nmap as an option. Mirrors
+// isHostname in the backend's internal/scanner (GHSA-7qhf-897r-4rhq).
+func isHostname(h string) bool {
+	if len(h) == 0 || len(h) > 253 {
+		return false
+	}
+	for _, label := range strings.Split(h, ".") {
+		if label == "" || len(label) > 63 {
+			return false
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if !(r == '-' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func cpeList(in []string) []string {
