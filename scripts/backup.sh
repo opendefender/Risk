@@ -5,8 +5,10 @@
 #   ./scripts/backup.sh [output-dir]
 #
 # The tarball holds database.sql, secrets/, .env, uploads.tgz (the whole
-# /app/uploads: evidence files and generated exports) and uploads.sha256 (the
-# SHA-256 of every file in uploads.tgz, checked again by restore.sh). Any failed
+# /app/uploads: evidence files and generated exports), uploads.sha256 (the
+# SHA-256 of every file in uploads.tgz, checked again by restore.sh) and
+# row-counts.tsv (the rows per tenant of every table in database.sql, which
+# scripts/restore-drill.sh compares with what it restores, #1630). Any failed
 # step stops the script with a non-zero exit and names the step (#1502).
 #
 # Optional settings (#1629), from the environment or deploy/selfhost/backup.env
@@ -89,6 +91,10 @@ DB_NAME="$(grep -E '^DB_NAME=' .env | cut -d= -f2)"; DB_NAME="${DB_NAME:-openris
 echo "[backup] dumping database $DB_NAME ..."
 $DC exec -T db pg_dump -U "$DB_USER" -d "$DB_NAME" --clean --if-exists > "$WORK/database.sql" ||
   fail "pg_dump of $DB_NAME"
+# Counted from the dump itself, so the counts and the rows always describe the
+# same moment (#1630).
+awk -f "$HERE/scripts/lib/dump-counts.awk" "$WORK/database.sql" > "$WORK/row-counts.tsv" ||
+  fail "counting the rows per tenant of database.sql (scripts/lib/dump-counts.awk)"
 
 echo "[backup] copying secrets + .env ..."
 cp -a secrets "$WORK/secrets" || fail "copying secrets/"

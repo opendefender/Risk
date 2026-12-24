@@ -28,7 +28,7 @@ type SlackProvider struct {
 func NewSlackProvider(webhookURL string) *SlackProvider {
 	return &SlackProvider{
 		webhookURL: webhookURL,
-		botName:    "OpenRisk",
+		botName:    "OpenDefender Risk",
 		botIcon:    "🔒",
 	}
 }

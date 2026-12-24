@@ -1,0 +1,221 @@
+name: E2E Nightly
+
+# The full Playwright suite, every night. It has a file of its own because the job in
+# e2e.yml is a required check: on a schedule there it would be skipped, and a skipped
+# required check on the head of develop reads as a pass (#1180).
+
+on:
+  schedule:
+    # Nightly cross-browser + weekly onboarding guard (UX-33 runs every night too).
+    - cron: '17 3 * * *'
+
+# The shards read the repository; only the report writes, to issues.
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-nightly
+  cancel-in-progress: false
+
+jobs:
+  # ==================== NIGHTLY FULL SUITE (sharded) ==========================
+  # Every spec on every browser, on staging, the next release (#1291). It ran as two
+  # jobs of 296 tests, and none of its last 40 runs succeeded: 38 were cancelled at the
+  # time limit (#1180). The shared admin session expired at minute 15, and the tests
+  # that needed it then failed three times over. tests/e2e/support/session-keeper.ts
+  # renews it, on the refs that have that file. Each project runs in three shards on
+  # runners of their own: each shard has its own database, so shards cannot disturb each
+  # other, and one worker per shard keeps the suite's shared tenant serial, as on pull
+  # requests.
+  e2e-nightly:
+    name: E2E nightly (${{ matrix.project }} ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, Mobile Chrome, firefox, webkit]
+        shard: [1, 2, 3]
+        include:
+          - { project: chromium, browser: chromium, slug: chromium }
+          - { project: Mobile Chrome, browser: chromium, slug: mobile-chrome }
+          - { project: firefox, browser: firefox, slug: firefox }
+          - { project: webkit, browser: webkit, slug: webkit }
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: openrisk
+          POSTGRES_PASSWORD: openrisk
+          POSTGRES_DB: openrisk_e2e
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+        ports:
+          - 5432:5432
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+        ports:
+          - 6379:6379
+
+    env:
+      DATABASE_URL: postgres://openrisk:openrisk@localhost:5432/openrisk_e2e?sslmode=disable
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USER: openrisk
+      DB_PASSWORD: openrisk
+      DB_NAME: openrisk_e2e
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      APP_ENV: test
+      # One instance, run by us: self-hosted, so sign-ups made by the suite get
+      # the complete set rather than Free's caps (#612).
+      OPENRISK_DEPLOYMENT: self_hosted
+      PORT: '8080'
+      CORS_ORIGINS: http://localhost:5173
+      # The backend starts from backend/, and MIGRATIONS_DIR defaults to
+      # "migrations" relative to its working directory
+      # (internal/migrations/migrator.go). The SQL migrations live at the
+      # repository root, so without this the backend exits with
+      # `failed to open source, "file://migrations"` (#297).
+      MIGRATIONS_DIR: ../migrations
+      # Same budgets switched off as the PR job, same reason (#588).
+      RATE_LIMIT_IP_PER_MINUTE: '0'
+      RATE_LIMIT_TENANT_PER_MINUTE: '0'
+      RATE_LIMIT_AUTH_DISABLED: 'true'
+      E2E_NO_WEBSERVER: '1'
+      # playwright.config.ts declares firefox and webkit only when this is set.
+      E2E_CROSS_BROWSER: ${{ (matrix.browser == 'firefox' || matrix.browser == 'webkit') && '1' || '' }}
+      E2E_BASE_URL: http://localhost:5173
+      E2E_API_URL: http://localhost:8080/api/v1
+      E2E_ADMIN_EMAIL: admin@opendefender.io
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Scheduled runs test staging, the next release, never develop (#1291).
+          ref: staging
+
+      # A fresh admin password per run, shared by the backend (first-boot seed)
+      # and the harness. Never a fixed value in the repository (#485).
+      - name: Generate the admin password for this run
+        run: |
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          echo "INITIAL_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          check-latest: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      # Same key pair as the PR job, same reason (#297, e2e.yml).
+      - name: Generate ephemeral RS256 key pair
+        run: |
+          mkdir -p "$RUNNER_TEMP/e2e-keys"
+          ( umask 077 && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/e2e-keys/private.pem" 2>/dev/null )
+          openssl rsa -in "$RUNNER_TEMP/e2e-keys/private.pem" -pubout -out "$RUNNER_TEMP/e2e-keys/public.pem" 2>/dev/null
+          echo "RSA_PRIVATE_KEY_PATH=$RUNNER_TEMP/e2e-keys/private.pem" >> "$GITHUB_ENV"
+          echo "RSA_PUBLIC_KEY_PATH=$RUNNER_TEMP/e2e-keys/public.pem" >> "$GITHUB_ENV"
+      # The build runs in the foreground and the wait fails loudly, so a backend
+      # that never came up cannot surface later as unrelated test failures.
+      - name: Build & start backend
+        run: |
+          cd backend && go build -o openrisk ./cmd/server
+          ./openrisk &
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:8080/api/v1/health >/dev/null && { echo "✅ backend ready"; exit 0; }
+            sleep 1
+          done
+          echo "❌ backend failed to start"; exit 1
+      - name: Start frontend
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run dev -- --port 5173 --strictPort &
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:5173 >/dev/null && { echo "✅ frontend ready"; exit 0; }
+            sleep 1
+          done
+          echo "❌ frontend failed to start"; exit 1
+      - name: Install E2E deps + browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          npm ci
+          if [ "$BROWSER" = chromium ]; then
+            npx playwright install --with-deps chromium chromium-headless-shell
+          else
+            npx playwright install --with-deps "$BROWSER"
+          fi
+      - name: Run E2E (${{ matrix.project }}, shard ${{ matrix.shard }}/3)
+        env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+        run: npx playwright test --project="$PROJECT" --shard="$SHARD/3"
+      - name: Route coverage → job summary
+        if: always()
+        run: node scripts/e2e-route-summary.mjs >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-nightly-${{ matrix.slug }}-${{ matrix.shard }}
+          path: tests/e2e/.artifacts
+          retention-days: 14
+
+  # ==================== NIGHTLY REPORT ========================================
+  # A red or cancelled night is said where maintainers look: one open issue,
+  # "Nightly E2E is red", opened on the first bad night and commented on every
+  # night after, green ones included, until someone closes it (#1180).
+  e2e-nightly-report:
+    name: E2E nightly report
+    needs: e2e-nightly
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ needs.e2e-nightly.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title='Nightly E2E is red'
+          # Only an issue a workflow of this repository opened: anyone can open one with this title.
+          number="$(gh issue list -R "$REPO" --state open --app github-actions --search "in:title \"$title\"" \
+            --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+          day="$(date -u +%F)"
+          echo "Nightly E2E on staging, $day: **$RESULT**. Run: $RUN_URL" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$RESULT" = success ]; then
+            if [ -n "$number" ]; then
+              printf 'Green night, %s: every shard passed. Run: %s\n' "$day" "$RUN_URL" > body.md
+              gh issue comment "$number" -R "$REPO" --body-file body.md
+            fi
+            exit 0
+          fi
+
+          printf 'Red night, %s: the full E2E suite on staging ended **%s**.\n\nRun, with the report of each shard as an artifact: %s\n' \
+            "$day" "$RESULT" "$RUN_URL" > body.md
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body-file body.md
+          else
+            {
+              cat body.md
+              printf '\nThis issue is opened by the E2E nightly report job of .github/workflows/e2e-nightly.yml (#1180). It is commented on every night while it stays open, green nights included. Close it once the cause is fixed and a night is green.\n'
+            } > new.md
+            gh issue create -R "$REPO" --title "$title" --body-file new.md \
+              --label 'type:bug,area:infra,priority:P1-high,status:needs-refinement,tier:0-trust'
+          fi

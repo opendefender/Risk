@@ -71,8 +71,8 @@ families:
     checks:
       - workflow: .github/workflows/e2e.yml
         job: e2e
-      - workflow: .github/workflows/e2e.yml
-        job: e2e-crossbrowser
+      - workflow: .github/workflows/e2e-nightly.yml
+        job: e2e-nightly
     note: "Pull requests run only the specs in tests/e2e/pr-gate.txt (4 files on 2026-12-10). The full suite and Firefox/WebKit run nightly, on schedule only."
 
   - id: accessibility

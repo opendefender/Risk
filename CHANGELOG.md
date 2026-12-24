@@ -8,6 +8,20 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 
 ## [Unreleased]
 
+### Added
+- **Restore drill (#1630).** `scripts/restore-drill.sh <archive>` restores a backup
+  into a throwaway Docker Compose project of its own and never into the running
+  stack; it refuses the live project's name. It checks the rows per tenant of every
+  table with a `tenant_id` against the counts recorded with the backup, every
+  evidence file against its `content_hash`, every tenant's audit chain and the
+  archive's `uploads.sha256`, writes `backups/drill-<date>.md` (start, end, archive
+  name and size, restore duration) and removes everything it created. It exits 1
+  when a check fails and 2 when it cannot run. `scripts/backup.sh` now adds
+  `row-counts.tsv` to each archive; an older archive is checked against counts taken
+  from its own dump, which the report says. The checks run as
+  `openrisk restore-check` in the backend image. CI runs one scenario per criterion
+  of the issue and keeps the reports as a build artefact.
+
 ### Planned
 - Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
 - Mobile app (React Native)
@@ -267,10 +281,23 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   interface copy in English and French, and the README use the new name. The Go module
   path, binaries, environment variables, Docker images, Helm chart and database names are
   unchanged.
+- **Text the server writes for a person now says OpenDefender Risk (#1699).** E-mails,
+  PDF and CSV exports, chat notifications, tickets, checkout labels, the AI assistant and
+  the name shown in authenticator apps. Accounts already in an authenticator app keep their
+  old label and keep working. `X-OpenRisk-*` headers, User-Agent values, download file
+  names, ticket labels, the default sender address and the audit-trail export header are
+  unchanged.
 - **Security contact moved to `security@opendefender.app` (`SECURITY.md`).**
 - **Source builds need Go 1.26.11 (#1207)** (`backend/go.mod`).
 
 ### Fixed
+- **Exporting the risk register as a PDF now requires `risks:read` (#1699).** Any signed-in
+  member could download their own organisation's register through `GET /export/pdf`, even
+  without permission to read risks. The export was already limited to your own
+  organisation's risks.
+- **The risk register PDF prints accents correctly (#1699).** The title, column headers, risk
+  titles and asset names came out as "Ã‰valuation".
+- **The two-factor QR code works for an e-mail address containing `%`, `?` or `#` (#1699).**
 - **Scanner agents no longer stop 7 days after enrolment (#1594, D-139).** The agent token
   is valid for 7 days and nothing renewed it, so every agent went dark a week after it was
   enrolled, and on the first 401 it exited as if revoked. Agent 1.1.0 renews its own token

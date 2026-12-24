@@ -58,9 +58,33 @@ un objectif tant que #488 ne l'a pas mesurée.
 | Données | Dans l'archive sous | Contrôle à la restauration |
 |---|---|---|
 | Base de données : risques, contrôles, actifs, utilisateurs et réglages de chaque tenant | `database.sql` (pg_dump) | Chargée par `restore.sh` ; toute erreur l'arrête |
-| Journal d'audit | Inclus dans `database.sql` : la chaîne d'audit est stockée en base | Restauré avec la base. Sa chaîne d'empreintes n'est pas revérifiée par `restore.sh` (exercice #1630) |
+| Journal d'audit | Inclus dans `database.sql` : la chaîne d'audit est stockée en base | Restauré avec la base. `restore.sh` ne revérifie pas sa chaîne d'empreintes ; `restore-drill.sh` la vérifie pour chaque tenant |
 | Fichiers de preuve et exports générés | `uploads.tgz` (tout `/app/uploads`) | Chaque fichier contre `uploads.sha256` |
 | Secrets : clés de signature des jetons, clés MFA, des identifiants de scan et d'empreinte d'audit | `secrets/` (clés de signature) et `.env` (les autres clés et les réglages) | Recopiés tels quels |
+| Lignes par tenant de chaque table qui a un `tenant_id` | `row-counts.tsv`, compté sur `database.sql` au moment de la sauvegarde | Comparé à la base restaurée par `restore-drill.sh` |
+
+## Exercice de restauration
+
+`scripts/restore-drill.sh <archive>` restaure une archive dans un projet Docker
+Compose jetable qui lui est propre (sa base, ses volumes et son réseau, aucun port
+publié), jamais dans la pile en service, et refuse de tourner sous le nom du projet
+en service. Il vérifie, dans cet ordre, et s'arrête au premier échec :
+
+1. pour chaque table qui a un `tenant_id`, les lignes par tenant correspondent à
+   `row-counts.tsv` ;
+2. le SHA-256 de chaque fichier de preuve correspond à son `content_hash` (les
+   anciens fichiers sans empreinte sont comptés et listés) ;
+3. la chaîne d'audit de chaque tenant se vérifie, avec le même code que
+   `GET /governance/audit-events/verify` ;
+4. chaque fichier téléversé correspond à `uploads.sha256`.
+
+Il écrit `backups/drill-<date>.md` avec l'heure de début et de fin, le nom et la
+taille de l'archive et la durée de restauration en secondes, puis supprime tout ce
+qu'il a créé, en cas de succès comme d'échec. Une archive chiffrée se déchiffre
+d'abord avec `age -d`, comme pour `restore.sh`. La CI le lance à chaque changement
+de ces scripts (`scripts/ci/restore-drill-proof.sh`, un scénario par critère de
+#1630) et garde les rapports comme artefact. Sa durée sur le petit jeu de données
+de la CI n'est pas le RTO : #488 la mesure sur un volume de production.
 
 ## Procédure de restauration
 
@@ -119,7 +143,7 @@ fichiers déposés, vérifie chacun contre son SHA-256 et relance la pile. Toute
 | ISO 27001:2022 A.5.29, sécurité de l'information pendant une perturbation | Les archives sont chiffrées avant de quitter la machine ; un envoi en clair est refusé. La restauration revérifie l'empreinte de chaque fichier de preuve. | `scripts/backup.sh`, `scripts/restore.sh`, `deploy/selfhost/backup.env.example` |
 | ISO 27001:2022 A.5.30, préparation des TIC à la continuité d'activité | Objectifs de reprise fixés (cette page). Une planification nocturne, une sonde de fraîcheur pour l'alerte, et un aller-retour sauvegarde-restauration exécuté par la CI à chaque modification de ces scripts. Reprise chronométrée : pas encore (#488). | `scripts/backup-schedule.sh`, `scripts/backup-status.sh`, `.github/workflows/selfhost-install.yml`, `scripts/ci/selfhost-backup-proof.sh` |
 | SOC 2 A1.2, infrastructure de sauvegarde et de reprise | Sauvegardes nocturnes, chiffrées, conservées et envoyées hors site. | `scripts/backup.sh`, `scripts/backup-schedule.sh`, `docs/SELF_HOSTING.md` |
-| SOC 2 A1.3, test du plan de reprise | Partiel : la CI restaure une sauvegarde sur une pile détruite. Pas encore d'exercice chronométré sur un volume de production (#488, #1630). | `scripts/ci/selfhost-backup-proof.sh` |
+| SOC 2 A1.3, test du plan de reprise | Partiel : la CI restaure une sauvegarde sur une pile détruite et lance l'exercice de restauration dans une pile jetable, avec contrôle des lignes, des preuves et des chaînes d'audit. Pas encore d'exercice chronométré sur un volume de production (#488). | `scripts/ci/selfhost-backup-proof.sh`, `scripts/restore-drill.sh`, `scripts/ci/restore-drill-proof.sh` |
 
 ## Dernière mesure
 

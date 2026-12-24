@@ -165,8 +165,8 @@ var activationSteps = []ActivationStepDef{
 			"en": "Create your first risk",
 		},
 		HintI18n: map[string]string{
-			"fr": "Le cœur d'OpenRisk : score et exposition financière calculés immédiatement.",
-			"en": "The heart of OpenRisk: score and financial exposure computed instantly.",
+			"fr": "Le cœur d'OpenDefender Risk : score et exposition financière calculés immédiatement.",
+			"en": "The heart of OpenDefender Risk: score and financial exposure computed instantly.",
 		},
 		DeepLink: "/risks?guided=1",
 		Order:    2,

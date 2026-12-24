@@ -268,8 +268,8 @@ func deliveryError(err error) string {
 
 func testMessage() notify.ChatMessage {
 	return notify.ChatMessage{
-		Title:    "OpenRisk channel test",
-		Text:     "This is a test message sent from OpenRisk → Automation → Channels. If you can read it, this channel works.",
+		Title:    "OpenDefender Risk channel test",
+		Text:     "This is a test message sent from OpenDefender Risk → Automation → Channels. If you can read it, this channel works.",
 		Severity: "low",
 		Facts: []notify.ChatFact{
 			{Label: "Kind", Value: "channel test"},

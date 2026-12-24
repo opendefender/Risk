@@ -3,8 +3,8 @@ name: E2E Tests
 # PR-blocking end-to-end tests (Playwright). Topology is fixed by the app: the
 # frontend hardcodes its API base to :8080 and CORS defaults to :5173, so we run
 # backend on :8080 + frontend dev on :5173 and drive the browser at :5173.
-# Firefox/WebKit are reserved for the nightly job — a 25-min PR CI is a CI nobody
-# uses.
+# The whole suite, Firefox and WebKit included, runs in e2e-nightly.yml — a 25-min PR
+# CI is a CI nobody uses.
 
 on:
   merge_group:
@@ -15,13 +15,11 @@ on:
     branches: [master, staging, develop]
   pull_request:
     branches: [master, develop, staging]
-  schedule:
-    # Nightly cross-browser + weekly onboarding guard (UX-33 runs every night too).
-    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
 
 concurrency:
-  # The event is part of the key so a push to master cannot cancel the nightly
-  # full-suite run on the same ref.
   group: e2e-${{ github.event_name }}-${{ github.ref }}
   # A running push is never cancelled; only superseded PR runs are (#1660).
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -29,12 +27,12 @@ concurrency:
 jobs:
   # ==================== PR-BLOCKING E2E (chromium + Mobile Chrome) ============
   # D-043 (option B): pull requests and pushes run the curated blocking set in
-  # tests/e2e/pr-gate.txt within 25 minutes; the scheduled run executes the whole
-  # suite on the same browsers, which takes well over an hour on one worker.
+  # tests/e2e/pr-gate.txt within 25 minutes. The whole suite runs in
+  # e2e-nightly.yml. This job keeps its name: the rulesets require it as a check.
   e2e:
     name: E2E (chromium + Mobile Chrome)
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'schedule' && 120 || 25 }}
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -93,9 +91,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          # Scheduled runs test staging, the next release, never develop (#1291).
-          ref: ${{ github.event_name == 'schedule' && 'staging' || '' }}
 
       # A fresh admin password per run, shared by the backend (first-boot seed)
       # and the harness. Never a fixed value in the repository (#485).
@@ -168,15 +163,9 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium chromium-headless-shell
 
-      # D-043: the schedule runs every spec; pushes and PRs run pr-gate.txt only.
+      # D-043: pushes and PRs run pr-gate.txt only; e2e-nightly.yml runs every spec.
       - name: Run E2E (chromium + Mobile Chrome)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ "$EVENT_NAME" = "schedule" ]; then
-            npx playwright test --project=chromium --project="Mobile Chrome"
-            exit
-          fi
           mapfile -t specs < <(grep -Ev '^[[:space:]]*(#|$)' tests/e2e/pr-gate.txt)
           [ "${#specs[@]}" -gt 0 ] || { echo "❌ tests/e2e/pr-gate.txt lists no spec"; exit 1; }
           for s in "${specs[@]}"; do
@@ -196,123 +185,3 @@ jobs:
           name: playwright-report
           path: tests/e2e/.artifacts
           retention-days: 30
-
-  # ==================== NIGHTLY CROSS-BROWSER (firefox + webkit) ==============
-  e2e-crossbrowser:
-    name: E2E nightly (firefox + webkit)
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: openrisk
-          POSTGRES_PASSWORD: openrisk
-          POSTGRES_DB: openrisk_e2e
-        options: >-
-          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
-        ports:
-          - 5432:5432
-      redis:
-        image: redis:7-alpine
-        options: >-
-          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
-        ports:
-          - 6379:6379
-
-    env:
-      DATABASE_URL: postgres://openrisk:openrisk@localhost:5432/openrisk_e2e?sslmode=disable
-      DB_HOST: localhost
-      DB_PORT: '5432'
-      DB_USER: openrisk
-      DB_PASSWORD: openrisk
-      DB_NAME: openrisk_e2e
-      REDIS_HOST: localhost
-      REDIS_PORT: '6379'
-      APP_ENV: test
-      # One instance, run by us: self-hosted, so sign-ups made by the suite get
-      # the complete set rather than Free's caps (#612).
-      OPENRISK_DEPLOYMENT: self_hosted
-      PORT: '8080'
-      CORS_ORIGINS: http://localhost:5173
-      # The backend starts from backend/, and MIGRATIONS_DIR defaults to
-      # "migrations" relative to its working directory
-      # (internal/migrations/migrator.go). The SQL migrations live at the
-      # repository root, so without this the backend exits with
-      # `failed to open source, "file://migrations"` (#297).
-      MIGRATIONS_DIR: ../migrations
-      # Same budgets switched off as the PR job, same reason (#588).
-      RATE_LIMIT_IP_PER_MINUTE: '0'
-      RATE_LIMIT_TENANT_PER_MINUTE: '0'
-      RATE_LIMIT_AUTH_DISABLED: 'true'
-      E2E_NO_WEBSERVER: '1'
-      E2E_CROSS_BROWSER: '1'
-      E2E_BASE_URL: http://localhost:5173
-      E2E_API_URL: http://localhost:8080/api/v1
-      E2E_ADMIN_EMAIL: admin@opendefender.io
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # Scheduled runs test staging, the next release, never develop (#1291).
-          ref: ${{ github.event_name == 'schedule' && 'staging' || '' }}
-
-      # A fresh admin password per run, shared by the backend (first-boot seed)
-      # and the harness. Never a fixed value in the repository (#485).
-      - name: Generate the admin password for this run
-        run: |
-          pw="$(openssl rand -hex 24)"
-          echo "::add-mask::$pw"
-          echo "INITIAL_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
-          echo "E2E_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.26'
-          check-latest: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: |
-            package-lock.json
-            frontend/package-lock.json
-      # Same key pair as the PR job, same reason (#297).
-      - name: Generate ephemeral RS256 key pair
-        run: |
-          mkdir -p "$RUNNER_TEMP/e2e-keys"
-          ( umask 077 && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/e2e-keys/private.pem" 2>/dev/null )
-          openssl rsa -in "$RUNNER_TEMP/e2e-keys/private.pem" -pubout -out "$RUNNER_TEMP/e2e-keys/public.pem" 2>/dev/null
-          echo "RSA_PRIVATE_KEY_PATH=$RUNNER_TEMP/e2e-keys/private.pem" >> "$GITHUB_ENV"
-          echo "RSA_PUBLIC_KEY_PATH=$RUNNER_TEMP/e2e-keys/public.pem" >> "$GITHUB_ENV"
-      # The build runs in the foreground and the wait fails loudly: this step used
-      # to background the build itself and `break` out of the loop either way, so a
-      # backend that never came up surfaced later as unrelated test failures.
-      - name: Build & start backend
-        run: |
-          cd backend && go build -o openrisk ./cmd/server
-          ./openrisk &
-          for i in $(seq 1 60); do
-            curl -fsS http://localhost:8080/api/v1/health >/dev/null && { echo "✅ backend ready"; exit 0; }
-            sleep 1
-          done
-          echo "❌ backend failed to start"; exit 1
-      - name: Start frontend
-        run: |
-          npm --prefix frontend ci
-          npm --prefix frontend run dev -- --port 5173 --strictPort &
-          for i in $(seq 1 30); do curl -fsS http://localhost:5173 >/dev/null && break; sleep 1; done
-      - name: Install E2E deps + browsers
-        run: |
-          npm ci
-          npx playwright install --with-deps firefox webkit
-      - name: Run nightly E2E (firefox + webkit)
-        run: npx playwright test --project=firefox --project=webkit
-      - name: Upload report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report-nightly
-          path: tests/e2e/.artifacts
-          retention-days: 14

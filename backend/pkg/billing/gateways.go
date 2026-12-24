@@ -49,7 +49,7 @@ func (g *StripeGateway) CreateCheckout(ctx context.Context, req CheckoutRequest)
 	form.Set("line_items[0][price_data][currency]", strings.ToLower(req.Currency))
 	form.Set("line_items[0][price_data][recurring][interval]", "month")
 	form.Set("line_items[0][price_data][unit_amount]", strconv.Itoa(req.AmountMinor))
-	form.Set("line_items[0][price_data][product_data][name]", "OpenRisk "+capitalize(req.Plan))
+	form.Set("line_items[0][price_data][product_data][name]", "OpenDefender Risk "+capitalize(req.Plan))
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		strings.TrimRight(g.BaseURL, "/")+"/v1/checkout/sessions", strings.NewReader(form.Encode()))
@@ -146,7 +146,7 @@ func (g *NotchpayGateway) CreateCheckout(ctx context.Context, req CheckoutReques
 		"currency":    req.Currency,
 		"email":       req.CustomerEmail,
 		"reference":   req.Reference,
-		"description": "OpenRisk " + req.Plan,
+		"description": "OpenDefender Risk " + req.Plan,
 		"callback":    req.SuccessURL,
 	}
 	httpReq, err := jsonRequest(ctx, http.MethodPost, strings.TrimRight(g.BaseURL, "/")+"/payments", payload)
@@ -205,7 +205,7 @@ func (g *CinetpayGateway) CreateCheckout(ctx context.Context, req CheckoutReques
 		"transaction_id": req.Reference,
 		"amount":         req.AmountMinor,
 		"currency":       req.Currency,
-		"description":    "OpenRisk " + req.Plan,
+		"description":    "OpenDefender Risk " + req.Plan,
 		"return_url":     req.SuccessURL,
 		"notify_url":     req.SuccessURL,
 		"customer_email": req.CustomerEmail,

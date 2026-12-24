@@ -101,5 +101,4 @@ export const REDIRECT_ROUTES: RouteDef[] = [
   { path: '/analytics/permissions', name: '→ Settings', kind: 'redirect', redirectsTo: '/settings' },
   { path: '/risk-management', name: '→ Risks', kind: 'redirect', redirectsTo: '/risks' },
   { path: '/bulk-operations', name: '→ Risks', kind: 'redirect', redirectsTo: '/risks' },
-  { path: '/this-route-does-not-exist', name: 'Catch-all → Dashboard', kind: 'redirect', redirectsTo: '/' },
 ];

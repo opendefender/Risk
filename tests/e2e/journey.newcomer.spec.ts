@@ -37,8 +37,14 @@ test.describe('newcomer — first value (Aha)', () => {
     const t0 = Date.now();
 
     // Open the global "New risk" modal (sidebar quick action dispatches this event).
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('openrisk:new-risk')));
-    await page.locator('input[name="title"]').first().waitFor({ state: 'visible', timeout: 10_000 });
+    // The shell drops the event until its listener is mounted and the profile
+    // has granted risks:create (#739), so a single dispatch right after
+    // domcontentloaded raced it and was lost (#1180). Re-dispatch until it lands.
+    const titleInput = page.locator('input[name="title"]').first();
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('openrisk:new-risk')));
+      await expect(titleInput).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await page.locator('input[name="title"]').first().fill(title);
     await page.locator('textarea').first().fill('Created by the newcomer E2E journey.');
     await page.locator('button[type="submit"]').first().click();

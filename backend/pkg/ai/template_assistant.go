@@ -183,8 +183,8 @@ func (a *TemplateAssistant) Answer(_ context.Context, in AssistantQuery) (Assist
 	if len(in.Snippets) == 0 {
 		return AssistantAnswer{
 			Answer: tr(in.Locale,
-				"Je n'ai trouvé aucun élément pertinent dans votre base GRC pour répondre à cette question. Précisez un risque, un contrôle ou une CVE, ou ajoutez les données correspondantes dans OpenRisk.",
-				"I found no relevant item in your GRC knowledge base for this question. Try naming a specific risk, control or CVE, or add the corresponding data in OpenRisk."),
+				"Je n'ai trouvé aucun élément pertinent dans votre base GRC pour répondre à cette question. Précisez un risque, un contrôle ou une CVE, ou ajoutez les données correspondantes dans OpenDefender Risk.",
+				"I found no relevant item in your GRC knowledge base for this question. Try naming a specific risk, control or CVE, or add the corresponding data in OpenDefender Risk."),
 			Sources: nil,
 		}, nil
 	}
