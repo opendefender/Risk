@@ -26,29 +26,40 @@ func ExportRisksPDF(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch risks for export"})
 	}
 
-	// 2. Initialisation du PDF
+	// 2. Envoi du fichier
+	c.Context().Response.Header.Set("Content-Type", "application/pdf")
+	c.Context().Response.Header.Set("Content-Disposition", "attachment; filename=openrisk_report.pdf")
+
+	return buildRisksPDF(risks).Output(c.Context().Response.BodyWriter())
+}
+
+// buildRisksPDF met en page le registre.
+func buildRisksPDF(risks []domain.Risk) *fpdf.Fpdf {
+	// 1. Initialisation du PDF
 	pdf := fpdf.New("P", "mm", "A4", "")
+	// Les polices intégrées sont en cp1252 : tout texte accentué passe par tr.
+	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	pdf.AddPage()
 	pdf.SetFont("Arial", "B", 16)
 	pdf.SetFillColor(240, 240, 240) // Gris clair
 
-	// 3. Titre et Métadonnées
-	pdf.CellFormat(190, 10, "OpenDefender Risk - Rapport d'Évaluation des Risques", "", 1, "C", false, 0, "")
+	// 2. Titre et Métadonnées
+	pdf.CellFormat(190, 10, tr("OpenDefender Risk - Rapport d'Évaluation des Risques"), "", 1, "C", false, 0, "")
 	pdf.SetFont("Arial", "", 10)
 	pdf.CellFormat(190, 6, fmt.Sprintf("Date du rapport: %s", time.Now().Format("02 Jan 2006")), "", 1, "C", false, 0, "")
 	pdf.Ln(8)
 
-	// 4. En-tête du tableau
+	// 3. En-tête du tableau
 	header := []string{"Score", "Titre du Risque", "Impact", "Proba", "Assets Impactés"}
 	colWidths := []float64{15, 85, 20, 20, 50}
 
 	pdf.SetFont("Arial", "B", 10)
 	for i, h := range header {
-		pdf.CellFormat(colWidths[i], 7, h, "1", 0, "C", true, 0, "")
+		pdf.CellFormat(colWidths[i], 7, tr(h), "1", 0, "C", true, 0, "")
 	}
 	pdf.Ln(-1)
 
-	// 5. Contenu du tableau
+	// 4. Contenu du tableau
 	pdf.SetFont("Arial", "", 9)
 	for _, risk := range risks {
 		// Assets list (simple string)
@@ -62,13 +73,13 @@ func ExportRisksPDF(c *fiber.Ctx) error {
 
 		// Pour la lisibilité, les cellules sont définies par ligne
 		pdf.CellFormat(colWidths[0], 6, fmt.Sprintf("%.2f", risk.Score), "1", 0, "C", false, 0, "")
-		pdf.CellFormat(colWidths[1], 6, risk.Title, "1", 0, "L", false, 0, "")
+		pdf.CellFormat(colWidths[1], 6, tr(risk.Title), "1", 0, "L", false, 0, "")
 		pdf.CellFormat(colWidths[2], 6, fmt.Sprintf("%.2f", risk.Impact), "1", 0, "C", false, 0, "")
 		pdf.CellFormat(colWidths[3], 6, fmt.Sprintf("%.2f", risk.Probability), "1", 0, "C", false, 0, "")
 
 		// Gérer le cas où le texte des assets est trop long (multi-line)
 		x, y := pdf.GetXY()
-		pdf.MultiCell(colWidths[4], 6, assetNames, "1", "L", false)
+		pdf.MultiCell(colWidths[4], 6, tr(assetNames), "1", "L", false)
 		pdf.SetXY(x+colWidths[4], y) // Repositionner le curseur après le MultiCell
 
 		// IMPORTANT: Revenir à la ligne si la cellule Assets a pris plusieurs lignes
@@ -80,11 +91,7 @@ func ExportRisksPDF(c *fiber.Ctx) error {
 		pdf.Ln(6) // Nouvelle ligne
 	}
 
-	// 6. Envoi du fichier
-	c.Context().Response.Header.Set("Content-Type", "application/pdf")
-	c.Context().Response.Header.Set("Content-Disposition", "attachment; filename=openrisk_report.pdf")
-
-	return pdf.Output(c.Context().Response.BodyWriter())
+	return pdf
 }
 
 // ExportMetricsCSV exports metrics in CSV format
