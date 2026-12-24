@@ -33,6 +33,30 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-158 — BCEAO catalogue 2.0.0: scope of the fix, CARTE-4 retired, no sign-off (#1182) · decided 2026-12-25
+**Decided (agent, 2026-12-25)** — for #1182, under D-089. The owner asked for the BCEAO framework to be
+"complet et valide", not only ME-5. Nothing irreversible and nothing that spends money.
+**Questions and choices**
+1. *Scope.* Options: fix ME-5 and add art. 34 only, as #1182 states; or re-read every row and add the
+   missing obligations. **Chosen: every row.** The full re-read found 21 drifted rows and 2 mis-cited ones
+   (SURV-1/2, #1189), so fixing ME-5 alone would have left a framework that is not valid. #1189 is resolved
+   by the same change, because both edit the same rows' content version.
+2. *Texts not yet modelled.* Options: stay within the instruments already cited; or add Instruction
+   n°001-01-2024 Title IV (binds every payment service provider, banks included) and Avis n°0019 (PI-SPI,
+   in force 2026-11-02). **Chosen: add them** (SP-1 to SP-4, PISPI-1/2). Reason: they bind the same
+   institutions today, and a "complete" payment framework without them would mislead its user.
+3. *CARTE-4.* Options: keep it, reworded as a merchant duty; or retire it. **Chosen: retire**, and never
+   reuse the code. Reason: art. 141 binds the merchant; a bank assessing itself would be scored on someone
+   else's obligation. Retiring an item is MAJOR under ADR 0013 D3, hence 2.0.0.
+4. *Sign-off.* Options: set `Review.Status = reviewed` from the agent re-read; or keep `unreviewed` and
+   commit the review record. **Chosen: keep `unreviewed`** (D-120: a sign-off needs a human reviewer). The
+   record is `docs/compliance/reviews/bceao-2026-12-25.md`, ready for #1469.
+**Consequence** — 35 → 56 controls. Existing tenants keep their imported text (no pack upgrade exists yet,
+ADR 0013); CHANGELOG.md tells them to re-evaluate ME-5 and the other changed rows. Re-import adds the 22
+new rows.
+**Overturn** — restore a row in `catalog_bceao_2002.go` and bump the content version; un-retiring CARTE-4
+is a MINOR addition under a new code.
+
 ### D-157 — Self-hosted is free; paid modules come later, on the hosted offer (#781) · decided 2026-12-19
 **Decided (owner, 2026-12-19)** — asked during #781.
 

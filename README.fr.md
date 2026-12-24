@@ -254,7 +254,7 @@ par `TestExpectedControlCounts` dans `backend/pkg/compliance/catalog_test.go`.
 | Référentiel | Édition | Contrôles | Portée | Clé |
 |---|---|---|---|---|
 | COBAC (CEMAC) — contrôle interne | R-2016/04 | 45 | Obligations de contrôle interne | `cobac` |
-| BCEAO / UEMOA — systèmes de paiement | Règlement 15/2002/CM/UEMOA | 35 | Le règlement et ses instructions | `bceao` |
+| BCEAO / UEMOA — systèmes de paiement | Règlement 15/2002/CM/UEMOA | 56 | Le règlement et ses textes d'application en vigueur, dont la monnaie électronique modifiée par l'Instruction n°020 (2026) | `bceao` |
 | ANTIC (Cameroun) — cybersécurité | Loi 2010/012 | 25 | Obligations des opérateurs et des autorités de certification | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Contrôles de l'annexe A | `iso27001-2022` |
 | ISO/IEC 27005 | 2022 | 19 | Activités du processus, clauses 5 à 10 | `iso27005-2022` |
