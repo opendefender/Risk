@@ -38,8 +38,8 @@ let a tenant paste text from its own licensed copy into its own controls.
 "complet et valide", not only ME-5. Nothing irreversible and nothing that spends money.
 **Questions and choices**
 1. *Scope.* Options: fix ME-5 and add art. 34 only, as #1182 states; or re-read every row and add the
-   missing obligations. **Chosen: every row.** The full re-read found 21 drifted rows and 2 mis-cited ones
-   (SURV-1/2, #1189), so fixing ME-5 alone would have left a framework that is not valid. #1189 is resolved
+   missing obligations. **Chosen: every row.** The full re-read found 21 drifted rows (20 rewritten, CARTE-4 retired)
+   and 2 mis-cited ones (SURV-1/2, #1189), so fixing ME-5 alone would have left a framework that is not valid. #1189 is resolved
    by the same change, because both edit the same rows' content version.
 2. *Texts not yet modelled.* Options: stay within the instruments already cited; or add Instruction
    n°001-01-2024 Title IV (binds every payment service provider, banks included) and Avis n°0019 (PI-SPI,
