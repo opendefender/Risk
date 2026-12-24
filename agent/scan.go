@@ -378,10 +378,25 @@ func validateTarget(t string) error {
 	if net.ParseIP(t) != nil {
 		return nil
 	}
-	if isHostname(t) {
+	if !numericOnly(t) && isHostname(t) {
 		return nil
 	}
 	return fmt.Errorf("invalid target %q: not an IP, hostname or CIDR", t)
+}
+
+// numericOnly reports whether s is made only of digits, dots and hyphens. nmap
+// reads such a string as an IPv4 octet range ("10.0.0.1-254",
+// "1-223.0-255.0-255.0-255"), which would escape the /24 scope while passing
+// the hostname grammar. A real IP was accepted before this check runs, and a
+// DNS name never has an all-numeric top label (RFC 3696 §2), so nothing valid
+// is lost mirrors the backend's internal/scanner (GHSA-7qhf-897r-4rhq).
+func numericOnly(s string) bool {
+	for _, r := range s {
+		if !(r == '.' || r == '-' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
 }
 
 // isHostname accepts an RFC 1123 hostname: dot-separated labels of 1–63

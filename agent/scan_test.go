@@ -70,7 +70,7 @@ func TestNmapArgs_SeparatesTargetsFromOptions(t *testing.T) {
 
 // GHSA-7qhf-897r-4rhq: a target that starts with "-" reached nmap as an option.
 func TestValidateTarget(t *testing.T) {
-	ok := []string{"10.0.0.5", "192.168.1.0/24", "10.0.0.1/32", "host.internal", "srv-01", "a-b.example", " 10.0.0.5 "}
+	ok := []string{"10.0.0.5", "192.168.1.0/24", "10.0.0.1/32", "host.internal", "srv-01", "a-b.example", " 10.0.0.5 ", "1host.example", "srv-01.10-0.example"}
 	for _, tgt := range ok {
 		if err := validateTarget(tgt); err != nil {
 			t.Errorf("expected %q to be valid, got %v", tgt, err)
@@ -79,6 +79,7 @@ func TestValidateTarget(t *testing.T) {
 	bad := []string{
 		"", "10.0.0.0/16", "0.0.0.0/0", "10.0.0.0/23",
 		"-iR1000", "-iR1", "-oNx", "-iLx", "--script=x", "-", " -iR1 ",
+		"1-223.0-255.0-255.0-255", "10.0-255.0-255.0-255", "10.0.0.1-254", "10.0.0.0-1", "0-255", "4294967295", "10.0.0",
 		"host.-iR1", "host-", "a..b", "a b", "not a host!", "a_b",
 	}
 	for _, tgt := range bad {
