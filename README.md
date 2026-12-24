@@ -6,9 +6,9 @@
 
   # OpenDefender Risk
 
-  **The open-source risk register where every score shows its arithmetic.**
+  **The open-source GRC platform that links risks, assets, compliance, evidence and vendors.**
 
-  Self-hosted or hosted GRC for banks, microfinance institutions and SMEs.<br />
+  Every risk score shows its arithmetic. Run it on your own server, or join the hosted beta.<br />
   COBAC, BCEAO and ANTIC Cameroon, next to ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more.
 
   [Website](https://opendefender.app/?utm_source=github&utm_medium=readme) ·
@@ -32,11 +32,14 @@
 
 ## Why another GRC tool?
 
-Most risk tools hand you a number and ask you to trust it. OpenDefender Risk hands you the arithmetic.
+A risk never lives alone. It touches an asset, depends on a control, sometimes comes from a vendor, and one day you have to show an auditor what was done about it. OpenDefender Risk keeps those links in one place.
 
-- **A score you can check.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality, the same formula for every risk, with fixed thresholds ([formula](docs/SCORE_ENGINE_FORMULA.md), [Risk management](#1-risk-management)).
-- **Risk in money.** A FAIR-style annual loss expectancy per risk, computed in XAF and shown in eight currencies (Beta).
-- **Regional frameworks next to the global ones.** COBAC, BCEAO and ANTIC Cameroon ship with the product; ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more are importable. Control text is reformulated and pending professional review (Beta, [Compliance content](#compliance-content)).
+- **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality, the same formula for every risk, with fixed thresholds ([formula](docs/SCORE_ENGINE_FORMULA.md)), and a mitigation plan to follow up ([Risk management](#1-risk-management)).
+- **Assets and vulnerabilities.** Inventory, dependencies and topology, next to a vulnerability register that sorts findings from P1 to P4 ([Cyber risk](#4-cyber-risk)).
+- **Compliance.** Gap analysis, reports and your own frameworks in JSON. Seventeen catalogues are ready to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, NIST CSF, SOC 2, DORA and NIS2; their text is reformulated and pending professional review (Beta, [Compliance content](#compliance-content)).
+- **Evidence and audits.** Files are hashed on upload and checked again on every download, audits generate their remediation plans, and the audit trail is hash-chained ([Evidence](#7-evidence), [Audit](#6-audit)).
+- **Incidents and decisions.** Incident timeline and post-mortem, approval workflows, delegations, roles and automation rules ([GRC](#2-grc-governance)).
+- **Vendors and money.** Questionnaires sent by link with a vendor score, and an estimated annual loss per risk, computed in XAF and shown in eight currencies (Beta).
 - **Yours to run.** AGPL-3.0 core, one installer script, no cap on users, risks or assets when self-hosted (Beta).
 - **Claims with evidence.** Every capability on this page carries a maturity level and the test or claim that backs it. The known gaps are listed too.
 
@@ -51,9 +54,10 @@ the evidence behind it: a row of the
 [Marketing Claim Matrix](docs/MARKETING_CLAIM_MATRIX.md), or a file path and a test
 that exist on `develop`. A capability with neither is not on this page.
 
-OpenDefender Risk keeps a risk register scored by a fixed formula, links risks to assets,
-vendors, controls and evidence, imports regulatory control catalogues, and runs as a
-multi-tenant web application (Go API, React frontend, PostgreSQL, Redis).
+OpenDefender Risk links risks to assets, vulnerabilities, vendors, controls, evidence,
+audits and incidents, imports regulatory control catalogues, scores every risk with a
+fixed formula, and runs as a multi-tenant web application (Go API, React frontend,
+PostgreSQL, Redis).
 
 ---
 
@@ -82,10 +86,10 @@ named just before it. A UI route is the path after the application's address.
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| Risk register: create, edit, import, lifecycle, timeline | Preview | `backend/internal/application/risk/` › `create_risk_test.go`, `import_risks_test.go` · UI `frontend/src/features/risks/` | — |
-| Risk score = Probability × Impact × Asset criticality, with critical / high / medium / low thresholds | Preview | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) · [docs/SCORE_ENGINE_FORMULA.md](docs/SCORE_ENGINE_FORMULA.md) | — |
-| SmartScore (0–100, eight weighted factors), shown next to the risk score, never replacing it | Preview | `backend/pkg/scoring/smart.go` · `backend/pkg/scoring/smart_test.go` | Plan-gated on hosted plans (`smart_score`, `backend/pkg/entitlements/entitlements.go`). |
-| Mitigation plans with sub-actions | Preview | `backend/internal/application/mitigation/` › `create_plan_usecase_test.go`, `complete_subaction_usecase_test.go` | — |
+| Risk register: create, edit, import, lifecycle, timeline | **GA** | Claim matrix **C-013** · `backend/internal/application/risk/` › `create_risk_test.go`, `import_risks_test.go` · UI `frontend/src/features/risks/` | — |
+| Risk score = Probability × Impact × Asset criticality, with critical / high / medium / low thresholds | **GA** | Claim matrix **C-014** · `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) · [docs/SCORE_ENGINE_FORMULA.md](docs/SCORE_ENGINE_FORMULA.md) | — |
+| SmartScore (0–100, eight weighted factors), shown next to the risk score, never replacing it | **GA** | Claim matrix **C-015** · `backend/pkg/scoring/smart.go` · `backend/pkg/scoring/smart_test.go` | Plan-gated on hosted plans (`smart_score`, `backend/pkg/entitlements/entitlements.go`). |
+| Mitigation plans with sub-actions | **GA** | Claim matrix **C-016** · `backend/internal/application/mitigation/` › `create_plan_usecase_test.go`, `complete_subaction_usecase_test.go` | — |
 | FAIR-style financial quantification (SLE, ARO, ALE, residual ALE, ROSI), computed in XAF and shown in eight currencies; deterministic ALE per risk on every hosted plan, portfolio dashboard and Monte-Carlo from Pro | Beta | Claim matrix **C-004** · `backend/pkg/crq/` | Engine and handler tests pass (2026-12-10), but no live run on a reproducible stack is recorded; the projection chart clips its Y-axis labels ([#655](https://github.com/opendefender/OpenRisk/issues/655)). |
 | First value: a new organisation reaches a Posture Reveal computed from its own risks and controls in under 8 minutes | Beta | Claim matrix **C-002** · `tests/e2e/activation.spec.ts` | The nine activation tests have not yet passed in one run on a CI runner (authentication rate limit); `product-verifier` must reproduce. |
 | Onboarding checklist that reflects work done before it existed | Beta | Claim matrix **C-003** · `backend/internal/infrastructure/repository/gorm_activation_backfill_test.go` | The `profile` step cannot be derived from any record. |
@@ -94,11 +98,11 @@ named just before it. A UI route is the path after the application's address.
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| Approval workflows and delegations | Preview | `backend/internal/application/governance/` › `governance_test.go`, `approval_ownership_test.go` · UI route `governance` | — |
-| Organisations, members, invitations and seat limits | Preview | `backend/internal/application/membership/` › `invitations_test.go`, `seat_quota_test.go` | — |
-| Role-based access control and personal access tokens | Preview | `backend/internal/middleware/pat_roles_test.go` (`TestPATRoles_ScopedAdminTokenFailsRoleGuards`) · UI routes `settings/members`, `settings` (API tokens tab) | — |
-| Automation rules and SLA tracking | Preview | `backend/internal/application/automation/` › `engine_test.go`, `sla_test.go` | — |
-| Self-hosted install with no cap on users, risks, assets, frameworks, rules, scans or approval workflows | Beta | Claim matrix **C-008** · `backend/pkg/entitlements/selfhosted_test.go` | No live boot of the self-host compose recorded for this claim; no screen creates an SSO account yet ([#1165](https://github.com/opendefender/OpenRisk/issues/1165)). |
+| Approval workflows and delegations | **GA** | Claim matrix **C-017** · `backend/internal/application/governance/` › `governance_test.go`, `approval_ownership_test.go` · UI route `governance` | — |
+| Organisations, members, invitations and seat limits | **GA** | Claim matrix **C-018** · `backend/internal/application/membership/` › `invitations_test.go`, `seat_quota_test.go` | — |
+| Role-based access control and personal access tokens | **GA** | Claim matrix **C-019** · `backend/internal/middleware/pat_roles_test.go` (`TestPATRoles_ScopedAdminTokenFailsRoleGuards`) · UI routes `settings/members`, `settings` (API tokens tab) | — |
+| Automation rules and SLA tracking | **GA** | Claim matrix **C-020** · `backend/internal/application/automation/` › `engine_test.go`, `sla_test.go` | — |
+| Self-hosted install with no cap on users, risks, assets, frameworks, rules, scans or approval workflows | Beta | Claim matrix **C-008** · `backend/pkg/entitlements/selfhosted_test.go` | The install workflow is green on `develop` (2026-12-02), but it does not assert the absence of caps, which rests on unit tests. No screen creates an SSO account yet ([#1165](https://github.com/opendefender/OpenRisk/issues/1165)). Some modules still carry the commercial licence header; aligning the licence files with free self-hosting is tracked in [#1716](https://github.com/opendefender/OpenRisk/issues/1716). |
 
 ### 3. Compliance
 
@@ -107,19 +111,19 @@ named just before it. A UI route is the path after the application's address.
 | Import a custom framework from JSON (schema_version 1, up to 2 MiB and 2000 controls, all or nothing) | **GA** | Claim matrix **C-011** | JSON only: no CSV, no OSCAL. Imported content is the tenant's own, unreviewed text. |
 | Export a framework as JSON from its page | **GA** | Claim matrix **C-012** | JSON only. |
 | African regulatory catalogues: COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA, ANTIC Cameroon Loi 2010/012 | Beta | Claim matrix **C-005** | Reformulated, pending professional validation; review status `unreviewed` ([#1469](https://github.com/opendefender/OpenRisk/issues/1469)). |
-| Fourteen other importable catalogues (see [Compliance content](#compliance-content)) | Preview | `backend/pkg/compliance/catalog_*.go` · `backend/pkg/compliance/catalog_test.go` (`TestExpectedControlCounts`) | Same caveat: reformulated, pending professional validation, all `unreviewed`. |
-| Gap analysis and compliance report | Preview | `backend/internal/application/compliance/` › `gap_analysis_test.go`, `generate_compliance_report_test.go` | — |
-| Control status computed from evidence and tests | Preview | `backend/internal/application/controlstatus/` › `compute_test.go` · [docs/adr/0012-control-status-engine.md](docs/adr/0012-control-status-engine.md) | — |
-| Control exceptions | Preview | `backend/internal/application/controlexception/control_exception_test.go` | — |
+| Fourteen other importable catalogues (see [Compliance content](#compliance-content)) | Beta | Claim matrix **C-024** · `backend/pkg/compliance/catalog_*.go` · `backend/pkg/compliance/catalog_test.go` (`TestExpectedControlCounts`) | Same caveat: reformulated, pending professional validation, all `unreviewed`. |
+| Gap analysis and compliance report | **GA** | Claim matrix **C-021** · `backend/internal/application/compliance/` › `gap_analysis_test.go`, `generate_compliance_report_test.go` | — |
+| Control status computed from evidence and tests | Beta | Claim matrix **C-022** · `backend/internal/application/controlstatus/` › `compute_test.go` · [docs/adr/0012-control-status-engine.md](docs/adr/0012-control-status-engine.md) | The engine is unit-tested; its Postgres-backed tests were skipped in the last sweep (2026-12-17). |
+| Control exceptions | **GA** | Claim matrix **C-023** · `backend/internal/application/controlexception/control_exception_test.go` | — |
 
 ### 4. Cyber risk
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| Asset inventory, dependencies and topology | Preview | `backend/internal/application/asset/` › `create_asset_test.go`, `topology_test.go` · UI `frontend/src/features/assets/` | — |
-| Asset discovery: 10 collectors (AWS, Azure, Google Cloud, Kubernetes, Docker, VMware vCenter, Active Directory, Microsoft 365, GitHub, GitLab) and an on-premise agent (nmap) | Beta | Claim matrix **C-006** · `backend/internal/scanner/collectors/` | The AWS, Azure and Google Cloud collectors have no test; no scan against a real account is recorded. |
-| Vulnerability register and prioritisation | Preview | `backend/internal/application/vulnerability/vulnerability_test.go` · `backend/pkg/vulnprio/vulnprio_test.go` | — |
-| Incident register, timeline and post-mortem | Preview | `backend/internal/handler/incident_handler_test.go` (`TestIncidentE2EFlow`, `TestIncident_CrossTenant`) · `backend/internal/application/incident/postmortem_test.go` | The War Room screen shows a real incident's timeline; its roster, tasks and chat are not backed by a service ([#207](https://github.com/opendefender/OpenRisk/issues/207)). |
+| Asset inventory, dependencies and topology | **GA** | Claim matrix **C-025** · `backend/internal/application/asset/` › `create_asset_test.go`, `topology_test.go` · UI `frontend/src/features/assets/` | — |
+| Asset discovery: 10 collectors (AWS, Azure, Google Cloud, Kubernetes, Docker, VMware vCenter, Active Directory, Microsoft 365, GitHub, GitLab) and an on-premise agent (nmap) | Beta | Claim matrix **C-006** · `backend/internal/scanner/collectors/` | The AWS and Azure collectors have no test, Google Cloud only has tests of its refusal paths; no scan against a real account is recorded. |
+| Vulnerability register and prioritisation | **GA** | Claim matrix **C-026** · `backend/internal/application/vulnerability/vulnerability_test.go` · `backend/pkg/vulnprio/vulnprio_test.go` | — |
+| Incident register, timeline and post-mortem | **GA** | Claim matrix **C-027** · `backend/internal/handler/incident_handler_test.go` (`TestIncidentE2EFlow`, `TestIncident_CrossTenant`) · `backend/internal/application/incident/postmortem_test.go` | The War Room screen (Beta, **C-028**) shows a real incident's timeline and task board and can close it; it has no chat and no participant invitations ([#207](https://github.com/opendefender/OpenRisk/issues/207)). |
 
 ### 5. Third-party risk
 
@@ -131,15 +135,15 @@ named just before it. A UI route is the path after the application's address.
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| Audit trail of create / update / delete on auditable records, hash-chained, tampering detected | Preview | `backend/internal/infrastructure/audittrail/plugin_test.go` · `backend/internal/handler/audit_trail_e2e_test.go` (`TestAuditTrail_TamperingIsDetectedThroughTheRepository`) · UI route `governance/audit-trail` | — |
-| Compliance audits with generated remediation plans | Preview | `backend/internal/application/complianceaudit/` › `create_audit_test.go`, `generate_remediations_test.go` · UI route `compliance/audits` | — |
+| Audit trail of create / update / delete on auditable records, hash-chained, tampering detected | **GA** | Claim matrix **C-029** · `backend/internal/infrastructure/audittrail/plugin_test.go` · `backend/internal/handler/audit_trail_e2e_test.go` (`TestAuditTrail_TamperingIsDetectedThroughTheRepository`) · UI route `governance/audit-trail` | — |
+| Compliance audits with generated remediation plans | **GA** | Claim matrix **C-030** · `backend/internal/application/complianceaudit/` › `create_audit_test.go`, `generate_remediations_test.go` · UI route `compliance/audits` | — |
 
 ### 7. Evidence
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| Evidence hashed (SHA-256) on upload and re-verified on every download; an altered file is never served | Beta | Claim matrix **C-010** | Evidence library: assurance badge per row, and a toast when a download is refused for integrity. Evidence drawer: provenance section with fingerprint and signature state, and an integrity alert when a download is refused. The integrity result of a served download shows only where the response header reaches the browser ([#1451](https://github.com/opendefender/OpenRisk/issues/1451)); a coordinated change of a file and its stored hash is not detected. |
-| Evidence library, missing-evidence view, expiry tracking | Preview | `backend/internal/application/evidence/` › `usecases_test.go`, `missing_test.go` · `backend/internal/infrastructure/workers/evidence_expiry_worker_test.go` · UI route `compliance/evidence` | — |
+| Evidence hashed (SHA-256) on upload and re-verified on every download; an altered file is never served | **GA** | Claim matrix **C-010** | Evidence library: assurance badge per row, and a toast when a download is refused for integrity. Evidence drawer: provenance section with fingerprint and signature state, and an integrity alert when a download is refused. The integrity result of a served download shows only where the response header reaches the browser ([#1451](https://github.com/opendefender/OpenRisk/issues/1451)); a coordinated change of a file and its stored hash is not detected. |
+| Evidence library, missing-evidence view, expiry tracking | **GA** | Claim matrix **C-031** · `backend/internal/application/evidence/` › `usecases_test.go`, `missing_test.go` · `backend/internal/infrastructure/workers/evidence_expiry_worker_test.go` · UI route `compliance/evidence` | — |
 | Append-only chain of custody for evidence, chained into the audit trail | In Development | [#1450](https://github.com/opendefender/OpenRisk/issues/1450) | — |
 | Tamper-evident evidence vault | Planned | [#380](https://github.com/opendefender/OpenRisk/issues/380): will store evidence so that any later change is detectable | — |
 
@@ -147,15 +151,15 @@ named just before it. A UI route is the path after the application's address.
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| Threat list per tenant, with dismissal | Preview | `backend/internal/application/threatintel/threatintel_test.go` · UI route `threat-intel` | Plan-gated on hosted plans (`cti`). |
-| CVE matching against assets (NVD CPE) and enrichment of vulnerabilities | Preview | `backend/pkg/cti/nvd_cpe_test.go` · `backend/internal/application/vulnerability/cti_enrich_test.go` | — |
+| Threat list per tenant, with dismissal | **GA** | Claim matrix **C-034** · `backend/internal/application/threatintel/threatintel_test.go` · UI route `threat-intel` | Plan-gated on hosted plans (`cti`). |
+| CVE matching against assets (NVD CPE) and enrichment of vulnerabilities | Beta | Claim matrix **C-035** · `backend/pkg/cti/nvd_cpe_test.go` · `backend/internal/application/vulnerability/cti_enrich_test.go` | Tested on stubbed data; no run against the real NVD API is recorded. Plan-gated on hosted plans (`cti`). |
 
 ### 9. AI
 
 | Capability | Level | Evidence | Known limitation |
 |---|---|---|---|
-| AI advisor: treatment-plan suggestions, emerging-risk detection, audit summary, evidence analysis | Preview | `backend/internal/application/ai/ai_test.go` · UI route `ai/emerging-risks` | Enterprise Edition code (`LicenseRef-OpenRisk-Commercial`); plan-gated on hosted plans (`ai_advisor`). |
-| Without an API key, a deterministic template advisor answers instead of a model | Preview | `backend/pkg/ai/factory.go` · `backend/pkg/ai/template_advisor_test.go` (`TestNewAdvisor_FallsBackToTemplateWithoutKey`) | Unit-tested only. The end-to-end proof, and the published list of what changes without a key, are open in [#559](https://github.com/opendefender/OpenRisk/issues/559). |
+| AI advisor: treatment-plan suggestions, emerging-risk detection, audit summary, evidence analysis | Beta | Claim matrix **C-036** · `backend/internal/application/ai/ai_test.go` · UI route `ai/emerging-risks` | Enterprise Edition code (`LicenseRef-OpenRisk-Commercial`); plan-gated on hosted plans (`ai_advisor`). Tested on the template advisor only: the path that calls a model has no recorded run. |
+| Without an API key, a deterministic template advisor answers instead of a model | Beta | Claim matrix **C-037** · `backend/pkg/ai/factory.go` · `backend/pkg/ai/template_advisor_test.go` (`TestNewAdvisor_FallsBackToTemplateWithoutKey`) | Unit-tested only. The end-to-end proof, and the published list of what changes without a key, are open in [#559](https://github.com/opendefender/OpenRisk/issues/559). |
 
 ---
 
@@ -214,8 +218,8 @@ Each control listed has code and a test.
 **Known gaps**
 
 - Release artifacts and container images are not signed ([#795](https://github.com/opendefender/OpenRisk/issues/795)).
-- No release has shipped an SBOM yet. The pipeline exists; the claim stays off this
-  page until a real release carries one (claim matrix C-007).
+- Release candidates carry CycloneDX SBOMs and a `SHA256SUMS` file since `v1.1.0-rc.7`, but
+  nothing has yet shown that a failing dependency gate blocks a release (claim matrix C-007, Beta).
 - SAML2 is turned off until signed assertions are verified; its endpoints redirect to
   the login screen ([#1045](https://github.com/opendefender/OpenRisk/issues/1045)).
   OAuth2 providers can be configured, but no screen creates an SSO account yet
@@ -296,11 +300,12 @@ included (claim matrix C-008, C-009). Upgrades, backups and entitlements:
 
 ## Known limitations
 
-- No capability is GA except framework import and export (C-011, C-012). Everything
-  else stays Beta or Preview until `product-verifier` verifies it.
+- GA here means verified against the code and its tests (claim matrix sweep of 2026-12-17).
+  The product itself still ships as a release candidate, and Beta rows keep the limitation
+  written next to them.
 - No compliance catalogue has been reviewed by a qualified professional ([#1469](https://github.com/opendefender/OpenRisk/issues/1469)).
 - No performance benchmark is published.
-- Release artifacts are unsigned and no release has shipped an SBOM ([#795](https://github.com/opendefender/OpenRisk/issues/795), C-007).
+- Release artifacts are unsigned ([#795](https://github.com/opendefender/OpenRisk/issues/795)).
 - SAML2 is off and no screen creates an SSO account ([#1045](https://github.com/opendefender/OpenRisk/issues/1045), [#1165](https://github.com/opendefender/OpenRisk/issues/1165)).
 - Evidence signatures are stored but never verified, so no signature is shown as verified (the drawer would display one only if the server reported it, which it never does today); the chain of custody is in development ([#1450](https://github.com/opendefender/OpenRisk/issues/1450)).
 - The AI fallback without an API key is unit-tested, not proven end to end ([#559](https://github.com/opendefender/OpenRisk/issues/559)).
