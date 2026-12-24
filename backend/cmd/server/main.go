@@ -2595,7 +2595,8 @@ func main() {
 	api.Get("/stats/risk-distribution", cacheableHandlers.CacheDashboardStatsGET(handlers.GetRiskDistribution))
 	api.Get("/stats/mitigation-metrics", cacheableHandlers.CacheDashboardStatsGET(handlers.GetMitigationMetrics))
 	api.Get("/stats/top-vulnerabilities", cacheableHandlers.CacheDashboardStatsGET(handlers.GetTopVulnerabilities))
-	api.Get("/export/pdf", handlers.ExportRisksPDF)
+	// The PDF is the risk register: same permission as GET /risks.
+	api.Get("/export/pdf", middleware.RequirePermission("risks:read"), handlers.ExportRisksPDF)
 	api.Get("/stats/trends", middleware.Protected(rsaKeys, jtiBlacklistChecker), cacheableHandlers.CacheDashboardTimelineGET(handlers.GetGlobalRiskTrend))
 	// TODO(Phase 3): Reconnect /mitigations/recommended once the handler is
 	// properly implemented with tests and pagination.

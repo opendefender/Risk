@@ -29,7 +29,7 @@ type InvitationMailer struct {
 
 // NewInvitationMailer builds the mailer over a transport.
 func NewInvitationMailer(sender Sender) *InvitationMailer {
-	return &InvitationMailer{sender: sender, product: "OpenRisk"}
+	return &InvitationMailer{sender: sender, product: "OpenDefender Risk"}
 }
 
 // SendInvitation delivers the invitation, returning the transport's real error.
@@ -54,7 +54,7 @@ func (m *InvitationMailer) render(c copyBlock) string {
 func invitationCopy(mail membership.InvitationMail) copyBlock {
 	org := strings.TrimSpace(mail.OrgName)
 	if org == "" {
-		org = "OpenRisk"
+		org = "OpenDefender Risk"
 	}
 	inviter := strings.TrimSpace(mail.InviterName)
 	if inviter == "" {
@@ -62,12 +62,12 @@ func invitationCopy(mail membership.InvitationMail) copyBlock {
 	}
 
 	if strings.EqualFold(mail.Locale, "en") {
-		intro := fmt.Sprintf("You have been invited to join %s on OpenRisk.", org)
+		intro := fmt.Sprintf("You have been invited to join %s on OpenDefender Risk.", org)
 		if inviter != "" {
-			intro = fmt.Sprintf("%s invited you to join %s on OpenRisk.", inviter, org)
+			intro = fmt.Sprintf("%s invited you to join %s on OpenDefender Risk.", inviter, org)
 		}
 		return copyBlock{
-			subject: fmt.Sprintf("You have been invited to %s on OpenRisk", org),
+			subject: fmt.Sprintf("You have been invited to %s on OpenDefender Risk", org),
 			heading: "Join " + org,
 			paragraphs: []string{
 				intro,
@@ -80,12 +80,12 @@ func invitationCopy(mail membership.InvitationMail) copyBlock {
 		}
 	}
 
-	intro := fmt.Sprintf("Vous avez été invité à rejoindre %s sur OpenRisk.", org)
+	intro := fmt.Sprintf("Vous avez été invité à rejoindre %s sur OpenDefender Risk.", org)
 	if inviter != "" {
-		intro = fmt.Sprintf("%s vous invite à rejoindre %s sur OpenRisk.", inviter, org)
+		intro = fmt.Sprintf("%s vous invite à rejoindre %s sur OpenDefender Risk.", inviter, org)
 	}
 	return copyBlock{
-		subject: fmt.Sprintf("Invitation à rejoindre %s sur OpenRisk", org),
+		subject: fmt.Sprintf("Invitation à rejoindre %s sur OpenDefender Risk", org),
 		heading: "Rejoindre " + org,
 		paragraphs: []string{
 			intro,

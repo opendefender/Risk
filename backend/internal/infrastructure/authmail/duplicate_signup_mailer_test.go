@@ -15,8 +15,8 @@ func TestSendDuplicateSignup_GivesBothWaysBackInBothLanguages(t *testing.T) {
 	cases := []struct {
 		locale, subject, signIn, reset string
 	}{
-		{"en", "tried to create an OpenRisk account", "Sign in", "Reset my password"},
-		{"fr", "tenté de créer un compte OpenRisk", "Se connecter", "Réinitialiser mon mot de passe"},
+		{"en", "tried to create an OpenDefender Risk account", "Sign in", "Reset my password"},
+		{"fr", "tenté de créer un compte OpenDefender Risk", "Se connecter", "Réinitialiser mon mot de passe"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.locale, func(t *testing.T) {

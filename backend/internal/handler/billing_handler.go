@@ -142,7 +142,7 @@ func billingError(c *fiber.Ctx, err error) error {
 		return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
 	case billingapp.ErrNoGateway:
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-			"error": "Aucun moyen de paiement n'est configuré sur cette instance. Contactez OpenRisk pour activer votre plan.",
+			"error": "Aucun moyen de paiement n'est configuré sur cette instance. Contactez OpenDefender Risk pour activer votre plan.",
 			"code":  "no_gateway",
 		})
 	default:

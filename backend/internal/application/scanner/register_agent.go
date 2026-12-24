@@ -82,7 +82,7 @@ func (uc *RegisterAgentUseCase) Execute(ctx context.Context, in RegisterAgentInp
 		name = strings.TrimSpace(in.Hostname)
 	}
 	if name == "" {
-		name = "OpenRisk Agent"
+		name = "OpenDefender Risk Agent"
 	}
 
 	agent, err := uc.findReenrollable(ctx, in)

@@ -31,7 +31,7 @@ func TestNoticeMailer_RendersEnglishWithLink(t *testing.T) {
 	if s.subject != msg.Subject {
 		t.Fatalf("subject travels as a header, unescaped: %q", s.subject)
 	}
-	for _, want := range []string{"Hello Ann,", "Open in OpenRisk", `href="https://risk.example/risks/mitigations/42"`, "&lt;b&gt;Keys&lt;/b&gt;"} {
+	for _, want := range []string{"Hello Ann,", "Open in OpenDefender Risk", `href="https://risk.example/risks/mitigations/42"`, "&lt;b&gt;Keys&lt;/b&gt;"} {
 		if !strings.Contains(s.body, want) {
 			t.Fatalf("body misses %q", want)
 		}
@@ -47,7 +47,7 @@ func TestNoticeMailer_IgnoresNonPathLinks(t *testing.T) {
 	s := &noticeSender{}
 	m := NewNoticeMailer(s, "https://risk.example")
 	_ = m.SendNotice(context.Background(), "a@b.example", "", "fr", domain.NoticeMessage{Subject: "S"}, "https://evil.example")
-	if strings.Contains(s.body, "evil.example") || strings.Contains(s.body, "Ouvrir dans OpenRisk") {
+	if strings.Contains(s.body, "evil.example") || strings.Contains(s.body, "Ouvrir dans OpenDefender Risk") {
 		t.Fatal("a non-path link must not be rendered")
 	}
 	if !strings.Contains(s.body, "Bonjour à vous,") {

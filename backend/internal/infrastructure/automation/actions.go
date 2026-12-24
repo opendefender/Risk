@@ -79,7 +79,7 @@ func (a *RiskActions) EnsureRisk(ctx context.Context, req appauto.RiskRequest) (
 		OrganizationID: req.TenantID,
 		Name:           title,
 		Title:          title,
-		Description:    "Opened automatically by OpenRisk Security Automation.",
+		Description:    "Opened automatically by OpenDefender Risk Security Automation.",
 		Probability:    prob,
 		Impact:         impact,
 		Criticality:    crit,
