@@ -267,10 +267,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   interface copy in English and French, and the README use the new name. The Go module
   path, binaries, environment variables, Docker images, Helm chart and database names are
   unchanged.
-- **Everything the server writes for a person now says OpenDefender Risk (#1699).** E-mails,
+- **Text the server writes for a person now says OpenDefender Risk (#1699).** E-mails,
   PDF and CSV exports, chat notifications, tickets, checkout labels, the AI assistant and
   the name shown in authenticator apps. Accounts already in an authenticator app keep their
-  old label and keep working. `X-OpenRisk-*` headers and User-Agent values are unchanged.
+  old label and keep working. `X-OpenRisk-*` headers, User-Agent values, download file
+  names, ticket labels, the default sender address and the audit-trail export header are
+  unchanged.
 - **Security contact moved to `security@opendefender.app` (`SECURITY.md`).**
 - **Source builds need Go 1.26.11 (#1207)** (`backend/go.mod`).
 
