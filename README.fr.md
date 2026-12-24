@@ -72,7 +72,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Tenir un registre des risques : créer, modifier, importer, suivre chaque risque dans son cycle de vie et sa chronologie | **GA** | — | C-013 |
-| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | [La formule](docs/SCORE_ENGINE_FORMULA.md). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) ne la reçoivent pas à leur création. | C-014 |
+| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | Probabilité 0–1, impact 0–10, criticité de l'actif 0,1–3. Critique à partir de 7, élevé à partir de 4, moyen à partir de 2 ([le code](backend/pkg/scoring/engine.go)). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) ne la reçoivent pas à leur création. | C-014 |
 | Ouvrir un score pour voir ses termes, les actifs liés et le calcul | Beta | Servi par un point d'API dédié ; sa présence dans les réponses de liste et de détail n'a pas été vérifiée. | C-096 |
 | Voir un SmartScore (0–100, huit facteurs pondérés) à côté du score de risque | **GA** | Il ne remplace jamais le score de risque. Dépend du plan sur l'offre hébergée. | C-015 |
 | Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Vos propres catégories se créent par l'API seulement. Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |
@@ -256,7 +256,7 @@ Les niveaux suivent une seule règle : une ligne `VERIFIED` de la matrice donne 
 | C-011 | [matrice](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-012 | [matrice](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-013 | `backend/internal/application/risk/` › `create_risk_test.go`, `import_risks_test.go` · UI `frontend/src/features/risks/` |
-| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) · [docs/SCORE_ENGINE_FORMULA.md](docs/SCORE_ENGINE_FORMULA.md) |
+| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) |
 | C-015 | `backend/pkg/scoring/smart.go` · `backend/pkg/scoring/smart_test.go` |
 | C-016 | `backend/internal/application/mitigation/` › `create_plan_usecase_test.go`, `complete_subaction_usecase_test.go` |
 | C-017 | `backend/internal/application/governance/` › `governance_test.go`, `approval_ownership_test.go` |

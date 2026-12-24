@@ -72,7 +72,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Keep a risk register: create, edit, import, follow each risk through its lifecycle and timeline | **GA** | — | C-013 |
-| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | [The formula](docs/SCORE_ENGINE_FORMULA.md). Risks the system opens by itself (threat match, vulnerability rule, automation) do not get it when they are created. | C-014 |
+| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | Probability 0–1, impact 0–10, asset criticality 0.1–3. Critical from 7, high from 4, medium from 2 ([the code](backend/pkg/scoring/engine.go)). Risks the system opens by itself (threat match, vulnerability rule, automation) do not get it when they are created. | C-014 |
 | Open a score to see its terms, the linked assets and the working | Beta | Served by a dedicated API endpoint; list and detail responses were not checked for it. | C-096 |
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
 | Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
@@ -256,7 +256,7 @@ The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` ro
 | C-011 | [matrix](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-012 | [matrix](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-013 | `backend/internal/application/risk/` › `create_risk_test.go`, `import_risks_test.go` · UI `frontend/src/features/risks/` |
-| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) · [docs/SCORE_ENGINE_FORMULA.md](docs/SCORE_ENGINE_FORMULA.md) |
+| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) |
 | C-015 | `backend/pkg/scoring/smart.go` · `backend/pkg/scoring/smart_test.go` |
 | C-016 | `backend/internal/application/mitigation/` › `create_plan_usecase_test.go`, `complete_subaction_usecase_test.go` |
 | C-017 | `backend/internal/application/governance/` › `governance_test.go`, `approval_ownership_test.go` |
