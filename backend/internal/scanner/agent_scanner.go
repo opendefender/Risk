@@ -35,7 +35,7 @@ func newAgentScanner(name string, provider domain.ScannerProvider) *agentScanner
 // NewNmapScanner / NewAgentScanner register the two agent-based providers.
 func NewNmapScanner() Scanner { return newAgentScanner("Nmap On-Prem Scanner", domain.ProviderNmap) }
 func NewAgentScanner() Scanner {
-	return newAgentScanner("OpenRisk Agent Scanner", domain.ProviderAgent)
+	return newAgentScanner("OpenDefender Risk Agent Scanner", domain.ProviderAgent)
 }
 
 func (s *agentScanner) Name() string       { return s.name }

@@ -28,7 +28,7 @@ type NoticeMailer struct {
 // NewNoticeMailer builds the mailer. baseURL is the app's public origin; the
 // notice's in-app path is appended to it for the call to action.
 func NewNoticeMailer(sender Sender, baseURL string) *NoticeMailer {
-	return &NoticeMailer{sender: sender, product: "OpenRisk", baseURL: strings.TrimRight(baseURL, "/")}
+	return &NoticeMailer{sender: sender, product: "OpenDefender Risk", baseURL: strings.TrimRight(baseURL, "/")}
 }
 
 // SendNotice renders and sends one notice. link is an in-app path ("" for
@@ -40,9 +40,9 @@ func (m *NoticeMailer) SendNotice(ctx context.Context, to, fullName, locale stri
 	c := noticeCopy(locale, displayName(fullName, locale), msg)
 	if link != "" && m.baseURL != "" && strings.HasPrefix(link, "/") {
 		c.ctaURL = m.baseURL + link
-		c.ctaLabel = "Ouvrir dans OpenRisk"
+		c.ctaLabel = "Ouvrir dans OpenDefender Risk"
 		if locale == "en" {
-			c.ctaLabel = "Open in OpenRisk"
+			c.ctaLabel = "Open in OpenDefender Risk"
 		}
 	}
 	mm := &Mailer{product: m.product}
@@ -51,10 +51,10 @@ func (m *NoticeMailer) SendNotice(ctx context.Context, to, fullName, locale stri
 
 func noticeCopy(locale, name string, msg domain.NoticeMessage) copyBlock {
 	greeting := fmt.Sprintf("Bonjour %s,", name)
-	footnote := "Vous recevez cet e-mail parce que vous êtes concerné par ce travail dans OpenRisk. Vous pouvez choisir les e-mails que vous recevez dans les paramètres de notification de votre compte."
+	footnote := "Vous recevez cet e-mail parce que vous êtes concerné par ce travail dans OpenDefender Risk. Vous pouvez choisir les e-mails que vous recevez dans les paramètres de notification de votre compte."
 	if locale == "en" {
 		greeting = fmt.Sprintf("Hello %s,", name)
-		footnote = "You are receiving this because this work involves you in OpenRisk. You can choose which e-mails you get in your account's notification settings."
+		footnote = "You are receiving this because this work involves you in OpenDefender Risk. You can choose which e-mails you get in your account's notification settings."
 	}
 	return copyBlock{
 		subject:    msg.Subject,

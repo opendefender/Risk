@@ -33,7 +33,7 @@ func ExportRisksPDF(c *fiber.Ctx) error {
 	pdf.SetFillColor(240, 240, 240) // Gris clair
 
 	// 3. Titre et Métadonnées
-	pdf.CellFormat(190, 10, "OpenRisk - Rapport d'Évaluation des Risques", "", 1, "C", false, 0, "")
+	pdf.CellFormat(190, 10, "OpenDefender Risk - Rapport d'Évaluation des Risques", "", 1, "C", false, 0, "")
 	pdf.SetFont("Arial", "", 10)
 	pdf.CellFormat(190, 6, fmt.Sprintf("Date du rapport: %s", time.Now().Format("02 Jan 2006")), "", 1, "C", false, 0, "")
 	pdf.Ln(8)

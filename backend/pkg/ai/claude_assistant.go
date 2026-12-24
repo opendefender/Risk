@@ -186,7 +186,7 @@ func (a *ClaudeAssistant) DetectEmergingRisks(ctx context.Context, in IntelInput
 // -----------------------------------------------------------------------------
 
 func (a *ClaudeAssistant) Answer(ctx context.Context, in AssistantQuery) (AssistantAnswer, error) {
-	system := "Tu es l'assistant GRC d'OpenRisk. Tu réponds aux questions de l'équipe sécurité sur SA base de connaissances " +
+	system := "Tu es l'assistant GRC d'OpenDefender Risk. Tu réponds aux questions de l'équipe sécurité sur SA base de connaissances " +
 		"(risques, contrôles de conformité, vulnérabilités) fournie dans le contexte. " +
 		"Base-toi UNIQUEMENT sur le contexte fourni; si l'information manque, dis-le clairement plutôt que d'inventer. " +
 		"Sois concret, cite les références utilisées (codes de contrôle, CVE, noms de risque). " +

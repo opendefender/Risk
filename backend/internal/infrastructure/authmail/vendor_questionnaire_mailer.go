@@ -26,7 +26,7 @@ type VendorQuestionnaireMailer struct {
 
 // NewVendorQuestionnaireMailer builds the mailer over a transport.
 func NewVendorQuestionnaireMailer(sender Sender) *VendorQuestionnaireMailer {
-	return &VendorQuestionnaireMailer{sender: sender, product: "OpenRisk"}
+	return &VendorQuestionnaireMailer{sender: sender, product: "OpenDefender Risk"}
 }
 
 // SendQuestionnaire delivers the link, returning the transport's real error.
@@ -48,7 +48,7 @@ func questionnaireCopy(mail tprm.QuestionnaireMail) copyBlock {
 	if strings.EqualFold(mail.Locale, "en") {
 		requester, subjectOrg := org, org
 		if requester == "" {
-			requester, subjectOrg = "An organisation using OpenRisk", "OpenRisk"
+			requester, subjectOrg = "An organisation using OpenDefender Risk", "OpenDefender Risk"
 		}
 		subject := fmt.Sprintf("Security questionnaire from %s", subjectOrg)
 		switch mail.Reason {
@@ -80,7 +80,7 @@ func questionnaireCopy(mail tprm.QuestionnaireMail) copyBlock {
 
 	requester, subjectOrg := org, org
 	if requester == "" {
-		requester, subjectOrg = "Une organisation utilisant OpenRisk", "OpenRisk"
+		requester, subjectOrg = "Une organisation utilisant OpenDefender Risk", "OpenDefender Risk"
 	}
 	subject := fmt.Sprintf("Questionnaire de sécurité de %s", subjectOrg)
 	switch mail.Reason {
