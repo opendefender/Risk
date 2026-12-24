@@ -13742,6 +13742,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The caller does not hold `risks:read` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getGamificationProfile: {

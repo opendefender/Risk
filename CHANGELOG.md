@@ -277,6 +277,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - **Source builds need Go 1.26.11 (#1207)** (`backend/go.mod`).
 
 ### Fixed
+- **Exporting the risk register as a PDF now requires `risks:read` (#1699).** Any signed-in
+  member could download their own organisation's register through `GET /export/pdf`, even
+  without permission to read risks. Other organisations' data was never reachable.
 - **The risk register PDF prints accents correctly (#1699).** The title, column headers, risk
   titles and asset names came out as "Ã‰valuation".
 - **The two-factor QR code works for an e-mail address containing `%`, `?` or `#` (#1699).**
