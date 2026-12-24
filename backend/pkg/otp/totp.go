@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"image/jpeg"
+	"net/url"
 	"time"
 
 	"github.com/pquerna/otp"
@@ -56,11 +57,12 @@ func GenerateTOTPSecret2(userEmail string) (string, error) {
 }
 
 // provisioningURL is the otpauth:// URI an authenticator app scans. The issuer is
-// the name the app lists the account under; its space must be percent-encoded.
+// the name the app lists the account under; its space must be percent-encoded,
+// and so must an address, which may legally contain %, ? or #.
 func provisioningURL(secret, userEmail string) string {
 	return fmt.Sprintf(
 		"otpauth://totp/OpenDefender%%20Risk:%s?secret=%s&issuer=OpenDefender%%20Risk",
-		userEmail,
+		url.PathEscape(userEmail),
 		secret,
 	)
 }

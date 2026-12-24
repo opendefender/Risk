@@ -26,3 +26,25 @@ func TestProvisioningURL_NamesTheProduct(t *testing.T) {
 		t.Errorf("secret = %q", got)
 	}
 }
+
+// These characters are legal in the local part of an address and are syntax in a
+// URI: unescaped, "?" and "#" cut the secret off and "%" makes the URI invalid.
+func TestProvisioningURL_EscapesTheAddress(t *testing.T) {
+	for _, email := range []string{"a%b@example.com", "a?b@example.com", "a#b@example.com", "a/b@example.com", "a+b@example.com"} {
+		t.Run(email, func(t *testing.T) {
+			key, err := otp.NewKeyFromURL(provisioningURL("JBSWY3DPEHPK3PXP", email))
+			if err != nil {
+				t.Fatalf("provisioning URL does not parse: %v", err)
+			}
+			if got := key.AccountName(); got != email {
+				t.Errorf("account = %q, want %q", got, email)
+			}
+			if got := key.Secret(); got != "JBSWY3DPEHPK3PXP" {
+				t.Errorf("secret = %q", got)
+			}
+			if got := key.Issuer(); got != "OpenDefender Risk" {
+				t.Errorf("issuer = %q", got)
+			}
+		})
+	}
+}

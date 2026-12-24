@@ -277,6 +277,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - **Source builds need Go 1.26.11 (#1207)** (`backend/go.mod`).
 
 ### Fixed
+- **The risk register PDF prints accents correctly (#1699).** The title, column headers, risk
+  titles and asset names came out as "Ã‰valuation".
+- **The two-factor QR code works for an e-mail address containing `%`, `?` or `#` (#1699).**
 - **Scanner agents no longer stop 7 days after enrolment (#1594, D-139).** The agent token
   is valid for 7 days and nothing renewed it, so every agent went dark a week after it was
   enrolled, and on the first 401 it exited as if revoked. Agent 1.1.0 renews its own token
