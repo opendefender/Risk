@@ -63,6 +63,9 @@ dev/.seed-dev-state.json
 /.backup.lock
 /.backup-proof.*/
 /.restore-work.*/
+# Restore drill work directories: the extracted archive, keys included (#1630).
+/.drill-work.*/
+/.drill-proof.*/
 
 # Database dumps the runbooks take (#1614): every tenant's data, never committed.
 pre-rollback-*.sql

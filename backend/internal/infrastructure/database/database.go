@@ -108,20 +108,7 @@ func Connect() {
 	}
 
 	var err error
-	DB, err = gorm.Open(postgres.Open(databaseURL), &gorm.Config{
-		Logger: gormLogger(),
-		// TranslateError lets repositories detect constraint violations via
-		// sentinel errors (e.g. errors.Is(err, gorm.ErrDuplicatedKey))
-		// instead of parsing driver-specific error codes.
-		TranslateError: true,
-		// GORM's AutoMigrate topologically reorders models to satisfy FK constraints,
-		// but with 15+ interrelated domain models (some intentionally cyclic, e.g.
-		// User.DefaultOrg <-> Organization.Owner) that ordering isn't reliable and
-		// AutoMigrate can crash on a fresh DB. Referential integrity across tenants is
-		// already enforced at the application layer (tenant_id filtering on every query,
-		// see CLAUDE.md), so DB-level FK constraints aren't load-bearing here.
-		DisableForeignKeyConstraintWhenMigrating: true,
-	})
+	DB, err = Open(databaseURL)
 
 	if err != nil {
 		log.Fatal("Failed to connect to database! \n", err)
@@ -137,4 +124,24 @@ func Connect() {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetMaxOpenConns(100)
 	sqlDB.SetConnMaxLifetime(time.Hour)
+}
+
+// Open opens a PostgreSQL connection with the settings every caller shares.
+// Connect uses it for the server; `openrisk restore-check` (#1630) uses it on
+// a scratch database and keeps the error instead of exiting.
+func Open(databaseURL string) (*gorm.DB, error) {
+	return gorm.Open(postgres.Open(databaseURL), &gorm.Config{
+		Logger: gormLogger(),
+		// TranslateError lets repositories detect constraint violations via
+		// sentinel errors (e.g. errors.Is(err, gorm.ErrDuplicatedKey))
+		// instead of parsing driver-specific error codes.
+		TranslateError: true,
+		// GORM's AutoMigrate topologically reorders models to satisfy FK constraints,
+		// but with 15+ interrelated domain models (some intentionally cyclic, e.g.
+		// User.DefaultOrg <-> Organization.Owner) that ordering isn't reliable and
+		// AutoMigrate can crash on a fresh DB. Referential integrity across tenants is
+		// already enforced at the application layer (tenant_id filtering on every query,
+		// see CLAUDE.md), so DB-level FK constraints aren't load-bearing here.
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
 }
