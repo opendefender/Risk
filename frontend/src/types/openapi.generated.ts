@@ -13742,7 +13742,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The caller does not hold `risks:read` */
+            /** @description The caller lacks risks:read */
             403: {
                 headers: {
                     [name: string]: unknown;

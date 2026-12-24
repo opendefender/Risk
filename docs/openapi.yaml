@@ -6416,7 +6416,7 @@ paths:
         '401':
           description: Unauthorized
         '403':
-          description: The caller does not hold `risks:read`
+          description: The caller lacks risks:read
 
   # ==================== GAMIFICATION ====================
   /gamification/me:
