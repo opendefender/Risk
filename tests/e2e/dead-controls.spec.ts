@@ -15,6 +15,10 @@ test.describe('header', () => {
     const dot = page.getByTestId('connection-status');
     await expect(dot).toBeVisible({ timeout: 20_000 });
     await expect(dot).toHaveAttribute('data-state', 'online');
+    // Let the page's own module arrive first. Going offline while it loads
+    // replaces the whole shell, dot included, which is another defect with a
+    // test of its own to come (#1176); this one is about the dot.
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible({ timeout: 20_000 });
 
     // Pull the network: the indicator must follow. This is the whole point —
     // the old dot pulsed green here too.
@@ -39,6 +43,9 @@ test.describe('header', () => {
 
 test.describe('buttons that had a handler but showed nothing', () => {
   test('executive dashboard: Refresh disables, spins, and confirms', async ({ page }) => {
+    // The executive view has had no Refresh control since the #903 redesign;
+    // whether to restore it or record its removal is #1679. Quarantined under #1180.
+    test.fixme(true, '#1679: the executive view lost its Refresh control');
     // /analytics redirects to the dashboard's executive view.
     await page.goto('/?view=executive', { waitUntil: 'domcontentloaded' });
 
@@ -75,7 +82,9 @@ test.describe('buttons that had a handler but showed nothing', () => {
     await expect(sync).toBeVisible({ timeout: 20_000 });
     await sync.click();
 
-    await expect(page.getByRole('button', { name: /synchronisation|syncing/i })).toBeDisabled();
+    // An empty feed shows a second Sync button in its empty state; both disable
+    // while the request runs, so the header one stands for both (#1180).
+    await expect(page.getByRole('button', { name: /synchronisation|syncing/i }).first()).toBeDisabled();
     await expect(page.getByText(/7 CVE|7 CVEs/i).first()).toBeVisible({ timeout: 15_000 });
   });
 

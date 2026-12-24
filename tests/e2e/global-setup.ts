@@ -2,16 +2,18 @@
 //   1. wait for backend health (/api/v1/health) + frontend
 //   2. run the deterministic seed (scripts/seed-e2e.mjs) as a subprocess
 //   3. mint one storageState per USABLE persona into tests/e2e/.auth/*.json
+//   4. keep the admin's storageState valid until the run ends (session-keeper.ts)
 // Tests then attach a storageState instead of logging in through the UI
 // (auth.login.spec.ts is the only UI-login test).
 
-import { request as pwRequest, type FullConfig } from '@playwright/test';
+import { request as pwRequest, type APIRequestContext, type FullConfig } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { API_URL, FRONTEND_URL, ADMIN, AUTH_DIR, SEED_IDS_FILE, authFileFor } from './support/env';
 import { apiLogin, storageStateFor } from './support/auth';
+import { keepSessionFresh, writeStateFile } from './support/session-keeper';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SEED_SCRIPT = path.resolve(HERE, '../../scripts/seed-e2e.mjs');
@@ -92,11 +94,13 @@ export default async function globalSetup(_config: FullConfig) {
     fs.readFileSync(path.resolve(HERE, '../../dev/fixtures/e2e-dataset.json'), 'utf8'),
   );
 
+  // The admin's context outlives the setup: the session keeper renews through it.
+  const adminCtx = await pwRequest.newContext();
   const ctx = await pwRequest.newContext();
-  const loginWithRetry = async (email: string, password: string, mfaSecret?: string) => {
+  const loginWithRetry = async (on: APIRequestContext, email: string, password: string, mfaSecret?: string) => {
     for (let attempt = 1; attempt <= 8; attempt++) {
       try {
-        return await apiLogin(ctx, email, password, mfaSecret);
+        return await apiLogin(on, email, password, mfaSecret);
       } catch (e) {
         if (/429/.test((e as Error).message) && attempt < 8) {
           console.warn(`[global-setup] login 429, backing off ${attempt * 6}s`);
@@ -108,17 +112,17 @@ export default async function globalSetup(_config: FullConfig) {
     }
     throw new Error('login retries exhausted');
   };
+  const signInAdmin = async () => {
+    const login = await loginWithRetry(adminCtx, ADMIN.email, ADMIN.password, seed.adminMfaSecret);
+    writeStateFile(authFileFor('admin'), await storageStateFor(adminCtx, login));
+  };
   try {
     // The seed's login cannot be reused any more: the credential is now a set of
     // HttpOnly cookies, and the seed collected them in a `fetch` jar that this
     // process cannot read. Sign in again through THIS context so it holds them.
     // The seed still hands over the TOTP secret it enrolled, which is the part
     // that cannot be re-derived.
-    const adminLogin = await loginWithRetry(ADMIN.email, ADMIN.password, seed.adminMfaSecret);
-    fs.writeFileSync(
-      authFileFor('admin'),
-      JSON.stringify(await storageStateFor(ctx, adminLogin), null, 2),
-    );
+    await signInAdmin();
     console.log('[global-setup] minted admin storageState (session cookies + profile)');
 
     // Personas only if the seed confirmed they can authenticate.
@@ -140,7 +144,17 @@ export default async function globalSetup(_config: FullConfig) {
         console.warn(`[global-setup] ${key} not usable (${p?.reason ?? 'no seed record'}) — the journeys that need it will fail or fixme`);
       }
     }
+  } catch (e) {
+    await adminCtx.dispose();
+    throw e;
   } finally {
     await ctx.dispose();
   }
+
+  const stop = keepSessionFresh(adminCtx, authFileFor('admin'), signInAdmin);
+  // Playwright runs this once the last test is done.
+  return async () => {
+    await stop();
+    await adminCtx.dispose();
+  };
 }

@@ -112,3 +112,15 @@ test.describe('smoke: redirects', () => {
     });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Unknown paths: the catch-all redirected to the dashboard until the branded
+// system pages shipped (31ddb5b1, 2026-08-18). It now renders a 404 page and
+// keeps the address, so a mistyped link is visible instead of silently lost
+// (#1180).
+// ---------------------------------------------------------------------------
+test('an unknown path shows the 404 page and keeps its address', async ({ page }) => {
+  await page.goto('/this-route-does-not-exist', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/page introuvable|page not found/i)).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/this-route-does-not-exist$/);
+});

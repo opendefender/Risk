@@ -103,7 +103,7 @@ const FAMILIES = {
       - workflow: .github/workflows/e2e.yml
         job: e2e
       - workflow: .github/workflows/e2e.yml
-        job: e2e-crossbrowser
+        job: e2e-nightly
 `,
 };
 
@@ -185,11 +185,13 @@ test('the recorded red commit: a failed job fails its gate, the green ones still
   assert.match(r.text, /ci\.yml#frontend-design-system: failure \(run 48378206851, merge_group\)/);
 });
 
-test('a skipped job does not pass its gate (the nightly cross-browser run on a merge-queue commit)', () => {
+test('a nightly-only job does not pass its gate on a merge-queue commit', () => {
+  // The recorded runs predate e2e-nightly (#1180): they hold the old nightly job,
+  // skipped, under a name the new one does not match, so no run of it is found.
   const r = run(GREEN, withStaging(recorded(GREEN), GREEN, 'success'), ['e2e']);
   assert.equal(r.code, 1);
   assert.match(r.text, /e2e\.yml#e2e: success/);
-  assert.match(r.text, /e2e\.yml#e2e-crossbrowser: skipped/);
+  assert.match(r.text, /e2e\.yml#e2e-nightly: no run on this commit/);
 });
 
 // --- AC 3 -----------------------------------------------------------------------
@@ -409,6 +411,10 @@ test('job display names come from the workflow, matrix and expression names incl
   const m = nameMatcher('install on ${{ matrix.os }}');
   assert.ok(m('install on ubuntu-24.04'));
   assert.ok(!m('install on '));
+  const e2e = readFileSync(join(repoRoot, '.github/workflows/e2e.yml'), 'utf8');
+  const nightly = nameMatcher(jobDisplayName(e2e, 'e2e-nightly'));
+  assert.ok(nightly('E2E nightly (Mobile Chrome 2/3)') && nightly('E2E nightly (webkit 1/3)'));
+  assert.ok(!nightly('E2E nightly (firefox + webkit)'));
   const b = nameMatcher('Build Frontend');
   assert.ok(b('Build Frontend') && b('Build Frontend (node 22)') && b('Build Frontend / build'));
   assert.ok(!b('Build Frontend Extra'));

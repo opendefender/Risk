@@ -160,18 +160,24 @@ docker run -p 8080:8080 openrisk:latest
 
 ## End-to-end tests (Playwright)
 
-Located in `.github/workflows/e2e.yml`. Two jobs:
+Located in `.github/workflows/e2e.yml`. Three jobs:
 
-- **E2E (chromium + Mobile Chrome)** runs on every push and PR to `master`/`develop`, and
-  on the nightly schedule.
-  - **On pushes and PRs** it runs only the curated blocking set listed in
-    `tests/e2e/pr-gate.txt`, within 25 minutes.
-  - **On the schedule** it runs the whole suite, with a 120-minute budget.
+- **E2E (chromium + Mobile Chrome)** runs on every push and PR to `master`/`develop`/`staging`.
+  It runs only the curated blocking set listed in `tests/e2e/pr-gate.txt`, within 25 minutes.
+  The rulesets require it by this name.
 
   This is owner decision D-043 (option B). A spec joins the blocking set once it passes
   in CI on both projects. It is held out only with an issue number, and re-admitted when
   that issue makes it green. A path in the list that does not exist fails the job.
-- **E2E nightly (firefox + webkit)** runs on the schedule only.
+- **`E2E nightly (<project> <n>/3)`** runs on the schedule only, against `staging`. It
+  runs the whole suite on chromium, Mobile Chrome, Firefox and WebKit, each project split
+  into three Playwright shards (`--shard=n/3`), so twelve runners of up to 45 minutes. Each
+  shard has its own PostgreSQL and Redis, and one worker. Before #1180 the suite ran as
+  two jobs, and both hit their time limit every night: see **Session lifetime** below.
+- **E2E nightly report** runs after the shards on the schedule. When the night is not
+  green (a failed or cancelled shard), it opens the issue **Nightly E2E is red**, or
+  comments on it if it is already open. While that issue is open it also comments on
+  green nights, so three green nights in a row show there. Closing it is left to a person.
 
 ### What the PR job does
 
@@ -184,7 +190,7 @@ Located in `.github/workflows/e2e.yml`. Two jobs:
 3. **Readiness:** it starts the backend on `:8080` and the Vite dev server on `:5173`, then
    waits for both. A backend that never becomes healthy fails the job.
 4. **Tests:** it runs the specs listed in `tests/e2e/pr-gate.txt` with
-   `--project=chromium --project="Mobile Chrome"`, or every spec on the schedule. The CI
+   `--project=chromium --project="Mobile Chrome"`. The CI
    settings are one worker and two retries (`playwright.config.ts`).
 
 `tests/e2e/global-setup.ts` does the rest before any spec:
@@ -197,6 +203,12 @@ Located in `.github/workflows/e2e.yml`. Two jobs:
 - **Product tour:** the `storageState` marks the tour as seen
   (`openrisk_tour_seen_v1`), because its coach-mark card otherwise sits over the screens
   the specs drive.
+
+**Session lifetime.** An access token lives 15 minutes, and a run can take longer. While
+the run lasts, `tests/e2e/support/session-keeper.ts` renews the admin's session every five
+minutes and rewrites `tests/e2e/.auth/admin.json`. Without it, every signed-in test after
+minute 15 is signed out and fails (#1180). The analyst and auditor files are not renewed:
+a spec that uses one checks its expiry first, as `journey.rbac.spec.ts` does.
 
 **Sign-in budget.** `/auth/login` and `/auth/register` allow **15 requests per IP every
 5 minutes** (`backend/cmd/server/main.go`, `authRateLimit`), and the whole suite runs from

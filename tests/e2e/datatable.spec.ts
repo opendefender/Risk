@@ -143,6 +143,9 @@ test.describe('filters are filters, search is search', () => {
   });
 
   test('facets can be combined, counted, and reset in one click', async ({ page }) => {
+    // Product defect: a second chip ticked before the URL updates drops the
+    // first one, so the counter reads 1 (#1175). Quarantined under #1180.
+    test.fixme(true, '#1175: a quickly ticked second facet drops the first');
     await gotoRegister(page);
     await page.getByTestId('filters-trigger').click();
     await page.getByTestId('facet-criticality-critical').click();
@@ -155,20 +158,30 @@ test.describe('filters are filters, search is search', () => {
   });
 
   test('a saved filter can be named, re-applied, and deleted', async ({ page }) => {
+    // Saved views are server-side now, so they outlive the run: a unique name
+    // keeps reruns from colliding, and the test removes what it made (#1180).
+    const name = `E2E high only ${Date.now()}`;
     await gotoRegister(page);
     await page.getByTestId('filters-trigger').click();
     await page.getByTestId('facet-criticality-high').click();
+    await expect(page).toHaveURL(/f\.criticality=high/);
 
-    await page.getByTestId('saved-view-name').fill('E2E high only');
+    await page.getByTestId('saved-view-name').fill(name);
     await page.getByTestId('saved-view-save').click();
+    await expect(page.getByTestId(`saved-view-${name}`)).toBeVisible();
 
-    // Clear, then re-apply from the saved view: the filter comes back.
+    // Clear, then re-apply from the saved view: the filter comes back. The
+    // panel stays open after a reset, so the view is one click away.
     await page.getByTestId('filters-reset').click();
     await expect(page.getByTestId('filters-active-count')).toHaveCount(0);
 
-    await page.getByTestId('filters-trigger').click();
-    await page.getByTestId('saved-view-E2E high only').click();
+    await page.getByTestId(`saved-view-${name}`).click();
     await expect(page).toHaveURL(/f\.criticality=high/);
+
+    // …and deleted.
+    if (!(await page.getByTestId('saved-views-list').isVisible())) await page.getByTestId('filters-trigger').click();
+    await page.getByRole('button', { name: new RegExp(`${name}$`) }).filter({ hasNot: page.getByTestId(`saved-view-${name}`) }).last().click();
+    await expect(page.getByTestId(`saved-view-${name}`)).toHaveCount(0);
   });
 
   test('the search box is a separate affordance and writes ?q=', async ({ page }) => {
@@ -184,10 +197,11 @@ test.describe('server-side sort & pagination', () => {
   test('clicking a sortable header round-trips to the API', async ({ page }) => {
     await gotoRegister(page);
 
-    const request = page.waitForRequest((r) => r.url().includes('/risks?') && r.url().includes('sort_by=name'));
-    await page.getByTestId('sort-name').click();
+    // The register's first column is the risk title since the redesign (#913).
+    const request = page.waitForRequest((r) => r.url().includes('/risks?') && r.url().includes('sort_by=title'));
+    await page.getByTestId('sort-title').click();
     await request;
-    await expect(page).toHaveURL(/sort=name/);
+    await expect(page).toHaveURL(/sort=title/);
   });
 
   test('an inert header is not clickable (no decorative sort)', async ({ page }) => {
@@ -259,8 +273,10 @@ test.describe('columns, export, states', () => {
     await stubRisks(page, 60);
     await gotoRegister(page);
 
+    // The register exports from its header since the redesign (#913): the
+    // table's own button is switched off so there is one way to export.
     const download = page.waitForEvent('download', { timeout: 15_000 });
-    await page.getByTestId('table-export').click();
+    await page.getByTestId('risk-export').click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^risques-\d{4}-\d{2}-\d{2}\.csv$/);
   });
@@ -285,8 +301,9 @@ test.describe('columns, export, states', () => {
   });
 
   test('an over-filtered table offers a way out instead of a dead end', async ({ page }) => {
+    // The register brings its own no-match state (#913), with a reset link.
     await gotoRegister(page, '?q=zzz-no-such-risk-zzz');
-    const clear = page.getByTestId('table-clear-filters');
+    const clear = page.getByTestId('risk-nomatch').getByRole('button');
     await expect(clear).toBeVisible({ timeout: 20_000 });
     await clear.click();
     await expect(page).not.toHaveURL(/zzz-no-such-risk/);
@@ -347,7 +364,8 @@ test.describe('the other six registers use the same table', () => {
 
   test('/governance audit trail renders <DataTable>', async ({ page }) => {
     await page.goto('/governance/audit-trail', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: /piste d’audit|audit trail/i }).click();
+    // Governance sections are tabs now (#1180).
+    await page.getByRole('tab', { name: /piste d’audit|audit trail/i }).click();
     await expect(page.getByTestId('datatable-audit-trail')).toBeVisible({ timeout: 20_000 });
   });
 

@@ -19,6 +19,10 @@ on:
     # Nightly cross-browser + weekly onboarding guard (UX-33 runs every night too).
     - cron: '17 3 * * *'
 
+# The jobs read the repository; only the nightly report writes, to issues.
+permissions:
+  contents: read
+
 concurrency:
   # The event is part of the key so a push to master cannot cancel the nightly
   # full-suite run on the same ref.
@@ -29,12 +33,13 @@ concurrency:
 jobs:
   # ==================== PR-BLOCKING E2E (chromium + Mobile Chrome) ============
   # D-043 (option B): pull requests and pushes run the curated blocking set in
-  # tests/e2e/pr-gate.txt within 25 minutes; the scheduled run executes the whole
-  # suite on the same browsers, which takes well over an hour on one worker.
+  # tests/e2e/pr-gate.txt within 25 minutes. The whole suite runs in e2e-nightly,
+  # sharded. This job keeps its name: the rulesets require it as a check.
   e2e:
     name: E2E (chromium + Mobile Chrome)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'schedule' && 120 || 25 }}
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -93,9 +98,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          # Scheduled runs test staging, the next release, never develop (#1291).
-          ref: ${{ github.event_name == 'schedule' && 'staging' || '' }}
 
       # A fresh admin password per run, shared by the backend (first-boot seed)
       # and the harness. Never a fixed value in the repository (#485).
@@ -168,15 +170,9 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium chromium-headless-shell
 
-      # D-043: the schedule runs every spec; pushes and PRs run pr-gate.txt only.
+      # D-043: pushes and PRs run pr-gate.txt only; e2e-nightly runs every spec.
       - name: Run E2E (chromium + Mobile Chrome)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ "$EVENT_NAME" = "schedule" ]; then
-            npx playwright test --project=chromium --project="Mobile Chrome"
-            exit
-          fi
           mapfile -t specs < <(grep -Ev '^[[:space:]]*(#|$)' tests/e2e/pr-gate.txt)
           [ "${#specs[@]}" -gt 0 ] || { echo "❌ tests/e2e/pr-gate.txt lists no spec"; exit 1; }
           for s in "${specs[@]}"; do
@@ -197,12 +193,30 @@ jobs:
           path: tests/e2e/.artifacts
           retention-days: 30
 
-  # ==================== NIGHTLY CROSS-BROWSER (firefox + webkit) ==============
-  e2e-crossbrowser:
-    name: E2E nightly (firefox + webkit)
+  # ==================== NIGHTLY FULL SUITE (sharded) ==========================
+  # Every spec on every browser, on staging, the next release (#1291). As two
+  # jobs of 296 tests this ran past its time limit for 40 nights in a row and
+  # never reported (#1180): the shared admin session expired at minute 15, and
+  # every signed-in test after it failed three times over. The session is now
+  # renewed (tests/e2e/support/session-keeper.ts), and each project runs in three
+  # shards on runners of their own: each shard has its own database, so shards
+  # cannot disturb each other, and one worker per shard keeps the suite's shared
+  # tenant serial, as on pull requests.
+  e2e-nightly:
+    name: E2E nightly (${{ matrix.project }} ${{ matrix.shard }}/3)
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, Mobile Chrome, firefox, webkit]
+        shard: [1, 2, 3]
+        include:
+          - { project: chromium, browser: chromium, slug: chromium }
+          - { project: Mobile Chrome, browser: chromium, slug: mobile-chrome }
+          - { project: firefox, browser: firefox, slug: firefox }
+          - { project: webkit, browser: webkit, slug: webkit }
 
     services:
       postgres:
@@ -248,7 +262,8 @@ jobs:
       RATE_LIMIT_TENANT_PER_MINUTE: '0'
       RATE_LIMIT_AUTH_DISABLED: 'true'
       E2E_NO_WEBSERVER: '1'
-      E2E_CROSS_BROWSER: '1'
+      # playwright.config.ts declares firefox and webkit only when this is set.
+      E2E_CROSS_BROWSER: ${{ (matrix.browser == 'firefox' || matrix.browser == 'webkit') && '1' || '' }}
       E2E_BASE_URL: http://localhost:5173
       E2E_API_URL: http://localhost:8080/api/v1
       E2E_ADMIN_EMAIL: admin@opendefender.io
@@ -257,7 +272,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Scheduled runs test staging, the next release, never develop (#1291).
-          ref: ${{ github.event_name == 'schedule' && 'staging' || '' }}
+          ref: staging
 
       # A fresh admin password per run, shared by the backend (first-boot seed)
       # and the harness. Never a fixed value in the repository (#485).
@@ -286,14 +301,13 @@ jobs:
           openssl rsa -in "$RUNNER_TEMP/e2e-keys/private.pem" -pubout -out "$RUNNER_TEMP/e2e-keys/public.pem" 2>/dev/null
           echo "RSA_PRIVATE_KEY_PATH=$RUNNER_TEMP/e2e-keys/private.pem" >> "$GITHUB_ENV"
           echo "RSA_PUBLIC_KEY_PATH=$RUNNER_TEMP/e2e-keys/public.pem" >> "$GITHUB_ENV"
-      # The build runs in the foreground and the wait fails loudly: this step used
-      # to background the build itself and `break` out of the loop either way, so a
-      # backend that never came up surfaced later as unrelated test failures.
+      # The build runs in the foreground and the wait fails loudly, so a backend
+      # that never came up cannot surface later as unrelated test failures.
       - name: Build & start backend
         run: |
           cd backend && go build -o openrisk ./cmd/server
           ./openrisk &
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             curl -fsS http://localhost:8080/api/v1/health >/dev/null && { echo "✅ backend ready"; exit 0; }
             sleep 1
           done
@@ -302,17 +316,82 @@ jobs:
         run: |
           npm --prefix frontend ci
           npm --prefix frontend run dev -- --port 5173 --strictPort &
-          for i in $(seq 1 30); do curl -fsS http://localhost:5173 >/dev/null && break; sleep 1; done
-      - name: Install E2E deps + browsers
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:5173 >/dev/null && { echo "✅ frontend ready"; exit 0; }
+            sleep 1
+          done
+          echo "❌ frontend failed to start"; exit 1
+      - name: Install E2E deps + browser
+        env:
+          BROWSER: ${{ matrix.browser }}
         run: |
           npm ci
-          npx playwright install --with-deps firefox webkit
-      - name: Run nightly E2E (firefox + webkit)
-        run: npx playwright test --project=firefox --project=webkit
+          if [ "$BROWSER" = chromium ]; then
+            npx playwright install --with-deps chromium chromium-headless-shell
+          else
+            npx playwright install --with-deps "$BROWSER"
+          fi
+      - name: Run E2E (${{ matrix.project }}, shard ${{ matrix.shard }}/3)
+        env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+        run: npx playwright test --project="$PROJECT" --shard="$SHARD/3"
+      - name: Route coverage → job summary
+        if: always()
+        run: node scripts/e2e-route-summary.mjs >> "$GITHUB_STEP_SUMMARY" || true
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-nightly
+          name: playwright-report-nightly-${{ matrix.slug }}-${{ matrix.shard }}
           path: tests/e2e/.artifacts
           retention-days: 14
+
+  # ==================== NIGHTLY REPORT ========================================
+  # A red or cancelled night is said where maintainers look: one open issue,
+  # "Nightly E2E is red", opened on the first bad night and commented on every
+  # night after, green ones included, until someone closes it (#1180).
+  e2e-nightly-report:
+    name: E2E nightly report
+    needs: e2e-nightly
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ needs.e2e-nightly.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title='Nightly E2E is red'
+          # Only an issue this workflow opened: anyone can open one with this title.
+          number="$(gh issue list -R "$REPO" --state open --app github-actions --search "in:title \"$title\"" \
+            --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+          day="$(date -u +%F)"
+          echo "Nightly E2E on staging, $day: **$RESULT**. Run: $RUN_URL" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$RESULT" = success ]; then
+            if [ -n "$number" ]; then
+              printf 'Green night, %s: every shard passed. Run: %s\n' "$day" "$RUN_URL" > body.md
+              gh issue comment "$number" -R "$REPO" --body-file body.md
+            fi
+            exit 0
+          fi
+
+          printf 'Red night, %s: the full E2E suite on staging ended **%s**.\n\nRun, with the report of each shard as an artifact: %s\n' \
+            "$day" "$RESULT" "$RUN_URL" > body.md
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body-file body.md
+          else
+            {
+              cat body.md
+              printf '\nThis issue is opened by the E2E nightly report job of .github/workflows/e2e.yml (#1180). It is commented on every night while it stays open, green nights included. Close it once the cause is fixed and a night is green.\n'
+            } > new.md
+            gh issue create -R "$REPO" --title "$title" --body-file new.md \
+              --label 'type:bug,area:infra,priority:P1-high,status:needs-refinement,tier:0-trust'
+          fi
