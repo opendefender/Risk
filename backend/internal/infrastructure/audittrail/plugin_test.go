@@ -255,3 +255,47 @@ func TestPlugin_NoOpUpsertIsNotACreate(t *testing.T) {
 		t.Fatalf("want only the real create journalled, got %d entries", n)
 	}
 }
+
+// gadget has a column the update below leaves out, so a pre-image that only
+// read the selected columns shows up as a missing field.
+type gadget struct {
+	ID       uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	TenantID uuid.UUID `gorm:"type:uuid" json:"tenant_id"`
+	Name     string    `json:"name"`
+	Color    string    `json:"color"`
+}
+
+func (gadget) AuditEntityType() string { return "gadget" }
+func (gadget) TableName() string       { return "gadgets" }
+
+// The pre-image is read in a fresh statement. It used to inherit the
+// update's Select, so a narrowed update journaled a "before" with every other
+// column empty, and the many2many replace behind risk ↔ asset links built an
+// invalid query that aborted the whole transaction.
+func TestPlugin_PreImageIgnoresTheUpdatesSelect(t *testing.T) {
+	db := setup(t)
+	if err := db.AutoMigrate(&gadget{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	tenant, actor := uuid.New(), uuid.New()
+	ctx := WithActor(context.Background(), Actor{ID: &actor, TenantID: tenant})
+
+	g := &gadget{ID: uuid.New(), TenantID: tenant, Name: "orig", Color: "red"}
+	if err := db.WithContext(ctx).Create(g).Error; err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := db.WithContext(ctx).Model(g).Select("color").Updates(gadget{Color: "blue"}).Error; err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	var ev domain.AuditEvent
+	if err := db.Where("tenant_id = ? AND action = ?", tenant, domain.AuditActionUpdate).Take(&ev).Error; err != nil {
+		t.Fatalf("read update event: %v", err)
+	}
+	if got := ev.Before["name"]; got != "orig" {
+		t.Fatalf("before.name = %v, want \"orig\": the pre-image read only the updated column", got)
+	}
+	if got := ev.Before["color"]; got != "red" {
+		t.Fatalf("before.color = %v, want \"red\"", got)
+	}
+}
