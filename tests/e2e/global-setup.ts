@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { API_URL, FRONTEND_URL, ADMIN, AUTH_DIR, SEED_IDS_FILE, authFileFor } from './support/env';
 import { apiLogin, storageStateFor } from './support/auth';
-import { keepSessionFresh, writeStateFile } from './support/session-keeper';
+import { keepSessionFresh, reason, writeStateFile } from './support/session-keeper';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SEED_SCRIPT = path.resolve(HERE, '../../scripts/seed-e2e.mjs');
@@ -138,7 +138,7 @@ export default async function globalSetup(_config: FullConfig) {
           );
           console.log(`[global-setup] minted ${key} storageState`);
         } catch (e) {
-          console.warn(`[global-setup] ${key} login failed, skipping: ${(e as Error).message}`);
+          console.warn(`[global-setup] ${key} login failed, skipping: ${reason(e)}`);
         }
       } else {
         console.warn(`[global-setup] ${key} not usable (${p?.reason ?? 'no seed record'}) — the journeys that need it will fail or fixme`);

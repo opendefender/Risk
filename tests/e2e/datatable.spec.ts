@@ -146,9 +146,10 @@ test.describe('filters are filters, search is search', () => {
     await gotoRegister(page);
     await page.getByTestId('filters-trigger').click();
     await page.getByTestId('facet-criticality-critical').click();
-    // A second chip ticked before the URL updates drops the first: a product
-    // defect with a test of its own to come (#1175). Wait, as a person would.
-    await expect(page).toHaveURL(/f\.criticality=critical/);
+    // A second chip ticked before the first is applied drops it: a product
+    // defect with a test of its own to come (#1175). Wait for the counter, which
+    // is rendered from the applied filters; the URL changes a moment too early.
+    await expect(page.getByTestId('filters-active-count')).toHaveText('1');
     await page.getByTestId('facet-status-open').click();
     await expect(page.getByTestId('filters-active-count')).toHaveText('2');
 

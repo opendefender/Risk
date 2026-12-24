@@ -23,7 +23,7 @@ const RENEW_EVERY_MS = 5 * 60_000;
  * A failed request's message goes on to list its headers, session cookies
  * included, and the job log is public: keep its first line only.
  */
-const reason = (e: unknown) => (e as Error).message.split('\n')[0];
+export const reason = (e: unknown) => (e as Error).message.split('\n')[0];
 
 /** Replaces the file in one step, so a test never reads half of it. */
 export function writeStateFile(file: string, state: unknown) {
