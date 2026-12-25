@@ -57,6 +57,24 @@ func RunRiskTx(db *gorm.DB) func(ctx context.Context, fn func(repo domain.RiskRe
 	}
 }
 
+// RunStarterTx is RunRiskTx for the risk model (#1781), serialised per tenant.
+// No unique index backs "one live row per catalogue key", so two adoptions sent
+// together could both find a key missing. A transaction-scoped advisory lock
+// makes the second wait for the first. SQLite (tests) has no such function and
+// is single-writer. It satisfies application/risk.StarterTxRunner.
+func RunStarterTx(db *gorm.DB) func(ctx context.Context, tenantID uuid.UUID, fn func(repo domain.RiskRepository) error) error {
+	return func(ctx context.Context, tenantID uuid.UUID, fn func(repo domain.RiskRepository) error) error {
+		return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			if tx.Dialector.Name() == "postgres" {
+				if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "starter_risks:"+tenantID.String()).Error; err != nil {
+					return err
+				}
+			}
+			return fn(NewGormRiskRepository(tx))
+		})
+	}
+}
+
 // ListImportAssetRefs lists a tenant's live assets by id and name, for the
 // "assets" column of the CSV import (#755). It satisfies
 // application/risk.ImportAssetLister.

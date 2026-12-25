@@ -1273,7 +1273,7 @@
       "colImpact": "Obligatoire, entre 0 et 10 (ex. 8).",
       "colOptional": "Facultatifs. Plusieurs valeurs séparées par « ; ».",
       "colAssets": "Facultatif. Noms ou identifiants d’actifs de votre inventaire, séparés par « ; ». Leur criticité entre dans le score ; un nom inconnu ou porté par plusieurs actifs fait refuser la ligne.",
-      "note": "Les exports Excel en « ; » avec virgule décimale sont acceptés. Les fichiers sur l’ancienne échelle 1–5 sont refusés : convertissez-les (probabilité 3/5 → 0,6 ; impact 4/5 → 8).",
+      "note": "Le modèle à télécharger contient les risques courants de votre secteur, à garder, modifier ou supprimer. Les exports Excel en « ; » avec virgule décimale sont acceptés. Les fichiers sur l’ancienne échelle 1–5 sont refusés : convertissez-les (probabilité 3/5 → 0,6 ; impact 4/5 → 8).",
       "open": "Voir le registre",
       "created": "{count} risque(s) importé(s)",
       "emptyFile": "Le fichier ne contenait aucun risque.",
@@ -2383,7 +2383,42 @@
       "unavailable": "Le statut du contrôle est momentanément indisponible. Veuillez réessayer."
     }
   },
+  "riskModel": {
+    "title": "Partir d’un modèle",
+    "intro": "Des risques informatiques courants pour votre secteur et votre pays. Gardez ceux qui vous concernent : ils sont ajoutés au registre en brouillon.",
+    "sector": "Secteur",
+    "sectorPlaceholder": "Choisir un secteur",
+    "country": "Pays",
+    "noCountry": "Non précisé",
+    "listTitle": "Risques proposés",
+    "notice": "Ce sont des propositions à adapter à votre organisation. La probabilité et l’impact sont des valeurs de départ, à revoir pour chaque risque.",
+    "selected": "{selected} sur {total} sélectionnés",
+    "tickAll": "Tout cocher",
+    "untickAll": "Tout décocher",
+    "scope": {
+      "sector": "Typiques de votre secteur",
+      "region": "Fréquents dans votre région",
+      "generic": "Pour toute organisation"
+    },
+    "values": "Probabilité {probability} · Impact {impact}",
+    "alreadyAdded": "Déjà dans votre registre",
+    "add": {
+      "one": "Ajouter {count, number} risque",
+      "other": "Ajouter {count, number} risques"
+    },
+    "added": {
+      "one": "{count, number} risque ajouté en brouillon",
+      "other": "{count, number} risques ajoutés en brouillon"
+    },
+    "allAdded": "Tous les risques de ce modèle sont déjà dans votre registre.",
+    "back": "Retour au registre",
+    "loadFailed": "Le modèle n’a pas pu être chargé.",
+    "retry": "Réessayer",
+    "addFailed": "Les risques n’ont pas pu être ajoutés. Aucun n’a été enregistré ; votre sélection est conservée.",
+    "forbidden": "Votre rôle ne permet pas de créer des risques."
+  },
   "riskRegister": {
+    "fromModel": "Partir d’un modèle",
     "title": "Registre des risques",
     "newRisk": "Nouveau risque",
     "import": "Importer",
@@ -2511,7 +2546,7 @@
     },
     "empty": {
       "title": "Aucun risque pour le moment",
-      "body": "Créez votre premier risque pour commencer à cartographier votre exposition.",
+      "body": "Partez d’un modèle pour votre secteur, ou créez votre premier risque.",
       "readOnly": "Aucun risque n’est encore enregistré. Votre rôle permet de consulter le registre ; un administrateur peut vous donner le droit d’en créer."
     },
     "noMatch": {

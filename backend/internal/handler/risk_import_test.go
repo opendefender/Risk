@@ -229,3 +229,18 @@ func TestRiskImportHTTP_AssetsResolveOnlyInCallersTenant(t *testing.T) {
 	}
 	assert.Greater(t, scores["Leak"], scores["Other"], "the critical asset is in the stored score")
 }
+
+// The French template the import page hands out (#1781): byte-order mark, ";",
+// decimal comma, "|" between tags. It must import without any edit.
+func TestRiskImportHTTP_FrenchTemplate(t *testing.T) {
+	h := newImportApp(t)
+	*h.tenant = uuid.New()
+	status, body := h.upload(t, "modele.csv", "\ufefftitle;description;probability;impact;tags;frameworks;assets\n"+
+		"\"Accès maintenu\";\"Un accès reste ouvert, sans suivi\";0,35;8,5;\"identity|privilege\";;\n")
+	require.Equal(t, fiber.StatusOK, status, "%v", body)
+	rows := h.risksOf(t, *h.tenant)
+	require.Len(t, rows, 1)
+	require.InDelta(t, 0.35, rows[0].Probability, 1e-9)
+	require.InDelta(t, 8.5, rows[0].Impact, 1e-9)
+	require.Len(t, rows[0].Tags, 2)
+}

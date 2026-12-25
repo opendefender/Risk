@@ -8,6 +8,19 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 
 ## [Unreleased]
 
+### Added
+- **Start from a model** (#1781): the risk register offers the common IT risks for your
+  sector and country, 9 to 11 of them, at any time. Those you keep are added as drafts,
+  and a risk already in the register is never added twice.
+
+### Changed
+- Onboarding shows the whole model, everything selected, and accepts from one risk to all
+  of them. It used to show eight and require exactly three (#1781).
+- The risk CSV template is in your language and holds the model for your sector (#1781).
+- `POST /onboarding/starter-risks` skips the risks the register already has and lists them
+  in `skipped`; it no longer answers 409. `GET` returns `already_added` on each risk in
+  place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
+
 ### Planned
 - Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
 - Mobile app (React Native)

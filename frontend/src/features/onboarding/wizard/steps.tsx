@@ -13,16 +13,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useI18n } from '../../../hooks/useI18n';
 import { useUIStore } from '../../../store/uiStore';
 import { useAuthStore } from '../../../hooks/useAuthStore';
 import { i18n, type OnboardingStepKey } from '../../../services/activationService';
 import { useAdoptStarterRisks, useOnboardingSuggestions, useStarterRisks } from '../useActivation';
 import { useCatalogs, useImportCatalogAsFramework } from '../../compliance/useCompliance';
-import type { StarterRiskOffer } from '../../../services/activationService';
+import { COUNTRIES } from '../countries';
+import { StarterRiskList } from '../StarterRiskList';
+import { openStarterKeys } from '../starterSelection';
 import { Field, StepShell } from './stepPrimitives';
 import { initialOrgName } from './orgName';
 import { inputCls, inputStyle, str, useStepNav, useStoredAnswers } from './stepNav';
-import type { LocaleCode } from '../../../i18n/locales';
 import { planCapErrorMessage } from '../../billing/useEntitlements';
 import { PlanCapNotice } from '../../billing/PlanCapNotice';
 
@@ -35,25 +37,6 @@ import { PlanCapNotice } from '../../billing/PlanCapNotice';
 // ---------------------------------------------------------------------------
 
 const SIZES = ['1-50', '51-200', '201-1000', '1000+'];
-
-const COUNTRIES = [
-  { code: 'CM', fr: 'Cameroun', en: 'Cameroon' },
-  { code: 'SN', fr: 'Sénégal', en: 'Senegal' },
-  { code: 'CI', fr: "Côte d'Ivoire", en: "Côte d'Ivoire" },
-  { code: 'GA', fr: 'Gabon', en: 'Gabon' },
-  { code: 'CG', fr: 'Congo', en: 'Congo' },
-  { code: 'BJ', fr: 'Bénin', en: 'Benin' },
-  { code: 'BF', fr: 'Burkina Faso', en: 'Burkina Faso' },
-  { code: 'ML', fr: 'Mali', en: 'Mali' },
-  { code: 'TG', fr: 'Togo', en: 'Togo' },
-  { code: 'FR', fr: 'France', en: 'France' },
-  { code: 'BE', fr: 'Belgique', en: 'Belgium' },
-  { code: 'MA', fr: 'Maroc', en: 'Morocco' },
-  { code: 'TN', fr: 'Tunisie', en: 'Tunisia' },
-  { code: 'DZ', fr: 'Algérie', en: 'Algeria' },
-  { code: 'US', fr: 'États-Unis', en: 'United States' },
-  { code: 'CA', fr: 'Canada', en: 'Canada' },
-];
 
 const CURRENCIES = ['XAF', 'XOF', 'EUR', 'USD', 'NGN', 'MAD', 'GHS', 'ZAR'];
 
@@ -267,57 +250,54 @@ export function OrganizationStep() {
 export function GoalStep() {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
   const stored = useStoredAnswers('goal');
   const { go, busy, error, retry } = useStepNav('goal');
   const { data: suggestions } = useOnboardingSuggestions();
 
-  // #438 step 2: the objective filters, ON THE SAME SCREEN, eight pre-written
-  // statements of which the user picks three. The eight come from the server —
-  // they become REAL ROWS in this tenant's register, so the client never
-  // authors them and never posts their text back.
-  const { data: offer, isLoading: offerLoading } = useStarterRisks();
+  // The risk model for the sector and country of step 1, everything ticked
+  // (#438 step 2, #1781). It comes from the server: the kept statements become
+  // REAL ROWS in this tenant's register, so the client never authors them.
+  const { data: offer, isLoading: offerLoading, isError: offerFailed } = useStarterRisks();
   const adopt = useAdoptStarterRisks();
 
   const [goal, setGoal] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
+  // What the user UNTICKED, not what is ticked: a sector changed in step 1
+  // brings new statements, and they arrive ticked like the first ones did.
+  const [excluded, setExcluded] = useState<string[]>([]);
   useEffect(() => {
     setGoal(str(stored, 'goal'));
-    const storedPicks = stored.starter_risks;
-    if (Array.isArray(storedPicks)) {
-      setPicked(storedPicks.filter((k): k is string => typeof k === 'string'));
+    const previous = stored.starter_excluded;
+    if (Array.isArray(previous)) {
+      setExcluded(previous.filter((k): k is string => typeof k === 'string'));
     }
   }, [stored]);
 
-  const pick = offer?.pick ?? 3;
-  const alreadyAdopted = offer?.already_adopted === true;
-  const enoughPicked = alreadyAdopted || picked.length === pick;
-
-  const toggle = (key: string) => {
-    setPicked((current) => {
-      if (current.includes(key)) return current.filter((k) => k !== key);
-      // Hard cap rather than a warning: the server refuses anything but three,
-      // and letting the user select a fourth only to be rejected on submit is a
-      // worse way to learn the rule.
-      if (current.length >= pick) return current;
-      return [...current, key];
-    });
-  };
+  const open = openStarterKeys(offer);
+  const picked = open.filter((k) => !excluded.includes(k));
+  const refused = adopt.isError ? planCapErrorMessage(adopt.error, lang) : null;
+  // At least one risk, because the reveal at the end is computed from them: one
+  // ticked now or added on an earlier visit. Not required when the model could
+  // not be loaded, or when the plan has no room for one.
+  const hasAdded = offer?.risks.some((r) => r.already_added) === true;
+  const canContinue = picked.length > 0 || hasAdded || offerFailed || refused !== null;
 
   const submit = (direction: 1 | -1) => {
+    const answers = { goal, starter_excluded: excluded };
     // Forward means the statements become rows. Backwards never writes: going
-    // back to change the objective must not leave three risks behind.
-    if (direction === 1 && !alreadyAdopted && picked.length === pick) {
+    // back to change the objective must not leave risks behind.
+    if (direction === 1 && picked.length > 0) {
       adopt.mutate(picked, {
-        onSuccess: () => go({ goal, starter_risks: picked }, 1),
-        // A 409 means this tenant already adopted — expected on a resumed
-        // tunnel, and not a reason to block the user on a screen they finished.
+        onSuccess: () => go(answers, 1),
+        // An invited member without risks:create will never be able to add
+        // these, and the tunnel blocks the whole app: let them through.
         onError: (err: unknown) => {
-          if (isExpectedAdoptionRefusal(err)) go({ goal, starter_risks: picked }, 1);
+          if (isMissingPermission(err)) go(answers, 1);
         },
       });
       return;
     }
-    go({ goal, starter_risks: picked }, direction);
+    go(answers, direction);
   };
 
   return (
@@ -330,7 +310,7 @@ export function GoalStep() {
       onBack={() => submit(-1)}
       onNext={() => submit(1)}
       nextLabel={tr('Continuer', 'Continue')}
-      nextDisabled={!goal || !enoughPicked}
+      nextDisabled={!goal || offerLoading || !canContinue}
       busy={busy || adopt.isPending}
       error={error}
       onRetry={retry}
@@ -373,199 +353,26 @@ export function GoalStep() {
         })}
       </div>
 
-      <StarterRiskPicker
-        offer={offer}
-        loading={offerLoading}
-        picked={picked}
-        pick={pick}
-        alreadyAdopted={alreadyAdopted}
-        onToggle={toggle}
-        failed={adopt.isError && !isExpectedAdoptionRefusal(adopt.error)}
-        capMessage={adopt.isError ? planCapErrorMessage(adopt.error, lang) : null}
-        lang={lang}
-        tr={tr}
-      />
+      <div className="mt-7">
+        <StarterRiskList
+          offer={offer}
+          loading={offerLoading}
+          selected={picked}
+          onChange={(keys) => setExcluded(open.filter((k) => !keys.includes(k)))}
+        />
+        {adopt.isError && !isMissingPermission(adopt.error) && (
+          <p className="mt-3 text-[12.5px] text-danger-text" role="alert">
+            {refused ?? t('riskModel.addFailed')}
+          </p>
+        )}
+      </div>
     </StepShell>
   );
 }
 
-/**
- * The eight statements, of which the user picks three (#438 step 2).
- *
- * Grouped by scope so a banker sees "typical of your sector" above "applies to
- * any organisation" instead of eight cards in storage order — the ordering IS
- * the value here, and it comes from the server.
- *
- * A pressed card is a toggle button, not a checkbox in a label, because the
- * whole card is the hit target; `aria-pressed` is what tells a screen reader it
- * is a two-state control.
- */
-function StarterRiskPicker({
-  offer,
-  loading,
-  picked,
-  pick,
-  alreadyAdopted,
-  onToggle,
-  failed,
-  capMessage,
-  lang,
-  tr,
-}: {
-  offer: StarterRiskOffer | undefined;
-  loading: boolean;
-  picked: string[];
-  pick: number;
-  alreadyAdopted: boolean;
-  onToggle: (key: string) => void;
-  failed: boolean;
-  /** The localised plan-cap sentence when the adoption was refused with a 402. */
-  capMessage: string | null;
-  lang: LocaleCode;
-  tr: (fr: string, en: string) => string;
-}) {
-  const scopeLabel = (scope: string) =>
-    scope === 'sector'
-      ? tr('Typique de votre secteur', 'Typical of your sector')
-      : scope === 'region'
-        ? tr('Fréquent dans votre région', 'Common in your region')
-        : tr('Concerne toute organisation', 'Applies to any organisation');
-
-  if (loading) {
-    return (
-      <div className="mt-6 flex flex-col gap-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-14 rounded-[12px] or-skeleton" />
-        ))}
-      </div>
-    );
-  }
-
-  // There is deliberately no empty state: StarterRisksFor always returns eight,
-  // falling back to a generic sector. "Pick three of nothing" is a broken screen,
-  // not an empty one, so an absent offer means the request failed and says so.
-  if (!offer || offer.risks.length === 0) {
-    return (
-      <div className="mt-6 text-[13px] text-ink-soft" role="alert">
-        {tr(
-          'Les risques proposés n’ont pas pu être chargés. Vous pourrez les ajouter depuis le registre.',
-          'The suggested risks could not be loaded. You can add them from the register instead.',
-        )}
-      </div>
-    );
-  }
-
-  // Group headers computed BEFORE render rather than by mutating a variable
-  // inside the map: a reassignment that survives the render is exactly how a
-  // list starts showing the previous render's headings after a re-order.
-  const rows = offer.risks.map((risk, i) => ({
-    risk,
-    header: i === 0 || offer.risks[i - 1].scope !== risk.scope ? scopeLabel(risk.scope) : '',
-  }));
-
-  return (
-    <div className="mt-7">
-      <div className="flex items-baseline justify-between mb-2.5">
-        <h2 className="text-[14px] font-bold text-ink m-0">
-          {tr(
-            `Sélectionnez ${pick} risques qui vous concernent`,
-            `Pick ${pick} risks that apply to you`,
-          )}
-        </h2>
-        {/* aria-live so the count is announced as the user selects, which is how
-            a screen-reader user knows when the primary button will unlock. */}
-        <span className="text-[12.5px] font-semibold text-ink-soft" aria-live="polite">
-          {picked.length}/{pick}
-        </span>
-      </div>
-
-      {alreadyAdopted && (
-        <div className="text-[12.5px] text-ink-soft mb-3" data-testid="starter-already-adopted">
-          {tr(
-            'Ces risques ont déjà été ajoutés à votre registre — rien ne sera dupliqué.',
-            'These risks are already in your register — nothing will be duplicated.',
-          )}
-        </div>
-      )}
-
-      {failed && (
-        <div className="text-[12.5px] mb-3" role="alert" style={{ color: 'var(--high)' }}>
-          {capMessage ??
-            tr(
-              'Les risques n’ont pas pu être ajoutés. Réessayez — vos choix sont conservés.',
-              'The risks could not be added. Try again — your picks are kept.',
-            )}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-2">
-        {rows.map(({ risk, header }) => {
-          const active = picked.includes(risk.key);
-          const atCap = !active && picked.length >= pick;
-
-          return (
-            <div key={risk.key}>
-              {header && (
-                <div className="text-[10.5px] uppercase tracking-wide text-ink-muted mt-3 mb-1.5">
-                  {header}
-                </div>
-              )}
-              <button
-                type="button"
-                data-testid={`starter-${risk.key}`}
-                onClick={() => onToggle(risk.key)}
-                aria-pressed={active}
-                disabled={alreadyAdopted || atCap}
-                className="w-full text-left rounded-[12px] p-3.5 flex items-start gap-3 disabled:opacity-55"
-                style={{
-                  background: active ? 'var(--accent-soft)' : 'var(--bg-elevated)',
-                  border: `1px solid ${active ? 'var(--accent)' : 'var(--border-strong)'}`,
-                }}
-              >
-                <span
-                  className="w-5 h-5 rounded shrink-0 mt-0.5 flex items-center justify-center"
-                  style={{
-                    border: `2px solid ${active ? 'var(--accent)' : 'var(--border-strong)'}`,
-                    background: active ? 'var(--accent)' : 'transparent',
-                    color: 'var(--fg-on-solid)',
-                  }}
-                >
-                  {active && <Check size={12} strokeWidth={3} />}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13.5px] font-semibold text-ink">
-                    {i18n(risk.title_i18n, lang)}
-                  </span>
-                  <span className="block text-[12px] text-ink-soft mt-0.5">
-                    {i18n(risk.description_i18n, lang)}
-                  </span>
-                </span>
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Answers the adoption endpoint gives that are NOT failures to retry.
- *
- *   409 — this tenant already adopted. The tunnel is resumable by design, so a
- *         user WILL come back to this step; a second adoption is refused rather
- *         than doubling their register.
- *   403 — the caller may not create risks. POST /onboarding/starter-risks
- *         carries `risks:create` like every other risk write, and an invited
- *         member without it must still be able to finish the tunnel: it blocks
- *         the whole app, so refusing to advance over a permission they will
- *         never have would lock them out of the product.
- *
- * Both let the step advance. Neither writes anything.
- */
-function isExpectedAdoptionRefusal(err: unknown): boolean {
-  const status = (err as { response?: { status?: number } } | null)?.response?.status;
-  return status === 409 || status === 403;
+/** 403: the caller may not create risks. Nothing was written. */
+function isMissingPermission(err: unknown): boolean {
+  return (err as { response?: { status?: number } } | null)?.response?.status === 403;
 }
 
 // ---------------------------------------------------------------------------

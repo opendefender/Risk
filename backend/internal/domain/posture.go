@@ -124,11 +124,21 @@ type StarterRiskDraft struct {
 // `application/risk`. Both methods are tenant-scoped: these rows land in a
 // customer's register and criterion 10 covers this write path by name.
 type StarterRiskWriter interface {
-	// HasStarterRisks reports whether this tenant already adopted starter rows.
-	// It is what makes adoption idempotent — the tunnel is resumable, so a user
-	// who returns to step 2 must not double the register.
-	HasStarterRisks(ctx context.Context, tenantID uuid.UUID) (bool, error)
-	CreateStarterRisk(ctx context.Context, tenantID uuid.UUID, draft StarterRiskDraft) (*Risk, error)
+	// AdoptedStarterKeys returns the catalogue keys that have a LIVE row in the
+	// tenant's register. A deleted risk is not in it, so it can be added again.
+	AdoptedStarterKeys(ctx context.Context, tenantID uuid.UUID) (map[string]bool, error)
+
+	// CreateStarterRisks writes every draft the tenant does not have yet, in one
+	// transaction: all of them or none. A key already in the register is left
+	// out of the result, not reported as an error, because the model is meant to
+	// be reopened (#1781).
+	CreateStarterRisks(ctx context.Context, tenantID uuid.UUID, drafts []StarterRiskDraft) ([]CreatedStarterRisk, error)
+}
+
+// CreatedStarterRisk names one row the writer created and its catalogue key.
+type CreatedStarterRisk struct {
+	ID         uuid.UUID
+	StarterKey string
 }
 
 // StarterRiskScorer is the write side of the tunnel's scoring step (#643).

@@ -33,6 +33,26 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-160 — The risk model is offered whole, and can be reopened · decided 2026-12-25
+
+**Decided (owner, 2026-12-25)** on #1781. The question: the starter catalogue showed eight
+risks, asked for exactly three and could be used once per organization (#438). An
+empty register had no other starting point.
+
+**Choice** — the user sees the whole model for their sector and country (9 to 11
+risks), everything ticked, and keeps from one to all of them. The register has a
+"Start from a model" screen, open at any time. The CSV template is the same model,
+in the reader's language.
+
+**Consequences** — a statement already in the register is skipped instead of the
+call being refused with 409. The two routes `/onboarding/starter-risks` are kept,
+with no second catalogue. `pick` and `already_adopted` leave the response;
+`already_added` (per risk) and `skipped` replace them.
+
+**Unchanged** — D-012 (real rows, `source = "starter"`), D-078 (plan cap, all or
+nothing), the 8-minute promise of D-008. #1436 (remove unmodified starter risks)
+must note that such rows can now come from the register too.
+
 ### D-158 — BCEAO catalogue 2.0.0: scope of the fix, CARTE-4 retired, no sign-off (#1182) · decided 2026-12-25
 **Decided (agent, 2026-12-25)** — for #1182, under D-089. The owner asked for the BCEAO framework to be
 "complet et valide", not only ME-5. Nothing irreversible and nothing that spends money.

@@ -94,7 +94,7 @@ var routesWithoutPermissionGuard = []string{
 	//
 	// The catalogue READ returns compiled-in statements (pkg/onboarding)
 	// filtered by the caller's own stored sector; the only tenant-derived field
-	// is already_adopted. The catalogue WRITE is NOT here — POST
+	// is already_added. The catalogue WRITE is NOT here — POST
 	// /onboarding/starter-risks carries risks:create, like every other risk
 	// write.
 	//
