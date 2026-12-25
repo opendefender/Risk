@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { disagreements, licenceOf, listedPaths } from './check-license-paths.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { disagreements, licenceOf, listedPaths, trackedLicences } from './check-license-paths.mjs';
 
 const EE = 'LicenseRef-OpenRisk-Commercial';
 const AGPL = 'AGPL-3.0-only';
@@ -60,4 +64,33 @@ test('the identifier is read from any comment style', () => {
   assert.equal(licenceOf(`// x\n// SPDX-License-Identifier: ${EE}\n`), EE);
   assert.equal(licenceOf(`/* SPDX-License-Identifier: ${AGPL} */`), AGPL);
   assert.equal(licenceOf('package x'), null);
+});
+
+test('a quoted identifier is not a header, a late one is', () => {
+  assert.equal(licenceOf(`Files carry \`SPDX-License-Identifier: ${EE}\` in their header.`), null);
+  assert.equal(licenceOf(`// ${'x'.repeat(2000)}\r\n// SPDX-License-Identifier: ${EE}\r\n`), EE);
+});
+
+test('a misspelt, compound or double Enterprise header fails, listed or not', () => {
+  const both = licenceOf(`// SPDX-License-Identifier: ${AGPL}\n// SPDX-License-Identifier: ${EE}\n`);
+  for (const bad of ['LicenseRef-OpenRisk-Commerical', `${AGPL} AND ${EE}`, `(${EE} OR MIT)`, both]) {
+    for (const path of ['backend/x.go', 'backend/ai/x.go']) {
+      const out = disagreements(doc(['backend/ai/', 'backend/one.go']), tree({ [path]: bad }));
+      assert.equal(out.length, 1, bad);
+      assert.match(out[0], /unknown licence/);
+    }
+  }
+});
+
+test('the walk reads tracked files and skips links and untracked files', () => {
+  const root = mkdtempSync(join(tmpdir(), 'license-paths-'));
+  const git = (...args) => execFileSync('git', args, { cwd: root });
+  mkdirSync(join(root, 'backend'));
+  writeFileSync(join(root, 'backend/é one.go'), `// SPDX-License-Identifier: ${EE}\n`);
+  writeFileSync(join(root, 'plain.md'), '# x\n');
+  symlinkSync('backend/é one.go', join(root, 'link.go'));
+  git('init', '-q');
+  git('add', '.');
+  writeFileSync(join(root, 'untracked.go'), `// SPDX-License-Identifier: ${EE}\n`);
+  assert.deepEqual([...trackedLicences(root)], [['backend/é one.go', EE], ['plain.md', null]]);
 });

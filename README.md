@@ -390,9 +390,9 @@ The core is open source under **AGPL-3.0**: you can self-host, study, modify and
 |---|---|---|
 | 1 | What the AGPL lets anyone do: use, study, modify, share, sell and host | The core |
 | 2 | What you may self-host free of charge, for your own organisation, with no cap | The core and the Enterprise Edition modules |
-| 3 | What needs a commercial agreement: reselling the modules, or providing them to others as a service | The Enterprise Edition modules |
+| 3 | What needs a commercial agreement: reselling the modules, passing on copies, or providing them to others as a service (exceptions in `LICENSE.commercial`) | The Enterprise Edition modules |
 
-AI features need your own provider account and API key. [`LICENSING.md`](LICENSING.md) explains each case.
+When you self-host, AI answers written by a model need your own provider account and API key; without one, built-in templates answer. [`LICENSING.md`](LICENSING.md) explains each case.
 
 <details>
 <summary><b>The three licences in detail</b></summary>
@@ -401,8 +401,8 @@ OpenDefender Risk is **open-core**:
 
 - **Community Edition** (the core GRC platform) — **GNU AGPL v3.0** ([`LICENSE`](LICENSE)).
   Free to self-host, study, modify and redistribute. The AGPL's network clause
-  means anyone running a **modified** core as a hosted service must publish their
-  changes under the AGPL.
+  means anyone running a **modified** core as a hosted service must offer its users
+  the source of that version.
 - **Enterprise Edition** (the modules listed above) — **OpenRisk Commercial License**
   ([`LICENSE.commercial`](LICENSE.commercial)). Not open source. Free for internal
   self-hosting; reselling it or hosting it for third parties needs a commercial agreement.
@@ -413,7 +413,7 @@ OpenDefender Risk is **open-core**:
   [`NOTICE`](frontend/design-system/NOTICE). Apache-2.0 grants no trademark
   rights — the OpenRisk and OpenDefender names and logos are not licensed by it.
 
-Every source file declares its edition via its `SPDX-License-Identifier` header
+Source files declare their edition via their `SPDX-License-Identifier` header
 (`AGPL-3.0-only`, `LicenseRef-OpenRisk-Commercial` or `Apache-2.0`). The
 authoritative boundary between the three is [`LICENSING.md`](LICENSING.md).
 

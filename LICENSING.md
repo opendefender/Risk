@@ -12,8 +12,10 @@ own organization. This file says what you may do with each part.
 
 The license names and identifiers keep the former product name, OpenRisk.
 
-This file explains the licenses; it does not replace them. If it differs from a
-license text, the license text applies.
+This file explains the licenses; it does not replace them. If an explanation differs
+from a license text, the license text applies. One section is not an explanation:
+"Additional permission under GNU AGPL version 3 section 7" is a grant. It is part of
+the license terms of the core and supplements `LICENSE`.
 
 ## What you may do
 
@@ -55,9 +57,10 @@ keep backups.
 | Situation | Free self-hosting? |
 |---|---|
 | Your company and the companies in its group | Yes |
+| You rent a cloud server, or use a build, registry or backup service, for your own instance | Yes |
 | Your auditor, a regulator or a supplier signs in to take part in your work | Yes |
-| A contractor runs your instance, on servers you own or rent in your own name | Yes. The contractor may charge for its work. |
-| A provider runs an instance for you on the provider's own infrastructure | No, see part 3 |
+| A contractor runs your instance, on servers you own or rent in your own name from someone else | Yes. The contractor may charge for its work. |
+| A provider both supplies the infrastructure and runs the instance for you | No, see part 3 |
 | A consultant manages clients' programs from the consultant's own instance | No, see part 3. The consultant may work in each client's own instance. |
 
 The exact definitions are in [`LICENSE.commercial`](LICENSE.commercial), section 3.
@@ -68,14 +71,18 @@ and pay your own fees.
 
 **AI features need your own provider account and API key.** The backend reads the key
 from the `ANTHROPIC_API_KEY` environment variable. The Docker Compose files in this
-repository do not pass that variable yet, so add it to the backend service yourself.
-Anthropic is the only AI provider supported today. The free grant includes no AI service and covers no provider fees. With a key, the AI features send the data
-they need to that provider, under your own agreement with it. Without a key, no AI
-provider is called: only the built-in deterministic templates answer. The templates
-also answer when a call to the provider fails.
+repository do not pass that variable yet. Until they do, put the key in your `.env` file
+and add `ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}` to the `environment` of the
+`backend` service. Never write the key itself in the Compose file. Anthropic is the only
+AI provider supported today. The free grant includes no AI service and covers no
+provider fees. With a key, the AI features send the data they need to that provider,
+under your own agreement with it. Without a key, no AI provider is called: only the
+built-in deterministic templates answer. The templates also answer when a call to the
+provider fails.
 
 **The grant is lasting.** We cannot withdraw it for a version already published under
-it. Later versions or new modules may come with other terms, and paid modules may come
+it; it ends only for someone who breaches it, as section 9 of
+[`LICENSE.commercial`](LICENSE.commercial) explains. Later versions or new modules may come with other terms, and paid modules may come
 to our hosted service. Neither changes your rights in the versions you already have.
 
 ### 3. What is reserved for paid services or commercial licenses
@@ -90,7 +97,7 @@ You need a commercial agreement to:
 - give copies of them to third parties, beyond the cases
   [`LICENSE.commercial`](LICENSE.commercial) allows.
 
-Paid services from OpenDefender, such as paid plans on its hosted service, are also
+Paid services from OpenDefender, such as any paid plan on its hosted service, are also
 outside the free grant.
 
 The core is not reserved. An organization that cannot accept the AGPL's terms may ask
@@ -103,11 +110,11 @@ Contact: **licensing@opendefender.io**
 | Module | What it does today |
 |---|---|
 | **AI** | GRC assistant, board report, treatment plan suggestions, emerging risks, evidence analysis and audit report. See the API key note in part 2. |
-| **Automation** | The rule engine, its templates and dry run, and the Slack, Microsoft Teams, webhook and SMS gateway channels. |
+| **Automation** | The rule engine, its templates and dry run, and Slack and Microsoft Teams alerts. A webhook and an SMS gateway can be configured and tested, but rules do not send to them yet ([#1036](https://github.com/opendefender/Risk/issues/1036)). |
 | **Discovery collectors** | Asset discovery connectors for cloud and on-premise sources, with their console screens. |
 | **Scanner polling** | Pulling findings from vulnerability scanners. |
 | **Ticketing** | Jira and ServiceNow tickets. |
-| **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It signs in only accounts already linked to the provider, and no screen creates that link yet. |
+| **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It never creates an account, and it refuses accounts that have a password. It signs in accounts already linked to the provider, or links an account without a password when the provider has verified its email. No screen creates such an account yet ([#1165](https://github.com/opendefender/Risk/issues/1165)). |
 
 **SAML2 sign-in is turned off.** Its endpoints refuse every sign-in. Its files remain
 under the Enterprise Edition license, so they are in the list below.
@@ -186,8 +193,13 @@ They are part of the core and the AGPL applies to them.
 
 The core and the Enterprise Edition modules are built into one program. This
 permission lets you use and modify that program without having to put the modules under
-the AGPL. It applies to all code in this repository that is licensed under
-`AGPL-3.0-only`.
+the AGPL.
+
+OpenDefender grants it for all the code of the core, with or without a license header,
+whose copyright OpenDefender holds or that it may license under the
+[contributor agreement](CLA.md). It also applies to the versions of the core published
+in this repository under `AGPL-3.0-only` before this text was added. It does not cover
+third-party code, which stays under its own license.
 
 > If you modify this Program, or any covered work, by linking or combining it with the
 > Enterprise Edition modules, or if you receive it already combined with them, the

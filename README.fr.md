@@ -392,9 +392,9 @@ Le cœur est open source sous **AGPL-3.0** : vous pouvez l'auto-héberger, l'ét
 |---|---|---|
 | 1 | Ce que l'AGPL permet à tous : utiliser, étudier, modifier, partager, vendre et héberger | Le cœur |
 | 2 | Ce que vous pouvez auto-héberger gratuitement, pour votre propre organisation, sans plafond | Le cœur et les modules Enterprise Edition |
-| 3 | Ce qui demande un accord commercial : revendre les modules ou les fournir à d'autres comme service | Les modules Enterprise Edition |
+| 3 | Ce qui demande un accord commercial : revendre les modules, en transmettre des copies ou les fournir à d'autres comme service (exceptions dans `LICENSE.commercial`) | Les modules Enterprise Edition |
 
-Les fonctions d'IA demandent votre propre compte chez le fournisseur et votre propre clé d'API. [`LICENSING.md`](LICENSING.md) (en anglais) explique chaque cas.
+En auto-hébergement, les réponses d'IA rédigées par un modèle demandent votre propre compte chez le fournisseur et votre propre clé d'API ; sans clé, des gabarits intégrés répondent. [`LICENSING.md`](LICENSING.md) (en anglais) explique chaque cas.
 
 <details>
 <summary><b>Les trois licences en détail</b></summary>
@@ -403,8 +403,8 @@ OpenDefender Risk est **open-core** :
 
 - **Community Edition** (la plateforme GRC de base) — **GNU AGPL v3.0** ([`LICENSE`](LICENSE)).
   Libre d'auto-héberger, d'étudier, de modifier et de redistribuer. La clause réseau de
-  l'AGPL impose à quiconque exploite un cœur **modifié** comme service hébergé de
-  publier ses modifications sous AGPL.
+  l'AGPL impose à quiconque exploite un cœur **modifié** comme service hébergé d'en
+  proposer le code source à ses utilisateurs.
 - **Enterprise Edition** (les modules cités plus haut) — **OpenRisk Commercial License**
   ([`LICENSE.commercial`](LICENSE.commercial)). Pas open source. Gratuite en auto-hébergement
   interne ; la revendre ou l'héberger pour des tiers demande un accord commercial.
@@ -415,7 +415,7 @@ OpenDefender Risk est **open-core** :
   [`NOTICE`](frontend/design-system/NOTICE). Apache-2.0 n'accorde aucun droit de
   marque : les noms et logos OpenRisk et OpenDefender ne sont pas couverts.
 
-Chaque fichier source déclare son édition par son en-tête `SPDX-License-Identifier`
+Les fichiers source déclarent leur édition par leur en-tête `SPDX-License-Identifier`
 (`AGPL-3.0-only`, `LicenseRef-OpenRisk-Commercial` ou `Apache-2.0`). La frontière qui
 fait foi entre les trois est [`LICENSING.md`](LICENSING.md).
 

@@ -23,16 +23,19 @@
 // Exit 0: both sides agree. Exit 1: each disagreement is printed.
 
 import { execFileSync } from 'node:child_process';
-import { openSync, readSync, closeSync, readFileSync, lstatSync } from 'node:fs';
+import { readFileSync, lstatSync } from 'node:fs';
+import { join } from 'node:path';
 
 const EE = 'LicenseRef-OpenRisk-Commercial';
-// The header sits in the first lines; a document quoting it further down is not
-// an Enterprise file.
-const HEADER_BYTES = 600;
-const SPDX = /SPDX-License-Identifier:\s*([A-Za-z0-9.-]+)/;
+// A header is a comment line of its own, wherever it sits in the file. A document
+// that quotes the identifier inside a sentence is not an Enterprise file.
+const SPDX = /^\uFEFF?[ \t]*(?:\/\/|\/\*+|\*|#|--|<!--)[ \t]*SPDX-License-Identifier:[ \t]*([^\r\n]*)/gm;
 
-export function licenceOf(head) {
-  return head.match(SPDX)?.[1] ?? null;
+// The licence expression of a file, or null. Two different headers are joined, so
+// that neither of them hides the other.
+export function licenceOf(text) {
+  const found = [...text.matchAll(SPDX)].map((m) => m[1].replace(/(\*\/|-->).*$/, '').trim());
+  return [...new Set(found)].join(' + ') || null;
 }
 
 // Paths of one marked list. Throws when the markers are missing or the list has
@@ -75,6 +78,11 @@ export function disagreements(markdown, licences) {
     else if (licences.get(e) === EE) problems.push(`${e}: named as an exception, but carries the Enterprise header`);
   }
   for (const [p, licence] of licences) {
+    // A typo or a compound expression would otherwise read as "not Enterprise".
+    if (licence !== EE && licence?.includes('LicenseRef-')) {
+      problems.push(`${p}: unknown licence "${licence}", expected exactly ${EE}`);
+      continue;
+    }
     const covered = files.has(p) || inFolder(p);
     if (licence === EE && !covered) problems.push(`${p}: Enterprise header, but not listed in LICENSING.md`);
     if (licence !== EE && covered && !exceptions.has(p)) {
@@ -84,21 +92,16 @@ export function disagreements(markdown, licences) {
   return problems;
 }
 
-function head(path) {
-  const fd = openSync(path, 'r');
-  try {
-    const buf = Buffer.alloc(HEADER_BYTES);
-    return buf.toString('utf8', 0, readSync(fd, buf, 0, HEADER_BYTES, 0));
-  } finally {
-    closeSync(fd);
-  }
+// Licence of every tracked regular file under `root`. Symlinks are not followed.
+export function trackedLicences(root) {
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\0')
+    .filter((p) => p && lstatSync(join(root, p), { throwIfNoEntry: false })?.isFile());
+  return new Map(tracked.map((p) => [p, licenceOf(readFileSync(join(root, p), 'utf8'))]));
 }
 
 if (process.argv[1]?.endsWith('check-license-paths.mjs')) {
-  const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-    .split('\0')
-    .filter((p) => p && lstatSync(p, { throwIfNoEntry: false })?.isFile());
-  const licences = new Map(tracked.map((p) => [p, licenceOf(head(p))]));
+  const licences = trackedLicences(process.cwd());
   const problems = disagreements(readFileSync('LICENSING.md', 'utf8'), licences);
   for (const p of problems) console.error(p);
   if (problems.length) process.exit(1);

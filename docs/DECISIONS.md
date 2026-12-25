@@ -57,6 +57,12 @@ the commercial policy, and what is reserved for paid services or commercial lice
 - The core has no added restriction: a competitor may host it under the AGPL. Only the modules are
   reserved. Reserving the core too would mean leaving open source, for later versions only.
 - Self-hosted AI needs the operator's own provider account and key (D-157, unchanged).
+- The text carries three lasting commitments, which the owner approves before it is published: an
+  additional permission under AGPL section 7 (`LICENSING.md`), so that a modified core can run with
+  the modules; no withdrawal of the grant for a published version (`LICENSE.commercial` 8.1); and the
+  same grant for the Enterprise versions published under the earlier text (8.2).
+- `CLA.md` 1.1: contributions are licensed to OpenDefender only, no longer to every recipient, which
+  would have let an outside contribution to a module be reused in a competing SaaS.
 - `scripts/ci/check-license-paths.mjs` keeps the list in `LICENSING.md` and the headers in step.
 - The site wording is opendefender/opendefender-website#50.
 
@@ -108,7 +114,8 @@ feature (C-008 already says "the AI advisor on the operator's own API key").
 not a site defect. It needs its own issue to align `LICENSE.commercial`, `LICENSING.md` and
 the 88 headers with free self-hosting: #1716. The mechanism (relicense to AGPL-3.0-only,
 or keep the EE licence with a free self-hosted grant) is the owner's to pick on that issue: either one is
-a public legal text. *(Picked on 2026-12-25: the grant, D-159. The header count is 109 with the frontend.)* Until it lands, matrix row C-008 stays `PARTIAL` and names the conflict.
+a public legal text. Until it lands, matrix row C-008 stays `PARTIAL` and names the conflict.
+*(Picked on 2026-12-25: the grant, D-159, which lifts the conflict. The header count is 109 with the frontend.)*
 
 ### D-156 — Site pricing: free hosted beta until a legal entity exists (#781) · decided 2026-12-19
 **Decided (owner, 2026-12-19)** — asked during #781.

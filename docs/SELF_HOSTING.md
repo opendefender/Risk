@@ -169,7 +169,9 @@ Two rows are worth reading closely:
   it answers from the built-in templates, with no language model involved
   (`backend/pkg/ai/template_advisor.go`). The project pays for no inference on
   your instance: the provider account and its fees are yours. The Compose file does
-  not pass this variable to the backend yet, so add it to the `backend` service.
+  not pass this variable to the backend yet: put the key in `.env` and add
+  `ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}` to the `environment` of the `backend`
+  service. Never write the key itself in the Compose file.
 - **SLA** and support beyond the community are services the OpenDefender team
   renders to hosted customers, not software, so a self-hosted instance does not
   carry them.
@@ -185,8 +187,8 @@ Two rows are worth reading closely:
 ### Licensing
 
 You may self-host the whole product free of charge for your own organisation, with no
-cap on users or instances. Each source file names its licence in its
-`SPDX-License-Identifier` header.
+cap on users or instances. Source files name their licence in their
+`SPDX-License-Identifier` header; [LICENSING.md](../LICENSING.md) covers those without one.
 
 - The core is **GNU AGPL-3.0-only** ([`LICENSE`](../LICENSE)). You may run it, modify it
   and self-host it, including commercially, provided you honour the AGPL — notably
@@ -195,7 +197,8 @@ cap on users or instances. Each source file names its licence in its
 - The Enterprise Edition modules are under
   [`LICENSE.commercial`](../LICENSE.commercial) (`LicenseRef-OpenRisk-Commercial`). They
   are **not open source**, and they are free for internal self-hosting. Reselling them, or
-  providing them to third parties as a service, needs a commercial agreement.
+  providing them to third parties as a service, needs a commercial agreement. Passing on
+  copies is also limited; see `LICENSE.commercial`, section 4.
 - [LICENSING.md](../LICENSING.md) lists the modules and explains each case.
 - This project is **not** BUSL-licensed; if you have read that somewhere, it is
   out of date.
