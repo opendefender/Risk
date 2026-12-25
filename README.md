@@ -214,7 +214,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 | Catalogue | Edition | Controls | Scope | Key |
 |---|---|---|---|---|
 | COBAC (CEMAC) — internal control | R-2016/04 | 45 | Internal-control obligations | `cobac` |
-| BCEAO / UEMOA — payment systems | Règlement 15/2002/CM/UEMOA | 35 | The regulation and its instructions | `bceao` |
+| BCEAO / UEMOA — payment systems | Règlement 15/2002/CM/UEMOA | 56 | The regulation and its instructions in force, incl. e-money as amended by Instruction n°020 (2026) | `bceao` |
 | ANTIC (Cameroon) — cybersecurity | Loi 2010/012 | 25 | Obligations of operators and certification authorities | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Annex A controls | `iso27001-2022` |
 | ISO/IEC 27005 | 2022 | 19 | Process activities, clauses 5–10 | `iso27005-2022` |

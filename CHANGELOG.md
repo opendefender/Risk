@@ -22,6 +22,39 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   `openrisk restore-check` in the backend image. CI runs one scenario per criterion
   of the issue and keeps the reports as a build artefact.
 
+### Fixed
+- **BCEAO catalogue re-read against the texts in force, content 2.0.0 (#1182, #1189).**
+  `BCEAO-ME-5` tested e-money ceilings that Instruction n°020 of 8 October 2026
+  replaced on 2 November 2026: it now checks 4 M FCFA of holdings per identified
+  client and 15 M FCFA of monthly recharges, and cites "Instruction n°008-05-2015
+  modifiée par l'Instruction n°020 du 08/10/2026". The new `BCEAO-ME-12` covers
+  article 34, the placement of the counterpart funds (at least 65 % in demand
+  deposits). `BCEAO-SURV-1` and `BCEAO-SURV-2` move from the repealed Instruction
+  127-07-08 to Instruction 001-03-2021 (incident threshold 2 hours, report within
+  3 days). Every other row was re-read article by article. 20 drifted rows were
+  rewritten where they dropped a deadline or a condition, named the wrong party, or
+  turned a rule of evidence into a duty; `BCEAO-RELEVE-1` now cites art. 43, al. 4.
+  22 controls were added: missing obligations of the texts already cited, plus Instruction
+  001-01-2024 (payment services) and Avis n°0019 (PI-SPI). `BCEAO-CARTE-4` is
+  retired because article 141 binds the merchant, not the bank. The catalogue goes
+  from 35 to 56 controls. Sources and verdicts:
+  `docs/compliance/reviews/bceao-2026-12-25.md`.
+
+  **Migration note for tenants who imported `bceao` before this release.** Your
+  rows keep the text they were imported with, and nothing is rewritten for you.
+  Re-evaluate `BCEAO-ME-5` first: an assessment recorded against the 2 M / 10 M
+  ceilings is no longer valid from 2 November 2026. Then re-evaluate the other
+  rewritten rows, which are listed in the catalogue's 2.0.0 changelog
+  (`backend/pkg/compliance/catalog_content.go`, `bceaoRevision`): `BCEAO-SURV-1`, `BCEAO-SURV-2`,
+  `BCEAO-PREUVE-1`, `BCEAO-PREUVE-2`, `BCEAO-SIG-1`, `BCEAO-SIG-2`, `BCEAO-CERT-1`,
+  `BCEAO-KYC-1`, `BCEAO-COMPTE-1`, `BCEAO-RELEVE-1`, `BCEAO-CHQ-2` to `BCEAO-CHQ-5`,
+  `BCEAO-CARTE-2`, `BCEAO-CARTE-5`, `BCEAO-EFFET-1`, `BCEAO-ME-1` to `BCEAO-ME-3`,
+  `BCEAO-ME-6`, `BCEAO-ME-10` and `BCEAO-EREL-1`. Re-importing the catalogue into
+  the same framework adds the 22 new controls as `not_implemented` and leaves your
+  existing rows alone. A `BCEAO-CARTE-4` row you already hold stays until you delete
+  it. The catalogue remains `unreviewed`: this re-read was done by an agent, which is
+  not a professional sign-off (D-120).
+
 ### Planned
 - Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
 - Mobile app (React Native)
