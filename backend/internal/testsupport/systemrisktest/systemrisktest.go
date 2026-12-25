@@ -45,9 +45,11 @@ func SQLite(t *testing.T) *gorm.DB {
 		"mitigations":     &domain.Mitigation{},
 		"risk_categories": &domain.RiskCategory{},
 	} {
+		// tenant: schema statement on a private in-memory database, it reads no row.
 		require.NoError(t, db.Exec("CREATE TABLE "+table+" (id TEXT PRIMARY KEY)").Error)
 		require.NoError(t, sqliteschema.Reconcile(db, table, model))
 	}
+	// tenant: schema statement; risk_assets has no tenant_id column.
 	require.NoError(t, db.Exec("CREATE TABLE risk_assets (risk_id TEXT NOT NULL, asset_id TEXT NOT NULL, PRIMARY KEY (risk_id, asset_id))").Error)
 	return db
 }
@@ -115,8 +117,8 @@ func AssertStored(t *testing.T, db *gorm.DB, tenant, riskID uuid.UUID, assetID *
 	require.NotNil(t, r)
 
 	factor := domain.NoAssetCriticalityFactor
-	// risk_assets has no tenant_id; riskID was just read under tenant.
 	var links []string
+	// tenant: risk_assets has no tenant_id; riskID was just read under tenant.
 	require.NoError(t, db.Table("risk_assets").Where("risk_id = ?", riskID).Pluck("asset_id", &links).Error)
 	if assetID == nil {
 		assert.Nil(t, r.AssetID, "asset_id")
