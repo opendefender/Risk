@@ -33,7 +33,7 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
-### D-159 — Automatic risks take band and level from the score engine (#1748) · decided 2026-12-25
+### D-160 — Automatic risks take band and level from the score engine (#1748) · decided 2026-12-25
 **Decided (agent, 2026-12-25)** — for #1748, under D-089, after the tech-lead design review.
 Nothing irreversible and nothing that spends money. The formula, its thresholds and the way
 each path derives probability and impact do not change.

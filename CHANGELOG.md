@@ -16,7 +16,7 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   change of the asset's criticality rescores the risk (#1748).
 - A threat match or a vulnerability rule no longer opens a risk on an asset that is deleted,
   unknown or belongs to another organisation. An automation still opens its risk, with no asset.
-- Risks already stored are not changed by this entry. Their scores are repaired by #1767.
+- Risks already stored are not changed by this entry. Repairing their scores is planned in #1767.
 
 What you may notice after upgrading:
 - Newly opened automatic risks have different scores and bands than before, and so do the

@@ -72,7 +72,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Keep a risk register: create, edit, import, follow each risk through its lifecycle and timeline | **GA** | — | C-013 |
-| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | Probability 0–1, impact 0–10, asset criticality 0.1–3. Critical from 7, high from 4, medium from 2 ([the code](backend/pkg/scoring/engine.go)). Risks the system opens by itself (threat match, vulnerability rule, automation) get it too; those it opened before this change keep their old score. | C-014 |
+| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | Probability 0–1, impact 0–10, asset criticality 0.1–3. Critical from 7, high from 4, medium from 2 ([the code](backend/pkg/scoring/engine.go)). Risks the system opens by itself (threat match, vulnerability rule, automation) get it too; the change does not recalculate those it opened before. | C-014 |
 | Open a score to see its terms, the linked assets and the working | Beta | Served by a dedicated API endpoint; list and detail responses were not checked for it. | C-096 |
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
 | Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
