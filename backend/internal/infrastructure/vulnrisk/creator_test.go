@@ -50,6 +50,8 @@ func scenarioOpen(t *testing.T, db *gorm.DB) {
 		assert.InDelta(t, tc.score, r.Score, 1e-9, "%s asset", tc.crit)
 		assert.Equal(t, tc.band, string(r.Criticality))
 		assert.Equal(t, domain.StateDraft, r.LifecycleState, "a rule only proposes")
+		assert.Equal(t, domain.StatusDraft, r.Status, "a proposal is not open work")
+		assert.Equal(t, domain.StateDraft.DerivedPhase(), r.LifecyclePhase)
 		assert.Equal(t, domain.SourceScanAuto, r.Source)
 		assert.Equal(t, "rule said so", r.SourceRuleReason)
 
