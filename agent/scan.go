@@ -389,7 +389,8 @@ func validateTarget(t string) error {
 // "1-223.0-255.0-255.0-255"), which would escape the /24 scope while passing
 // the hostname grammar. A real IP was accepted before this check runs, and a
 // DNS name never has an all-numeric top label (RFC 3696 §2), so nothing valid
-// is lost mirrors the backend's internal/scanner (GHSA-7qhf-897r-4rhq).
+// is lost. Mirrors numericOnly in the backend's internal/scanner
+// (GHSA-7qhf-897r-4rhq).
 func numericOnly(s string) bool {
 	for _, r := range s {
 		if !(r == '.' || r == '-' || r >= '0' && r <= '9') {
