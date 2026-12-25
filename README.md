@@ -72,7 +72,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Keep a risk register: create, edit, import, follow each risk through its lifecycle and timeline | **GA** | — | C-013 |
-| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | Probability 0–1, impact 0–10, asset criticality 0.1–3. Critical from 7, high from 4, medium from 2 ([the code](backend/pkg/scoring/engine.go)). Risks the system opens by itself (threat match, vulnerability rule, automation) do not get it when they are created. | C-014 |
+| Score your risks with one formula, probability × impact × asset criticality, and fixed thresholds | **GA** | Probability 0–1, impact 0–10, asset criticality 0.1–3. Critical from 7, high from 4, medium from 2 ([the code](backend/pkg/scoring/engine.go)). Risks the system opens by itself (threat match, vulnerability rule, automation) get it too; those it opened before this change keep their old score. | C-014 |
 | Open a score to see its terms, the linked assets and the working | Beta | Served by a dedicated API endpoint; list and detail responses were not checked for it. | C-096 |
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
 | Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
@@ -94,7 +94,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Receive findings through a webhook, with one token per integration | Beta | The token check itself has no test. | C-073 |
 | Poll a scanner on demand or on a schedule (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Enterprise Edition code. The schedule needs `VULN_LIVEPULL_ENABLED=true`, which the self-hosting Compose file does not pass yet; Defender for Cloud has no test. | C-074 |
 | Attach a finding to the asset it concerns | Beta | Only when the match is certain; the others wait for your review. | C-075 |
-| Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | The risk it opens is scored with a fixed factor, not the asset's criticality. Tested on the rule and the ingestion; no live run is recorded. | C-076 |
+| Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | The risk it opens is a draft, linked to the asset and scored with its criticality. Tested on the rule, the ingestion and the opened risk; no live run is recorded. | C-076 |
 
 ### Follow your compliance
 
@@ -145,7 +145,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 |---|---|---|---|
 | Follow a threat list and dismiss what does not concern you | **GA** | Business and above on the hosted offer; every self-hosted install. | C-034 |
 | Match public CVEs to your assets and enrich your vulnerabilities | Beta | Tested on simulated data; no run against the real NVD API is recorded. Depends on the plan on the hosted offer. | C-035 |
-| Let a threat match open a risk that records where it came from | Beta | This path has no test, and it scores the new risk with a fixed factor instead of the asset's criticality. | C-082 |
+| Let a threat match open a risk that records where it came from | Beta | The new risk is linked to the asset and scored with its criticality. Tested on SQLite and PostgreSQL; no live run is recorded. | C-082 |
 | Ask the AI advisor for treatment plans, emerging risks, an audit summary or an evidence analysis | Beta | Enterprise Edition code; depends on the plan on the hosted offer. When self-hosting, add your `ANTHROPIC_API_KEY` to the Compose file, which does not pass it yet. The path that calls a model has no recorded run. | C-036 |
 | Use the advisor without an API key: fixed templates answer instead of a model | Beta | Unit-tested only ([#559](https://github.com/opendefender/Risk/issues/559)). | C-037 |
 
@@ -256,7 +256,7 @@ The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` ro
 | C-011 | [matrix](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-012 | [matrix](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-013 | `backend/internal/application/risk/` › `create_risk_test.go`, `import_risks_test.go` · UI `frontend/src/features/risks/` |
-| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) |
+| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) · `backend/internal/application/risk/open_system_risk_test.go` (`TestOpenSystemRisk_Success`) |
 | C-015 | `backend/pkg/scoring/smart.go` · `backend/pkg/scoring/smart_test.go` |
 | C-016 | `backend/internal/application/mitigation/` › `create_plan_usecase_test.go`, `complete_subaction_usecase_test.go` |
 | C-017 | `backend/internal/application/governance/` › `governance_test.go`, `approval_ownership_test.go` |
@@ -295,13 +295,13 @@ The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` ro
 | C-073 | `backend/internal/handler/vuln_webhook_handler_test.go` (`TestParseWebhookFindings`) |
 | C-074 | `backend/internal/vulnscan/livepull/livepull_test.go` · `backend/internal/application/vulnerability/livepull_test.go` |
 | C-075 | `backend/internal/application/vulnerability/correlate_test.go` (`TestCorrelator_ConfidentMatchAttributes`) |
-| C-076 | `backend/internal/domain/vuln_risk_rule_test.go` · `backend/internal/application/vulnerability/risk_auto_test.go` (`TestIngest_EnabledRule_CreatesAndLinks`) |
+| C-076 | `backend/internal/domain/vuln_risk_rule_test.go` · `backend/internal/application/vulnerability/risk_auto_test.go` (`TestIngest_EnabledRule_CreatesAndLinks`) · `backend/internal/infrastructure/vulnrisk/creator_test.go` (`TestRiskCreator_Success`) |
 | C-077 | `backend/internal/application/risk/` › `category_scope_test.go`, `compute_smart_score_test.go` |
 | C-078 | `backend/internal/service/custom_field_service_test.go` (`TestCustomField_TenantIsolation`) |
 | C-079 | `backend/internal/application/bulk/engine_hooks_test.go` · `backend/internal/handler/bulk_operation_handler_test.go` |
 | C-080 | `backend/internal/application/evidence/usecases_test.go` (`TestCreate_LinksToSeveralControls`) |
 | C-081 | `backend/pkg/compliance/crosswalks.go` · `backend/internal/application/compliance/inherited_coverage_test.go` |
-| C-082 | `backend/internal/infrastructure/ctimatch/matcher.go` |
+| C-082 | `backend/internal/infrastructure/ctimatch/matcher.go` · `backend/internal/infrastructure/ctimatch/matcher_test.go` (`TestAutoRiskCreator_Success`) |
 | C-083 | [docs/openapi.yaml](docs/openapi.yaml) |
 | C-084 | `backend/internal/infrastructure/automation/notifier.go` · `backend/pkg/notify/chatops_test.go` |
 | C-085 | `backend/pkg/ticketing/ticketing_test.go` · `backend/internal/application/vulnerability/ticketing_test.go` |

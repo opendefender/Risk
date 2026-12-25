@@ -33,6 +33,22 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-159 — Automatic risks take band and level from the score engine (#1748) · decided 2026-12-25
+**Decided (agent, 2026-12-25)** — for #1748, under D-089, after the tech-lead design review.
+Nothing irreversible and nothing that spends money. The formula, its thresholds and the way
+each path derives probability and impact do not change.
+**Questions and choices**
+1. *Band and level of a risk opened by a threat match, a vulnerability rule or an automation.*
+   Options: keep the source severity, and only correct the score; or take both from the engine.
+   **Engine.** A band that contradicts the stored score cannot be ranked against risks typed in
+   by hand, nor defended to an auditor. The source severity still sets probability and impact,
+   so it still weighs on the score.
+2. *Asset id that is foreign, deleted or unknown.* Options: fail on every path; open with no
+   asset on every path; or decide per path. **Per path.** A threat match and a vulnerability
+   rule exist only because of the asset: they return not-found and write nothing. An automation
+   rule asked for a risk whatever the asset: it opens one with no asset (asset term 1.0).
+   No path writes a link or an `asset_id` to such an asset.
+
 ### D-158 — BCEAO catalogue 2.0.0: scope of the fix, CARTE-4 retired, no sign-off (#1182) · decided 2026-12-25
 **Decided (agent, 2026-12-25)** — for #1182, under D-089. The owner asked for the BCEAO framework to be
 "complet et valide", not only ME-5. Nothing irreversible and nothing that spends money.

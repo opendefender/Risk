@@ -8,6 +8,23 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 
 ## [Unreleased]
 
+### Fixed
+- Risks opened by a threat match, a vulnerability rule or an automation now take their
+  score from `probability x impact x asset criticality`, like a risk a person creates, and
+  their band and level from that score instead of the source severity. The asset is linked
+  to the risk, so the score working lists it, an edit keeps it in the calculation and a
+  change of the asset's criticality rescores the risk (#1748).
+- A threat match or a vulnerability rule no longer opens a risk on an asset that is deleted,
+  unknown or belongs to another organisation. An automation still opens its risk, with no asset.
+- Risks already stored are not changed by this entry. Their scores are repaired by #1767.
+
+What you may notice after upgrading:
+- Newly opened automatic risks have different scores and bands than before, and so do the
+  reference loss amounts of those with no loss figures.
+- Linked-risk counts on assets go up.
+- An asset takes the tags of its linked risks, so an automation rule with an asset-tag
+  condition on `auto`, `cti` or `vulnerability` can start to match.
+
 ### Planned
 - Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
 - Mobile app (React Native)
