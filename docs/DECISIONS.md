@@ -33,6 +33,36 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-159 — Enterprise Edition licence: keep it, add a free self-hosting grant (#1716) · decided 2026-12-25
+**Decided (owner, 2026-12-25)** — asked during #1716. Settles the mechanism D-157 left open.
+
+**Question** — 109 files (88 backend, 21 frontend) carry `LicenseRef-OpenRisk-Commercial`, whose
+text forbade production use without a paid agreement, while D-157 says self-hosting is free. Which
+mechanism aligns them?
+
+**Options**
+- **A — relicense the 109 files to AGPL-3.0-only** (recommended): matches D-075's "fully AGPL";
+  irreversible for published versions; a competitor may host the modules under the AGPL.
+- **B — keep the Enterprise Edition licence and grant free internal self-hosting.**
+
+**Choice** — **B**, confirmed after the trade-off was explained. The owner's aim: the project is open
+source, anyone can install it on their server and use it, but nobody turns it into a competing SaaS.
+The documents must keep three things apart: what the AGPL allows, what is free to self-host under
+the commercial policy, and what is reserved for paid services or commercial licences.
+
+**Consequence**
+- The Enterprise Edition modules are not open source. Honest wording is "open-source core, Enterprise
+  modules free to self-host". D-075's "fully AGPL, no commercial module" is superseded; so is the same
+  sentence of ADR 0007.
+- The core has no added restriction: a competitor may host it under the AGPL. Only the modules are
+  reserved. Reserving the core too would mean leaving open source, for later versions only.
+- Self-hosted AI needs the operator's own provider account and key (D-157, unchanged).
+- `scripts/ci/check-license-paths.mjs` keeps the list in `LICENSING.md` and the headers in step.
+- The site wording is opendefender/opendefender-website#50.
+
+**Overturn** — later versions may take other terms, or move to the AGPL. The grant on versions already
+published under it cannot be withdrawn (`LICENSE.commercial` section 8).
+
 ### D-158 — BCEAO catalogue 2.0.0: scope of the fix, CARTE-4 retired, no sign-off (#1182) · decided 2026-12-25
 **Decided (agent, 2026-12-25)** — for #1182, under D-089. The owner asked for the BCEAO framework to be
 "complet et valide", not only ME-5. Nothing irreversible and nothing that spends money.
@@ -78,7 +108,7 @@ feature (C-008 already says "the AI advisor on the operator's own API key").
 not a site defect. It needs its own issue to align `LICENSE.commercial`, `LICENSING.md` and
 the 88 headers with free self-hosting: #1716. The mechanism (relicense to AGPL-3.0-only,
 or keep the EE licence with a free self-hosted grant) is the owner's to pick on that issue: either one is
-a public legal text. Until it lands, matrix row C-008 stays `PARTIAL` and names the conflict.
+a public legal text. *(Picked on 2026-12-25: the grant, D-159. The header count is 109 with the frontend.)* Until it lands, matrix row C-008 stays `PARTIAL` and names the conflict.
 
 ### D-156 — Site pricing: free hosted beta until a legal entity exists (#781) · decided 2026-12-19
 **Decided (owner, 2026-12-19)** — asked during #781.
@@ -2681,6 +2711,10 @@ ship without it.
 1. "Je pense que celui qui self-host doit avoir tout gratuit et vu qu'il maintient lui, mais j'ai aussi envie de le pousser d'une certaine facon a aller sur le Saas, mais le self-host doit pouvoir etre vraiment un OpenSource"
 2. "J'aimerais qu'on puisse avoir des fonctionnalites mais limites qui encourageraient a passer sur le Saas"
 3. Offered four models (A: limits by hosted service only, code 100% AGPL, D-040 kept · A+B: plus a short commercial-licensed open-core list · B: broad open core · C: quotas coded into the AGPL edition), the owner picked **A**.
+
+*Superseded in part by D-159 (2026-12-25): self-hosted stays free and complete, but not "fully AGPL"
+and not without a "commercial module". The Enterprise Edition modules are not open source and are free
+for internal self-hosting.*
 
 **The rule** — Self-hosted is free, complete and fully AGPL; D-040 is confirmed.
 No licence keys, no coded quotas, no commercial module and no delayed features

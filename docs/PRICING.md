@@ -1,8 +1,8 @@
 # OpenRisk Plans & Pricing (open-core)
 
-OpenRisk is **open-core**: the Community Edition (this repository, AGPL-3.0) is
-free forever and self-hostable, with every capability below and none of the
-caps (D-040, D-075). The plans below are the **hosted service** plans: they
+OpenRisk is **open-core**: the core is AGPL-3.0, and the Enterprise Edition modules
+are not open source. Both are free to self-host for your own organisation, with every
+capability below and none of the caps (D-040, D-159, [LICENSING.md](../LICENSING.md)). The plans below are the **hosted service** plans: they
 differ in what the hosted service includes, never in what the code can do
 ([ADR 0007](adr/0007-plan-gates-are-hosted-only.md)).
 

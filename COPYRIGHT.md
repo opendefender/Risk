@@ -1,6 +1,6 @@
 # Copyright Notice
 
-## OpenRisk — Open-Source Risk Management Platform
+## OpenRisk — Risk Management Platform with an Open-Source Core
 
 **Copyright © 2024-2026 OpenDefender Contributors**
 
@@ -38,8 +38,10 @@ Community Edition, **not** to those two directories.
   the GPL.
 - ❌ You **CANNOT** relicense the Community Edition under different terms.
 
-Enterprise Edition files are **not** covered by the AGPL. They may only be used,
-copied or deployed under a Commercial Agreement — see `LICENSE.commercial`.
+Enterprise Edition files are **not** covered by the AGPL and are **not** open source.
+Any organisation may self-host them free of charge for its own internal use. Reselling
+them, or providing them to third parties as a service, needs a Commercial Agreement —
+see [`LICENSE.commercial`](./LICENSE.commercial).
 
 ---
 
@@ -50,7 +52,8 @@ repository. By contributing to OpenRisk, you agree that:
 
 1. Your contributions are submitted under the license declared by the
    `SPDX-License-Identifier` header of the file you edit — `AGPL-3.0-only` for the
-   Community Edition, `Apache-2.0` for the two design-system directories
+   Community Edition, `LicenseRef-OpenRisk-Commercial` for the Enterprise Edition,
+   `Apache-2.0` for the two design-system directories
 2. You have the right to submit the contribution
 3. Your contribution becomes part of the collective work
 4. You agree to the [Contributor License Agreement](./CLA.md)
@@ -65,7 +68,7 @@ core. You retain ownership of your contributions.
 
 **"OpenDefender"** and **"OpenRisk"** are trademarks of the OpenDefender project.
 
-The code is free software; the trademarks are not. The AGPL grants no trademark
+The licences cover the code, not the trademarks. The AGPL grants no trademark
 rights. Use of the marks requires compliance with our trademark policy:
 
 - ✅ Permitted: Referring to the original project, linking, academic citations
@@ -113,10 +116,13 @@ If you believe your copyright has been violated, contact us at:
 
 ## Commercial Use
 
-The AGPL permits commercial use, including offering OpenRisk as a hosted service —
-**provided** you release your modifications under the AGPL to the users of that
-service. Organisations that cannot accept the AGPL's source-disclosure obligations,
-or that need the Enterprise Edition, require a commercial license.
+The AGPL permits commercial use of the Community Edition, including offering it as a
+hosted service — **provided** you release your modifications under the AGPL to the users
+of that service.
+
+The Enterprise Edition is free for your own internal self-hosting, in a business too.
+You need a commercial license to resell it or to provide it to third parties as a
+service, and if you cannot accept the AGPL's source-disclosure obligations for the core.
 
 For alternative licensing arrangements: **licensing@opendefender.io**
 
@@ -132,4 +138,4 @@ For licensing questions or permissions:
 
 ---
 
-*Last Updated: 2026-08-31*
+*Last Updated: 2026-12-25*

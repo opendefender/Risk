@@ -8,8 +8,9 @@ Thank you for your interest in contributing to OpenRisk, a project of OpenDefend
 This Contributor License Agreement ("Agreement") documents the rights granted by
 contributors to the Project. It exists for one reason: OpenRisk is **open-core**. The
 Community Edition is licensed under the GNU Affero General Public License v3.0
-(`AGPL-3.0-only`), and a defined set of Enterprise Edition paths is licensed
-commercially (`LicenseRef-OpenRisk-Commercial`). See [`LICENSING.md`](LICENSING.md)
+(`AGPL-3.0-only`), and a defined set of Enterprise Edition paths is under the OpenRisk
+Commercial License (`LicenseRef-OpenRisk-Commercial`), which is not open source and is
+free for internal self-hosting. See [`LICENSING.md`](LICENSING.md)
 for the authoritative boundary. Offering the same work under two licenses requires
 that the Project hold sufficient rights in every contribution. This Agreement grants
 those rights. **You keep the copyright in your work.**
