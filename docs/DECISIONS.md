@@ -61,8 +61,8 @@ the commercial policy, and what is reserved for paid services or commercial lice
   additional permission under AGPL section 7 (`LICENSING.md`), so that a modified core can run with
   the modules; no withdrawal of the grant for a published version (`LICENSE.commercial` 8.1); and the
   same grant for the Enterprise versions published under the earlier text (8.2).
-- `CLA.md` 1.1: contributions are licensed to OpenDefender only, no longer to every recipient, which
-  would have let an outside contribution to a module be reused in a competing SaaS.
+- `CLA.md` 1.1: the copyright licence on contributions goes to OpenDefender only, no longer to every
+  recipient, which would have let an outside contribution to a module be reused in a competing SaaS.
 - `scripts/ci/check-license-paths.mjs` keeps the list in `LICENSING.md` and the headers in step.
 - The site wording is opendefender/opendefender-website#50.
 

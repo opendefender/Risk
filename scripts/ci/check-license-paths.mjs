@@ -27,14 +27,16 @@ import { readFileSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 const EE = 'LicenseRef-OpenRisk-Commercial';
-// A header is a comment line of its own, wherever it sits in the file. A document
-// that quotes the identifier inside a sentence is not an Enterprise file.
-const SPDX = /^\uFEFF?[ \t]*(?:\/\/|\/\*+|\*|#|--|<!--)[ \t]*SPDX-License-Identifier:[ \t]*([^\r\n]*)/gm;
+const KNOWN = new Set(['AGPL-3.0-only', 'Apache-2.0', EE]);
+// A header is a line of its own, with or without a comment marker (it may sit inside
+// a block comment), wherever it is in the file. A document that quotes the identifier
+// inside a sentence is not an Enterprise file.
+const SPDX = /^\uFEFF?[ \t]*(?:(?:\/\/+!?|\{?\/\*+|\*|#+|;+|--|<!--)[ \t]*)?SPDX-License-Identifier:[ \t]*([^\r\n]*)/gim;
 
 // The licence expression of a file, or null. Two different headers are joined, so
 // that neither of them hides the other.
 export function licenceOf(text) {
-  const found = [...text.matchAll(SPDX)].map((m) => m[1].replace(/(\*\/|-->).*$/, '').trim());
+  const found = [...text.matchAll(SPDX)].map((m) => m[1].split(/\*\/|-->/, 1)[0].trim());
   return [...new Set(found)].join(' + ') || null;
 }
 
@@ -79,8 +81,8 @@ export function disagreements(markdown, licences) {
   }
   for (const [p, licence] of licences) {
     // A typo or a compound expression would otherwise read as "not Enterprise".
-    if (licence !== EE && licence?.includes('LicenseRef-')) {
-      problems.push(`${p}: unknown licence "${licence}", expected exactly ${EE}`);
+    if (licence !== null && !KNOWN.has(licence)) {
+      problems.push(`${p}: unknown licence "${licence}", expected one of ${[...KNOWN].join(', ')}`);
       continue;
     }
     const covered = files.has(p) || inFolder(p);

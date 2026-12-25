@@ -64,6 +64,11 @@ test('the identifier is read from any comment style', () => {
   assert.equal(licenceOf(`// x\n// SPDX-License-Identifier: ${EE}\n`), EE);
   assert.equal(licenceOf(`/* SPDX-License-Identifier: ${AGPL} */`), AGPL);
   assert.equal(licenceOf('package x'), null);
+  for (const line of ['/// X', '//! X', '## X', '; X', '-- X', '{/* X */}', '<!-- X -->', '/*\n  X\n*/', '\uFEFF// X']) {
+    for (const tag of ['SPDX-License-Identifier', 'SPDX-license-identifier']) {
+      assert.equal(licenceOf(line.replace('X', `${tag}: ${EE}`)), EE, line);
+    }
+  }
 });
 
 test('a quoted identifier is not a header, a late one is', () => {
@@ -73,7 +78,8 @@ test('a quoted identifier is not a header, a late one is', () => {
 
 test('a misspelt, compound or double Enterprise header fails, listed or not', () => {
   const both = licenceOf(`// SPDX-License-Identifier: ${AGPL}\n// SPDX-License-Identifier: ${EE}\n`);
-  for (const bad of ['LicenseRef-OpenRisk-Commerical', `${AGPL} AND ${EE}`, `(${EE} OR MIT)`, both]) {
+  for (const bad of ['LicenseRef-OpenRisk-Commerical', 'LicenceRef-OpenRisk-Commercial', 'OpenRisk-Commercial',
+    `${AGPL} AND ${EE}`, `(${EE} OR MIT)`, both]) {
     for (const path of ['backend/x.go', 'backend/ai/x.go']) {
       const out = disagreements(doc(['backend/ai/', 'backend/one.go']), tree({ [path]: bad }));
       assert.equal(out.length, 1, bad);
@@ -93,4 +99,11 @@ test('the walk reads tracked files and skips links and untracked files', () => {
   git('add', '.');
   writeFileSync(join(root, 'untracked.go'), `// SPDX-License-Identifier: ${EE}\n`);
   assert.deepEqual([...trackedLicences(root)], [['backend/é one.go', EE], ['plain.md', null]]);
+});
+
+test('a hostile header does not slow the check down', () => {
+  const start = Date.now();
+  licenceOf(`// SPDX-License-Identifier: ${'*/'.repeat(500_000)}\u2028`);
+  licenceOf(' \t'.repeat(1_000_000));
+  assert.ok(Date.now() - start < 2000);
 });

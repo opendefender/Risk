@@ -3,8 +3,8 @@
 OpenRisk is **open-core**: the core is AGPL-3.0, and the Enterprise Edition modules
 are not open source. The core may be used for any purpose under the AGPL. The modules
 are free to self-host for your own organisation. Self-hosting has none of the caps
-below; SLAs and support beyond the community are not included, and AI needs your own
-provider key (D-040, D-159, [LICENSING.md](../LICENSING.md)). The plans below are the **hosted service** plans: they
+below; SLAs and support beyond the community are not included, and
+model-written AI answers need your own provider key (D-040, D-159, [LICENSING.md](../LICENSING.md)). The plans below are the **hosted service** plans: they
 differ in what the hosted service includes, never in what the code can do
 ([ADR 0007](adr/0007-plan-gates-are-hosted-only.md)).
 

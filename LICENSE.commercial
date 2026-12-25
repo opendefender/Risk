@@ -64,7 +64,8 @@ sections below are the license; this summary is not.
    This includes the risks that come from Your suppliers, customers and partners.
    If You are an individual, it covers Your own activities. Internal Use also
    includes evaluating, testing and developing the Enterprise Edition for that
-   purpose, or to propose changes to OpenDefender.
+   purpose, or to propose changes to OpenDefender, and keeping a public fork as
+   section 2.2(f) allows.
    3.2 Outside users. You may give access to Your Instance to Third Parties who
    take part in that work. Examples are Your auditor, a regulator, a supplier
    answering Your questionnaire, a customer reading Your evidence, or a consultant
@@ -77,20 +78,23 @@ sections below are the license; this summary is not.
        (b) the Instance serves only You and Your Affiliates; and
        (c) the Instance runs on infrastructure that You or an Affiliate own, or
            rent in Your or its own name from someone other than the contractor or
-           an organization under common control with the contractor.
+           an organization that controls the contractor, is controlled by it, or is
+           under common control with it.
    The contractor may charge You for its work, but not for the Enterprise Edition
    or for access to it. You remain responsible for compliance with this license.
    3.4 You may use general-purpose providers for Your own Instance, such as
    hosting, cloud, backup, container registry, code hosting or build services.
    This is Internal Use, and the provider may hold the copies it needs to serve
-   You. It is not Internal Use if the provider offers the Enterprise Edition as
-   part of its service, or installs or operates the Instance for You.
+   You. This section 3.4 does not cover a provider, other than Your Affiliate, that
+   offers the Enterprise Edition as part of its service. A provider, other than Your
+   Affiliate, that installs or operates the Instance for You is a contractor and
+   must meet section 3.3.
    3.5 Running a Third Party's governance, risk, compliance or security program, or
    producing scans, assessments or reports as a service to a Third Party, from Your
    own Instance is not Internal Use, even if that Third Party has no access to it. A
    consultant may do that work in the client's own Instance.
-   3.6 The reports, exports and data You produce in a use that this license allows
-   are Yours. This license does not restrict what You do with them.
+   3.6 This license claims no right in the reports, exports and data You produce.
+   This does not allow a use that section 3.5 or section 4 reserves.
 
 4. Reserved uses
    4.1 Except for what sections 2.2 and 3 expressly allow, the following need a

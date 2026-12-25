@@ -56,11 +56,11 @@ keep backups.
 
 | Situation | Free self-hosting? |
 |---|---|
-| Your company and the companies in its group | Yes |
+| Your company and the companies in its group, including a group IT company that hosts the instance | Yes |
 | You rent a cloud server, or use a build, registry or backup service, for your own instance | Yes |
 | Your auditor, a regulator or a supplier signs in to take part in your work | Yes |
 | A contractor runs your instance, on servers you own or rent in your own name from someone else | Yes. The contractor may charge for its work. |
-| A provider both supplies the infrastructure and runs the instance for you | No, see part 3 |
+| An outside provider both supplies the infrastructure, itself or through its own group, and runs the instance for you | No, see part 3 |
 | A consultant manages clients' programs from the consultant's own instance | No, see part 3. The consultant may work in each client's own instance. |
 
 The exact definitions are in [`LICENSE.commercial`](LICENSE.commercial), section 3.
@@ -114,7 +114,7 @@ Contact: **licensing@opendefender.io**
 | **Discovery collectors** | Asset discovery connectors for cloud and on-premise sources, with their console screens. |
 | **Scanner polling** | Pulling findings from vulnerability scanners. |
 | **Ticketing** | Jira and ServiceNow tickets. |
-| **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It never creates an account, and it refuses accounts that have a password. It signs in accounts already linked to the provider, or links an account without a password when the provider has verified its email. No screen creates such an account yet ([#1165](https://github.com/opendefender/Risk/issues/1165)). |
+| **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It never creates an account. It signs in an account already linked to the provider. It adds a link only to an account without a password, when the provider has verified its email, and never to an account that has a password. No screen creates an account without a password yet ([#1165](https://github.com/opendefender/Risk/issues/1165)). |
 
 **SAML2 sign-in is turned off.** Its endpoints refuse every sign-in. Its files remain
 under the Enterprise Edition license, so they are in the list below.
