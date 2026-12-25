@@ -94,7 +94,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | Receive findings through a webhook, with one token per integration | Beta | The token check itself has no test. | C-073 |
 | Poll a scanner on demand or on a schedule (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Enterprise Edition code. The schedule needs `VULN_LIVEPULL_ENABLED=true`, which the self-hosting Compose file does not pass yet; Defender for Cloud has no test. | C-074 |
 | Attach a finding to the asset it concerns | Beta | Only when the match is certain; the others wait for your review. | C-075 |
-| Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | The risk it opens is a draft, linked to the asset and scored with its criticality. Tested on the rule, the ingestion and the opened risk; no live run is recorded. | C-076 |
+| Write the rule that turns a finding into a tracked risk: severity, known exploitation, known asset | Beta | The risk it opens is a draft, linked to the asset and scored with its criticality. Tested on the rule, the ingestion and the opened risk, and run once on a live server with a made-up finding. | C-076 |
 
 ### Follow your compliance
 
@@ -145,7 +145,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 |---|---|---|---|
 | Follow a threat list and dismiss what does not concern you | **GA** | Business and above on the hosted offer; every self-hosted install. | C-034 |
 | Match public CVEs to your assets and enrich your vulnerabilities | Beta | Tested on simulated data; no run against the real NVD API is recorded. Depends on the plan on the hosted offer. | C-035 |
-| Let a threat match open a risk that records where it came from | Beta | The new risk is linked to the asset and scored with its criticality. Tested on SQLite and PostgreSQL; no live run is recorded. | C-082 |
+| Let a threat match open a risk that records where it came from | Beta | The new risk is linked to the asset and scored with its criticality. Tested on SQLite and PostgreSQL, and run once on a live server with a made-up CVE. | C-082 |
 | Ask the AI advisor for treatment plans, emerging risks, an audit summary or an evidence analysis | Beta | Enterprise Edition code; depends on the plan on the hosted offer. When self-hosting, add your `ANTHROPIC_API_KEY` to the Compose file, which does not pass it yet. The path that calls a model has no recorded run. | C-036 |
 | Use the advisor without an API key: fixed templates answer instead of a model | Beta | Unit-tested only ([#559](https://github.com/opendefender/Risk/issues/559)). | C-037 |
 

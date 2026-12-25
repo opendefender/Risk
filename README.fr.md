@@ -94,7 +94,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Recevoir des constats par webhook, avec un jeton par intégration | Beta | La vérification du jeton n'a pas de test. | C-073 |
 | Interroger un scanner à la demande ou selon une planification (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Code Enterprise Edition. La planification demande `VULN_LIVEPULL_ENABLED=true`, que le fichier Compose d'auto-hébergement ne transmet pas encore ; Defender for Cloud n'a pas de test. | C-074 |
 | Rattacher un constat à l'actif qu'il concerne | Beta | Seulement quand la correspondance est sûre ; les autres attendent votre revue. | C-075 |
-| Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Le risque ouvert est un brouillon, lié à l'actif et noté avec sa criticité. Testé sur la règle, l'ingestion et le risque ouvert ; aucun passage réel n'est consigné. | C-076 |
+| Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Le risque ouvert est un brouillon, lié à l'actif et noté avec sa criticité. Testé sur la règle, l'ingestion et le risque ouvert, et passé une fois sur un serveur démarré avec un constat fictif. | C-076 |
 
 ### Suivre votre conformité
 
@@ -145,7 +145,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 |---|---|---|---|
 | Suivre une liste de menaces et écarter ce qui ne vous concerne pas | **GA** | À partir de Business sur l'offre hébergée ; toute installation auto-hébergée. | C-034 |
 | Rapprocher les CVE publiques de vos actifs et enrichir vos vulnérabilités | Beta | Testé sur des données simulées ; aucun passage contre la vraie API NVD n'est consigné. Dépend du plan sur l'offre hébergée. | C-035 |
-| Laisser une correspondance de menace ouvrir un risque qui garde la trace de son origine | Beta | Le nouveau risque est lié à l'actif et noté avec sa criticité. Testé sur SQLite et PostgreSQL ; aucun passage réel n'est consigné. | C-082 |
+| Laisser une correspondance de menace ouvrir un risque qui garde la trace de son origine | Beta | Le nouveau risque est lié à l'actif et noté avec sa criticité. Testé sur SQLite et PostgreSQL, et passé une fois sur un serveur démarré avec une CVE fictive. | C-082 |
 | Demander à l'assistant IA des plans de traitement, les risques émergents, une synthèse d'audit ou une analyse de preuves | Beta | Code Enterprise Edition ; dépend du plan sur l'offre hébergée. En auto-hébergement, ajoutez votre `ANTHROPIC_API_KEY` au fichier Compose, qui ne la transmet pas encore. Aucun passage avec un vrai modèle n'est consigné. | C-036 |
 | Utiliser l'assistant sans clé d'API : des modèles de texte fixes répondent à la place de l'IA | Beta | Testé unitairement seulement ([#559](https://github.com/opendefender/Risk/issues/559)). | C-037 |
 
