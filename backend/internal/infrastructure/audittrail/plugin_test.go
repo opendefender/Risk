@@ -7,6 +7,7 @@ package audittrail
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -15,6 +16,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/tenantwrite"
 	"github.com/opendefender/openrisk/internal/testsupport/testdb"
 )
 
@@ -305,5 +307,33 @@ func TestPlugin_PreImageIgnoresTheUpdatesSelectAndOmit(t *testing.T) {
 				t.Fatalf("before.color = %v, want \"red\"", got)
 			}
 		})
+	}
+}
+
+// The pre-image keeps the update's WHERE, and with it the tenant filter: an
+// update refused because the id belongs to another tenant must not copy that
+// tenant's row into the caller's trail.
+func TestPlugin_PreImageNeverReadsAnotherTenantsRow(t *testing.T) {
+	db := setup(t)
+	if err := db.AutoMigrate(&gadget{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	caller, victim, actor := uuid.New(), uuid.New(), uuid.New()
+
+	row := &gadget{ID: uuid.New(), TenantID: victim, Name: "victim-secret", Color: "red"}
+	if err := db.WithContext(WithActor(context.Background(), Actor{ID: &actor, TenantID: victim})).Create(row).Error; err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	col := NewCollector()
+	ctx := WithCollector(WithActor(context.Background(), Actor{ID: &actor, TenantID: caller}), col)
+	forged := &gadget{ID: row.ID, TenantID: caller, Name: "mine", Color: "blue"}
+	if err := tenantwrite.UpdateInTenant(db.WithContext(ctx), caller, forged); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("update of a foreign row: err = %v, want ErrNotFound", err)
+	}
+	for _, m := range col.Mutations() {
+		if len(m.Before) != 0 {
+			t.Fatalf("another tenant's row reached the caller's trail: before = %v", m.Before)
+		}
 	}
 }
