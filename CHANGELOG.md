@@ -8,6 +8,57 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 
 ## [Unreleased]
 
+### Planned
+- Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
+- Mobile app (React Native)
+
+## [1.1.0-rc.11] - 2026-12-25
+
+> **Scan target hardening and product name release.** This release candidate fixes
+> GHSA-7qhf-897r-4rhq (#1756): a scan target that starts with `-`, or is an nmap octet
+> range such as `10.0.0.1-254`, reached nmap as an option or a range and could leave the
+> /24 scope. It also names the product OpenDefender Risk in the text the server writes
+> (#1699), and adds the restore drill (#1630). Two changes refuse requests that were
+> accepted before: an invalid scan target now answers 400, and the risk register PDF
+> export answers 403 without `risks:read`. Read the operator actions before upgrading.
+>
+> **Operator actions**
+> - **Upgrade the server and every on-prem agent.** This release has no migration (nothing
+>   under `migrations/` changed since `v1.1.0-rc.10`), so upgrading is the only step, plus
+>   the two checks below. The server refuses a bad target at create, at trigger and when a
+>   queued job is replayed to an agent. The agent's own guard and the `--` before the
+>   targets exist only in agents built from this release. Until both are upgraded, remove
+>   every target that starts with `-` or is made only of digits, dots and hyphens (for
+>   example `10.0.0.1-254`) from your scan configurations.
+> - **Check the scan configurations that hold such a target.** An agent-based configuration
+>   that still holds one now fails to trigger with 400, and the message names the target.
+>   Delete it and create it again with a host, an IP or a CIDR no wider than /24: a scan
+>   configuration cannot be edited.
+> - **Check the roles that download the risk register PDF.** `GET /api/v1/export/pdf` now
+>   needs `risks:read`. A user or token without it gets 403 where it got the file before.
+>   Grant `risks:read` to any role that needs the export.
+
+### Breaking
+- **Invalid scan targets answer 400 (#1756).** Creating an agent-based scan configuration
+  with a target the grammar refuses, or triggering one stored with it, now answers 400. The
+  bare-host grammar also refuses a target made only of digits, dots and hyphens (`10.0.0`,
+  `4294967295`) and a hostname label that starts or ends with a hyphen (`host-`), which it
+  accepted before.
+- **`GET /api/v1/export/pdf` needs `risks:read` (#1699).** A signed-in user or token without
+  that permission gets 403 where it got a PDF before. The route is guarded in
+  `backend/cmd/server/main.go`, and `docs/openapi.yaml` documents the 403.
+
+### Security
+- **Scan targets that nmap reads as options or ranges are refused (GHSA-7qhf-897r-4rhq,
+  #1756).** A target that starts with `-` reached nmap as an option: `-iR<n>` scans n random
+  internet hosts, `-iL` reads a file and `-oN` writes one. An octet range such as
+  `10.0.0.1-254` or `1-223.0-255.0-255.0-255` scanned outside the /24 scope. The backend and
+  the agent validators both accepted these targets. Now the backend refuses them when an
+  agent-based scan is created and when a stored configuration is triggered. A queued agent
+  job with such a target is marked failed, not dispatched, when the agent reconnects. The
+  agent refuses them too, and puts `--` before the targets, so no target can be read as an
+  option.
+
 ### Added
 - **Restore drill (#1630).** `scripts/restore-drill.sh <archive>` restores a backup
   into a throwaway Docker Compose project of its own and never into the running
@@ -323,23 +374,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   interface copy in English and French, and the README use the new name. The Go module
   path, binaries, environment variables, Docker images, Helm chart and database names are
   unchanged.
-- **Text the server writes for a person now says OpenDefender Risk (#1699).** E-mails,
-  PDF and CSV exports, chat notifications, tickets, checkout labels, the AI assistant and
-  the name shown in authenticator apps. Accounts already in an authenticator app keep their
-  old label and keep working. `X-OpenRisk-*` headers, User-Agent values, download file
-  names, ticket labels, the default sender address and the audit-trail export header are
-  unchanged.
 - **Security contact moved to `security@opendefender.app` (`SECURITY.md`).**
 - **Source builds need Go 1.26.11 (#1207)** (`backend/go.mod`).
 
 ### Fixed
-- **Exporting the risk register as a PDF now requires `risks:read` (#1699).** Any signed-in
-  member could download their own organisation's register through `GET /export/pdf`, even
-  without permission to read risks. The export was already limited to your own
-  organisation's risks.
-- **The risk register PDF prints accents correctly (#1699).** The title, column headers, risk
-  titles and asset names came out as "Ã‰valuation".
-- **The two-factor QR code works for an e-mail address containing `%`, `?` or `#` (#1699).**
 - **Scanner agents no longer stop 7 days after enrolment (#1594, D-139).** The agent token
   is valid for 7 days and nothing renewed it, so every agent went dark a week after it was
   enrolled, and on the first 401 it exited as if revoked. Agent 1.1.0 renews its own token
@@ -1564,7 +1602,8 @@ this is a release candidate, not a GA.
 
 ---
 
-[Unreleased]: https://github.com/opendefender/OpenRisk/compare/v1.1.0-rc.10...HEAD
+[Unreleased]: https://github.com/opendefender/OpenRisk/compare/v1.1.0-rc.11...HEAD
+[1.1.0-rc.11]: https://github.com/opendefender/OpenRisk/compare/v1.1.0-rc.10...v1.1.0-rc.11
 [1.1.0-rc.10]: https://github.com/opendefender/OpenRisk/compare/v1.1.0-rc.9...v1.1.0-rc.10
 [1.1.0-rc.9]: https://github.com/opendefender/OpenRisk/compare/v1.1.0-rc.8...v1.1.0-rc.9
 [1.1.0-rc.8]: https://github.com/opendefender/OpenRisk/compare/v1.1.0-rc.7...v1.1.0-rc.8
