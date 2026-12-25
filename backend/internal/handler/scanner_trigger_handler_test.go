@@ -100,6 +100,16 @@ func (r *triggerJobRepo) ListByStatus(_ context.Context, tenantID uuid.UUID, st 
 	return out, nil
 }
 
+func (r *triggerJobRepo) Update(_ context.Context, j *domain.ScanJob) error {
+	for i, c := range r.created {
+		if c.ID == j.ID && c.TenantID == j.TenantID {
+			cp := *j
+			r.created[i] = &cp
+		}
+	}
+	return nil
+}
+
 func (r *triggerJobRepo) CountActiveByTenant(context.Context, uuid.UUID) (int64, error) {
 	return 0, nil
 }
@@ -203,4 +213,24 @@ func TestQueuedJobFrames_CarryScanType(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(frames[0]), &d))
 	assert.Equal(t, "scan.job", d.Type)
 	assert.Equal(t, "discovery", d.ScanType)
+}
+
+// A job queued before the target grammar was tightened is not replayed to a
+// reconnecting agent: it is failed instead (GHSA-7qhf-897r-4rhq).
+func TestQueuedJobFrames_FailsJobWithOptionLikeTarget(t *testing.T) {
+	tenant := uuid.New()
+	bad := &domain.ScanJob{ID: uuid.New(), TenantID: tenant, Provider: domain.ProviderNmap, Status: domain.ScanQueued, Targets: []string{"10.0.0.0/24", "-iR1000"}}
+	good := &domain.ScanJob{ID: uuid.New(), TenantID: tenant, Provider: domain.ProviderNmap, Status: domain.ScanQueued, Targets: []string{"10.0.0.0/24"}}
+	jobs := &triggerJobRepo{created: []*domain.ScanJob{bad, good}}
+
+	h := &ScannerHandler{jobRepo: jobs}
+	frames := h.queuedJobFrames(context.Background(), &domain.ScannerAgent{ID: uuid.New(), TenantID: tenant})
+	require.Len(t, frames, 1)
+	var d scanpkg.AgentJobDispatch
+	require.NoError(t, json.Unmarshal([]byte(frames[0]), &d))
+	assert.Equal(t, good.ID, d.JobID)
+
+	assert.Equal(t, domain.ScanFailed, jobs.created[0].Status)
+	assert.Contains(t, jobs.created[0].Error, "-iR1000")
+	assert.NotNil(t, jobs.created[0].CompletedAt)
 }

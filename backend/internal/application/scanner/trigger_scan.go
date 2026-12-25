@@ -99,6 +99,16 @@ func (uc *TriggerScanUseCase) ExecuteWithType(ctx context.Context, tenantID, tri
 	if !cfg.Enabled {
 		return nil, domain.NewValidationError("scan config is disabled")
 	}
+	// Re-check stored agent targets before dispatch: a config saved before the
+	// target grammar was tightened (GHSA-7qhf-897r-4rhq) must not reach an Agent
+	// that still passes targets to nmap unguarded.
+	if cfg.Provider.IsAgentBased() {
+		for _, t := range cfg.Targets {
+			if err := scanpkg.ValidateTarget(t); err != nil {
+				return nil, err
+			}
+		}
+	}
 	if scanType != "" && !cfg.Provider.IsAgentBased() {
 		return nil, domain.NewValidationError("scan_type is only accepted for agent scans")
 	}
