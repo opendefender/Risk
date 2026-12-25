@@ -7,6 +7,7 @@ package audittrail
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -15,6 +16,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/tenantwrite"
 	"github.com/opendefender/openrisk/internal/testsupport/testdb"
 )
 
@@ -253,5 +255,85 @@ func TestPlugin_NoOpUpsertIsNotACreate(t *testing.T) {
 	db.Model(&domain.AuditEvent{}).Where("tenant_id = ?", tenant).Count(&n)
 	if n != 1 {
 		t.Fatalf("want only the real create journalled, got %d entries", n)
+	}
+}
+
+// gadget has a column the update below leaves out, so a pre-image that only
+// read the selected columns shows up as a missing field.
+type gadget struct {
+	ID       uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	TenantID uuid.UUID `gorm:"type:uuid" json:"tenant_id"`
+	Name     string    `json:"name"`
+	Color    string    `json:"color"`
+}
+
+func (gadget) AuditEntityType() string { return "gadget" }
+func (gadget) TableName() string       { return "gadgets" }
+
+// The pre-image is read in a fresh statement. It used to inherit the
+// update's Select and Omit, so a narrowed update journaled a "before" with the
+// left-out columns empty, and the many2many replace behind risk ↔ asset links
+// built an invalid query that aborted the whole transaction.
+func TestPlugin_PreImageIgnoresTheUpdatesSelectAndOmit(t *testing.T) {
+	cases := map[string]func(*gorm.DB) *gorm.DB{
+		"select": func(db *gorm.DB) *gorm.DB { return db.Select("color") },
+		"omit":   func(db *gorm.DB) *gorm.DB { return db.Omit("name") },
+	}
+	for name, narrow := range cases {
+		t.Run(name, func(t *testing.T) {
+			db := setup(t)
+			if err := db.AutoMigrate(&gadget{}); err != nil {
+				t.Fatalf("migrate: %v", err)
+			}
+			tenant, actor := uuid.New(), uuid.New()
+			ctx := WithActor(context.Background(), Actor{ID: &actor, TenantID: tenant})
+
+			g := &gadget{ID: uuid.New(), TenantID: tenant, Name: "orig", Color: "red"}
+			if err := db.WithContext(ctx).Create(g).Error; err != nil {
+				t.Fatalf("create: %v", err)
+			}
+			if err := narrow(db.WithContext(ctx).Model(g)).Updates(gadget{Color: "blue"}).Error; err != nil {
+				t.Fatalf("update: %v", err)
+			}
+
+			var ev domain.AuditEvent
+			if err := db.Where("tenant_id = ? AND action = ?", tenant, domain.AuditActionUpdate).Take(&ev).Error; err != nil {
+				t.Fatalf("read update event: %v", err)
+			}
+			if got := ev.Before["name"]; got != "orig" {
+				t.Fatalf("before.name = %v, want \"orig\": the pre-image inherited the update's column list", got)
+			}
+			if got := ev.Before["color"]; got != "red" {
+				t.Fatalf("before.color = %v, want \"red\"", got)
+			}
+		})
+	}
+}
+
+// The pre-image keeps the update's WHERE, and with it the tenant filter: an
+// update refused because the id belongs to another tenant must not copy that
+// tenant's row into the caller's trail.
+func TestPlugin_PreImageNeverReadsAnotherTenantsRow(t *testing.T) {
+	db := setup(t)
+	if err := db.AutoMigrate(&gadget{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	caller, victim, actor := uuid.New(), uuid.New(), uuid.New()
+
+	row := &gadget{ID: uuid.New(), TenantID: victim, Name: "victim-secret", Color: "red"}
+	if err := db.WithContext(WithActor(context.Background(), Actor{ID: &actor, TenantID: victim})).Create(row).Error; err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	col := NewCollector()
+	ctx := WithCollector(WithActor(context.Background(), Actor{ID: &actor, TenantID: caller}), col)
+	forged := &gadget{ID: row.ID, TenantID: caller, Name: "mine", Color: "blue"}
+	if err := tenantwrite.UpdateInTenant(db.WithContext(ctx), caller, forged); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("update of a foreign row: err = %v, want ErrNotFound", err)
+	}
+	for _, m := range col.Mutations() {
+		if len(m.Before) != 0 {
+			t.Fatalf("another tenant's row reached the caller's trail: before = %v", m.Before)
+		}
 	}
 }

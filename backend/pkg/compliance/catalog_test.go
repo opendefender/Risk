@@ -95,7 +95,7 @@ var expectedControlCounts = map[string]int{
 
 	// The three African catalogues (claim C-005).
 	"antic-cm": 25, // Loi n°2010/012 (Cameroun) — obligations of operators and CAs
-	"bceao":    35, // Règlement n°15/2002/CM/UEMOA and its instructions
+	"bceao":    56, // Règlement n°15/2002/CM/UEMOA and its instructions in force (#1182)
 	"cobac":    45, // Règlement COBAC R-2016/04 — internal control
 
 	// Withdrawn pending its source text: registered, no rows.

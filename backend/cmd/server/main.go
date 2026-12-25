@@ -265,6 +265,12 @@ func main() {
 	if err := database.EnsureEvidenceCustodyAppendOnly(database.DB); err != nil {
 		log.Fatalf("Evidence custody trigger failed: %v", err)
 	}
+	// Same for the audit trail itself (0055): without it a compose install, and
+	// any database restored from its backups, accepts UPDATE and DELETE on
+	// audit_events.
+	if err := database.EnsureAuditTrailAppendOnly(database.DB); err != nil {
+		log.Fatalf("Audit trail trigger failed: %v", err)
+	}
 
 	// ADR 0008 control chain (#553, D-108): the split Control of every compliance
 	// control and the edges of its evidence links and risk mappings. It needs the

@@ -106,8 +106,23 @@ func (p *Plugin) beforeUpdate(db *gorm.DB) {
 	}
 	fresh := reflect.New(db.Statement.Schema.ModelType).Interface()
 	// Same session (same tx/conn), no hooks, silent — read the pre-image by PK.
-	// The pre-image of the row the already-guarded statement is updating.
-	tx := tenantguard.CrossTenant(db.Session(&gorm.Session{NewDB: true, SkipHooks: true}), "audit pre-image of the row the already-guarded statement is updating")
+	//
+	// CrossTenant goes first: it is a WithContext, and a session opened after
+	// NewDB keeps the statement it was given. Wrapped the other way round, the
+	// pre-image read inherited the update's Select and Omit, and the column
+	// list GORM uses to replace a many2many produced invalid SQL that aborted
+	// the transaction (risk ↔ asset links answered 400, #1755).
+	tx := tenantguard.CrossTenant(db, "audit pre-image, restricted by the WHERE of the already-guarded update").
+		Session(&gorm.Session{NewDB: true, SkipHooks: true})
+	// Only the update's row restriction is carried over. Its WHERE holds the
+	// tenant filter: without it, an update refused because the id belongs to
+	// another tenant would journal that tenant's row as the "before".
+	if where, ok := db.Statement.Clauses["WHERE"]; ok && where.Expression != nil {
+		tx = tx.Clauses(where.Expression)
+	}
+	if db.Statement.Unscoped {
+		tx = tx.Unscoped()
+	}
 	if err := tx.Where("id = ?", id).Take(fresh).Error; err != nil {
 		return
 	}

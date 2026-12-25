@@ -73,51 +73,51 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   `openrisk restore-check` in the backend image. CI runs one scenario per criterion
   of the issue and keeps the reports as a build artefact.
 
-### Changed
-- **Text the server writes names the product OpenDefender Risk (#1699).** The e-mails
-  (account, password and notice mails, and the welcome e-mail), the PDF and CSV exports,
-  chat notifications, vulnerability tickets, checkout line items, the AI assistant, the
-  name shown in a new authenticator-app enrolment and the scanner agent's display name
-  (`OpenDefender Risk Agent Scanner`) now use the new name. An account already enrolled in
-  an authenticator app keeps the label it was given, because the label is written only
-  when a QR code is generated. Unchanged: the `X-OpenRisk-*` headers, the default sender
-  `noreply@openrisk.local`, the register PDF file name `openrisk_report.pdf`, and the audit
-  export header `X-OpenRisk-Chain-Valid`.
-- **The web bundle uses axios 1.22.0 (#1734).** `frontend/package-lock.json` moves axios
-  from 1.20.0 to 1.22.0 to clear the dependency gate. No Dockerfile or base image changed.
-- **The README and the quickstart describe the whole platform (#1721, #1723, #1725, #1727,
-  #1745, #1746, #1747, #1752).** The English and French READMEs lead with the product and
-  cover the whole platform, and the quickstart clones `opendefender/Risk.git`.
-
 ### Fixed
-- **The two-factor QR code works for an e-mail address with `%`, `?` or `#` (#1699).** The
-  account name in the authenticator URI is now escaped, and the issuer `OpenDefender Risk` is
-  percent-encoded. Before, an unescaped `?` or `#` cut the secret off and a `%` made the URI
-  invalid.
-- **Accents in the risk register PDF print correctly (#1699).** The title, the column
-  headers, the risk titles and the asset names are translated to the encoding of the built-in
-  font. Before, accented letters came out garbled.
+- **BCEAO catalogue re-read against the texts in force, content 2.0.0 (#1182, #1189).**
+  `BCEAO-ME-5` tested e-money ceilings that Instruction n°020 of 8 October 2026
+  replaced on 2 November 2026: it now checks 4 M FCFA of holdings per identified
+  client and 15 M FCFA of monthly recharges, and cites "Instruction n°008-05-2015
+  modifiée par l'Instruction n°020 du 08/10/2026". The new `BCEAO-ME-12` covers
+  article 34, the placement of the counterpart funds (at least 65 % in demand
+  deposits). `BCEAO-SURV-1` and `BCEAO-SURV-2` move from the repealed Instruction
+  127-07-08 to Instruction 001-03-2021 (incident threshold 2 hours, report within
+  3 days). Every other row was re-read article by article. 20 drifted rows were
+  rewritten where they dropped a deadline or a condition, named the wrong party, or
+  turned a rule of evidence into a duty; `BCEAO-RELEVE-1` now cites art. 43, al. 4.
+  22 controls were added: missing obligations of the texts already cited, plus Instruction
+  001-01-2024 (payment services) and Avis n°0019 (PI-SPI). `BCEAO-CARTE-4` is
+  retired because article 141 binds the merchant, not the bank. The catalogue goes
+  from 35 to 56 controls. Sources and verdicts:
+  `docs/compliance/reviews/bceao-2026-12-25.md`.
 
-### Internal
-- Release and CI work, not user-visible: the release documents index (#1714), a nightly
-  end-to-end workflow with its own file (#1180), a cross-tenant report seed test (#1611), the
-  pentest plan and authorisation template (#1737), the claim-matrix trace for the website
-  (#781), and a dated exception in `security/vulnerability-exceptions.yaml` for
-  CVE-2026-92543 (#1734). That exception covers a `docker/docker` advisory reached only through
-  golang-migrate, not the shipped binary, and expires on 2027-03-24.
+  **Migration note for tenants who imported `bceao` before this release.** Your
+  rows keep the text they were imported with, and nothing is rewritten for you.
+  Re-evaluate `BCEAO-ME-5` first: an assessment recorded against the 2 M / 10 M
+  ceilings is no longer valid from 2 November 2026. Then re-evaluate the other
+  rewritten rows, which are listed in the catalogue's 2.0.0 changelog
+  (`backend/pkg/compliance/catalog_content.go`, `bceaoRevision`): `BCEAO-SURV-1`, `BCEAO-SURV-2`,
+  `BCEAO-PREUVE-1`, `BCEAO-PREUVE-2`, `BCEAO-SIG-1`, `BCEAO-SIG-2`, `BCEAO-CERT-1`,
+  `BCEAO-KYC-1`, `BCEAO-COMPTE-1`, `BCEAO-RELEVE-1`, `BCEAO-CHQ-2` to `BCEAO-CHQ-5`,
+  `BCEAO-CARTE-2`, `BCEAO-CARTE-5`, `BCEAO-EFFET-1`, `BCEAO-ME-1` to `BCEAO-ME-3`,
+  `BCEAO-ME-6`, `BCEAO-ME-10` and `BCEAO-EREL-1`. Re-importing the catalogue into
+  the same framework adds the 22 new controls as `not_implemented` and leaves your
+  existing rows alone. A `BCEAO-CARTE-4` row you already hold stays until you delete
+  it. The catalogue remains `unreviewed`: this re-read was done by an agent, which is
+  not a professional sign-off (D-120).
 
-### Honest remainders
-- **No automated test runs nmap.** The tests cover the arguments `nmapArgs` builds. A
-  manual run of nmap 7.98 with no network showed that a target after `--` is treated as
-  a hostname (`Failed to resolve "-iR1"`, 0 hosts scanned), and a live run showed a
-  queued job with a bad target marked failed and not dispatched. Both are recorded on
-  #1759, not in CI.
-- **Stored configurations are not rewritten.** A configuration saved with a target this
-  release refuses keeps it, and triggering it fails with 400. A scan configuration cannot
-  be edited, so delete it and create it again with valid targets.
-- **The disaster-recovery RTO is not measured yet (#488).** The restore drill records the
-  duration of each run; that is not a measured recovery target.
-- **Carried from rc.10:** the other remainders of rc.10 still apply.
+### Planned
+- Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
+- Mobile app (React Native)
+
+### Security
+- **The audit trail is append-only in the database on compose installs too.** The
+  compose files boot with `DB_HOST` and no `DATABASE_URL`, so migration 0055 never
+  ran there: `audit_events` and `admin_audit_events` had no trigger, and an UPDATE
+  or DELETE in `psql` rewrote the trail. The backend now installs both triggers at
+  every boot, after AutoMigrate, as it already did for the chain of custody (#1450).
+  A database restored from such an install's backup gets them at its first boot.
+  Retention pruning still works: it sets the maintenance flag, as before.
 
 ## [1.1.0-rc.10] - 2026-12-18
 
