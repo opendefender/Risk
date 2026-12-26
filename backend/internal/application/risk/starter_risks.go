@@ -7,20 +7,22 @@ package risk
 
 import (
 	"context"
-	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/onboarding"
 )
 
 // ---------------------------------------------------------------------------
-// The onboarding tunnel's write adapter (#438 step 2, D-012).
+// The risk model's write adapter: the onboarding tunnel (#438 step 2, D-012)
+// and the register's "Start from a model" screen (#1781).
 //
 // It lives HERE, on the risk use case, rather than in application/activation,
 // for one reason: risk creation has invariants — the lifecycle state machine,
 // the ownership fallback, the synchronous banding — and a second writer that
-// reached the repository directly would drift from them silently. The tunnel
+// reached the repository directly would drift from them silently. The model
 // writes real rows into a customer's register; they must be indistinguishable
 // from rows a person created, apart from their declared provenance.
 //
@@ -28,72 +30,138 @@ import (
 // `domain.StarterRiskWriter` and this satisfies it structurally.
 // ---------------------------------------------------------------------------
 
-// Compile-time proof of the port. Without it, a signature drift would surface
-// only when main.go is wired.
-var _ domain.StarterRiskWriter = (*CreateRiskUseCase)(nil)
-
-// HasStarterRisks reports whether the tenant already adopted starter statements.
-//
-// This is what makes adoption idempotent. The tunnel is resumable and
-// back-navigable by design, so a user WILL return to step 2; without this, every
-// return visit would double the register with rows they did not ask for twice.
-func (uc *CreateRiskUseCase) HasStarterRisks(ctx context.Context, tenantID uuid.UUID) (bool, error) {
-	if tenantID == uuid.Nil {
-		return false, domain.NewForbiddenError("a tenant is required to read starter risks")
-	}
-	if uc.riskRepo == nil {
-		return false, nil
-	}
-
-	// Through the repository's existing tenant-scoped List rather than a new
-	// port method: RiskQuery already filters on `source`, the column is indexed,
-	// and adding a method to RiskRepository would ripple into every mock in the
-	// tree to answer a question the query language already answers.
-	//
-	// Limit 1: the answer is a boolean, and paging a register to learn "at least
-	// one" is how a fast page becomes a slow one.
-	page, err := uc.riskRepo.List(ctx, tenantID, domain.RiskQuery{
-		Source: []string{string(domain.SourceStarter)},
-		Page:   1,
-		Limit:  1,
-	})
-	if err != nil {
-		return false, err
-	}
-	if page == nil {
-		return false, nil
-	}
-	return page.Total > 0 || len(page.Data) > 0, nil
+// StarterRow is what tells which statement a register row is.
+type StarterRow struct {
+	ExternalID string
+	Title      string
 }
 
-// CreateStarterRisk materialises one adopted statement.
+// StarterRowReader reads the tenant's LIVE rows that can be a statement of the
+// model: those it wrote, and those that carry one of the given titles.
+type StarterRowReader interface {
+	StarterRows(ctx context.Context, tenantID uuid.UUID, titles []string) ([]StarterRow, error)
+}
+
+// StarterTxRunner runs fn in one transaction that is serialised per tenant, so
+// two adoptions sent at the same time cannot both find a key missing and write
+// it twice.
+type StarterTxRunner func(ctx context.Context, tenantID uuid.UUID, fn func(repo domain.RiskRepository, rows StarterRowReader) error) error
+
+// StarterWriter satisfies domain.StarterRiskWriter.
+type StarterWriter struct {
+	rows       StarterRowReader
+	inTx       StarterTxRunner
+	activation ActivationRecorder
+}
+
+// Compile-time proof of the port. Without it, a signature drift would surface
+// only when main.go is wired.
+var _ domain.StarterRiskWriter = (*StarterWriter)(nil)
+
+// NewStarterWriter builds the writer. rows serves the reads outside the
+// transaction; every write goes through inTx.
+func NewStarterWriter(rows StarterRowReader, inTx StarterTxRunner) *StarterWriter {
+	return &StarterWriter{rows: rows, inTx: inTx}
+}
+
+// WithActivation attaches the activation recorder, fed after commit only.
+func (w *StarterWriter) WithActivation(rec ActivationRecorder) *StarterWriter {
+	w.activation = rec
+	return w
+}
+
+// AdoptedStarterKeys returns the catalogue keys with a live row in the register.
+func (w *StarterWriter) AdoptedStarterKeys(ctx context.Context, tenantID uuid.UUID) (map[string]bool, error) {
+	if tenantID == uuid.Nil {
+		return nil, domain.NewForbiddenError("a tenant is required to read starter risks")
+	}
+	return adoptedStarterKeys(ctx, w.rows, tenantID)
+}
+
+// adoptedStarterKeys recognises a statement by its provenance, or by its title
+// when it has none: the CSV template hands out the same statements, and without
+// the title an import followed by the model would double the register.
+func adoptedStarterKeys(ctx context.Context, rows StarterRowReader, tenantID uuid.UUID) (map[string]bool, error) {
+	found, err := rows.StarterRows(ctx, tenantID, onboarding.StarterTitles())
+	if err != nil {
+		return nil, err
+	}
+	keys := map[string]bool{}
+	for _, r := range found {
+		if key, ok := strings.CutPrefix(r.ExternalID, domain.StarterExternalIDPrefix); ok {
+			keys[key] = true
+		} else if key, ok := onboarding.StarterKeyByTitle(r.Title); ok {
+			keys[key] = true
+		}
+	}
+	return keys, nil
+}
+
+// CreateStarterRisks materialises the drafts the tenant does not have yet.
 //
-// The draft's text has already been re-read from the catalogue by the caller —
+// The drafts' text has already been re-read from the catalogue by the caller —
 // nothing here comes from a request body. Provenance is recorded twice on
-// purpose: `Source` says THAT the tunnel wrote it (indexed, queryable), and
-// `ExternalID` says WHICH statement it was, so a human reading the row can trace
-// it back to the catalogue entry.
-func (uc *CreateRiskUseCase) CreateStarterRisk(ctx context.Context, tenantID uuid.UUID, draft domain.StarterRiskDraft) (*domain.Risk, error) {
+// purpose: `Source` says THAT the model wrote it (indexed, queryable), and
+// `ExternalID` says WHICH statement it was.
+//
+// Each row goes through CreateRiskUseCase, bound to the transaction, so it is
+// born exactly like one typed into the form: DRAFT, owned by its creator, and
+// scored by the engine.
+func (w *StarterWriter) CreateStarterRisks(ctx context.Context, tenantID uuid.UUID, drafts []domain.StarterRiskDraft) ([]domain.CreatedStarterRisk, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewForbiddenError("a tenant is required to write a starter risk")
 	}
-	if draft.StarterKey == "" || draft.Title == "" {
-		return nil, domain.NewValidationError("a starter risk needs a catalogue key and a title")
+	for _, d := range drafts {
+		if d.StarterKey == "" || d.Title == "" {
+			return nil, domain.NewValidationError("a starter risk needs a catalogue key and a title")
+		}
 	}
 
-	return uc.Execute(ctx, tenantID, CreateRiskInput{
-		Title:       draft.Title,
-		Description: draft.Description,
-		Probability: draft.Probability,
-		Impact:      draft.Impact,
-		Tags:        draft.Tags,
-		Source:      string(domain.SourceStarter),
-		ExternalID:  fmt.Sprintf("%s%s", domain.StarterExternalIDPrefix, draft.StarterKey),
-		CreatedBy:   draft.CreatedBy,
-		// No explicit status: the risk enters the lifecycle at DRAFT like any
-		// other, because a statement the user merely recognised is not an
-		// assessed risk. Step 4 of the tunnel is where they score one.
+	var created []domain.CreatedStarterRisk
+	err := w.inTx(ctx, tenantID, func(repo domain.RiskRepository, rows StarterRowReader) error {
+		created = make([]domain.CreatedStarterRisk, 0, len(drafts))
+		// Read again under the lock: the caller's own check ran before it.
+		have, err := adoptedStarterKeys(ctx, rows, tenantID)
+		if err != nil {
+			return err
+		}
+		create := NewCreateRiskUseCase(repo)
+		for _, d := range drafts {
+			if have[d.StarterKey] {
+				continue
+			}
+			have[d.StarterKey] = true
+			r, err := create.Execute(ctx, tenantID, CreateRiskInput{
+				Title:       d.Title,
+				Description: d.Description,
+				Probability: d.Probability,
+				Impact:      d.Impact,
+				Tags:        d.Tags,
+				Source:      string(domain.SourceStarter),
+				ExternalID:  domain.StarterExternalIDPrefix + d.StarterKey,
+				CreatedBy:   d.CreatedBy,
+				// No explicit status: the risk enters the lifecycle at DRAFT like
+				// any other, because a proposal is not an assessed risk.
+			})
+			if err != nil {
+				return err
+			}
+			created = append(created, domain.CreatedStarterRisk{ID: r.ID, StarterKey: d.StarterKey})
+		}
+		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	if w.activation != nil && len(created) > 0 {
+		w.activation.Record(ctx, tenantID, string(domain.ActivationRiskCreated), map[string]interface{}{
+			"risk_id": created[0].ID.String(),
+			"source":  string(domain.SourceStarter),
+			"count":   len(created),
+		})
+	}
+	return created, nil
 }
 
 // ---------------------------------------------------------------------------

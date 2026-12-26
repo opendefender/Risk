@@ -11,7 +11,7 @@
 // teammate can do the same.
 
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   activationService,
@@ -23,6 +23,7 @@ import {
   type OnboardingStepKey,
   type PostureSummary,
   type Recognition,
+  type StarterRiskFilter,
   type StarterRiskOffer,
   type AdoptStarterRisksResult,
 } from '../../services/activationService';
@@ -148,7 +149,7 @@ export function useSaveOnboardingStep() {
       void qc.invalidateQueries({ queryKey: ACTIVATION_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: ONBOARDING_SUGGESTIONS_KEY });
       // The starter set is scoped by the sector and country step 1 stores, so a
-      // saved step can change which eight statements step 2 must offer.
+      // saved step can change which statements step 2 must offer.
       void qc.invalidateQueries({ queryKey: STARTER_RISKS_QUERY_KEY });
     },
   });
@@ -214,26 +215,25 @@ export function useRecognition(enabled = true) {
   });
 }
 
-/** The eight statements step 2 renders, scoped by the stored sector/country. */
-export function useStarterRisks(enabled = true) {
+/** The risk model, for the stored sector and country unless `filter` says so. */
+export function useStarterRisks(filter: StarterRiskFilter = {}, enabled = true) {
   return useQuery<StarterRiskOffer>({
-    queryKey: STARTER_RISKS_QUERY_KEY,
-    queryFn: () => activationService.getStarterRisks(),
+    queryKey: [...STARTER_RISKS_QUERY_KEY, filter.industry ?? null, filter.country ?? null],
+    queryFn: () => activationService.getStarterRisks(filter),
     enabled,
-    // The set only changes when the sector or country does, and both are saved
-    // one step earlier. The step-1 save invalidates this key.
-    staleTime: 5 * 60_000,
+    // Not cached for long: a risk deleted from the register can be added again.
+    staleTime: 0,
+    // Keeps the sector, the country and the buttons in place while another
+    // model loads; the caller shows the list itself as loading.
+    placeholderData: keepPreviousData,
   });
 }
 
 /**
- * Adopt the three chosen statements.
+ * Add the chosen statements to the register.
  *
- * `retry: false` on purpose. This WRITES REAL ROWS into a customer's register:
- * an automatic retry over a request whose failure mode is ambiguous (did the
- * server write before it timed out?) is how a register ends up with six rows
- * instead of three. The server's own idempotence guard answers 409 on a genuine
- * second attempt, and the caller treats that as success.
+ * `retry: false` on purpose: this WRITES REAL ROWS. The server skips what it
+ * already has, so the user can safely try again, but that is their call.
  */
 export function useAdoptStarterRisks() {
   const qc = useQueryClient();
@@ -244,8 +244,9 @@ export function useAdoptStarterRisks() {
     mutationFn: (keys: string[]) => activationService.adoptStarterRisks(keys, lang),
     retry: false,
     onSuccess: () => {
-      // New risks exist now: the checklist's first_risk row, the offer's
-      // already_adopted flag and the posture all move.
+      // New risks exist now: the checklist's first_risk row, the model's
+      // already_added flags, the register's counts and the posture all move.
+      void qc.invalidateQueries({ queryKey: ['risks'] });
       void qc.invalidateQueries({ queryKey: ACTIVATION_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: STARTER_RISKS_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: POSTURE_QUERY_KEY });

@@ -33,6 +33,80 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
+**Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones
+that follow a clear order, and the move of #1585 to Phase 2.
+**Decided (agent, 2026-12-26)** — under D-089: the names, dates and content of the milestones.
+The dates are targets, set without a load estimate. D-152 stands: the launch date and its scope
+rule do not change. One bug that had no milestone, #1775 (nightly E2E red), was added to the launch.
+
+**Vision** — a direction, not a description of what the product does today.
+1. The product will be anchored in the daily work of the company (ITSM, CMDB, tickets, changes,
+   incidents). Owners will answer in the tools they already use.
+2. A control will be tested once and count for every framework it is linked to.
+3. One source of truth will cover GRC and audit, vendor risk, operational resilience, continuous
+   control monitoring and AI governance, with risk expressed in money.
+4. It will be easy to adopt for a company of any size.
+5. It will serve cyber risk only, full enterprise risk, or pure compliance.
+
+**Questions and choices**
+1. *One product or three.* Options: three editions; or one product with a profile chosen at
+   sign-up. **One product, three profiles** (#1818). Three editions would split the single source
+   of truth. A profile will hide menu entries and will never change permissions.
+2. *What comes first after the pilots.* Options: widen the coverage (resilience, AI, enterprise
+   risk); or finish one loop from a failed control to a ticket to new evidence. **The loop**
+   (Phase 1 bis). It is the shortest path to the vision's first two points, and #1824 (answers
+   from chat) and #1825 (identity collectors) depend on parts of it.
+3. *Desktop.* Options: keep #1585 (local edition, no server) in Phase 1; or move it. **Phase 2.**
+   Phase 1 holds more than 60 open issues for two months. The desktop client that connects to a
+   server (#1583) stays in Phase 1, and #1585 depends on it.
+
+**The order**
+| Milestone | Due | Purpose |
+|---|---|---|
+| v1.0 — Launch | 2027-01-18 | Scope rule and date unchanged (D-152, board #815) |
+| Phase 1 — Adoption et pilotes | 2027-03-15 | What a pilot must be able to trust |
+| Phase 1 bis — Boucle contrôle, ticket, preuve | 2027-05-31 | Failed control → ticket → new evidence |
+| Phase 2 — Prêt pour l'inspection | 2027-09-30 | Authorisation, evidence, what an auditor receives |
+| Phase 2 bis — Référentiels, correspondances et marchés | 2027-10-31 | More frameworks, the links between them, more currencies |
+| Phase 3 — Intégrations et contrôle continu | 2028-01-31 | CMDB, changes, incidents, identity, chat |
+| Phase 4 — Résilience, tiers et gouvernance de l'IA | 2028-05-31 | Business services, continuity, vendors, AI inventory |
+| Phase 5 — Risque d'entreprise et audit interne | 2028-09-30 | Business units, appetite, internal audit |
+
+The order inside each milestone is on #1832, which is the board to update.
+
+**Consequence** — five milestones created (#24 to #28 on GitHub) and 18 issues opened (#1814 to
+#1831), all `status:needs-refinement`. 91 open issues changed milestone, then #1585. Among the 91,
+38 lost `tier:5-deferred` for the tier of their new milestone. No issue was closed or deleted.
+#1804 to #1807 and #1811 went from Phase 2 to Phase 4. This is a choice of order, to put the
+control loop and the integrations first; the issues themselves state no such dependency.
+The rest of `Backlog — deferred (Tier 5)` was not reviewed one by one.
+
+**Known limit** — `scripts/work/rank.mjs` sorts by priority and tier before the due date. A
+`status:ready` issue of a late milestone can pass ahead of the current one, and nothing in the
+script prevents it. Rule from now on: only issues of the current milestone should be made ready.
+Some later ones already were on 2026-12-26 (#1534, #1165, #1457, #1458, #1217, and several in
+Phase 1); this decision leaves them as they are.
+
+**Overturn by** — `gh issue edit <n> --milestone "<name>"` for one issue; a new due date on the
+milestone for a date; an edit of #1832 for the order. Cheap and reversible.
+
+### D-160 — Automatic risks take band and level from the score engine (#1748) · decided 2026-12-25
+**Decided (agent, 2026-12-25)** — for #1748, under D-089, after the tech-lead design review.
+Nothing irreversible and nothing that spends money. The formula, its thresholds and the way
+each path derives probability and impact do not change.
+**Questions and choices**
+1. *Band and level of a risk opened by a threat match, a vulnerability rule or an automation.*
+   Options: keep the source severity, and only correct the score; or take both from the engine.
+   **Engine.** A band that contradicts the stored score cannot be ranked against risks typed in
+   by hand, nor defended to an auditor. The source severity still sets probability and impact,
+   so it still weighs on the score.
+2. *Asset id that is foreign, deleted or unknown.* Options: fail on every path; open with no
+   asset on every path; or decide per path. **Per path.** A threat match and a vulnerability
+   rule exist only because of the asset: they return not-found and write nothing. An automation
+   rule asked for a risk whatever the asset: it opens one with no asset (asset term 1.0).
+   No path writes a link or an `asset_id` to such an asset.
+
 ### D-159 — Enterprise Edition licence: keep it, add a free self-hosting grant (#1716) · decided 2026-12-25
 **Decided (owner, 2026-12-25)** — asked during #1716. Settles the mechanism D-157 left open.
 
@@ -57,7 +131,7 @@ the commercial policy, and what is reserved for paid services or commercial lice
 - The core has no added restriction: a competitor may host it under the AGPL. Only the modules are
   reserved. Reserving the core too would mean leaving open source, for later versions only.
 - Self-hosted AI needs the operator's own provider account and key (D-157, unchanged).
-- The text carries three lasting commitments, which the owner approves before it is published: an
+- The text carries three lasting commitments, approved by the owner on 2026-12-26: an
   additional permission under AGPL section 7 (`LICENSING.md`), so that a modified core can run with
   the modules; no withdrawal of the grant for a published version (`LICENSE.commercial` 8.1); and the
   same grant for the Enterprise versions published under the earlier text (8.2).

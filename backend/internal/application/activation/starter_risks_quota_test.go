@@ -23,7 +23,7 @@ func (q fixedRisks) Capacity(context.Context, uuid.UUID, ent.LimitKey) (bool, in
 	return q.limit < 0 || q.used < q.limit, q.limit, q.used, ent.PlanFree, nil
 }
 
-// #783: the three starter risks are written at once, so they must ALL fit
+// #783: the chosen starter risks are written at once, so they must ALL fit
 // under Free's 30, or none is written.
 func TestAdoptStarterRisksQuota_Success(t *testing.T) {
 	for _, q := range []fixedRisks{{limit: 30, used: 27}, {limit: -1, used: 10000}} {
@@ -61,5 +61,20 @@ func TestAdoptStarterRisksQuota_NotFound(t *testing.T) {
 		Adopt(context.Background(), tenant, user, []string{"nope-1", "nope-2", "nope-3"}, "fr")
 	if !errors.Is(err, domain.ErrValidation) {
 		t.Fatalf("want ErrValidation, got %v", err)
+	}
+}
+
+// Rows the register already has do not count a second time against the cap.
+func TestAdoptStarterRisksQuota_CountsOnlyNewRows(t *testing.T) {
+	repo, writer := newFakeRepo(), newFakeStarterWriter()
+	tenant, user := uuid.New(), uuid.New()
+	uc := NewStarterRisksUseCase(repo, writer)
+	keys := modelKeys()
+	if _, err := uc.Adopt(context.Background(), tenant, user, keys[:3], "fr"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := uc.WithQuota(fixedRisks{limit: 30, used: 29}).Adopt(context.Background(), tenant, user, keys[:4], "fr")
+	if err != nil || len(got.Created) != 1 {
+		t.Fatalf("one new row fits under the cap: %+v, %v", got, err)
 	}
 }

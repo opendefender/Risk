@@ -1540,6 +1540,9 @@ func main() {
 	riskRepo := repository.NewGormRiskRepository(database.DB)
 	riskControlMappingRepo := repository.NewGormRiskControlMappingRepository(database.DB)
 	riskAssetStore := repository.NewGormRiskAssetStore(database.DB)
+	// Threat match, vulnerability rule and automation open their risks here, so
+	// they score and link like a risk a person creates (#1748).
+	openSystemRiskUseCase := risk.NewOpenSystemRiskUseCase(riskAssetStore, scoreEngine)
 	createRiskUseCase := risk.NewCreateRiskUseCase(riskRepo).
 		WithActivation(activationRecorder).
 		WithOwnership(ownershipService).
@@ -2359,7 +2362,7 @@ func main() {
 
 	vulnIngestUC := vulnapp.NewIngestUseCase(vulnRepo, assetRepo).
 		WithCTIEnricher(vulnCTIEnricher).
-		WithRiskProposer(vulnrisk.NewRiskCreator(database.DB)).
+		WithRiskProposer(vulnrisk.NewRiskCreator(database.DB, openSystemRiskUseCase)).
 		WithRiskRules(vulnRiskRuleRepo).
 		WithAssetExposure(assetExposure)
 	vulnHandler := handlers.NewVulnerabilityHandler(
@@ -3495,7 +3498,7 @@ func main() {
 		}
 	}()
 	ctiService := cti.NewService(ctiRepo, ctiClient)
-	ctiRiskCreator := ctimatch.NewAutoRiskCreator(database.DB)
+	ctiRiskCreator := ctimatch.NewAutoRiskCreator(database.DB, openSystemRiskUseCase)
 	ctiMatcher := ctimatch.NewTenantSweepMatcher(database.DB, ctiRepo, ctiRiskCreator)
 	ctiSyncWorker := cti.NewSyncWorker(ctiRepo, ctiClient, ctiMatcher, zeroLogger)
 	ctiHandler := handlers.NewCTIHandler(ctiService, ctiSyncWorker, ctiMatcher, database.DB)
@@ -3614,11 +3617,13 @@ func main() {
 	).
 		WithPosture(appactivation.NewPostureUseCase(postureRepo, activationRepo, activationRecorder)).
 		WithRecognition(appactivation.NewRecognitionUseCase(postureRepo)).
-		// Step 2's write path (#438, D-012). The writer is the RISK use case, not
-		// a second path to the repository: risk creation owns the lifecycle state
+		// The risk model's write path (#438, D-012, #1781). The writer goes through
+		// the RISK use case, not straight to the repository: risk creation owns the lifecycle state
 		// machine, the ownership fallback and the synchronous banding, and a
 		// bypass would drift from all three silently.
-		WithStarterRisks(appactivation.NewStarterRisksUseCase(activationRepo, createRiskUseCase).WithQuota(entitlementService))
+		WithStarterRisks(appactivation.NewStarterRisksUseCase(activationRepo,
+			risk.NewStarterWriter(repository.NewStarterRowReader(database.DB), repository.RunStarterTx(database.DB)).WithActivation(activationRecorder)).
+			WithQuota(entitlementService))
 	// Readable by any authenticated member: the get-started panel is not a
 	// privileged view, and gating it behind a permission would hide the product's
 	// own instructions from exactly the people who need them most.
@@ -3638,10 +3643,9 @@ func main() {
 	// The POST WRITES REAL RISKS into the tenant's register, so it carries the
 	// same permission as every other risk-creation path. The tunnel is walked by
 	// invited members too, and one without `risks:create` must not be able to
-	// put three rows in a register they may not write to.
+	// put rows in a register they may not write to.
 	//
-	// The client treats the resulting 403 the way it treats a 409: the step
-	// advances without adopting. A blocking tunnel that refuses to advance
+	// On the resulting 403 the client advances the step without adopting. A blocking tunnel that refuses to advance
 	// because of a permission the user will never have would lock them out of
 	// the product — the failure #438's Risk section names.
 	protected.Post("/onboarding/starter-risks", riskCreate, activationHandler.AdoptStarterRisks)
@@ -3690,7 +3694,7 @@ func main() {
 	// Multi-channel dispatcher (in-app + email + Slack + Teams) with owner/role
 	// recipient resolution, and the concrete risk/ticket/scan action adapters.
 	automationNotifier := autoinfra.NewNotifier(automationChannelRepo, notificationUseCase, emailTransport, userRepo, database.DB, zeroLogger)
-	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger)
+	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger, openSystemRiskUseCase)
 	automationTicketer := autoinfra.NewTicketer(vulnIntegRepo, vulnIntegCipher)
 	automationScanAction := autoinfra.NewScanAction(scanConfigRepo, triggerScanUC, zeroLogger)
 

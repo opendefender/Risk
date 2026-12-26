@@ -571,8 +571,8 @@ var decisions = []Decision{
 		"assessed, not pinned: (tenant, user) resolved from the session, 401 when either is missing; every query in gorm_posture_repository.go filters on tenant_id and the compliance_controls join carries c.tenant_id = m.tenant_id. Unresolved: application/activation TestPostureSummary_NeverReadsAnotherTenant asserts the use case reads only the caller's tenant, but it drives a double — the repository SQL itself has no cross-tenant test. Settled by a two-tenant repository test over RiskCounts, TopRisks, ControlCounts and ControlCreditsByRisk"},
 	{"/api/v1/onboarding/recognition", Pending,
 		"assessed, not pinned: same (tenant, user) gate; RecognitionCounts counts five tables, each on its own tenant column (organization_members on organization_id, which is that table's tenant column). Unresolved: application/activation TestRecognition_NeverReadsAnotherTenant drives a double, not the SQL. Settled by the same two-tenant repository test"},
-	{"/api/v1/onboarding/starter-risks", Pending,
-		"assessed, not pinned: GET returns a COMPILED-IN catalogue (pkg/onboarding) filtered by the caller's own stored sector and country, so the response body holds no tenant rows; the only tenant-derived field is already_adopted, read through the tenant-scoped risk repository. POST writes through application/risk CreateRiskUseCase, which stamps TenantID from the caller. Unresolved: TestAdoptStarterRisks_NeverWritesToAnotherTenant drives a writer double. Settled by a repository-level test asserting an adopted row lands on the caller's tenant only"},
+	{"/api/v1/onboarding/starter-risks", Covered,
+		"handler/starter_risks_test TestStarterRisksHTTP_IsTenantScoped drives GET and POST over the real handler, use cases and repository for two tenants: one tenant's rows never show as already_added for the other, and a write lands on the caller's tenant only"},
 
 	// --- Risks and scoring (5) --------------------------------------------
 	{"/api/v1/risks", Covered,

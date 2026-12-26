@@ -180,7 +180,7 @@ Two rows are worth reading closely:
   `deploy/selfhost/.env.example`. Microsoft sign-in also needs
   `OAUTH2_AZURE_TENANT_ID` set to your own directory; without it the backend
   keeps Microsoft off rather than admit any Entra tenant. **Today a provider
-  signs in only accounts already linked to it.** It adds a link only to an account
+  signs in accounts already linked to it.** It adds a link only to an account
   without a password, when it has verified the email, and no screen creates such an
   account yet. Accepting an invitation through SSO, and operator-allowed
   domains, are #1165. SAML is off everywhere until #1045.
