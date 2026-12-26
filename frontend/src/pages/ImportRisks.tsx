@@ -9,10 +9,14 @@
 import { useRiskStore } from '../hooks/useRiskStore';
 import { useI18n } from '../hooks/useI18n';
 import { CsvImportPage, type CsvImportConfig } from '../shared/csvImport/CsvImportPage';
-import { IMPORT_TEMPLATE } from '../features/risks/importRisksSchema';
+import { useStarterRisks } from '../features/onboarding/useActivation';
+import { buildImportTemplate } from '../features/risks/importRisksSchema';
 
 export const ImportRisksPage = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // The template is the model for the reader's sector (#1781). Until it loads, or
+  // if it cannot, buildImportTemplate falls back to three examples.
+  const { data: model } = useStarterRisks();
   const { fetchRisks } = useRiskStore();
 
   const config: CsvImportConfig = {
@@ -28,7 +32,11 @@ export const ImportRisksPage = () => {
       { name: 'assets', help: t('csvImport.risks.colAssets') },
     ],
     note: t('csvImport.risks.note'),
-    template: IMPORT_TEMPLATE,
+    // Not what the register already has: importing it would add it again.
+    template: buildImportTemplate(
+      model?.risks.filter((r) => !r.already_added),
+      locale,
+    ),
     templateFilename: 'openrisk-risks-template.csv',
     open: { to: '/risks', label: t('csvImport.risks.open') },
     created: (count) => t('csvImport.risks.created', { count }),

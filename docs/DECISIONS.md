@@ -33,6 +33,27 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-161 — The risk model is offered whole, and can be reopened · decided 2026-12-25
+
+**Decided (owner, 2026-12-25)** on #1781. The question: the starter catalogue showed eight
+risks, asked for exactly three and could be used once per organization (#438). An
+empty register had no other starting point.
+
+**Choice** — the user sees the whole model for their sector and country (9 to 11
+risks), everything ticked, and keeps from one to all of them. The register has a
+"Start from a model" screen, open at any time. The CSV template is the same model,
+in the reader's language.
+
+**Consequences** — a statement already in the register is skipped instead of the
+call being refused with 409. The two routes `/onboarding/starter-risks` are kept,
+with no second catalogue. A register risk that carries a catalogue title, for
+example from the imported CSV template, counts as already there. `pick` and `already_adopted` leave the response;
+`already_added` (per risk) and `skipped` replace them.
+
+**Unchanged** — D-012 (real rows, `source = "starter"`), D-078 (plan cap, all or
+nothing), the 8-minute promise of D-008. #1436 (remove unmodified starter risks)
+must note that such rows can now come from the register too.
+
 ### D-160 — Automatic risks take band and level from the score engine (#1748) · decided 2026-12-25
 **Decided (agent, 2026-12-25)** — for #1748, under D-089, after the tech-lead design review.
 Nothing irreversible and nothing that spends money. The formula, its thresholds and the way

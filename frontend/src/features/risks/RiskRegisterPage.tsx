@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import {
   Download,
   Eye,
+  ListChecks,
   Pencil,
   Plus,
   ShieldAlert,
@@ -611,6 +612,18 @@ export function RiskRegisterPage() {
           </Button>
         ) : undefined
       }
+      secondaryAction={
+        canCreate ? (
+          <Button
+            variant="secondary"
+            icon={ListChecks}
+            onClick={() => navigate('/risks/model')}
+            data-testid="risk-empty-model"
+          >
+            {t('riskRegister.fromModel')}
+          </Button>
+        ) : undefined
+      }
     />
   );
 
@@ -667,6 +680,16 @@ export function RiskRegisterPage() {
         actions={
           <>
             <LayoutSwitch layout={layout} onChange={setLayout} />
+            {canCreate && (
+              <Button
+                variant="secondary"
+                icon={ListChecks}
+                onClick={() => navigate('/risks/model')}
+                data-testid="risk-from-model"
+              >
+                {t('riskRegister.fromModel')}
+              </Button>
+            )}
             {canCreate && (
               <Button variant="secondary" icon={Upload} onClick={() => navigate('/risks/import')}>
                 {t('riskRegister.import')}

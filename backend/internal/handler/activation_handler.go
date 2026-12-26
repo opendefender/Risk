@@ -13,6 +13,7 @@ package handler
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/utils"
 	"github.com/google/uuid"
 
 	appactivation "github.com/opendefender/openrisk/internal/application/activation"
@@ -62,9 +63,9 @@ func (h *ActivationHandler) WithStarterRisks(uc *appactivation.StarterRisksUseCa
 
 // GetStarterRisks GET /onboarding/starter-risks
 //
-// The eight statements step 2 renders, scoped to the sector and country the user
-// gave in step 1. Never empty: asking someone to pick three of nothing is a
-// broken screen, so the catalogue falls back rather than returning 404.
+// The risk model for a sector and a country (#438 step 2, #1781). Both default to
+// the answers the user gave in onboarding; ?industry= and ?country= override
+// them, for the register screen where they can be changed. Never empty.
 func (h *ActivationHandler) GetStarterRisks(c *fiber.Ctx) error {
 	tenantID, userID, ok := h.identity(c)
 	if !ok {
@@ -75,7 +76,19 @@ func (h *ActivationHandler) GetStarterRisks(c *fiber.Ctx) error {
 			JSON(fiber.Map{"error": "Starter risks are not available on this deployment"})
 	}
 
-	offer, err := h.starter.List(c.UserContext(), tenantID, userID)
+	// Present-but-empty is a choice ("no country"), absent means "use my answers".
+	var filter appactivation.StarterRiskFilter
+	args := c.Context().QueryArgs()
+	if args.Has("industry") {
+		v := utils.CopyString(c.Query("industry"))
+		filter.Industry = &v
+	}
+	if args.Has("country") {
+		v := utils.CopyString(c.Query("country"))
+		filter.Country = &v
+	}
+
+	offer, err := h.starter.List(c.UserContext(), tenantID, userID, filter)
 	if err != nil {
 		return writeAppError(c, err)
 	}
@@ -97,9 +110,9 @@ type adoptStarterRisksInput struct {
 
 // AdoptStarterRisks POST /onboarding/starter-risks
 //
-// Writes the three chosen statements as real risks, with `source = "starter"`
-// (D-012). Idempotent per tenant: a second adoption is a 409, not a duplicate —
-// the tunnel is resumable, so a user WILL come back to this step.
+// Writes the chosen statements as real risks, with `source = "starter"` (D-012).
+// Idempotent per statement: one the register already has is reported in
+// `skipped`. 201 when at least one row was written, 200 when none was needed.
 func (h *ActivationHandler) AdoptStarterRisks(c *fiber.Ctx) error {
 	tenantID, userID, ok := h.identity(c)
 	if !ok {
@@ -118,6 +131,9 @@ func (h *ActivationHandler) AdoptStarterRisks(c *fiber.Ctx) error {
 	result, err := h.starter.Adopt(c.UserContext(), tenantID, userID, in.Keys, in.Lang)
 	if err != nil {
 		return writeAppError(c, err)
+	}
+	if len(result.Created) == 0 {
+		return c.JSON(result)
 	}
 	return c.Status(fiber.StatusCreated).JSON(result)
 }

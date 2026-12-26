@@ -116,6 +116,9 @@ const ActionCenterPage = lazyScreen(() =>
     default: m.ActionCenterPage,
   })),
 );
+const RiskModelPage = lazyScreen(() =>
+  import('./features/risks/RiskModelPage').then((m) => ({ default: m.RiskModelPage })),
+);
 const ImportRisksPage = lazyScreen(() =>
   import('./features/risks/ImportRisksPage').then((m) => ({ default: m.ImportRisksPage })),
 );
@@ -725,6 +728,7 @@ function App() {
 
             {/* ---------------- Risks ---------------- */}
             <Route path="risks" element={<RiskRegisterPage />} />
+            <Route path="risks/model" element={<RiskModelPage />} />
             <Route path="risks/import" element={<ImportRisksPage />} />
             {/* The compliance-mapping backlog. Mapping stays optional at creation;
               this is where it gets caught up. */}
