@@ -28,7 +28,8 @@ type TemplateRow = Pick<
   'title_i18n' | 'description_i18n' | 'probability' | 'impact' | 'tags'
 >;
 
-/** Used when the model could not be loaded, so the download always works. */
+/** Used when the model could not be loaded. An empty model means the register has
+ * it all: the file then holds the header only, not these near-duplicates. */
 const EXAMPLE_ROWS: TemplateRow[] = [
   {
     title_i18n: {
@@ -81,7 +82,7 @@ export function buildImportTemplate(risks: TemplateRow[] | undefined, locale: Lo
   const text = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const number = (v: number) => (french ? String(v).replace('.', ',') : String(v));
 
-  const rows = (risks?.length ? risks : EXAMPLE_ROWS).map((r) =>
+  const rows = (risks ?? EXAMPLE_ROWS).map((r) =>
     [
       text(i18n(r.title_i18n, locale)),
       text(i18n(r.description_i18n, locale)),

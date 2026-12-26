@@ -233,6 +233,8 @@ describe('buildImportTemplate', () => {
       '"Title a","Body",0.35,8.5,"a|b",,',
     );
     expect(buildImportTemplate(undefined, 'fr').split('\n')).toHaveLength(4);
+    // Everything is already in the register: the header, and no near-duplicate.
+    expect(buildImportTemplate([], 'fr').split('\n')).toHaveLength(1);
   });
 });
 
