@@ -78,7 +78,8 @@ The order inside each milestone is on #1832, which is the board to update.
 #1831), all `status:needs-refinement`. 91 open issues changed milestone, then #1585. Among the 91,
 38 lost `tier:5-deferred` for the tier of their new milestone. No issue was closed or deleted.
 #1804 to #1807 and #1811 went from Phase 2 to Phase 4. This is a choice of order, to put the
-control loop and the integrations first; the issues themselves state no such dependency. The rest of `Backlog — deferred (Tier 5)` was not reviewed one by one.
+control loop and the integrations first; the issues themselves state no such dependency.
+The rest of `Backlog — deferred (Tier 5)` was not reviewed one by one.
 
 **Known limit** — `scripts/work/rank.mjs` sorts by priority and tier before the due date. A
 `status:ready` issue of a late milestone can pass ahead of the current one, and nothing in the
