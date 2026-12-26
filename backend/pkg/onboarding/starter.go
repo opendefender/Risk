@@ -5,7 +5,10 @@
 
 package onboarding
 
-import "sort"
+import (
+	"sort"
+	"strings"
+)
 
 // ---------------------------------------------------------------------------
 // Starter risk catalogue — step 2 of the guided tunnel (#438).
@@ -485,6 +488,45 @@ func StarterRiskByKey(key string) (StarterRisk, bool) {
 		}
 	}
 	return StarterRisk{}, false
+}
+
+// starterKeyByTitle maps every FR and EN title to its key. Built once from the
+// catalogue; titles are unique (pinned by a test).
+var starterKeyByTitle = func() map[string]string {
+	out := map[string]string{}
+	add := func(pool []StarterRisk) {
+		for _, r := range pool {
+			for _, title := range r.TitleI18n {
+				out[title] = r.Key
+			}
+		}
+	}
+	for _, pool := range starterBySector {
+		add(pool)
+	}
+	for _, pool := range starterByRegion {
+		add(pool)
+	}
+	add(starterGeneric)
+	return out
+}()
+
+// StarterKeyByTitle recognises a statement by its title, in either language.
+// The CSV template hands the same statements out without their key (#1781), so
+// the title is what tells that an imported risk is one of them.
+func StarterKeyByTitle(title string) (string, bool) {
+	key, ok := starterKeyByTitle[strings.TrimSpace(title)]
+	return key, ok
+}
+
+// StarterTitles returns every title of the catalogue, FR and EN, sorted.
+func StarterTitles() []string {
+	out := make([]string, 0, len(starterKeyByTitle))
+	for title := range starterKeyByTitle {
+		out = append(out, title)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // KnownStarterSectorKeys returns the sector keys carrying a bespoke starter set,

@@ -11,7 +11,7 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ### Added
 - **Start from a model** (#1781): the risk register offers the common IT risks for your
   sector and country, 9 to 11 of them, at any time. Those you keep are added as drafts,
-  and a risk already in the register is never added twice.
+  and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all

@@ -7,6 +7,7 @@ package activation
 
 import (
 	"context"
+	"log"
 	"strings"
 
 	"github.com/google/uuid"
@@ -108,6 +109,8 @@ func (uc *StarterRisksUseCase) List(ctx context.Context, tenantID, userID uuid.U
 		// statement offered again, which the write then skips.
 		if keys, err := uc.writer.AdoptedStarterKeys(ctx, tenantID); err == nil {
 			adopted = keys
+		} else {
+			log.Printf("starter risks: could not read what the register already has, tenant=%s: %v", tenantID, err)
 		}
 	}
 

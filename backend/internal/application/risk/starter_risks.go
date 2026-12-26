@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/onboarding"
 )
 
 // ---------------------------------------------------------------------------
@@ -29,14 +30,26 @@ import (
 // `domain.StarterRiskWriter` and this satisfies it structurally.
 // ---------------------------------------------------------------------------
 
+// StarterRow is what tells which statement a register row is.
+type StarterRow struct {
+	ExternalID string
+	Title      string
+}
+
+// StarterRowReader reads the tenant's LIVE rows that can be a statement of the
+// model: those it wrote, and those that carry one of the given titles.
+type StarterRowReader interface {
+	StarterRows(ctx context.Context, tenantID uuid.UUID, titles []string) ([]StarterRow, error)
+}
+
 // StarterTxRunner runs fn in one transaction that is serialised per tenant, so
 // two adoptions sent at the same time cannot both find a key missing and write
 // it twice.
-type StarterTxRunner func(ctx context.Context, tenantID uuid.UUID, fn func(repo domain.RiskRepository) error) error
+type StarterTxRunner func(ctx context.Context, tenantID uuid.UUID, fn func(repo domain.RiskRepository, rows StarterRowReader) error) error
 
 // StarterWriter satisfies domain.StarterRiskWriter.
 type StarterWriter struct {
-	riskRepo   domain.RiskRepository
+	rows       StarterRowReader
 	inTx       StarterTxRunner
 	activation ActivationRecorder
 }
@@ -45,10 +58,10 @@ type StarterWriter struct {
 // only when main.go is wired.
 var _ domain.StarterRiskWriter = (*StarterWriter)(nil)
 
-// NewStarterWriter builds the writer. riskRepo serves reads outside the
+// NewStarterWriter builds the writer. rows serves the reads outside the
 // transaction; every write goes through inTx.
-func NewStarterWriter(riskRepo domain.RiskRepository, inTx StarterTxRunner) *StarterWriter {
-	return &StarterWriter{riskRepo: riskRepo, inTx: inTx}
+func NewStarterWriter(rows StarterRowReader, inTx StarterTxRunner) *StarterWriter {
+	return &StarterWriter{rows: rows, inTx: inTx}
 }
 
 // WithActivation attaches the activation recorder, fed after commit only.
@@ -62,37 +75,26 @@ func (w *StarterWriter) AdoptedStarterKeys(ctx context.Context, tenantID uuid.UU
 	if tenantID == uuid.Nil {
 		return nil, domain.NewForbiddenError("a tenant is required to read starter risks")
 	}
-	return adoptedStarterKeys(ctx, w.riskRepo, tenantID)
+	return adoptedStarterKeys(ctx, w.rows, tenantID)
 }
 
-// adoptedStarterKeys goes through the repository's tenant-scoped List rather
-// than a new port method, which would ripple into every mock in the tree. It
-// reads every page: a key missed here is a duplicate in a customer's register.
-func adoptedStarterKeys(ctx context.Context, repo domain.RiskRepository, tenantID uuid.UUID) (map[string]bool, error) {
+// adoptedStarterKeys recognises a statement by its provenance, or by its title
+// when it has none: the CSV template hands out the same statements, and without
+// the title an import followed by the model would double the register.
+func adoptedStarterKeys(ctx context.Context, rows StarterRowReader, tenantID uuid.UUID) (map[string]bool, error) {
+	found, err := rows.StarterRows(ctx, tenantID, onboarding.StarterTitles())
+	if err != nil {
+		return nil, err
+	}
 	keys := map[string]bool{}
-	for page := 1; ; page++ {
-		res, err := repo.List(ctx, tenantID, domain.RiskQuery{
-			Source:    []string{string(domain.SourceStarter)},
-			SortBy:    "created_at",
-			SortOrder: "asc",
-			Page:      page,
-			Limit:     100,
-		})
-		if err != nil {
-			return nil, err
-		}
-		if res == nil {
-			return keys, nil
-		}
-		for _, r := range res.Data {
-			if key, ok := strings.CutPrefix(r.ExternalID, domain.StarterExternalIDPrefix); ok {
-				keys[key] = true
-			}
-		}
-		if len(res.Data) == 0 || page >= res.TotalPages {
-			return keys, nil
+	for _, r := range found {
+		if key, ok := strings.CutPrefix(r.ExternalID, domain.StarterExternalIDPrefix); ok {
+			keys[key] = true
+		} else if key, ok := onboarding.StarterKeyByTitle(r.Title); ok {
+			keys[key] = true
 		}
 	}
+	return keys, nil
 }
 
 // CreateStarterRisks materialises the drafts the tenant does not have yet.
@@ -116,10 +118,10 @@ func (w *StarterWriter) CreateStarterRisks(ctx context.Context, tenantID uuid.UU
 	}
 
 	var created []domain.CreatedStarterRisk
-	err := w.inTx(ctx, tenantID, func(repo domain.RiskRepository) error {
+	err := w.inTx(ctx, tenantID, func(repo domain.RiskRepository, rows StarterRowReader) error {
 		created = make([]domain.CreatedStarterRisk, 0, len(drafts))
 		// Read again under the lock: the caller's own check ran before it.
-		have, err := adoptedStarterKeys(ctx, repo, tenantID)
+		have, err := adoptedStarterKeys(ctx, rows, tenantID)
 		if err != nil {
 			return err
 		}

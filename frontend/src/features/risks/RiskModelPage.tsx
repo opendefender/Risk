@@ -14,8 +14,8 @@ import { useI18n } from '../../hooks/useI18n';
 import { i18n } from '../../services/activationService';
 import { Button, Field, Listbox } from '../../shared/ds';
 import { EmptyState, PageFrame, PageHeader } from '../../shared/ui';
-import { planCapErrorMessage } from '../billing/useEntitlements';
 import { COUNTRIES } from '../onboarding/countries';
+import { StarterAddError } from '../onboarding/StarterAddError';
 import { StarterRiskList } from '../onboarding/StarterRiskList';
 import { openStarterKeys } from '../onboarding/starterSelection';
 import {
@@ -38,7 +38,12 @@ export function RiskModelPage() {
   const [excluded, setExcluded] = useState<string[]>([]);
 
   const { data: suggestions, isLoading: sectorsLoading } = useOnboardingSuggestions();
-  const { data: offer, isLoading, refetch } = useStarterRisks({ industry, country }, canCreate);
+  const {
+    data: offer,
+    isLoading,
+    isPlaceholderData: changing,
+    refetch,
+  } = useStarterRisks({ industry, country }, canCreate);
   const adopt = useAdoptStarterRisks();
 
   if (!canCreate) {
@@ -69,7 +74,10 @@ export function RiskModelPage() {
         <Field label={t('riskModel.sector')}>
           <Listbox
             value={industry ?? offer?.industry}
-            onChange={setIndustry}
+            onChange={(v) => {
+              adopt.reset();
+              setIndustry(v);
+            }}
             loading={sectorsLoading}
             placeholder={t('riskModel.sectorPlaceholder')}
             options={(suggestions?.sectors ?? []).map((s) => ({
@@ -81,7 +89,10 @@ export function RiskModelPage() {
         <Field label={t('riskModel.country')}>
           <Listbox
             value={(country ?? offer?.country) || NO_COUNTRY}
-            onChange={(v) => setCountry(v === NO_COUNTRY ? '' : v)}
+            onChange={(v) => {
+              adopt.reset();
+              setCountry(v === NO_COUNTRY ? '' : v);
+            }}
             options={[
               { value: NO_COUNTRY, label: t('riskModel.noCountry') },
               ...COUNTRIES.map((c) => ({ value: c.code, label: locale === 'fr' ? c.fr : c.en })),
@@ -92,7 +103,7 @@ export function RiskModelPage() {
 
       <StarterRiskList
         offer={offer}
-        loading={isLoading}
+        loading={isLoading || changing}
         selected={selected}
         // Kept across sectors: a statement unticked once stays unticked.
         onChange={(keys) =>
@@ -104,11 +115,7 @@ export function RiskModelPage() {
         onRetry={() => void refetch()}
       />
 
-      {adopt.isError && (
-        <p className="mt-4 text-[13px] text-danger-text" role="alert">
-          {planCapErrorMessage(adopt.error, locale) ?? t('riskModel.addFailed')}
-        </p>
-      )}
+      {adopt.isError && <StarterAddError error={adopt.error} />}
 
       {offer && (
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -117,7 +124,7 @@ export function RiskModelPage() {
               variant="primary"
               onClick={add}
               loading={adopt.isPending}
-              disabled={selected.length === 0 || adopt.isPending}
+              disabled={selected.length === 0 || changing || adopt.isPending}
               data-testid="risk-model-add"
             >
               {t('riskModel.add', { count: selected.length })}

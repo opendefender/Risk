@@ -2415,6 +2415,10 @@
     "loadFailed": "Le modèle n’a pas pu être chargé.",
     "retry": "Réessayer",
     "addFailed": "Les risques n’ont pas pu être ajoutés. Aucun n’a été enregistré ; votre sélection est conservée.",
+    "roomLeft": {
+      "one": "Il reste de la place pour {count, number} risque : décochez les autres.",
+      "other": "Il reste de la place pour {count, number} risques : décochez les autres."
+    },
     "forbidden": "Votre rôle ne permet pas de créer des risques."
   },
   "riskRegister": {

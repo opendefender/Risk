@@ -2415,6 +2415,10 @@
     "loadFailed": "The model could not be loaded.",
     "retry": "Try again",
     "addFailed": "The risks could not be added. None was saved; your selection is kept.",
+    "roomLeft": {
+      "one": "There is room for {count, number} more risk: untick the others.",
+      "other": "There is room for {count, number} more risks: untick the others."
+    },
     "forbidden": "Your role does not allow creating risks."
   },
   "riskRegister": {

@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useUIStore } from '../../../store/uiStore';
@@ -161,7 +161,10 @@ function renderPage(path = '/risks') {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
-        <RiskRegisterPage />
+        <Routes>
+          <Route path="/risks/model" element={<p>model screen</p>} />
+          <Route path="*" element={<RiskRegisterPage />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -506,6 +509,16 @@ describe('the three states', () => {
     window.removeEventListener('openrisk:new-risk', open);
   });
 
+  it.each([
+    ['risk-empty-model', true],
+    ['risk-from-model', false],
+  ])('opens the risk model from %s (#1781)', async (button, empty) => {
+    if (empty) rows = [];
+    renderPage();
+    await userEvent.click(await screen.findByTestId(button));
+    expect(await screen.findByText('model screen')).toBeInTheDocument();
+  });
+
   it('keeps a read-only member out of creation and says why', async () => {
     perms.create = false;
     rows = [];
@@ -514,6 +527,7 @@ describe('the three states', () => {
       await screen.findByText(/Votre rôle permet de consulter le registre/),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nouveau risque' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /modèle/ })).not.toBeInTheDocument();
   });
 
   it('says what matched nothing, in the design’s words, with the way out inline', async () => {

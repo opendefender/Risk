@@ -13,19 +13,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { useI18n } from '../../../hooks/useI18n';
 import { useUIStore } from '../../../store/uiStore';
 import { useAuthStore } from '../../../hooks/useAuthStore';
 import { i18n, type OnboardingStepKey } from '../../../services/activationService';
 import { useAdoptStarterRisks, useOnboardingSuggestions, useStarterRisks } from '../useActivation';
 import { useCatalogs, useImportCatalogAsFramework } from '../../compliance/useCompliance';
 import { COUNTRIES } from '../countries';
+import { StarterAddError } from '../StarterAddError';
 import { StarterRiskList } from '../StarterRiskList';
 import { openStarterKeys } from '../starterSelection';
 import { Field, StepShell } from './stepPrimitives';
 import { initialOrgName } from './orgName';
 import { inputCls, inputStyle, str, useStepNav, useStoredAnswers } from './stepNav';
-import { planCapErrorMessage } from '../../billing/useEntitlements';
+import { limitReachedOf, planCapErrorMessage } from '../../billing/useEntitlements';
 import { PlanCapNotice } from '../../billing/PlanCapNotice';
 
 // ---------------------------------------------------------------------------
@@ -250,7 +250,6 @@ export function OrganizationStep() {
 export function GoalStep() {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const { t } = useI18n();
   const stored = useStoredAnswers('goal');
   const { go, busy, error, retry } = useStepNav('goal');
   const { data: suggestions } = useOnboardingSuggestions();
@@ -258,7 +257,7 @@ export function GoalStep() {
   // The risk model for the sector and country of step 1, everything ticked
   // (#438 step 2, #1781). It comes from the server: the kept statements become
   // REAL ROWS in this tenant's register, so the client never authors them.
-  const { data: offer, isLoading: offerLoading, isError: offerFailed } = useStarterRisks();
+  const { data: offer, isLoading: offerLoading, isError: offerFailed, refetch } = useStarterRisks();
   const adopt = useAdoptStarterRisks();
 
   const [goal, setGoal] = useState('');
@@ -275,12 +274,11 @@ export function GoalStep() {
 
   const open = openStarterKeys(offer);
   const picked = open.filter((k) => !excluded.includes(k));
-  const refused = adopt.isError ? planCapErrorMessage(adopt.error, lang) : null;
   // At least one risk, because the reveal at the end is computed from them: one
   // ticked now or added on an earlier visit. Not required when the model could
-  // not be loaded, or when the plan has no room for one.
+  // not be loaded.
   const hasAdded = offer?.risks.some((r) => r.already_added) === true;
-  const canContinue = picked.length > 0 || hasAdded || offerFailed || refused !== null;
+  const canContinue = picked.length > 0 || hasAdded || offerFailed;
 
   const submit = (direction: 1 | -1) => {
     const answers = { goal, starter_excluded: excluded };
@@ -289,10 +287,12 @@ export function GoalStep() {
     if (direction === 1 && picked.length > 0) {
       adopt.mutate(picked, {
         onSuccess: () => go(answers, 1),
-        // An invited member without risks:create will never be able to add
-        // these, and the tunnel blocks the whole app: let them through.
+        // An invited member without risks:create, or a tenant whose plan is
+        // full, cannot add these from here, and the tunnel blocks the whole app:
+        // let them through.
         onError: (err: unknown) => {
-          if (isMissingPermission(err)) go(answers, 1);
+          if (isPlanFull(err)) toast.info(planCapErrorMessage(err, lang) ?? '');
+          if (isMissingPermission(err) || isPlanFull(err)) go(answers, 1);
         },
       });
       return;
@@ -359,15 +359,20 @@ export function GoalStep() {
           loading={offerLoading}
           selected={picked}
           onChange={(keys) => setExcluded(open.filter((k) => !keys.includes(k)))}
+          onRetry={() => void refetch()}
         />
-        {adopt.isError && !isMissingPermission(adopt.error) && (
-          <p className="mt-3 text-[12.5px] text-danger-text" role="alert">
-            {refused ?? t('riskModel.addFailed')}
-          </p>
+        {adopt.isError && !isMissingPermission(adopt.error) && !isPlanFull(adopt.error) && (
+          <StarterAddError error={adopt.error} />
         )}
       </div>
     </StepShell>
   );
+}
+
+/** 402 with no room left at all: unticking some risks would not help. */
+function isPlanFull(err: unknown): boolean {
+  const cap = limitReachedOf(err);
+  return cap !== null && cap.used >= cap.limit;
 }
 
 /** 403: the caller may not create risks. Nothing was written. */

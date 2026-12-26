@@ -23,6 +23,7 @@ vi.mock('../../../lib/api', () => ({
 
 import { RiskModelPage } from '../RiskModelPage';
 import { buildImportTemplate } from '../importRisksSchema';
+import { ImportRisksPage } from '../../../pages/ImportRisks';
 import { GoalStep } from '../../onboarding/wizard/steps';
 import { useAuthStore } from '../../../hooks/useAuthStore';
 import { useUIStore } from '../../../store/uiStore';
@@ -100,6 +101,7 @@ describe('RiskModelPage', () => {
   it('ticks everything, then adds only what is kept', async () => {
     const user = show(<RiskModelPage />);
     for (const k of ['a', 'b', 'c']) expect(await box(k)).toBeChecked();
+    expect(screen.getByText(/propositions à adapter.*valeurs de départ/)).toBeInTheDocument();
 
     await user.click(await box('b'));
     await user.click(screen.getByTestId('risk-model-add'));
@@ -192,19 +194,30 @@ describe('GoalStep', () => {
   it.each([
     [403, {}],
     [402, { code: 'limit_reached', limit_key: 'risks', limit: 30, used: 30 }],
-  ])('a %i never locks the user in the tunnel', async (status, data) => {
+  ])('a %i lets the user through the tunnel in one click', async (status, data) => {
     answers = { goal: { goal: 'iso' } };
     post.mockRejectedValue({ isAxiosError: true, response: { status, data } });
     const user = show(<GoalStep />);
     await box('a');
     await waitFor(async () => expect(await next()).toBeEnabled());
     await user.click(await next());
-    if (status === 402) {
-      await screen.findByRole('alert');
-      await user.click(screen.getByRole('button', { name: 'Tout décocher' }));
-      await user.click(await next());
-    }
     await waitFor(() => expect(put).toHaveBeenCalled());
+  });
+
+  it('says how many risks still fit when the plan has some room', async () => {
+    answers = { goal: { goal: 'iso' } };
+    post.mockRejectedValue({
+      response: {
+        status: 402,
+        data: { code: 'limit_reached', limit_key: 'risks', limit: 30, used: 28 },
+      },
+    });
+    const user = show(<GoalStep />);
+    await box('a');
+    await waitFor(async () => expect(await next()).toBeEnabled());
+    await user.click(await next());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Il reste de la place pour 2');
+    expect(put).not.toHaveBeenCalled();
   });
 });
 
@@ -220,5 +233,34 @@ describe('buildImportTemplate', () => {
       '"Title a","Body",0.35,8.5,"a|b",,',
     );
     expect(buildImportTemplate(undefined, 'fr').split('\n')).toHaveLength(4);
+  });
+});
+
+/** jsdom's Blob has no text(). */
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+}
+
+describe('the import page', () => {
+  it('hands out the model as its template, without what is already there', async () => {
+    risks = [risk('a', 'sector', true), risk('c', 'generic')];
+    let blob = new Blob();
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+      blob = b as Blob;
+      return 'blob:x';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const user = show(<ImportRisksPage />);
+    await waitFor(async () => {
+      await user.click(screen.getByRole('button', { name: 'Télécharger le modèle' }));
+      expect(await readBlob(blob)).toContain('Titre c');
+    });
+    expect(await readBlob(blob)).not.toContain('Titre a');
   });
 });

@@ -93,7 +93,7 @@ var routesWithoutPermissionGuard = []string{
 	// means "may look at yourself".
 	//
 	// The catalogue READ returns compiled-in statements (pkg/onboarding)
-	// filtered by the caller's own stored sector; the only tenant-derived field
+	// filtered by a sector and a country; the only tenant-derived field
 	// is already_added. The catalogue WRITE is NOT here — POST
 	// /onboarding/starter-risks carries risks:create, like every other risk
 	// write.

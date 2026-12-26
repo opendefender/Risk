@@ -31,7 +31,7 @@ type modelApp struct{ *importApp }
 func newModelApp(t *testing.T) *modelApp {
 	t.Helper()
 	h := newImportApp(t)
-	writer := applicationrisk.NewStarterWriter(repository.NewGormRiskRepository(h.db), repository.RunStarterTx(h.db))
+	writer := applicationrisk.NewStarterWriter(repository.NewStarterRowReader(h.db), repository.RunStarterTx(h.db))
 	handler := NewActivationHandler(nil, nil, nil).
 		WithStarterRisks(appactivation.NewStarterRisksUseCase(nil, writer))
 	h.app.Get("/api/v1/onboarding/starter-risks", handler.GetStarterRisks)
@@ -137,6 +137,69 @@ func TestStarterRisksHTTP_Unauthorized(t *testing.T) {
 	*h.perms = []string{"risks:read"}
 	require.Equal(t, fiber.StatusForbidden, h.call(t, http.MethodPost, "", fiber.Map{"keys": keys}, nil))
 	require.Empty(t, h.risksOf(t, *h.tenant))
+}
+
+// The CSV template holds the same statements without their key. Importing it and
+// then opening the model must not offer them again (#1781).
+func TestStarterRisksHTTP_RecognisesImportedStatements(t *testing.T) {
+	h := newModelApp(t)
+	keys, _ := h.offer(t)
+	status, body := h.upload(t, "modele.csv", "title,probability,impact\n"+
+		"Compromission d'un compte à privilèges,0.35,8.5\n"+
+		"Systems encrypted by ransomware,0.3,9.5\n"+
+		"Un risque à moi,0.5,5\n")
+	require.Equal(t, fiber.StatusOK, status, "%v", body)
+
+	_, added := h.offer(t)
+	require.Equal(t, 2, added)
+	var res modelResult
+	require.Equal(t, fiber.StatusCreated, h.call(t, http.MethodPost, "", fiber.Map{"keys": keys}, &res))
+	require.ElementsMatch(t, []string{"starter_admin_credentials", "starter_ransomware"}, res.Skipped)
+	require.Len(t, h.risksOf(t, *h.tenant), 12)
+}
+
+// Present but empty means "no country", which is not "use my answers".
+func TestStarterRisksHTTP_FilterReadsAnEmptyValue(t *testing.T) {
+	h := newModelApp(t)
+	repo := repository.NewStarterRowReader(h.db)
+	writer := applicationrisk.NewStarterWriter(repo, repository.RunStarterTx(h.db))
+	handler := NewActivationHandler(nil, nil, nil).
+		WithStarterRisks(appactivation.NewStarterRisksUseCase(storedAnswers{}, writer))
+	h.app.Get("/stored", handler.GetStarterRisks)
+
+	for query, want := range map[string]int{"": 11, "?country=": 9, "?industry=health": 11} {
+		resp, err := h.app.Test(httptest.NewRequest(http.MethodGet, "/stored"+query, nil), -1)
+		require.NoError(t, err)
+		var o modelOffer
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&o))
+		_ = resp.Body.Close()
+		require.Len(t, o.Risks, want, "query %q", query)
+	}
+}
+
+// storedAnswers answers Get only: a bank in Cameroon.
+type storedAnswers struct{ domain.OnboardingRepository }
+
+func (storedAnswers) Get(context.Context, uuid.UUID, uuid.UUID) (*domain.OnboardingProgress, error) {
+	return &domain.OnboardingProgress{Industry: "banking", Country: "CM"}, nil
+}
+
+// The writer checks again under the lock: a key that appeared after the use
+// case's own check is left out, not written twice.
+func TestStarterWriter_LeavesOutAKeyAlreadyThere(t *testing.T) {
+	h := newModelApp(t)
+	w := applicationrisk.NewStarterWriter(repository.NewStarterRowReader(h.db), repository.RunStarterTx(h.db))
+	draft := func(key string) domain.StarterRiskDraft {
+		return domain.StarterRiskDraft{StarterKey: key, Title: "T " + key, Probability: 0.5, Impact: 5, CreatedBy: uuid.New()}
+	}
+	ctx := context.Background()
+	_, err := w.CreateStarterRisks(ctx, *h.tenant, []domain.StarterRiskDraft{draft("a")})
+	require.NoError(t, err)
+	created, err := w.CreateStarterRisks(ctx, *h.tenant, []domain.StarterRiskDraft{draft("a"), draft("b")})
+	require.NoError(t, err)
+	require.Len(t, created, 1)
+	require.Equal(t, "b", created[0].StarterKey)
+	require.Len(t, h.risksOf(t, *h.tenant), 2)
 }
 
 // Two tenants over the real SQL, for the read flag and for the write.

@@ -125,7 +125,7 @@ type StarterRiskDraft struct {
 // customer's register and criterion 10 covers this write path by name.
 type StarterRiskWriter interface {
 	// AdoptedStarterKeys returns the catalogue keys that have a LIVE row in the
-	// tenant's register. A deleted risk is not in it, so it can be added again.
+	// tenant's register, whether the model wrote it or it carries its title. A deleted risk is not in it, so it can be added again.
 	AdoptedStarterKeys(ctx context.Context, tenantID uuid.UUID) (map[string]bool, error)
 
 	// CreateStarterRisks writes every draft the tenant does not have yet, in one
@@ -143,7 +143,7 @@ type CreatedStarterRisk struct {
 
 // StarterRiskScorer is the write side of the tunnel's scoring step (#643).
 //
-// CreateStarterRisk deliberately leaves an adopted statement at DRAFT, and its
+// CreateStarterRisks deliberately leaves an adopted statement at DRAFT, and its
 // own comment says why: "Step 4 of the tunnel is where they score one." Nothing
 // implemented that, so the score the user set on screen was stored as an opaque
 // wizard answer and never reached the risk.

@@ -33,7 +33,7 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
-### D-160 — The risk model is offered whole, and can be reopened · decided 2026-12-25
+### D-161 — The risk model is offered whole, and can be reopened · decided 2026-12-25
 
 **Decided (owner, 2026-12-25)** on #1781. The question: the starter catalogue showed eight
 risks, asked for exactly three and could be used once per organization (#438). An
@@ -46,7 +46,8 @@ in the reader's language.
 
 **Consequences** — a statement already in the register is skipped instead of the
 call being refused with 409. The two routes `/onboarding/starter-risks` are kept,
-with no second catalogue. `pick` and `already_adopted` leave the response;
+with no second catalogue. A register risk that carries a catalogue title, for
+example from the imported CSV template, counts as already there. `pick` and `already_adopted` leave the response;
 `already_added` (per risk) and `skipped` replace them.
 
 **Unchanged** — D-012 (real rows, `source = "starter"`), D-078 (plan cap, all or

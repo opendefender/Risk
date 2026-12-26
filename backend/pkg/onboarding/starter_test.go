@@ -191,6 +191,39 @@ func TestStarterRiskByKey_UniqueAndResolvable(t *testing.T) {
 	}
 }
 
+// Titles identify a statement that came back through the CSV template, so two
+// statements must never share one.
+func TestStarterKeyByTitle_RecognisesBothLanguages(t *testing.T) {
+	owner := map[string]string{}
+	check := func(pool []StarterRisk) {
+		for _, r := range pool {
+			for _, lang := range []string{"fr", "en"} {
+				title := r.Title(lang)
+				if prev, dup := owner[title]; dup && prev != r.Key {
+					t.Errorf("%q belongs to both %s and %s", title, prev, r.Key)
+				}
+				owner[title] = r.Key
+				if key, ok := StarterKeyByTitle(" " + title + " "); !ok || key != r.Key {
+					t.Errorf("StarterKeyByTitle(%q) = %q, %v", title, key, ok)
+				}
+			}
+		}
+	}
+	for _, pool := range starterBySector {
+		check(pool)
+	}
+	for _, pool := range starterByRegion {
+		check(pool)
+	}
+	check(starterGeneric)
+	if _, ok := StarterKeyByTitle("Mon propre risque"); ok {
+		t.Error("an unrelated title was recognised")
+	}
+	if len(StarterTitles()) != len(owner) {
+		t.Errorf("StarterTitles has %d entries, want %d", len(StarterTitles()), len(owner))
+	}
+}
+
 func TestStarterRisk_LanguageFallback(t *testing.T) {
 	r := StarterRisk{
 		TitleI18n:       map[string]string{"fr": "Titre", "en": "Title"},

@@ -11,7 +11,7 @@
 // teammate can do the same.
 
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   activationService,
@@ -223,6 +223,9 @@ export function useStarterRisks(filter: StarterRiskFilter = {}, enabled = true) 
     enabled,
     // Not cached for long: a risk deleted from the register can be added again.
     staleTime: 0,
+    // Keeps the sector, the country and the buttons in place while another
+    // model loads; the caller shows the list itself as loading.
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -32,7 +32,11 @@ export const ImportRisksPage = () => {
       { name: 'assets', help: t('csvImport.risks.colAssets') },
     ],
     note: t('csvImport.risks.note'),
-    template: buildImportTemplate(model?.risks, locale),
+    // Not what the register already has: importing it would add it again.
+    template: buildImportTemplate(
+      model?.risks.filter((r) => !r.already_added),
+      locale,
+    ),
     templateFilename: 'openrisk-risks-template.csv',
     open: { to: '/risks', label: t('csvImport.risks.open') },
     created: (count) => t('csvImport.risks.created', { count }),

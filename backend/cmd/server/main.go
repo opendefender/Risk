@@ -3617,7 +3617,7 @@ func main() {
 		// machine, the ownership fallback and the synchronous banding, and a
 		// bypass would drift from all three silently.
 		WithStarterRisks(appactivation.NewStarterRisksUseCase(activationRepo,
-			risk.NewStarterWriter(riskRepo, repository.RunStarterTx(database.DB)).WithActivation(activationRecorder)).
+			risk.NewStarterWriter(repository.NewStarterRowReader(database.DB), repository.RunStarterTx(database.DB)).WithActivation(activationRecorder)).
 			WithQuota(entitlementService))
 	// Readable by any authenticated member: the get-started panel is not a
 	// privileged view, and gating it behind a permission would hide the product's
