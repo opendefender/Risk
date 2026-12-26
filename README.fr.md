@@ -6,7 +6,7 @@
 
   # OpenDefender Risk
 
-  **La plateforme GRC open source qui relie risques, actifs, conformité, preuves et fournisseurs.**
+  **La plateforme GRC au cœur open source qui relie risques, actifs, conformité, preuves et fournisseurs.**
 
   Ouvrez un risque pour voir comment son score a été calculé. Installez-la sur votre serveur, ou rejoignez la bêta hébergée.<br />
   COBAC, BCEAO et ANTIC Cameroun, à côté d'ISO 27001, NIST CSF, SOC 2, DORA, NIS2 et d'autres.
@@ -65,7 +65,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 - **GA** : vérifié contre le code et ses tests. 28 lignes aujourd'hui.
 - **Beta** : disponible, mais une partie n'est pas encore prouvée ou connaît une limite, écrite à côté. 43 lignes aujourd'hui.
 
-« Code Enterprise Edition » veut dire que le module porte une licence commerciale ([Licence](#licence)). Le produit lui-même sort encore en release candidate.
+« Code Enterprise Edition » veut dire que le module n'est pas open source, mais que vous pouvez l'auto-héberger gratuitement pour votre propre organisation ([Licence](#licence)). Le produit lui-même sort encore en release candidate.
 
 ### Suivre et noter les risques
 
@@ -167,7 +167,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Installer en une commande, sauvegarder et restaurer avec les scripts fournis | Beta | Vérifié par une exécution automatique sur une machine Ubuntu 24.04 neuve, pas à chaque version. | C-059 |
-| Auto-héberger sans limite d'utilisateurs, de risques, d'actifs, de référentiels, de règles, de scans ni de circuits d'approbation | Beta | L'absence de plafonds repose sur des tests unitaires. Certains modules portent encore l'en-tête de licence commerciale ; l'alignement des licences sur l'auto-hébergement gratuit est suivi dans [#1716](https://github.com/opendefender/Risk/issues/1716). | C-008 |
+| Auto-héberger sans limite d'utilisateurs, de risques, d'actifs, de référentiels, de règles, de scans ni de circuits d'approbation | Beta | L'absence de plafonds repose sur des tests unitaires. Gratuit pour votre propre organisation, modules Enterprise Edition compris ([Licence](#licence)). | C-008 |
 | Déployer sur Kubernetes avec le chart Helm | Beta | Testé sur un cluster kind. ARM64 n'est pas prouvé. | C-060 |
 | Utiliser l'API REST, documentée en OpenAPI 3.1 | Beta | La part de l'API réelle couverte par la spécification n'a pas été mesurée. | C-083 |
 | Le superviser : points de santé et métriques Prometheus | Beta | Le point de métriques n'a pas été testé lors de la dernière revue. | C-088 |
@@ -386,7 +386,15 @@ Ces documents sont rédigés en anglais.
 
 ## Licence
 
-Le cœur est open source sous **AGPL-3.0** : vous pouvez l'auto-héberger, l'étudier, le modifier et le redistribuer. Certains modules (assistant IA, automatisation, collecteurs de découverte, interrogation des scanners, ticketing, Slack et Teams, OAuth2/SAML2) portent une licence commerciale. L'auto-hébergement a vocation à être gratuit, et les fichiers de licence sont en cours d'alignement ([#1716](https://github.com/opendefender/Risk/issues/1716)) ; d'ici là, c'est [`LICENSING.md`](LICENSING.md) qui s'applique.
+Le cœur est open source sous **AGPL-3.0** : vous pouvez l'auto-héberger, l'étudier, le modifier et le redistribuer. Les modules Enterprise Edition (assistant IA, automatisation, collecteurs de découverte, interrogation des scanners, ticketing, Slack et Teams, connexion OAuth2) ne sont pas open source, mais vous pouvez les auto-héberger gratuitement pour votre propre organisation.
+
+| | Quoi | Couvre |
+|---|---|---|
+| 1 | Ce que l'AGPL permet à tous : utiliser, étudier, modifier, partager, vendre et héberger | Le cœur |
+| 2 | Ce que vous pouvez auto-héberger gratuitement, pour votre propre organisation, sans plafond | Le cœur et les modules Enterprise Edition |
+| 3 | Ce qui demande un accord commercial : revendre les modules, en transmettre des copies ou les fournir à d'autres comme service (exceptions dans `LICENSE.commercial`) | Les modules Enterprise Edition |
+
+En auto-hébergement, les réponses d'IA rédigées par un modèle demandent votre propre compte chez le fournisseur et votre propre clé d'API ; sans clé, des gabarits intégrés répondent. [`LICENSING.md`](LICENSING.md) (en anglais) explique chaque cas.
 
 <details>
 <summary><b>Les trois licences en détail</b></summary>
@@ -395,11 +403,11 @@ OpenDefender Risk est **open-core** :
 
 - **Community Edition** (la plateforme GRC de base) — **GNU AGPL v3.0** ([`LICENSE`](LICENSE)).
   Libre d'auto-héberger, d'étudier, de modifier et de redistribuer. La clause réseau de
-  l'AGPL impose à quiconque exploite un cœur **modifié** comme service hébergé de
-  publier ses modifications sous AGPL.
-- **Enterprise Edition** (SSO avancé, copilote IA, connecteurs premium et SOAR,
-  gestion multi-organisation) — **OpenRisk Commercial License**
-  ([`LICENSE.commercial`](LICENSE.commercial)), utilisée dans le cadre d'un abonnement payant.
+  l'AGPL impose à quiconque exploite un cœur **modifié** comme service hébergé d'en
+  proposer le code source à ses utilisateurs.
+- **Enterprise Edition** (les modules cités plus haut) — **OpenRisk Commercial License**
+  ([`LICENSE.commercial`](LICENSE.commercial)). Pas open source. Gratuite en auto-hébergement
+  interne ; la revendre ou l'héberger pour des tiers demande un accord commercial.
 - **Le design system** (`frontend/design-system/` et `frontend/src/shared/ds/`)
   — **Apache License 2.0** ([`frontend/design-system/LICENSE`](frontend/design-system/LICENSE)).
   Volontairement permissive : les tokens et primitives sont faits pour être copiés et
@@ -407,7 +415,7 @@ OpenDefender Risk est **open-core** :
   [`NOTICE`](frontend/design-system/NOTICE). Apache-2.0 n'accorde aucun droit de
   marque : les noms et logos OpenRisk et OpenDefender ne sont pas couverts.
 
-Chaque fichier source déclare son édition par son en-tête `SPDX-License-Identifier`
+Les fichiers source déclarent leur édition par leur en-tête `SPDX-License-Identifier`
 (`AGPL-3.0-only`, `LicenseRef-OpenRisk-Commercial` ou `Apache-2.0`). La frontière qui
 fait foi entre les trois est [`LICENSING.md`](LICENSING.md).
 

@@ -1,6 +1,6 @@
 # Contributing to OpenRisk
 
-Thank you for your interest in contributing to OpenRisk! This document provides guidelines and instructions for contributing to our open-source risk management platform.
+Thank you for your interest in contributing to OpenRisk! This document provides guidelines and instructions for contributing to our risk management platform and its open-source core.
 
 ## Table of Contents
 
@@ -433,7 +433,8 @@ declared by the `SPDX-License-Identifier` header of the file you are editing. Fo
 that is the project's [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), the
 license of the Community Edition. Two exceptions:
 
-- a small set of Enterprise Edition paths carries `LicenseRef-OpenRisk-Commercial`;
+- a small set of Enterprise Edition paths carries `LicenseRef-OpenRisk-Commercial`, which is
+  not open source and is free for internal self-hosting;
 - the **design system** — `frontend/design-system/` and `frontend/src/shared/ds/` — carries
   `Apache-2.0`, so that it can be copied and extended freely. Contributions to those two
   directories are made under Apache-2.0.

@@ -1,4 +1,5 @@
-# OpenRisk — self-hosted deployment (Community Edition, AGPL-3.0)
+# OpenRisk — self-hosted deployment
+# (AGPL-3.0 core and Enterprise Edition modules, free to self-host: see LICENSING.md)
 #
 # One command brings up the whole stack: `docker compose up -d`. Run
 # `scripts/install.sh` first (or once) to generate the .env and the RSA keys the

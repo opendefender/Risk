@@ -38,6 +38,9 @@ content, or drop the tiers.
 
 1. **Self-hosted is free, complete and fully AGPL.** No licence key, no coded quota, no
    commercial module, no delayed feature (D-075, confirming D-040).
+   *Superseded in part on 2026-12-25 (D-159, #1716): "fully AGPL" and "no commercial module"
+   no longer hold. The Enterprise Edition modules stay under `LicenseRef-OpenRisk-Commercial`,
+   which is not open source, and are free for internal self-hosting. The rest stands.*
 2. **Plan gates differentiate hosted plans only.** `RequireFeature`, `RequireLevel` and
    `RequireCapacity` read the tenant's resolved entitlement set. Once #612 lands, a
    self-hosted deployment resolves to a set that grants every feature and reports every limit

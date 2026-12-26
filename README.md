@@ -6,7 +6,7 @@
 
   # OpenDefender Risk
 
-  **The open-source GRC platform that links risks, assets, compliance, evidence and vendors.**
+  **The GRC platform with an open-source core that links risks, assets, compliance, evidence and vendors.**
 
   Open a risk to see how its score was computed. Run it on your own server, or join the hosted beta.<br />
   COBAC, BCEAO and ANTIC Cameroon, next to ISO 27001, NIST CSF, SOC 2, DORA, NIS2 and more.
@@ -65,7 +65,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 - **GA**: verified against the code and its tests. 28 lines today.
 - **Beta**: available, but part of it is not proven yet or has a limit, which is written next to it. 43 lines today.
 
-"Enterprise Edition code" means the module carries a commercial licence ([License](#license)). The product itself still ships as a release candidate.
+"Enterprise Edition code" means the module is not open source, but is free to self-host for your own organisation ([License](#license)). The product itself still ships as a release candidate.
 
 ### Track and score risks
 
@@ -167,7 +167,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Install with one command, and back up and restore with the scripts provided | Beta | Checked by an automated run on a fresh Ubuntu 24.04 machine, not at every version. | C-059 |
-| Self-host with no cap on users, risks, assets, frameworks, rules, scans or approval workflows | Beta | The absence of caps rests on unit tests. Some modules still carry the commercial licence header; aligning the licence files with free self-hosting is tracked in [#1716](https://github.com/opendefender/Risk/issues/1716). | C-008 |
+| Self-host with no cap on users, risks, assets, frameworks, rules, scans or approval workflows | Beta | The absence of caps rests on unit tests. Free for your own organisation, Enterprise Edition modules included ([License](#license)). | C-008 |
 | Deploy on Kubernetes with the Helm chart | Beta | Tested on a kind cluster. ARM64 is not proven. | C-060 |
 | Use the REST API, documented in OpenAPI 3.1 | Beta | How much of the live API the specification covers has not been measured. | C-083 |
 | Monitor it: health and Prometheus metrics endpoints | Beta | The metrics endpoint was not tested in the last sweep. | C-088 |
@@ -384,7 +384,15 @@ A comparison with other GRC vendors will be published with
 
 ## License
 
-The core is open source under **AGPL-3.0**: you can self-host, study, modify and redistribute it. Some modules (AI advisor, automation, discovery collectors, scanner polling, ticketing, Slack and Teams, OAuth2/SAML2) carry a commercial licence. Self-hosting is meant to be free, and the licence files are being aligned with that ([#1716](https://github.com/opendefender/Risk/issues/1716)); until then, [`LICENSING.md`](LICENSING.md) is what applies.
+The core is open source under **AGPL-3.0**: you can self-host, study, modify and redistribute it. The Enterprise Edition modules (AI advisor, automation, discovery collectors, scanner polling, ticketing, Slack and Teams, OAuth2 sign-in) are not open source, but they are free to self-host for your own organisation.
+
+| | What | Covers |
+|---|---|---|
+| 1 | What the AGPL lets anyone do: use, study, modify, share, sell and host | The core |
+| 2 | What you may self-host free of charge, for your own organisation, with no cap | The core and the Enterprise Edition modules |
+| 3 | What needs a commercial agreement: reselling the modules, passing on copies, or providing them to others as a service (exceptions in `LICENSE.commercial`) | The Enterprise Edition modules |
+
+When you self-host, AI answers written by a model need your own provider account and API key; without one, built-in templates answer. [`LICENSING.md`](LICENSING.md) explains each case.
 
 <details>
 <summary><b>The three licences in detail</b></summary>
@@ -393,11 +401,11 @@ OpenDefender Risk is **open-core**:
 
 - **Community Edition** (the core GRC platform) — **GNU AGPL v3.0** ([`LICENSE`](LICENSE)).
   Free to self-host, study, modify and redistribute. The AGPL's network clause
-  means anyone running a **modified** core as a hosted service must publish their
-  changes under the AGPL.
-- **Enterprise Edition** (advanced SSO, AI copilot, premium connectors & SOAR,
-  multi-organisation management) — **OpenRisk Commercial License**
-  ([`LICENSE.commercial`](LICENSE.commercial)), used under a paid subscription.
+  means anyone running a **modified** core as a hosted service must offer its users
+  the source of that version.
+- **Enterprise Edition** (the modules listed above) — **OpenRisk Commercial License**
+  ([`LICENSE.commercial`](LICENSE.commercial)). Not open source. Free for internal
+  self-hosting; reselling it or hosting it for third parties needs a commercial agreement.
 - **The design system** (`frontend/design-system/` and `frontend/src/shared/ds/`)
   — **Apache License 2.0** ([`frontend/design-system/LICENSE`](frontend/design-system/LICENSE)).
   Deliberately permissive: the tokens and primitives are meant to be copied and
@@ -405,7 +413,7 @@ OpenDefender Risk is **open-core**:
   [`NOTICE`](frontend/design-system/NOTICE). Apache-2.0 grants no trademark
   rights — the OpenRisk and OpenDefender names and logos are not licensed by it.
 
-Every source file declares its edition via its `SPDX-License-Identifier` header
+Source files declare their edition via their `SPDX-License-Identifier` header
 (`AGPL-3.0-only`, `LicenseRef-OpenRisk-Commercial` or `Apache-2.0`). The
 authoritative boundary between the three is [`LICENSING.md`](LICENSING.md).
 

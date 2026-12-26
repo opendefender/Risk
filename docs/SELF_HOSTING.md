@@ -168,7 +168,10 @@ Two rows are worth reading closely:
 - **AI advisor** is on, and runs on **your** `ANTHROPIC_API_KEY`. Without a key
   it answers from the built-in templates, with no language model involved
   (`backend/pkg/ai/template_advisor.go`). The project pays for no inference on
-  your instance.
+  your instance: the provider account and its fees are yours. The Compose file does
+  not pass this variable to the backend yet: put the key in `.env` and add
+  `ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}` to the `environment` of the `backend`
+  service. Never write the key itself in the Compose file.
 - **SLA** and support beyond the community are services the OpenDefender team
   renders to hosted customers, not software, so a self-hosted instance does not
   carry them.
@@ -177,21 +180,27 @@ Two rows are worth reading closely:
   `deploy/selfhost/.env.example`. Microsoft sign-in also needs
   `OAUTH2_AZURE_TENANT_ID` set to your own directory; without it the backend
   keeps Microsoft off rather than admit any Entra tenant. **Today a provider
-  signs in only accounts already linked to it**, and no screen creates such an
+  signs in accounts already linked to it.** It adds a link only to an account
+  without a password, when it has verified the email, and no screen creates such an
   account yet. Accepting an invitation through SSO, and operator-allowed
   domains, are #1165. SAML is off everywhere until #1045.
 
 ### Licensing
 
-- The core is **GNU AGPL-3.0-only** ([`LICENSE`](../LICENSE)). Every source file
-  carries `SPDX-License-Identifier: AGPL-3.0-only`. You may run it, modify it and
-  self-host it, including commercially, provided you honour the AGPL — notably
+You may self-host the whole product free of charge for your own organisation, with no
+cap on users or instances. Source files name their licence in their
+`SPDX-License-Identifier` header; [LICENSING.md](../LICENSING.md) covers those without one.
+
+- The core is **GNU AGPL-3.0-only** ([`LICENSE`](../LICENSE)). You may run it, modify it
+  and self-host it, including commercially, provided you honour the AGPL — notably
   §13: if you offer a modified version to users over a network, they are entitled
   to its source.
-- The commercial edition is a separate licence,
-  [`LICENSE.commercial`](../LICENSE.commercial) (`LicenseRef-OpenRisk-Commercial`),
-  for organisations that cannot accept the AGPL's terms. See
-  [LICENSING.md](../LICENSING.md).
+- The Enterprise Edition modules are under
+  [`LICENSE.commercial`](../LICENSE.commercial) (`LicenseRef-OpenRisk-Commercial`). They
+  are **not open source**, and they are free for internal self-hosting. Reselling them, or
+  providing them to third parties as a service, needs a commercial agreement. Passing on
+  copies is also limited; see `LICENSE.commercial`, section 4.
+- [LICENSING.md](../LICENSING.md) lists the modules and explains each case.
 - This project is **not** BUSL-licensed; if you have read that somewhere, it is
   out of date.
 

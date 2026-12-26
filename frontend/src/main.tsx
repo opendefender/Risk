@@ -1,5 +1,7 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
+// Additional permission under GNU AGPL version 3 section 7: see "Additional
+// permission" in LICENSING.md.
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 

@@ -1,6 +1,6 @@
 # Copyright Notice
 
-## OpenRisk — Open-Source Risk Management Platform
+## OpenRisk — Risk Management Platform with an Open-Source Core
 
 **Copyright © 2024-2026 OpenDefender Contributors**
 
@@ -14,10 +14,10 @@ permissively-licensed layer that both editions share:
 | Edition / layer | License | SPDX header |
 |---|---|---|
 | **Community Edition (CE)** — the core GRC platform | **GNU AGPL v3.0** ([`LICENSE`](./LICENSE)) | `AGPL-3.0-only` |
-| **Enterprise Edition (EE)** — commercial add-ons | **OpenRisk Commercial License** ([`LICENSE.commercial`](./LICENSE.commercial)) | `LicenseRef-OpenRisk-Commercial` |
+| **Enterprise Edition (EE)** — modules that are not open source, free to self-host | **OpenRisk Commercial License** ([`LICENSE.commercial`](./LICENSE.commercial)) | `LicenseRef-OpenRisk-Commercial` |
 | **Design system** — `frontend/design-system/` and `frontend/src/shared/ds/` | **Apache License 2.0** ([`frontend/design-system/LICENSE`](./frontend/design-system/LICENSE)) | `Apache-2.0` |
 
-Every source file declares its license in its `SPDX-License-Identifier` header.
+Source files declare their license in their `SPDX-License-Identifier` header.
 [`LICENSING.md`](./LICENSING.md) is the **authoritative boundary** between the three;
 where this file and `LICENSING.md` disagree, `LICENSING.md` wins.
 
@@ -38,8 +38,10 @@ Community Edition, **not** to those two directories.
   the GPL.
 - ❌ You **CANNOT** relicense the Community Edition under different terms.
 
-Enterprise Edition files are **not** covered by the AGPL. They may only be used,
-copied or deployed under a Commercial Agreement — see `LICENSE.commercial`.
+Enterprise Edition files are **not** covered by the AGPL and are **not** open source.
+Anyone may self-host them free of charge for their own internal use. Reselling them, or
+providing them to third parties as a service, needs a Commercial Agreement. Passing on
+copies is also limited — see [`LICENSE.commercial`](./LICENSE.commercial), section 4.
 
 ---
 
@@ -50,7 +52,8 @@ repository. By contributing to OpenRisk, you agree that:
 
 1. Your contributions are submitted under the license declared by the
    `SPDX-License-Identifier` header of the file you edit — `AGPL-3.0-only` for the
-   Community Edition, `Apache-2.0` for the two design-system directories
+   Community Edition, `LicenseRef-OpenRisk-Commercial` for the Enterprise Edition,
+   `Apache-2.0` for the two design-system directories
 2. You have the right to submit the contribution
 3. Your contribution becomes part of the collective work
 4. You agree to the [Contributor License Agreement](./CLA.md)
@@ -65,11 +68,11 @@ core. You retain ownership of your contributions.
 
 **"OpenDefender"** and **"OpenRisk"** are trademarks of the OpenDefender project.
 
-The code is free software; the trademarks are not. The AGPL grants no trademark
+The licences cover the code, not the trademarks. The AGPL grants no trademark
 rights. Use of the marks requires compliance with our trademark policy:
 
 - ✅ Permitted: Referring to the original project, linking, academic citations
-- ✅ Permitted: Unmodified redistribution with clear attribution
+- ✅ Permitted: Unmodified redistribution of the Community Edition with clear attribution
 - ⚠️ Requires Permission: Derivative project names, endorsements, implying affiliation
 - ❌ Prohibited: Misleading use, implying official status without authorization
 
@@ -90,15 +93,18 @@ for specific copyright notices.
 
 ## Attribution Requirements
 
-When using or distributing OpenRisk, you must:
+The license texts set the requirements. In short:
 
-1. **Preserve all copyright and SPDX notices** in source files
-2. **Include the LICENSE file** in distributions
-3. **Credit the OpenDefender project**
-4. **Link to the original repository**: https://github.com/opendefender/OpenRisk
-5. **Indicate modifications** if you have changed the code
-6. **Offer the corresponding source** to anyone who interacts with your instance over
-   a network (AGPL §13)
+1. **If you distribute the Community Edition**, keep its copyright and license notices,
+   include [`LICENSE`](./LICENSE), mark your changes and provide the source.
+2. **If you modify the Community Edition and let users interact with it over a
+   network**, offer those users the source of your modified version (AGPL §13).
+3. **For the Enterprise Edition**, follow section 5 of
+   [`LICENSE.commercial`](./LICENSE.commercial). You may not distribute it beyond the
+   cases that license allows.
+
+We also appreciate a credit and a link to https://github.com/opendefender/Risk. This is
+a request, not a license condition.
 
 ---
 
@@ -113,10 +119,13 @@ If you believe your copyright has been violated, contact us at:
 
 ## Commercial Use
 
-The AGPL permits commercial use, including offering OpenRisk as a hosted service —
-**provided** you release your modifications under the AGPL to the users of that
-service. Organisations that cannot accept the AGPL's source-disclosure obligations,
-or that need the Enterprise Edition, require a commercial license.
+The AGPL permits commercial use of the Community Edition, including offering it as a
+hosted service — **provided** you release your modifications under the AGPL to the users
+of that service.
+
+The Enterprise Edition is free for your own internal self-hosting, in a business too.
+You need a commercial license to resell it or to provide it to third parties as a
+service, and if you cannot accept the AGPL's source-disclosure obligations for the core.
 
 For alternative licensing arrangements: **licensing@opendefender.io**
 
@@ -132,4 +141,4 @@ For licensing questions or permissions:
 
 ---
 
-*Last Updated: 2026-08-31*
+*Last Updated: 2026-12-25*

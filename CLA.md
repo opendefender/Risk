@@ -1,6 +1,6 @@
 # OpenRisk Contributor License Agreement
 
-**Version 1.0 — 2026-08-31**
+**Version 1.1 — 2026-12-25**
 
 Thank you for your interest in contributing to OpenRisk, a project of OpenDefender
 ("the Project").
@@ -8,8 +8,9 @@ Thank you for your interest in contributing to OpenRisk, a project of OpenDefend
 This Contributor License Agreement ("Agreement") documents the rights granted by
 contributors to the Project. It exists for one reason: OpenRisk is **open-core**. The
 Community Edition is licensed under the GNU Affero General Public License v3.0
-(`AGPL-3.0-only`), and a defined set of Enterprise Edition paths is licensed
-commercially (`LicenseRef-OpenRisk-Commercial`). See [`LICENSING.md`](LICENSING.md)
+(`AGPL-3.0-only`), and a defined set of Enterprise Edition paths is under the OpenRisk
+Commercial License (`LicenseRef-OpenRisk-Commercial`), which is not open source and is
+free for internal self-hosting. See [`LICENSING.md`](LICENSING.md)
 for the authoritative boundary. Offering the same work under two licenses requires
 that the Project hold sufficient rights in every contribution. This Agreement grants
 those rights. **You keep the copyright in your work.**
@@ -25,6 +26,9 @@ agreement.
 entity, "You" includes any entity that controls, is controlled by, or is under common
 control with that entity.
 
+**"OpenDefender"** means the holder or holders of the copyright in the Project who
+publish it under the OpenDefender name, and their successors and assigns.
+
 **"Contribution"** means any work of authorship — including source code, documentation,
 configuration, designs, translations and regulatory control content — that You
 intentionally submit to the Project for inclusion in or documentation of any of its
@@ -36,15 +40,15 @@ but **excluding** anything You conspicuously mark in writing as *"Not a Contribu
 
 ## 2. Copyright license
 
-You grant to OpenDefender and to recipients of software distributed by the Project a
-perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright
+You grant to OpenDefender a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright
 license to reproduce, prepare derivative works of, publicly display, publicly perform,
 sublicense and distribute Your Contributions and such derivative works.
 
 This license expressly includes the right for OpenDefender to **distribute Your
 Contribution under more than one license**, including the AGPL-3.0-only Community
 Edition license, the OpenRisk Commercial License, and future licenses OpenDefender may
-adopt for the Project.
+adopt for the Project. It also includes the right to grant additional permissions under
+section 7 of the GNU AGPL version 3, such as the one in [`LICENSING.md`](LICENSING.md).
 
 ---
 

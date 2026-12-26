@@ -1,51 +1,182 @@
 OpenRisk Commercial License (Enterprise Edition)
 ================================================
 
+Version 2.0
+
 Copyright (c) 2026 OpenDefender. All rights reserved.
 
-This license governs the "Enterprise Edition" (EE) portions of OpenRisk. Files
-that are part of the Enterprise Edition carry the SPDX identifier
-`LicenseRef-OpenRisk-Commercial` in their header, and the authoritative list of
-EE paths is maintained in LICENSING.md. Everything else in this repository is the
-Community Edition, licensed separately under the GNU Affero General Public
-License v3.0 (see LICENSE).
+This license governs the "Enterprise Edition" (EE) files of OpenDefender Risk,
+formerly named OpenRisk. These files carry the SPDX identifier
+`LicenseRef-OpenRisk-Commercial` in their header. LICENSING.md lists their paths.
+Everything else in the repository is under another license, as LICENSING.md
+explains. The core, called the Community Edition, is under the GNU Affero
+General Public License v3.0 (see LICENSE).
 
-The Enterprise Edition is NOT covered by the AGPLv3 and is NOT open source.
+The Enterprise Edition is NOT covered by the AGPL and is NOT open source. In
+short: You may self-host it free of charge for Your own organization. You may not
+sell it or provide it to others as a service without a commercial agreement. The
+sections below are the license; this summary is not.
 
-1. Grant of license
-   Subject to a valid, paid subscription agreement with OpenDefender (the
-   "Commercial Agreement") and to the terms below, OpenDefender grants the
-   customer a non-exclusive, non-transferable, non-sublicensable right to use,
-   in object form, the Enterprise Edition solely for the customer's internal
-   business purposes, for the number of instances and users covered by the
-   Commercial Agreement.
+1. Definitions
+   "OpenDefender" means the holder or holders of the copyright in the Enterprise
+   Edition who publish it under the OpenDefender name, and their successors and
+   assigns.
+   "You" means the person or organization that uses the Enterprise Edition.
+   "Affiliate" means an organization that controls You, is controlled by You, or
+   is under common control with You. Control means owning more than half of the
+   voting rights, or having the power to direct management by law or contract.
+   "Personnel" means the employees and officers of You or Your Affiliates, and
+   individuals working under Your or their direction.
+   "Third Party" means anyone other than You, Your Affiliates and Personnel. Your
+   customers, suppliers and partners are Third Parties.
+   "Instance" means one installation of OpenDefender Risk with its data, on one or
+   more servers.
+   "Official Repository" means https://github.com/opendefender/Risk and any
+   repository OpenDefender names to replace it.
+   "Commercial Agreement" means a separate written agreement with OpenDefender.
 
-2. Restrictions
-   Absent a separate written agreement, you may NOT: (a) use the Enterprise
-   Edition in production without a valid Commercial Agreement; (b) copy, modify,
-   distribute, sublicense, rent, lease, or make the Enterprise Edition available
-   to any third party as a hosted or managed service; (c) remove or alter any
-   proprietary notices; or (d) reverse engineer the Enterprise Edition except to
-   the extent that applicable law expressly permits despite this limitation.
+2. Free self-hosted grant
+   2.1 OpenDefender grants You a worldwide, non-exclusive right to use the
+   Enterprise Edition for Your own Internal Use, in production or not, in source
+   and object form, free of charge.
+   2.2 For Your Internal Use, You may:
+       (a) install and run it on any number of servers and Instances, for any
+           number of users;
+       (b) copy it, including for backup, archiving, testing and disaster
+           recovery;
+       (c) study it, modify it, build it, and combine it with the Community
+           Edition and with other software;
+       (d) deliver its web interface to the browsers of the users allowed by
+           section 3;
+       (e) have a contractor do any of this for You, as section 3.3 allows; and
+       (f) publish it, with or without Your changes, in a public fork of the
+           Official Repository on the same hosting platform. The fork stays under
+           this license.
+   2.3 This grant needs no subscription, no registration, no license key and no
+   payment. It sets no cap on users or Instances.
+   2.4 The grant is open to any person or organization, and each one receives it
+   directly from OpenDefender. You may not transfer or sublicense it. If Your
+   business passes to a successor, the grant passes with it.
 
-3. Evaluation
-   OpenDefender may make the Enterprise Edition source available for evaluation,
-   development, and testing. Such use does not grant any production right and is
-   subject to this license.
+3. Internal Use
+   3.1 "Internal Use" means using the Enterprise Edition to manage the governance,
+   risk, compliance and security of Your own organization and Your Affiliates.
+   This includes the risks that come from Your suppliers, customers and partners.
+   If You are an individual, it covers Your own activities. Internal Use also
+   includes evaluating, testing and developing the Enterprise Edition for that
+   purpose, or to propose changes to OpenDefender, and keeping a public fork as
+   section 2.2(f) allows.
+   3.2 Outside users. You may give access to Your Instance to Third Parties who
+   take part in that work. Examples are Your auditor, a regulator, a supplier
+   answering Your questionnaire, a customer reading Your evidence, or a consultant
+   advising You. They may use it for Your work only, not to manage their own
+   organization or someone else's. You may not charge them for access.
+   3.3 Contractors. A contractor, including a managed service provider, may
+   install, operate, support and modify an Instance for You if:
+       (a) for that Instance, the contractor acts on Your behalf and only for You
+           and Your Affiliates;
+       (b) the Instance serves only You and Your Affiliates; and
+       (c) the Instance runs on infrastructure that You or an Affiliate own, or
+           rent in Your or its own name from someone other than the contractor or
+           an organization that controls the contractor, is controlled by it, or is
+           under common control with it.
+   The contractor may charge You for its work, but not for the Enterprise Edition
+   or for access to it. You remain responsible for compliance with this license.
+   3.4 You may use general-purpose providers for Your own Instance, such as
+   hosting, cloud, backup, container registry, code hosting or build services.
+   This is Internal Use, and the provider may hold the copies it needs to serve
+   You. This section 3.4 does not cover a provider, other than Your Affiliate, that
+   offers the Enterprise Edition as part of its service. A provider, other than Your
+   Affiliate, that installs or operates the Instance for You is a contractor and
+   must meet section 3.3.
+   3.5 Running a Third Party's governance, risk, compliance or security program, or
+   producing scans, assessments or reports as a service to a Third Party, from Your
+   own Instance is not Internal Use, even if that Third Party has no access to it. A
+   consultant may do that work in the client's own Instance.
+   3.6 This license claims no right in the reports, exports and data You produce.
+   This does not allow a use that section 3.5 or section 4 reserves.
 
-4. Ownership
-   The Enterprise Edition is licensed, not sold. OpenDefender retains all right,
-   title, and interest, including all intellectual property rights.
+4. Reserved uses
+   4.1 Except for what sections 2.2 and 3 expressly allow, the following need a
+   Commercial Agreement, whether or not You are paid:
+       (a) selling, reselling, renting, leasing or sublicensing the Enterprise
+           Edition;
+       (b) providing the Enterprise Edition, or access to its features, to Third
+           Parties as a hosted, managed or software-as-a-service offering,
+           including through a separate Instance for each customer;
+       (c) including the Enterprise Edition in a product or service that You
+           provide to Third Parties; and
+       (d) giving copies of the Enterprise Edition to Third Parties.
+   4.2 These limits apply to the Enterprise Edition only. They add no restriction
+   to the Community Edition, which anyone may use, sell and host for others under
+   the AGPL.
 
-5. No warranty; limitation of liability
-   THE ENTERPRISE EDITION IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND. TO
-   THE MAXIMUM EXTENT PERMITTED BY LAW, OPENDEFENDER SHALL NOT BE LIABLE FOR ANY
-   INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES ARISING OUT OF OR IN
-   CONNECTION WITH THE ENTERPRISE EDITION.
+5. Conditions
+   5.1 Keep the copyright, license and SPDX notices in every copy of the source
+   code. A compiled, minified or packaged build need not carry the notices that
+   the normal build process removes.
+   5.2 Anyone who receives a copy from You must also receive this license or a
+   link to it. This does not apply to the web interface delivered to a browser.
+   5.3 If You pass on a modified copy as this license allows, say clearly that You
+   modified it.
+   5.4 This license grants no right to the OpenDefender and OpenRisk names, logos
+   or trademarks. You may leave the names and logos in place where the software
+   displays them.
 
-6. Termination
-   This license terminates automatically if you breach it or upon expiry of the
-   Commercial Agreement. On termination you must cease all use of the Enterprise
-   Edition and destroy all copies.
+6. Commercial Agreement
+   A Commercial Agreement may add rights, such as the uses reserved in section 4,
+   or services. It prevails over this license for what it covers. When it ends, the
+   rights it added end with it. Your free right to Internal Use under section 2
+   continues.
 
-For commercial licensing, contact: licensing@opendefender.io
+7. Services not included
+   This license covers software only. It includes no hosting, support or service
+   level, and no third-party service. If a feature relies on a third-party
+   service, such as an AI provider, You need Your own account with that provider.
+   Its terms and fees are between You and that provider.
+
+8. Duration and later versions
+   8.1 For each version of the Enterprise Edition published under this license, the
+   grant in section 2 lasts for the full legal term of the copyright in that
+   version. OpenDefender may not withdraw it, reduce it or make it payable. It ends
+   for You only as section 9 provides.
+   8.2 The versions of the Enterprise Edition already published in the Official
+   Repository under the earlier text of this license are also licensed to You under
+   this text. Section 8.1 applies to them.
+   8.3 A version is published when OpenDefender merges it into the default branch of
+   the Official Repository, or releases it as a tagged version, package or container
+   image. Content that exists only in another branch or an open pull request of that
+   repository is a proposal. It gives no right under this section.
+   8.4 OpenDefender may publish later versions or new modules under different terms,
+   including paid ones. That does not change Your rights in the versions already
+   published under this license.
+
+9. Termination
+   9.1 A use that this license does not allow is not licensed.
+   9.2 If You breach this license, OpenDefender may send You a written notice that
+   describes the breach. If You end the breach within 30 days of receiving the
+   notice, Your rights continue. If You do not, or if You repeat a breach after
+   such a notice, Your rights under this license end. The 30-day period does not
+   make the earlier use licensed.
+   9.3 When Your rights end, You must stop using the Enterprise Edition and delete
+   Your copies, except copies that the law requires You to keep. You keep Your data
+   and Your rights to the Community Edition under the AGPL. Getting a new copy does
+   not restore Your rights. Only a written agreement with OpenDefender does.
+
+10. Ownership
+   The Enterprise Edition is licensed, not sold. OpenDefender keeps all rights that
+   this license does not grant. You keep Your rights in the changes You write; the
+   Enterprise Edition code they are based on stays under this license.
+
+11. No warranty; limitation of liability
+   THE ENTERPRISE EDITION IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE
+   MAXIMUM EXTENT PERMITTED BY LAW, OPENDEFENDER IS NOT LIABLE FOR ANY DAMAGES
+   ARISING OUT OF OR IN CONNECTION WITH THE ENTERPRISE EDITION OR THIS LICENSE.
+   NOTHING IN THIS LICENSE EXCLUDES LIABILITY, OR REMOVES A RIGHT, THAT THE LAW DOES
+   NOT ALLOW TO BE EXCLUDED OR REMOVED.
+
+12. General
+   If a provision of this license cannot be enforced, the rest stays in effect. The
+   English text is the reference; a translation is for information only.
+
+For a Commercial Agreement, contact: licensing@opendefender.io
