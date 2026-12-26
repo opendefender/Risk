@@ -55,7 +55,8 @@ rule do not change. One bug that had no milestone, #1775 (nightly E2E red), was 
    of truth. A profile will hide menu entries and will never change permissions.
 2. *What comes first after the pilots.* Options: widen the coverage (resilience, AI, enterprise
    risk); or finish one loop from a failed control to a ticket to new evidence. **The loop**
-   (Phase 1 bis). Every later module relies on it.
+   (Phase 1 bis). It is the shortest path to the vision's first two points, and #1824 (answers
+   from chat) and #1825 (identity collectors) depend on parts of it.
 3. *Desktop.* Options: keep #1585 (local edition, no server) in Phase 1; or move it. **Phase 2.**
    Phase 1 holds more than 60 open issues for two months. The desktop client that connects to a
    server (#1583) stays in Phase 1, and #1585 depends on it.
