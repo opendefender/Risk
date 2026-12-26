@@ -33,6 +33,60 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
+**Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones
+that follow a clear order, and the move of #1585 to Phase 2.
+**Decided (agent, 2026-12-26)** — under D-089: the names, dates and content of the milestones.
+The dates are targets, set without a load estimate. D-152 stands: the launch scope and its date
+do not change.
+
+**Vision** — a direction, not a description of what the product does today.
+1. The product is anchored in the daily work of the company (ITSM, CMDB, tickets, changes,
+   incidents). Owners answer in the tools they already use.
+2. A control is tested once and counts for every framework it is linked to.
+3. One source of truth covers GRC and audit, vendor risk, operational resilience, continuous
+   control monitoring and AI governance, with risk expressed in money.
+4. It is easy to adopt for a company of any size.
+5. It serves cyber risk only, full enterprise risk, or pure compliance.
+
+**Questions and choices**
+1. *One product or three.* Options: three editions; or one product with a profile chosen at
+   sign-up. **One product, three profiles** (#1818). Three editions would split the single source
+   of truth. A profile hides menu entries; it never changes permissions.
+2. *What comes first after the pilots.* Options: widen the coverage (resilience, AI, enterprise
+   risk); or finish one loop from a failed control to a ticket to new evidence. **The loop**
+   (Phase 1 bis). Every later module relies on it.
+3. *Desktop.* Options: keep #1585 (local edition, no server) in Phase 1; or move it. **Phase 2.**
+   Phase 1 holds more than 60 open issues for two months. The desktop client that connects to a
+   server (#1583) stays in Phase 1, and #1585 depends on it.
+
+**The order**
+| Milestone | Due | Purpose |
+|---|---|---|
+| v1.0 — Launch | 2027-01-18 | Unchanged (D-152, board #815) |
+| Phase 1 — Adoption et pilotes | 2027-03-15 | What a pilot must be able to trust |
+| Phase 1 bis — Boucle contrôle, ticket, preuve | 2027-05-31 | Failed control → ticket → new evidence |
+| Phase 2 — Prêt pour l'inspection | 2027-09-30 | Authorisation, evidence, what an auditor receives |
+| Phase 2 bis — Référentiels, correspondances et marchés | 2027-10-31 | More frameworks, the links between them, more currencies |
+| Phase 3 — Intégrations et contrôle continu | 2028-01-31 | CMDB, changes, incidents, identity, chat |
+| Phase 4 — Résilience, tiers et gouvernance de l'IA | 2028-05-31 | Business services, continuity, vendors, AI inventory |
+| Phase 5 — Risque d'entreprise et audit interne | 2028-09-30 | Business units, appetite, internal audit |
+
+The order inside each milestone is on #1832, which is the board to update.
+
+**Consequence** — five milestones created (#24 to #28 on GitHub) and 18 issues opened (#1814 to
+#1831), all `status:needs-refinement`. 91 open issues changed milestone, then #1585. Among the 91,
+38 lost `tier:5-deferred` for the tier of their new milestone. No issue was closed or deleted.
+The resilience trials (#1804 to #1807) went from Phase 2 to Phase 4, because they need the
+business services (#1827). The rest of `Backlog — deferred (Tier 5)` was not reviewed one by one.
+
+**Known limit** — `scripts/work/rank.mjs` sorts by priority and tier before the due date. A
+`status:ready` issue of a late milestone can pass ahead of the current one, so only the issues of
+the current milestone are made ready.
+
+**Overturn by** — `gh issue edit <n> --milestone "<name>"` for one issue; a new due date on the
+milestone for a date; an edit of #1832 for the order. Cheap and reversible.
+
 ### D-160 — Automatic risks take band and level from the score engine (#1748) · decided 2026-12-25
 **Decided (agent, 2026-12-25)** — for #1748, under D-089, after the tech-lead design review.
 Nothing irreversible and nothing that spends money. The formula, its thresholds and the way
