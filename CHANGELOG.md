@@ -17,15 +17,17 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 > **Scan target hardening and product name release.** This release candidate fixes
 > GHSA-7qhf-897r-4rhq (#1756): a scan target that starts with `-`, or is an nmap octet
 > range such as `10.0.0.1-254`, reached nmap as an option or a range and could leave the
-> /24 scope. It also names the product OpenDefender Risk in the text the server writes
-> (#1699), and adds the restore drill (#1630). Two changes refuse requests that were
-> accepted before: an invalid scan target now answers 400, and the risk register PDF
-> export answers 403 without `risks:read`. Read the operator actions before upgrading.
+> /24 scope. It also makes the audit trail append-only on compose installs (#1730),
+> re-reads the BCEAO catalogue against the texts in force (content 2.0.0, #1182), names the
+> product OpenDefender Risk in the text the server writes (#1699), and adds the restore
+> drill (#1630). Two changes refuse requests that were accepted before: an invalid scan
+> target now answers 400, and the risk register PDF export answers 403 without
+> `risks:read`. Read the operator actions before upgrading.
 >
 > **Operator actions**
 > - **Upgrade the server and every on-prem agent.** This release has no migration (nothing
 >   under `migrations/` changed since `v1.1.0-rc.10`), so upgrading is the only step, plus
->   the two checks below. The server refuses a bad target at create, at trigger and when a
+>   the checks below. The server refuses a bad target at create, at trigger and when a
 >   queued job is replayed to an agent. The agent's own guard and the `--` before the
 >   targets exist only in agents built from this release. Until both are upgraded, remove
 >   every target that starts with `-` or is made only of digits, dots and hyphens (for
@@ -37,6 +39,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 > - **Check the roles that download the risk register PDF.** `GET /api/v1/export/pdf` now
 >   needs `risks:read`. A user or token without it gets 403 where it got the file before.
 >   Grant `risks:read` to any role that needs the export.
+> - **Re-evaluate your BCEAO rows if a tenant imported `bceao`.** Imported rows keep their
+>   old text. Start with `BCEAO-ME-5`, whose ceilings changed on 2 November 2026, then the
+>   rewritten rows listed in the migration note under Fixed.
 
 ### Breaking
 - **Invalid scan targets answer 400 (#1756).** Creating an agent-based scan configuration
@@ -58,6 +63,13 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   job with such a target is marked failed, not dispatched, when the agent reconnects. The
   agent refuses them too, and puts `--` before the targets, so no target can be read as an
   option.
+- **The audit trail is append-only in the database on compose installs too (#1730).** The
+  compose files boot with `DB_HOST` and no `DATABASE_URL`, so migration 0055 never
+  ran there: `audit_events` and `admin_audit_events` had no trigger, and an UPDATE
+  or DELETE in `psql` rewrote the trail. The backend now installs both triggers at
+  every boot, after AutoMigrate, as it already did for the chain of custody (#1450).
+  A database restored from such an install's backup gets them at its first boot.
+  Retention pruning still works: it sets the maintenance flag, as before.
 
 ### Added
 - **Restore drill (#1630).** `scripts/restore-drill.sh <archive>` restores a backup
@@ -72,6 +84,22 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   from its own dump, which the report says. The checks run as
   `openrisk restore-check` in the backend image. CI runs one scenario per criterion
   of the issue and keeps the reports as a build artefact.
+
+### Changed
+- **Text the server writes names the product OpenDefender Risk (#1699).** The e-mails
+  (account, password and notice mails, and the welcome e-mail), the PDF and CSV exports,
+  chat notifications, vulnerability tickets, checkout line items, the AI assistant, the
+  name shown in a new authenticator-app enrolment and the scanner agent's display name
+  (`OpenDefender Risk Agent Scanner`) now use the new name. An account already enrolled in
+  an authenticator app keeps the label it was given, because the label is written only
+  when a QR code is generated. Unchanged: the `X-OpenRisk-*` headers, the default sender
+  `noreply@openrisk.local`, the register PDF file name `openrisk_report.pdf`, and the audit
+  export header `X-OpenRisk-Chain-Valid`.
+- **The web bundle uses axios 1.22.0 (#1734).** `frontend/package-lock.json` moves axios
+  from 1.20.0 to 1.22.0 to clear the dependency gate. No Dockerfile or base image changed.
+- **The README and the quickstart describe the whole platform (#1721, #1723, #1725, #1727,
+  #1745, #1746, #1747, #1752).** The English and French READMEs lead with the product and
+  cover the whole platform, and the quickstart clones `opendefender/Risk.git`.
 
 ### Fixed
 - **BCEAO catalogue re-read against the texts in force, content 2.0.0 (#1182, #1189).**
@@ -105,19 +133,39 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   existing rows alone. A `BCEAO-CARTE-4` row you already hold stays until you delete
   it. The catalogue remains `unreviewed`: this re-read was done by an agent, which is
   not a professional sign-off (D-120).
+- **The two-factor QR code works for an e-mail address with `%`, `?` or `#` (#1699).** The
+  account name in the authenticator URI is now escaped, and the issuer `OpenDefender Risk` is
+  percent-encoded. Before, an unescaped `?` or `#` cut the secret off and a `%` made the URI
+  invalid.
+- **Accents in the risk register PDF print correctly (#1699).** The title, the column
+  headers, the risk titles and the asset names are translated to the encoding of the built-in
+  font. Before, accented letters came out garbled.
+- **A risk linked to an asset can be created and edited again (#1755).** Creating or editing a
+  risk with linked assets answered 400 on PostgreSQL (`failed to link assets: ... SQLSTATE
+  25P02`): the audit trail's read of the row before an update inherited the update's column
+  list, which made it invalid SQL. That read now runs in a statement of its own, on the same
+  transaction, and keeps only the update's `WHERE`, tenant filter included.
 
-### Planned
-- Board Report mensuel (IA, human-in-the-loop, FCFA) — the second half of M4
-- Mobile app (React Native)
+### Internal
+- Release and CI work, not user-visible: the release documents index (#1714), a nightly
+  end-to-end workflow with its own file (#1180), a cross-tenant report seed test (#1611), the
+  pentest plan and authorisation template (#1737), the claim-matrix trace for the website
+  (#781), and a dated exception in `security/vulnerability-exceptions.yaml` for
+  CVE-2026-92543 (#1734). That exception covers a `docker/docker` advisory reached only through
+  golang-migrate, not the shipped binary, and expires on 2027-03-24.
 
-### Security
-- **The audit trail is append-only in the database on compose installs too.** The
-  compose files boot with `DB_HOST` and no `DATABASE_URL`, so migration 0055 never
-  ran there: `audit_events` and `admin_audit_events` had no trigger, and an UPDATE
-  or DELETE in `psql` rewrote the trail. The backend now installs both triggers at
-  every boot, after AutoMigrate, as it already did for the chain of custody (#1450).
-  A database restored from such an install's backup gets them at its first boot.
-  Retention pruning still works: it sets the maintenance flag, as before.
+### Honest remainders
+- **No automated test runs nmap.** The tests cover the arguments `nmapArgs` builds. A
+  manual run of nmap 7.98 with no network showed that a target after `--` is treated as
+  a hostname (`Failed to resolve "-iR1"`, 0 hosts scanned), and a live run showed a
+  queued job with a bad target marked failed and not dispatched. Both are recorded on
+  #1759, not in CI.
+- **Stored configurations are not rewritten.** A configuration saved with a target this
+  release refuses keeps it, and triggering it fails with 400. A scan configuration cannot
+  be edited, so delete it and create it again with valid targets.
+- **The disaster-recovery RTO is not measured yet (#488).** The restore drill records the
+  duration of each run; that is not a measured recovery target.
+- **Carried from rc.10:** the other remainders of rc.10 still apply.
 
 ## [1.1.0-rc.10] - 2026-12-18
 
