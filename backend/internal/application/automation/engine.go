@@ -600,6 +600,6 @@ func buildTicketBody(tc *TriggerContext) string {
 	for _, f := range alertFacts(tc) {
 		b.WriteString(fmt.Sprintf("- %s: %s\n", f.Label, f.Value))
 	}
-	b.WriteString("\nOpened automatically by OpenRisk Security Automation.")
+	b.WriteString("\nOpened automatically by OpenDefender Risk Security Automation.")
 	return b.String()
 }

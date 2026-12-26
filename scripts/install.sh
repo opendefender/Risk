@@ -6,12 +6,12 @@
 # runs this end-to-end). It is idempotent: re-running keeps your existing .env
 # and keys.
 #
-#   curl -fsSL https://raw.githubusercontent.com/opendefender/OpenRisk/master/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/opendefender/Risk/master/scripts/install.sh | bash
 # or, from a clone:
 #   ./scripts/install.sh
 set -euo pipefail
 
-REPO_URL="${OPENRISK_REPO_URL:-https://github.com/opendefender/OpenRisk.git}"
+REPO_URL="${OPENRISK_REPO_URL:-https://github.com/opendefender/Risk.git}"
 BRANCH="${OPENRISK_BRANCH:-master}"
 
 log()  { printf '\033[1;36m[openrisk]\033[0m %s\n' "$*"; }
@@ -195,5 +195,8 @@ else
   log "This value comes from deploy/selfhost/.env (0600). If you have already"
   log "changed the password in the app, the app is right and .env is stale."
 fi
+printf '\n'
+log "Source, issues and discussions: https://github.com/opendefender/Risk"
+log "If it helps your team, a GitHub star helps other risk teams find it."
 
 exit 0

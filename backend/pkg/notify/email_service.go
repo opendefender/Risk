@@ -38,7 +38,7 @@ func NewEmailService(emailService email.Service, fromEmail, baseURL string) *Ema
 
 // SendWelcomeEmail sends a welcome email to new users
 func (s *EmailService) SendWelcomeEmail(ctx context.Context, userEmail, fullName string) error {
-	subject := "Welcome to OpenRisk!"
+	subject := "Welcome to OpenDefender Risk!"
 
 	// Load email template
 	templateData := struct {
@@ -82,7 +82,7 @@ func (s *EmailService) getWelcomeEmailTemplate() string {
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Welcome to OpenRisk</title>
+    <title>Welcome to OpenDefender Risk</title>
     <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -95,11 +95,11 @@ func (s *EmailService) getWelcomeEmailTemplate() string {
 <body>
     <div class="container">
         <div class="header">
-            <h1>Welcome to OpenRisk!</h1>
+            <h1>Welcome to OpenDefender Risk!</h1>
         </div>
         <div class="content">
             <p>Hi {{.FullName}},</p>
-            <p>Welcome to OpenRisk! We're excited to have you join our community.</p>
+            <p>Welcome to OpenDefender Risk! We're excited to have you join our community.</p>
             <p>You can now:</p>
             <ul>
                 <li>Manage your organization's risk assessments</li>
@@ -109,13 +109,13 @@ func (s *EmailService) getWelcomeEmailTemplate() string {
             </ul>
             <p>Get started by logging into your account:</p>
             <p style="text-align: center;">
-                <a href="{{.BaseURL}}/login" class="button">Login to OpenRisk</a>
+                <a href="{{.BaseURL}}/login" class="button">Login to OpenDefender Risk</a>
             </p>
             <p>If you have any questions, feel free to reach out to our support team.</p>
-            <p>Best regards,<br>The OpenRisk Team</p>
+            <p>Best regards,<br>The OpenDefender Risk Team</p>
         </div>
         <div class="footer">
-            <p>This email was sent to you because you registered for an OpenRisk account.</p>
+            <p>This email was sent to you because you registered for an OpenDefender Risk account.</p>
             <p>If you didn't register, please ignore this email.</p>
         </div>
     </div>
@@ -127,7 +127,7 @@ func (s *EmailService) getWelcomeEmailTemplate() string {
 func (s *EmailService) getPlainWelcomeEmail(fullName string) string {
 	return fmt.Sprintf(`Hi %s,
 
-Welcome to OpenRisk! We're excited to have you join our community.
+Welcome to OpenDefender Risk! We're excited to have you join our community.
 
 You can now:
 - Manage your organization's risk assessments
@@ -140,9 +140,9 @@ Get started by logging into your account at: %s/login
 If you have any questions, feel free to reach out to our support team.
 
 Best regards,
-The OpenRisk Team
+The OpenDefender Risk Team
 
 ---
-This email was sent to you because you registered for an OpenRisk account.
+This email was sent to you because you registered for an OpenDefender Risk account.
 If you didn't register, please ignore this email.`, fullName, s.baseURL)
 }

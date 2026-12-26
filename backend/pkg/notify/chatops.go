@@ -95,14 +95,14 @@ func PostSlack(ctx context.Context, webhookURL string, msg ChatMessage, doer HTT
 		"title":  msg.Title,
 		"text":   msg.Text,
 		"fields": fields,
-		"footer": "OpenRisk Automation",
+		"footer": "OpenDefender Risk Automation",
 		"ts":     time.Now().Unix(),
 	}
 	if msg.LinkURL != "" {
 		att["title_link"] = msg.LinkURL
 	}
 	payload := map[string]interface{}{
-		"username":    "OpenRisk",
+		"username":    "OpenDefender Risk",
 		"icon_emoji":  ":rotating_light:",
 		"text":        msg.Title,
 		"attachments": []interface{}{att},
@@ -140,7 +140,7 @@ func PostTeams(ctx context.Context, webhookURL string, msg ChatMessage, doer HTT
 		card["potentialAction"] = []interface{}{
 			map[string]interface{}{
 				"@type": "OpenUri",
-				"name":  fallback(msg.LinkText, "Open in OpenRisk"),
+				"name":  fallback(msg.LinkText, "Open in OpenDefender Risk"),
 				"targets": []interface{}{
 					map[string]string{"os": "default", "uri": msg.LinkURL},
 				},

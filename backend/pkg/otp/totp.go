@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"image/jpeg"
+	"net/url"
 	"time"
 
 	"github.com/pquerna/otp"
@@ -23,7 +24,7 @@ import (
 // Returns the secret string (base32 encoded)
 func GenerateTOTPSecret() (string, error) {
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      "OpenRisk",
+		Issuer:      "OpenDefender Risk",
 		AccountName: "openrisk-user",
 		Period:      30,
 		SecretSize:  32,
@@ -41,7 +42,7 @@ func GenerateTOTPSecret() (string, error) {
 // Returns (secret, error)
 func GenerateTOTPSecret2(userEmail string) (string, error) {
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      "OpenRisk GRC",
+		Issuer:      "OpenDefender Risk GRC",
 		AccountName: userEmail,
 		Period:      30,
 		SecretSize:  32,
@@ -55,15 +56,22 @@ func GenerateTOTPSecret2(userEmail string) (string, error) {
 	return key.Secret(), nil
 }
 
+// provisioningURL is the otpauth:// URI an authenticator app scans. The issuer is
+// the name the app lists the account under; its space must be percent-encoded,
+// and so must an address, which may legally contain %, ? or #.
+func provisioningURL(secret, userEmail string) string {
+	return fmt.Sprintf(
+		"otpauth://totp/OpenDefender%%20Risk:%s?secret=%s&issuer=OpenDefender%%20Risk",
+		url.PathEscape(userEmail),
+		secret,
+	)
+}
+
 // GetTOTPQRCode generates a QR code for TOTP setup
 // Returns base64-encoded JPEG image of QR code
 func GetTOTPQRCode(secret, userEmail string) (string, error) {
 	// Generate otpauth:// URL
-	key, err := otp.NewKeyFromURL(fmt.Sprintf(
-		"otpauth://totp/OpenRisk:%s?secret=%s&issuer=OpenRisk",
-		userEmail,
-		secret,
-	))
+	key, err := otp.NewKeyFromURL(provisioningURL(secret, userEmail))
 	if err != nil {
 		return "", fmt.Errorf("failed to create OTP key: %w", err)
 	}

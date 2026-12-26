@@ -109,9 +109,16 @@ func seederTable() map[Kind]seeder {
 		},
 		KindReport: func(h *harness, p *principal) map[Kind]string {
 			c := h.canary(p, KindReport)
-			return one(KindReport, h.create(p, "/api/v1/reports", jb(map[string]any{
+			id := h.create(p, "/api/v1/reports", jb(map[string]any{
 				"type": "executive_summary", "title": c, "format": "pdf",
-			})))
+			}))
+			// A queued row reads the same twice, so settled accepts it, and the
+			// report worker then writes it during the probe: a MUTATION nobody
+			// made (#1611). Nothing writes a succeeded report on its own.
+			if id == "" || !h.awaitField(p, "/api/v1/reports/"+id, "run_state", "succeeded") {
+				return nil
+			}
+			return one(KindReport, id)
 		},
 		KindBoardReport: func(h *harness, p *principal) map[Kind]string {
 			return one(KindBoardReport, h.create(p, "/api/v1/reports/board", `{}`))

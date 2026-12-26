@@ -96,6 +96,7 @@ import (
 	"github.com/opendefender/openrisk/internal/infrastructure/workers"
 	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/internal/migrations"
+	"github.com/opendefender/openrisk/internal/restoredrill"
 	scanpkg "github.com/opendefender/openrisk/internal/scanner"
 	"github.com/opendefender/openrisk/internal/scanner/collectors"
 	"github.com/opendefender/openrisk/internal/service"
@@ -137,6 +138,14 @@ func main() {
 			log.Fatalf("%v", err)
 		}
 		return
+	}
+
+	// Restore drill checks (#1630): `<server> restore-check --counts FILE
+	// --report FILE [--uploads DIR]`. Run by scripts/restore-drill.sh against
+	// the scratch database it restored, never against the live one. Like
+	// migrate, it needs only DATABASE_URL, so it runs before the config.
+	if len(os.Args) > 1 && os.Args[1] == "restore-check" {
+		os.Exit(restoredrill.RunCLI(context.Background(), os.Args[2:], os.Stdout, os.Stderr, restoreCheckDB))
 	}
 
 	// Who runs this instance (#612, D-040), read before anything touches the
@@ -255,6 +264,12 @@ func main() {
 	// on a DB_HOST-only boot that never runs the SQL layer below.
 	if err := database.EnsureEvidenceCustodyAppendOnly(database.DB); err != nil {
 		log.Fatalf("Evidence custody trigger failed: %v", err)
+	}
+	// Same for the audit trail itself (0055): without it a compose install, and
+	// any database restored from its backups, accepts UPDATE and DELETE on
+	// audit_events.
+	if err := database.EnsureAuditTrailAppendOnly(database.DB); err != nil {
+		log.Fatalf("Audit trail trigger failed: %v", err)
 	}
 
 	// ADR 0008 control chain (#553, D-108): the split Control of every compliance
@@ -2586,7 +2601,8 @@ func main() {
 	api.Get("/stats/risk-distribution", cacheableHandlers.CacheDashboardStatsGET(handlers.GetRiskDistribution))
 	api.Get("/stats/mitigation-metrics", cacheableHandlers.CacheDashboardStatsGET(handlers.GetMitigationMetrics))
 	api.Get("/stats/top-vulnerabilities", cacheableHandlers.CacheDashboardStatsGET(handlers.GetTopVulnerabilities))
-	api.Get("/export/pdf", handlers.ExportRisksPDF)
+	// The PDF is the risk register: same permission as GET /risks.
+	api.Get("/export/pdf", middleware.RequirePermission("risks:read"), handlers.ExportRisksPDF)
 	api.Get("/stats/trends", middleware.Protected(rsaKeys, jtiBlacklistChecker), cacheableHandlers.CacheDashboardTimelineGET(handlers.GetGlobalRiskTrend))
 	// TODO(Phase 3): Reconnect /mitigations/recommended once the handler is
 	// properly implemented with tests and pagination.

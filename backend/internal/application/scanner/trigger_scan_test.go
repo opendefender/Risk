@@ -97,6 +97,25 @@ func TestTriggerScan_TypeOnCloudProvider(t *testing.T) {
 	assert.ErrorIs(t, err, domain.ErrValidation)
 }
 
+// A config stored before the target grammar was tightened must not be
+// dispatched to an Agent (GHSA-7qhf-897r-4rhq).
+func TestTriggerScan_RefusesStoredOptionLikeTarget(t *testing.T) {
+	tenant := uuid.New()
+	cfg := agentConfig(tenant)
+	cfg.Targets = []string{"10.0.0.0/24", "-iR1000"}
+	kv := newFakeKV()
+	configRepo := &mockConfigRepo{getByIDFunc: func(_ context.Context, _, _ uuid.UUID) (*domain.ScanConfig, error) { return cfg, nil }}
+	created := 0
+	jobRepo := &mockJobRepo{createFunc: func(context.Context, *domain.ScanJob) error { created++; return nil }}
+	uc := newTriggerUC(kv, configRepo, jobRepo)
+
+	_, err := uc.Execute(context.Background(), tenant, uuid.New(), cfg.ID)
+	require.Error(t, err)
+	assert.ErrorIs(t, err, domain.ErrValidation)
+	assert.Equal(t, 0, kv.messages, "nothing dispatched")
+	assert.Equal(t, 0, created, "no job created")
+}
+
 func TestTriggerScan_Unauthorized(t *testing.T) {
 	uc := newTriggerUC(newFakeKV(), &mockConfigRepo{}, &mockJobRepo{})
 	_, err := uc.Execute(context.Background(), uuid.Nil, uuid.New(), uuid.New())

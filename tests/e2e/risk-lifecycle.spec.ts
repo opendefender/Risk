@@ -238,11 +238,12 @@ test.describe('Risk lifecycle', () => {
     const page = await (await browser.newContext({ storageState: state })).newPage();
     await page.goto(`/risks?focus=${risk.id}`);
 
-    await page.getByRole('button', { name: /cycle de vie|lifecycle/i }).click();
+    // The drawer's sections are tabs since the register redesign (#913, #1180).
+    await page.getByRole('tab', { name: /cycle de vie|lifecycle/i }).click();
 
     // The blocked step is present, greyed, and carries its reason.
     await expect(page.getByText(/étape suivante bloquée|next step blocked/i)).toBeVisible();
-    await expect(page.getByText(/aucune mitigation active|no active mitigation/i)).toBeVisible();
+    await expect(page.getByText(/aucune mitigation active|no active mitigation/i).first()).toBeVisible();
     // …and offers the way out.
     await expect(page.getByRole('button', { name: /plan de mitigation|mitigation plan/i })).toBeVisible();
   });

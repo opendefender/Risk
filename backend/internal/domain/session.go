@@ -74,7 +74,7 @@ func DescribeDevice(userAgent string) string {
 	case strings.Contains(ua, "postman"):
 		browser = "Postman"
 	case strings.Contains(ua, "openrisk"):
-		browser = "OpenRisk agent"
+		browser = "OpenDefender Risk agent"
 	}
 
 	os := ""

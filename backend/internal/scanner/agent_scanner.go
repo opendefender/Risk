@@ -35,7 +35,7 @@ func newAgentScanner(name string, provider domain.ScannerProvider) *agentScanner
 // NewNmapScanner / NewAgentScanner register the two agent-based providers.
 func NewNmapScanner() Scanner { return newAgentScanner("Nmap On-Prem Scanner", domain.ProviderNmap) }
 func NewAgentScanner() Scanner {
-	return newAgentScanner("OpenRisk Agent Scanner", domain.ProviderAgent)
+	return newAgentScanner("OpenDefender Risk Agent Scanner", domain.ProviderAgent)
 }
 
 func (s *agentScanner) Name() string       { return s.name }
@@ -97,18 +97,41 @@ func ValidateTarget(t string) error {
 	if net.ParseIP(t) != nil {
 		return nil
 	}
-	if isHostname(t) {
+	if !numericOnly(t) && isHostname(t) {
 		return nil
 	}
 	return domain.NewValidationError(fmt.Sprintf("invalid target %q: not an IP, hostname or CIDR", t))
 }
 
+// numericOnly reports whether s is made only of digits, dots and hyphens. nmap
+// reads such a string as an IPv4 octet range ("10.0.0.1-254",
+// "1-223.0-255.0-255.0-255"), which would escape the /24 scope while passing
+// the hostname grammar. A real IP was accepted before this check runs, and a
+// DNS name never has an all-numeric top label (RFC 3696 §2), so nothing valid
+// is lost (GHSA-7qhf-897r-4rhq).
+func numericOnly(s string) bool {
+	for _, r := range s {
+		if !(r == '.' || r == '-' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
+// isHostname accepts an RFC 1123 hostname: dot-separated labels of 1–63
+// letters, digits or hyphens, where a label never starts or ends with a hyphen.
+// The leading-hyphen rule is a security boundary, not pedantry: the Agent hands
+// targets to nmap, and a target such as "-iR1000" would be read as an option
+// (random internet hosts, outside the /24 scope). GHSA-7qhf-897r-4rhq.
 func isHostname(h string) bool {
 	if len(h) == 0 || len(h) > 253 {
 		return false
 	}
 	for _, label := range strings.Split(h, ".") {
 		if label == "" || len(label) > 63 {
+			return false
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
 			return false
 		}
 		for _, r := range label {

@@ -227,6 +227,16 @@ func (h *ScannerHandler) agentStillValid(ctx context.Context, agentID, tenantID 
 	return agent, true
 }
 
+// invalidTargets returns the first target refused by the agent scope check.
+func invalidTargets(targets []string) error {
+	for _, t := range targets {
+		if err := scanpkg.ValidateTarget(t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // queuedJobFrames returns the tenant's still-queued agent jobs as pre-serialised
 // SSE dispatch payloads. Delivered as the stream preamble so a job never gets
 // lost to a reconnect gap. Cloud jobs are excluded (they never go to agents).
@@ -238,6 +248,17 @@ func (h *ScannerHandler) queuedJobFrames(ctx context.Context, agent *domain.Scan
 	frames := make([]string, 0, len(jobs))
 	for _, j := range jobs {
 		if !j.Provider.IsAgentBased() {
+			continue
+		}
+		// A job queued before the target grammar was tightened must not reach
+		// an Agent that still hands targets to nmap unguarded
+		// (GHSA-7qhf-897r-4rhq). Fail it rather than leave it queued forever.
+		if err := invalidTargets(j.Targets); err != nil {
+			j.Status = domain.ScanFailed
+			j.Error = err.Error()
+			now := time.Now()
+			j.CompletedAt = &now
+			_ = h.jobRepo.Update(ctx, &j)
 			continue
 		}
 		payload, err := json.Marshal(scanpkg.AgentJobDispatch{

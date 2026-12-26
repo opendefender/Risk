@@ -25,8 +25,9 @@ test('login: rejects invalid credentials and stays on /login', async ({ page }) 
   await page.locator(password()).first().fill('wrong-password');
   await page.locator(submit()).first().click();
 
-  // Error surfaced (sonner toast) + still unauthenticated.
-  await expect(page.getByText(/incorrect email or password/i)).toBeVisible();
+  // Error surfaced in the form's alert + still unauthenticated. The UI defaults
+  // to French, so the French copy is the one a fresh context sees (#1180).
+  await expect(page.getByText(/incorrect email or password|e-mail ou mot de passe incorrect/i)).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
 
@@ -38,6 +39,10 @@ test('login: valid credentials land in the app with a session', async ({ page })
 
   // Leaves /login (admin lands on the dashboard).
   await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
-  const token = await page.evaluate(() => localStorage.getItem('auth_token'));
-  expect(token, 'auth_token persisted after login').toBeTruthy();
+  // The credential is an HttpOnly cookie now, never a readable token; the page
+  // keeps only the cached profile (#1180, see support/auth.ts).
+  const cookies = await page.context().cookies();
+  expect(cookies.find((c) => c.name === 'or_access')?.httpOnly, 'or_access is an HttpOnly session cookie').toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('auth_token')), 'no readable token in localStorage').toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('auth_user')), 'profile cached after login').toBeTruthy();
 });

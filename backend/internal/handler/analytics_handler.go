@@ -203,7 +203,7 @@ func (h *AnalyticsHandler) exportAsCSV(c *fiber.Ctx, snapshot *service.Dashboard
 	c.Set("Content-Disposition", "attachment; filename="+filename)
 	c.Set("Content-Type", "text/csv")
 
-	csv := "OpenRisk Analytics Export\n"
+	csv := "OpenDefender Risk Analytics Export\n"
 	csv += "Timestamp," + snapshot.Timestamp.Format(time.RFC3339) + "\n\n"
 
 	// Risk Metrics Section

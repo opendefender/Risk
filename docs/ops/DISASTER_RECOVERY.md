@@ -52,9 +52,32 @@ sequence end to end. The figure is a target until #488 measures it.
 | Data | In the archive as | Checked on restore |
 |---|---|---|
 | Database: every tenant's risks, controls, assets, users, settings | `database.sql` (pg_dump) | Loaded by `restore.sh`; any error stops it |
-| Audit trail | Part of `database.sql`: the audit chain lives in the database | Restored with the database. Its hash chain is not re-verified by `restore.sh` (drill #1630) |
+| Audit trail | Part of `database.sql`: the audit chain lives in the database | Restored with the database. `restore.sh` does not re-verify its hash chain; `restore-drill.sh` does, for every tenant |
 | Evidence files and generated exports | `uploads.tgz` (the whole `/app/uploads`) | Every file against `uploads.sha256` |
 | Secrets: the token signing keys, and the MFA, scanner-credential and audit-hash keys | `secrets/` (signing keys) and `.env` (the other keys and the settings) | Copied back as they were |
+| Rows per tenant of every table with a `tenant_id` | `row-counts.tsv`, counted from `database.sql` when the backup is taken | Compared with the restored database by `restore-drill.sh` |
+
+## Restore drill
+
+`scripts/restore-drill.sh <archive>` restores an archive into a throwaway Docker
+Compose project of its own (its own database, volumes and network, no published
+port), never into the running stack, and refuses to run under the live project's
+name. It checks, in order, and stops at the first failure:
+
+1. for every table with a `tenant_id`, the rows per tenant match `row-counts.tsv`;
+2. every evidence file's SHA-256 matches its `content_hash` (legacy files without
+   a hash are counted and listed);
+3. every tenant's audit chain verifies, with the same code as
+   `GET /governance/audit-events/verify`;
+4. every uploaded file matches `uploads.sha256`.
+
+It writes `backups/drill-<date>.md` with the start and end time, the archive's
+name and size, and the restore duration in seconds, then removes everything it
+created, on success and on failure. An encrypted archive is decrypted first with
+`age -d`, as for `restore.sh`. CI runs it on every change to these scripts
+(`scripts/ci/restore-drill-proof.sh`, one scenario per criterion of #1630) and
+keeps the reports as a build artefact. Its duration on the small CI dataset is
+not the RTO: #488 times it on production-sized data.
 
 ## Restore procedure
 
@@ -106,7 +129,7 @@ Any failed step stops it with a non-zero exit.
 | ISO 27001:2022 A.5.29, information security during disruption | Archives are encrypted before they leave the machine; a push in clear is refused. Restore re-checks every evidence file's hash. | `scripts/backup.sh`, `scripts/restore.sh`, `deploy/selfhost/backup.env.example` |
 | ISO 27001:2022 A.5.30, ICT readiness for business continuity | Recovery targets set (this page). A nightly schedule, a freshness probe for alerting, and a backup and restore round-trip run by CI on every change to these scripts. Timed recovery: not yet (#488). | `scripts/backup-schedule.sh`, `scripts/backup-status.sh`, `.github/workflows/selfhost-install.yml`, `scripts/ci/selfhost-backup-proof.sh` |
 | SOC 2 A1.2, backup and recovery infrastructure | Nightly, encrypted, retained backups pushed off-site. | `scripts/backup.sh`, `scripts/backup-schedule.sh`, `docs/SELF_HOSTING.md` |
-| SOC 2 A1.3, recovery plan testing | Partial: CI restores a backup onto a destroyed stack. No timed drill on production-sized data yet (#488, #1630). | `scripts/ci/selfhost-backup-proof.sh` |
+| SOC 2 A1.3, recovery plan testing | Partial: CI restores a backup onto a destroyed stack, and runs the restore drill into a throwaway stack with row, evidence and audit chain checks. No timed drill on production-sized data yet (#488). | `scripts/ci/selfhost-backup-proof.sh`, `scripts/restore-drill.sh`, `scripts/ci/restore-drill-proof.sh` |
 
 ## Last measured
 

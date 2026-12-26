@@ -76,6 +76,40 @@ var (
 	}
 )
 
+// bceaoRevision is 2.0.0 of the bceao catalogue (#1182, #1189): every row re-read
+// against the official BCEAO texts, ME-5 rewritten on Instruction n°020 (in force
+// 2026-11-02), SURV-1/2 moved off the repealed Instruction 127-07-08, 22 rows
+// added, CARTE-4 retired (MAJOR, ADR 0013 D3).
+//
+// Tenants who imported bceao before 2.0.0 keep their rows as imported: re-importing
+// the catalogue adds the 22 new controls and rewrites none. Every Changed row,
+// ME-5 first, must be re-evaluated against its new text; CHANGELOG.md says so.
+func bceaoRevision() contentRevision {
+	rev := initialContent()
+	rev.Version = "2.0.0"
+	rev.Changelog = append(rev.Changelog, ChangelogEntry{
+		Version: "2.0.0",
+		Date:    "2026-12-25",
+		Summary: "Re-read against the official BCEAO texts. ME-5 follows Instruction n°020 (4 M / 15 M FCFA, in force 2026-11-02); SURV-1/2 follow Instruction n°001-03-2021 (2 h, report within 3 days); 22 controls added; CARTE-4 retired (art. 141 binds merchants). Re-evaluate every changed control.",
+		Added: []string{
+			"BCEAO-ME-12", "BCEAO-CHQ-6", "BCEAO-CHQ-7", "BCEAO-CHQ-8", "BCEAO-CHQ-9",
+			"BCEAO-CHQ-10", "BCEAO-CHQ-11", "BCEAO-VIR-3", "BCEAO-CARTE-6", "BCEAO-ME-13",
+			"BCEAO-ME-14", "BCEAO-ME-15", "BCEAO-ME-16", "BCEAO-ME-17", "BCEAO-ME-18",
+			"BCEAO-ME-19", "BCEAO-SP-1", "BCEAO-SP-2", "BCEAO-SP-3", "BCEAO-SP-4",
+			"BCEAO-PISPI-1", "BCEAO-PISPI-2",
+		},
+		Changed: []string{
+			"BCEAO-ME-5", "BCEAO-SURV-1", "BCEAO-SURV-2", "BCEAO-PREUVE-1", "BCEAO-PREUVE-2",
+			"BCEAO-SIG-1", "BCEAO-SIG-2", "BCEAO-CERT-1", "BCEAO-KYC-1", "BCEAO-COMPTE-1",
+			"BCEAO-RELEVE-1", "BCEAO-CHQ-2", "BCEAO-CHQ-3", "BCEAO-CHQ-4", "BCEAO-CHQ-5",
+			"BCEAO-CARTE-2", "BCEAO-CARTE-5", "BCEAO-EFFET-1", "BCEAO-ME-1", "BCEAO-ME-2",
+			"BCEAO-ME-3", "BCEAO-ME-6", "BCEAO-ME-10", "BCEAO-EREL-1",
+		},
+		Retired: []string{"BCEAO-CARTE-4"},
+	})
+	return rev
+}
+
 // contentRevisions holds the content version of every registered catalogue.
 //
 // It lives in this hand-written file, not in the catalog_*.go files, because
@@ -86,7 +120,7 @@ var (
 // added, MAJOR item retired).
 var contentRevisions = map[string]contentRevision{
 	"antic-cm":        initialContent(),
-	"bceao":           initialContent(),
+	"bceao":           bceaoRevision(),
 	"cis-v8":          initialContent(),
 	"cm-loi-2024-017": initialContent(),
 	"cobac":           initialContent(),

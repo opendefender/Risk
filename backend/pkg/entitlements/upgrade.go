@@ -35,7 +35,7 @@ var featureBenefit = map[Feature]string{
 	FeatScanner:            "Le scanner d'infrastructure découvre automatiquement vos actifs et leurs vulnérabilités (cloud, réseau, conteneurs).",
 	FeatCTI:                "Le renseignement sur les menaces (CTI) enrichit vos vulnérabilités avec NVD, CISA-KEV et MITRE ATT&CK.",
 	FeatGovernance:         "La gouvernance ajoute les workflows d'approbation Maker-Checker et la piste d'audit infalsifiable.",
-	FeatSSO:                "Le SSO/SAML connecte OpenRisk à votre annuaire d'entreprise pour une authentification centralisée.",
+	FeatSSO:                "Le SSO/SAML connecte OpenDefender Risk à votre annuaire d'entreprise pour une authentification centralisée.",
 	FeatMultiTenant:        "Le multi-organisation gère plusieurs entités sous un même compte.",
 	FeatOnPremise:          "Le déploiement on-premise vous donne le contrôle total de vos données.",
 }

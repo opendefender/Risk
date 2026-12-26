@@ -521,7 +521,7 @@ func parseImportCSV(data []byte, importedBy uuid.UUID) ([]importRow, []ImportRow
 		// Reported alone: the per-row range errors it also triggers would only
 		// repeat the same cause once per line.
 		return nil, []ImportRowError{{Line: 0, Column: importColProbability, Code: "legacy_scale", Message: "this file uses the old 1–5 scale for probability and impact; " +
-			"OpenRisk expects probability between 0 and 1 and impact between 0 and 10. " +
+			"OpenDefender Risk expects probability between 0 and 1 and impact between 0 and 10. " +
 			"Download the current template and convert the values (for example probability 3/5 → 0.6, impact 4/5 → 8)"}}
 	}
 	if len(errs) > 0 {

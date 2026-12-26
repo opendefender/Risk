@@ -78,6 +78,21 @@ func TestValidateTarget(t *testing.T) {
 	}
 }
 
+// A target that starts with "-" would reach nmap as an option on the Agent
+// (GHSA-7qhf-897r-4rhq): "-iR1000" scans 1000 random internet hosts.
+func TestValidateTarget_RefusesOptionLikeTargets(t *testing.T) {
+	ok := []string{"10.0.0.5", "10.0.0.0/24", "1host.example", "srv-01.10-0.example", "a-b.example", "x1-2-3", "db-01.corp.local", "a", "A.B"}
+	for _, tgt := range ok {
+		assert.NoError(t, ValidateTarget(tgt), "expected %q to be valid", tgt)
+	}
+	bad := []string{"1-223.0-255.0-255.0-255", "10.0-255.0-255.0-255", "10.0.0.1-254", "10.0.0.0-1", "0-255", "4294967295", "10.0.0", "-iR1000", "-iR1", "-oNx", "-iLx", "--script=x", "-", " -iR1 ", "host.-iR1", "host-", "host-.example", "a..b", "a b", "a_b"}
+	for _, tgt := range bad {
+		err := ValidateTarget(tgt)
+		require.Error(t, err, "expected %q to be rejected", tgt)
+		assert.ErrorIs(t, err, domain.ErrValidation)
+	}
+}
+
 // --- Criticality inference + normalization ---------------------------------
 
 func TestNormalizeAsset_InfersCriticality(t *testing.T) {
