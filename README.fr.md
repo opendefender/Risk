@@ -72,7 +72,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Tenir un registre des risques : créer, modifier, importer, suivre chaque risque dans son cycle de vie et sa chronologie | **GA** | — | C-013 |
-| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | Probabilité 0–1, impact 0–10, criticité de l'actif 0,1–3. Critique à partir de 7, élevé à partir de 4, moyen à partir de 2 ([le code](backend/pkg/scoring/engine.go)). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) ne la reçoivent pas à leur création. | C-014 |
+| Noter vos risques avec une seule formule, probabilité × impact × criticité de l'actif, et des seuils fixes | **GA** | Probabilité 0–1, impact 0–10, criticité de l'actif 0,1–3. Critique à partir de 7, élevé à partir de 4, moyen à partir de 2 ([le code](backend/pkg/scoring/engine.go)). Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) la reçoivent aussi ; ce changement ne recalcule pas ceux qu'il avait ouverts auparavant. | C-014 |
 | Ouvrir un score pour voir ses termes, les actifs liés et le calcul | Beta | Servi par un point d'API dédié ; sa présence dans les réponses de liste et de détail n'a pas été vérifiée. | C-096 |
 | Voir un SmartScore (0–100, huit facteurs pondérés) à côté du score de risque | **GA** | Il ne remplace jamais le score de risque. Dépend du plan sur l'offre hébergée. | C-015 |
 | Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Vos propres catégories se créent par l'API seulement. Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |
@@ -94,7 +94,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Recevoir des constats par webhook, avec un jeton par intégration | Beta | La vérification du jeton n'a pas de test. | C-073 |
 | Interroger un scanner à la demande ou selon une planification (Defender for Endpoint, Defender for Cloud, CrowdStrike, Nessus, Qualys) | Beta | Code Enterprise Edition. La planification demande `VULN_LIVEPULL_ENABLED=true`, que le fichier Compose d'auto-hébergement ne transmet pas encore ; Defender for Cloud n'a pas de test. | C-074 |
 | Rattacher un constat à l'actif qu'il concerne | Beta | Seulement quand la correspondance est sûre ; les autres attendent votre revue. | C-075 |
-| Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Le risque ouvert est noté avec un facteur fixe, pas avec la criticité de l'actif. Testé sur la règle et l'ingestion ; aucun passage réel n'est consigné. | C-076 |
+| Écrire la règle qui transforme un constat en risque suivi : gravité, exploitation connue, actif connu | Beta | Le risque ouvert est un brouillon, lié à l'actif et noté avec sa criticité. Testé sur la règle, l'ingestion et le risque ouvert, et passé une fois sur un serveur démarré avec un constat fictif. | C-076 |
 
 ### Suivre votre conformité
 
@@ -145,7 +145,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 |---|---|---|---|
 | Suivre une liste de menaces et écarter ce qui ne vous concerne pas | **GA** | À partir de Business sur l'offre hébergée ; toute installation auto-hébergée. | C-034 |
 | Rapprocher les CVE publiques de vos actifs et enrichir vos vulnérabilités | Beta | Testé sur des données simulées ; aucun passage contre la vraie API NVD n'est consigné. Dépend du plan sur l'offre hébergée. | C-035 |
-| Laisser une correspondance de menace ouvrir un risque qui garde la trace de son origine | Beta | Ce chemin n'a pas de test, et il note le nouveau risque avec un facteur fixe au lieu de la criticité de l'actif. | C-082 |
+| Laisser une correspondance de menace ouvrir un risque qui garde la trace de son origine | Beta | Le nouveau risque est lié à l'actif et noté avec sa criticité. Testé sur SQLite et PostgreSQL, et passé une fois sur un serveur démarré avec une CVE fictive. | C-082 |
 | Demander à l'assistant IA des plans de traitement, les risques émergents, une synthèse d'audit ou une analyse de preuves | Beta | Code Enterprise Edition ; dépend du plan sur l'offre hébergée. En auto-hébergement, ajoutez votre `ANTHROPIC_API_KEY` au fichier Compose, qui ne la transmet pas encore. Aucun passage avec un vrai modèle n'est consigné. | C-036 |
 | Utiliser l'assistant sans clé d'API : des modèles de texte fixes répondent à la place de l'IA | Beta | Testé unitairement seulement ([#559](https://github.com/opendefender/Risk/issues/559)). | C-037 |
 
@@ -256,7 +256,7 @@ Les niveaux suivent une seule règle : une ligne `VERIFIED` de la matrice donne 
 | C-011 | [matrice](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-012 | [matrice](docs/MARKETING_CLAIM_MATRIX.md) |
 | C-013 | `backend/internal/application/risk/` › `create_risk_test.go`, `import_risks_test.go` · UI `frontend/src/features/risks/` |
-| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) |
+| C-014 | `backend/pkg/scoring/engine.go` · `backend/pkg/scoring/scorer_test.go` (`TestCalculate_Nominal_Cases`, `TestToCriticality_Thresholds`) · `backend/internal/application/risk/open_system_risk_test.go` (`TestOpenSystemRisk_Success`) |
 | C-015 | `backend/pkg/scoring/smart.go` · `backend/pkg/scoring/smart_test.go` |
 | C-016 | `backend/internal/application/mitigation/` › `create_plan_usecase_test.go`, `complete_subaction_usecase_test.go` |
 | C-017 | `backend/internal/application/governance/` › `governance_test.go`, `approval_ownership_test.go` |
@@ -295,13 +295,13 @@ Les niveaux suivent une seule règle : une ligne `VERIFIED` de la matrice donne 
 | C-073 | `backend/internal/handler/vuln_webhook_handler_test.go` (`TestParseWebhookFindings`) |
 | C-074 | `backend/internal/vulnscan/livepull/livepull_test.go` · `backend/internal/application/vulnerability/livepull_test.go` |
 | C-075 | `backend/internal/application/vulnerability/correlate_test.go` (`TestCorrelator_ConfidentMatchAttributes`) |
-| C-076 | `backend/internal/domain/vuln_risk_rule_test.go` · `backend/internal/application/vulnerability/risk_auto_test.go` (`TestIngest_EnabledRule_CreatesAndLinks`) |
+| C-076 | `backend/internal/domain/vuln_risk_rule_test.go` · `backend/internal/application/vulnerability/risk_auto_test.go` (`TestIngest_EnabledRule_CreatesAndLinks`) · `backend/internal/infrastructure/vulnrisk/creator_test.go` (`TestRiskCreator_Success`) |
 | C-077 | `backend/internal/application/risk/` › `category_scope_test.go`, `compute_smart_score_test.go` |
 | C-078 | `backend/internal/service/custom_field_service_test.go` (`TestCustomField_TenantIsolation`) |
 | C-079 | `backend/internal/application/bulk/engine_hooks_test.go` · `backend/internal/handler/bulk_operation_handler_test.go` |
 | C-080 | `backend/internal/application/evidence/usecases_test.go` (`TestCreate_LinksToSeveralControls`) |
 | C-081 | `backend/pkg/compliance/crosswalks.go` · `backend/internal/application/compliance/inherited_coverage_test.go` |
-| C-082 | `backend/internal/infrastructure/ctimatch/matcher.go` |
+| C-082 | `backend/internal/infrastructure/ctimatch/matcher.go` · `backend/internal/infrastructure/ctimatch/matcher_test.go` (`TestAutoRiskCreator_Success`) |
 | C-083 | [docs/openapi.yaml](docs/openapi.yaml) |
 | C-084 | `backend/internal/infrastructure/automation/notifier.go` · `backend/pkg/notify/chatops_test.go` |
 | C-085 | `backend/pkg/ticketing/ticketing_test.go` · `backend/internal/application/vulnerability/ticketing_test.go` |

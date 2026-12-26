@@ -1538,6 +1538,9 @@ func main() {
 	riskRepo := repository.NewGormRiskRepository(database.DB)
 	riskControlMappingRepo := repository.NewGormRiskControlMappingRepository(database.DB)
 	riskAssetStore := repository.NewGormRiskAssetStore(database.DB)
+	// Threat match, vulnerability rule and automation open their risks here, so
+	// they score and link like a risk a person creates (#1748).
+	openSystemRiskUseCase := risk.NewOpenSystemRiskUseCase(riskAssetStore, scoreEngine)
 	createRiskUseCase := risk.NewCreateRiskUseCase(riskRepo).
 		WithActivation(activationRecorder).
 		WithOwnership(ownershipService).
@@ -2357,7 +2360,7 @@ func main() {
 
 	vulnIngestUC := vulnapp.NewIngestUseCase(vulnRepo, assetRepo).
 		WithCTIEnricher(vulnCTIEnricher).
-		WithRiskProposer(vulnrisk.NewRiskCreator(database.DB)).
+		WithRiskProposer(vulnrisk.NewRiskCreator(database.DB, openSystemRiskUseCase)).
 		WithRiskRules(vulnRiskRuleRepo).
 		WithAssetExposure(assetExposure)
 	vulnHandler := handlers.NewVulnerabilityHandler(
@@ -3493,7 +3496,7 @@ func main() {
 		}
 	}()
 	ctiService := cti.NewService(ctiRepo, ctiClient)
-	ctiRiskCreator := ctimatch.NewAutoRiskCreator(database.DB)
+	ctiRiskCreator := ctimatch.NewAutoRiskCreator(database.DB, openSystemRiskUseCase)
 	ctiMatcher := ctimatch.NewTenantSweepMatcher(database.DB, ctiRepo, ctiRiskCreator)
 	ctiSyncWorker := cti.NewSyncWorker(ctiRepo, ctiClient, ctiMatcher, zeroLogger)
 	ctiHandler := handlers.NewCTIHandler(ctiService, ctiSyncWorker, ctiMatcher, database.DB)
@@ -3688,7 +3691,7 @@ func main() {
 	// Multi-channel dispatcher (in-app + email + Slack + Teams) with owner/role
 	// recipient resolution, and the concrete risk/ticket/scan action adapters.
 	automationNotifier := autoinfra.NewNotifier(automationChannelRepo, notificationUseCase, emailTransport, userRepo, database.DB, zeroLogger)
-	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger)
+	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger, openSystemRiskUseCase)
 	automationTicketer := autoinfra.NewTicketer(vulnIntegRepo, vulnIntegCipher)
 	automationScanAction := autoinfra.NewScanAction(scanConfigRepo, triggerScanUC, zeroLogger)
 
