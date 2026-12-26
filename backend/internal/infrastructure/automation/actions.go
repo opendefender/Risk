@@ -7,6 +7,7 @@ package automation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -24,6 +25,12 @@ import (
 // Risk actions — create / assign / resolve on the real Risk entity.
 // ---------------------------------------------------------------------------
 
+// RiskOpener scores a risk, links its asset and writes both
+// (application/risk.OpenSystemRiskUseCase).
+type RiskOpener interface {
+	Execute(ctx context.Context, tenantID uuid.UUID, r *domain.Risk, assetID *uuid.UUID) error
+}
+
 // RiskActions implements appauto.RiskCreator, RiskAssigner and RiskResolver on
 // top of the GORM risk + user repositories.
 type RiskActions struct {
@@ -31,11 +38,12 @@ type RiskActions struct {
 	users  *repository.GormUserRepository
 	db     *gorm.DB
 	logger zerolog.Logger
+	opener RiskOpener
 }
 
 // NewRiskActions builds the risk action adapter.
-func NewRiskActions(risks *repository.GormRiskRepository, users *repository.GormUserRepository, db *gorm.DB, logger zerolog.Logger) *RiskActions {
-	return &RiskActions{risks: risks, users: users, db: db, logger: logger}
+func NewRiskActions(risks *repository.GormRiskRepository, users *repository.GormUserRepository, db *gorm.DB, logger zerolog.Logger, opener RiskOpener) *RiskActions {
+	return &RiskActions{risks: risks, users: users, db: db, logger: logger, opener: opener}
 }
 
 var (
@@ -63,38 +71,45 @@ func (a *RiskActions) IsRiskResolved(ctx context.Context, tenantID, riskID uuid.
 
 // EnsureRisk reuses an existing risk for the CVE (idempotent) or opens a new one.
 func (a *RiskActions) EnsureRisk(ctx context.Context, req appauto.RiskRequest) (appauto.RiskResult, error) {
+	if req.TenantID == uuid.Nil {
+		return appauto.RiskResult{}, domain.NewForbiddenError("no tenant in context")
+	}
 	if strings.TrimSpace(req.CVEID) != "" {
 		if existing, err := a.risks.GetByCVE(ctx, req.CVEID, req.TenantID); err == nil && existing != nil {
 			return appauto.RiskResult{RiskID: existing.ID, Created: false}, nil
 		}
 	}
-	prob, impact, crit := severityToRisk(req.Severity)
+	prob, impact := severityToRisk(req.Severity)
 	title := req.Title
 	if title == "" {
 		title = "Automated risk"
 	}
 	r := &domain.Risk{
 		ID:             uuid.New(),
-		TenantID:       req.TenantID,
-		OrganizationID: req.TenantID,
 		Name:           title,
 		Title:          title,
 		Description:    "Opened automatically by OpenDefender Risk Security Automation.",
 		Probability:    prob,
 		Impact:         impact,
-		Criticality:    crit,
 		Status:         domain.RiskOpen,
 		LifecyclePhase: domain.PhaseIdentified,
 		Source:         domain.SourceScanAuto,
-		AssetID:        req.AssetID,
 		CreatedBy:      req.CreatedBy,
 	}
 	if req.CVEID != "" {
 		cve := req.CVEID
 		r.SourceCVEID = &cve
 	}
-	if err := a.risks.Create(ctx, r); err != nil {
-		return appauto.RiskResult{}, err
+	err := a.opener.Execute(ctx, req.TenantID, r, req.AssetID)
+	if req.AssetID != nil && errors.Is(err, domain.ErrNotFound) {
+		// The rule still has to open its risk when the trigger's asset is gone
+		// or is not the tenant's: it opens with no asset.
+		a.logger.Warn().Str("tenant_id", req.TenantID.String()).Str("asset_id", req.AssetID.String()).
+			Msg("automation risk: asset not found, opening the risk without it")
+		err = a.opener.Execute(ctx, req.TenantID, r, nil)
+	}
+	if err != nil {
+		return appauto.RiskResult{}, fmt.Errorf("automation: open risk: %w", err)
 	}
 	return appauto.RiskResult{RiskID: r.ID, Created: true}, nil
 }
@@ -173,16 +188,16 @@ func (a *RiskActions) firstMemberWithRole(ctx context.Context, tenantID uuid.UUI
 	return uuid.Nil
 }
 
-func severityToRisk(sev string) (prob, impact float64, crit domain.CriticalityLevel) {
+func severityToRisk(sev string) (prob, impact float64) {
 	switch strings.ToLower(sev) {
 	case "critical":
-		return 0.9, 9.0, domain.RiskCriticalityCritical
+		return 0.9, 9.0
 	case "high":
-		return 0.7, 7.0, domain.RiskCriticalityHigh
+		return 0.7, 7.0
 	case "medium":
-		return 0.5, 5.0, domain.RiskCriticalityMedium
+		return 0.5, 5.0
 	default:
-		return 0.3, 3.0, domain.RiskCriticalityLow
+		return 0.3, 3.0
 	}
 }
 

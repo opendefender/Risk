@@ -22,22 +22,33 @@ import (
 	"github.com/opendefender/openrisk/pkg/cti"
 )
 
+// RiskOpener scores a risk, links its asset and writes both
+// (application/risk.OpenSystemRiskUseCase).
+type RiskOpener interface {
+	Execute(ctx context.Context, tenantID uuid.UUID, r *domain.Risk, assetID *uuid.UUID) error
+}
+
 // AutoRiskCreator turns a matched CVE into a real risk in the register.
 // CVE→Asset match ⇒ auto-created risk (Source=cti_auto, SourceCVEID=<cve>,
 // AssetID=<asset>). It is idempotent: (tenant, asset, cve) yields at most one risk.
 type AutoRiskCreator struct {
-	db *gorm.DB
+	db     *gorm.DB
+	opener RiskOpener
 }
 
 // NewAutoRiskCreator builds an AutoRiskCreator.
-func NewAutoRiskCreator(db *gorm.DB) *AutoRiskCreator {
-	return &AutoRiskCreator{db: db}
+func NewAutoRiskCreator(db *gorm.DB, opener RiskOpener) *AutoRiskCreator {
+	return &AutoRiskCreator{db: db, opener: opener}
 }
 
 // ProposeRiskFromCVE creates (once) a risk for the given CVE on the given asset.
 // Returns the risk ID. If a risk already exists for (tenant, asset, cve) it
 // returns that existing ID without creating a duplicate.
 func (c *AutoRiskCreator) ProposeRiskFromCVE(ctx context.Context, tenantID, assetID uuid.UUID, vuln cti.CTIVulnerability) (uuid.UUID, error) {
+	if tenantID == uuid.Nil {
+		return uuid.Nil, domain.NewForbiddenError("no tenant in context")
+	}
+
 	// Idempotency guard (belt-and-braces on top of MatchByAssetCPEs' NOT IN filter).
 	var existing domain.Risk
 	err := c.db.WithContext(ctx).
@@ -51,7 +62,6 @@ func (c *AutoRiskCreator) ProposeRiskFromCVE(ctx context.Context, tenantID, asse
 	}
 
 	prob, impact := cvssToProbabilityImpact(vuln)
-	level, crit := severityToLevels(vuln.Severity)
 	cve := vuln.CVEID
 	now := time.Now()
 
@@ -65,28 +75,22 @@ func (c *AutoRiskCreator) ProposeRiskFromCVE(ctx context.Context, tenantID, asse
 	}
 
 	risk := &domain.Risk{
-		TenantID:       tenantID,
-		OrganizationID: tenantID,
-		Name:           title,
-		Title:          title,
-		Description:    desc,
-		Probability:    prob,
-		Impact:         impact,
-		Score:          roundTo(prob*impact*1.5, 3), // Score Engine may recompute on asset criticality
-		Criticality:    crit,
-		Status:         domain.RiskStatus("open"),
-		Level:          level,
-		CreatedBy:      uuid.Nil, // auto-generated, no human author
-		AssetID:        &assetID,
-		Source:         domain.SourceCTIAuto,
-		SourceCVEID:    &cve,
-		Tags:           pq.StringArray{"cti", "auto"},
-		TreatmentPlan:  domain.RiskTreatment("mitigate"),
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		Name:          title,
+		Title:         title,
+		Description:   desc,
+		Probability:   prob,
+		Impact:        impact,
+		Status:        domain.RiskStatus("open"),
+		CreatedBy:     uuid.Nil, // auto-generated, no human author
+		Source:        domain.SourceCTIAuto,
+		SourceCVEID:   &cve,
+		Tags:          pq.StringArray{"cti", "auto"},
+		TreatmentPlan: domain.RiskTreatment("mitigate"),
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 
-	if err := c.db.WithContext(ctx).Create(risk).Error; err != nil {
+	if err := c.opener.Execute(ctx, tenantID, risk, &assetID); err != nil {
 		return uuid.Nil, fmt.Errorf("failed to auto-create risk from CVE %s: %w", cve, err)
 	}
 	return risk.ID, nil
@@ -192,19 +196,6 @@ func cvssToProbabilityImpact(v cti.CTIVulnerability) (prob, impact float64) {
 	return prob, impact
 }
 
-func severityToLevels(sev string) (level string, crit domain.CriticalityLevel) {
-	switch strings.ToUpper(sev) {
-	case "CRITICAL":
-		return "CRITICAL", domain.CriticalityLevel("critical")
-	case "HIGH":
-		return "HIGH", domain.CriticalityLevel("high")
-	case "MEDIUM":
-		return "MEDIUM", domain.CriticalityLevel("medium")
-	default:
-		return "LOW", domain.CriticalityLevel("low")
-	}
-}
-
 func shortDesc(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -214,12 +205,4 @@ func shortDesc(s string) string {
 		return strings.TrimSpace(s[:90]) + "…"
 	}
 	return s
-}
-
-func roundTo(v float64, decimals int) float64 {
-	p := 1.0
-	for i := 0; i < decimals; i++ {
-		p *= 10
-	}
-	return float64(int64(v*p+0.5)) / p
 }

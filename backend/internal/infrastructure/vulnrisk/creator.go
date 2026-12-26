@@ -22,19 +22,30 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 )
 
-// RiskCreator implements vulnerability.RiskProposer over GORM.
-type RiskCreator struct {
-	db *gorm.DB
+// RiskOpener scores a risk, links its asset and writes both
+// (application/risk.OpenSystemRiskUseCase).
+type RiskOpener interface {
+	Execute(ctx context.Context, tenantID uuid.UUID, r *domain.Risk, assetID *uuid.UUID) error
 }
 
-func NewRiskCreator(db *gorm.DB) *RiskCreator {
-	return &RiskCreator{db: db}
+// RiskCreator implements vulnerability.RiskProposer over GORM.
+type RiskCreator struct {
+	db     *gorm.DB
+	opener RiskOpener
+}
+
+// NewRiskCreator builds a RiskCreator.
+func NewRiskCreator(db *gorm.DB, opener RiskOpener) *RiskCreator {
+	return &RiskCreator{db: db, opener: opener}
 }
 
 // ProposeFromVulnerability creates (once) a risk for the given vulnerability.
 // Idempotent by (tenant, asset, cve) — or (tenant, asset, name) for non-CVE
 // findings — so repeated scans/ingests never duplicate.
 func (c *RiskCreator) ProposeFromVulnerability(ctx context.Context, tenantID uuid.UUID, v *domain.Vulnerability, reason string) (uuid.UUID, error) {
+	if tenantID == uuid.Nil {
+		return uuid.Nil, domain.NewForbiddenError("no tenant in context")
+	}
 	if v.AssetID == nil {
 		return uuid.Nil, fmt.Errorf("vulnerability has no asset to attribute a risk to")
 	}
@@ -60,7 +71,6 @@ func (c *RiskCreator) ProposeFromVulnerability(ctx context.Context, tenantID uui
 	}
 
 	prob, impact := vulnToProbabilityImpact(v)
-	level, crit := severityToLevels(string(v.Severity))
 	now := time.Now()
 
 	desc := v.Description
@@ -75,23 +85,17 @@ func (c *RiskCreator) ProposeFromVulnerability(ctx context.Context, tenantID uui
 	}
 
 	risk := &domain.Risk{
-		TenantID:       tenantID,
-		OrganizationID: tenantID,
-		Name:           title,
-		Title:          title,
-		Description:    desc,
-		Probability:    prob,
-		Impact:         impact,
-		Score:          roundTo(prob*impact*1.5, 3),
-		Criticality:    crit,
-		Level:          level,
-		CreatedBy:      uuid.Nil, // auto-generated, no human author
-		AssetID:        v.AssetID,
-		Source:         domain.SourceScanAuto,
-		Tags:           pq.StringArray{"vulnerability", "auto", string(v.Source)},
-		TreatmentPlan:  domain.RiskTreatment("mitigate"),
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		Name:          title,
+		Title:         title,
+		Description:   desc,
+		Probability:   prob,
+		Impact:        impact,
+		CreatedBy:     uuid.Nil, // auto-generated, no human author
+		Source:        domain.SourceScanAuto,
+		Tags:          pq.StringArray{"vulnerability", "auto", string(v.Source)},
+		TreatmentPlan: domain.RiskTreatment("mitigate"),
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 
 	// DRAFT, ALWAYS. A machine may propose a risk; it may not enter one into the
@@ -112,7 +116,7 @@ func (c *RiskCreator) ProposeFromVulnerability(ctx context.Context, tenantID uui
 	risk.SourceVulnerabilityID = &vulnID
 	risk.SourceRuleReason = reason
 
-	if err := c.db.WithContext(ctx).Create(risk).Error; err != nil {
+	if err := c.opener.Execute(ctx, tenantID, risk, v.AssetID); err != nil {
 		return uuid.Nil, fmt.Errorf("failed to auto-create risk from vulnerability: %w", err)
 	}
 	return risk.ID, nil
@@ -163,19 +167,6 @@ func vulnToProbabilityImpact(v *domain.Vulnerability) (prob, impact float64) {
 	return prob, impact
 }
 
-func severityToLevels(sev string) (level string, crit domain.CriticalityLevel) {
-	switch strings.ToLower(sev) {
-	case "critical":
-		return "CRITICAL", domain.CriticalityLevel("critical")
-	case "high":
-		return "HIGH", domain.CriticalityLevel("high")
-	case "medium":
-		return "MEDIUM", domain.CriticalityLevel("medium")
-	default:
-		return "LOW", domain.CriticalityLevel("low")
-	}
-}
-
 func shortDesc(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -185,12 +176,4 @@ func shortDesc(s string) string {
 		return strings.TrimSpace(s[:90]) + "…"
 	}
 	return s
-}
-
-func roundTo(val float64, decimals int) float64 {
-	p := 1.0
-	for i := 0; i < decimals; i++ {
-		p *= 10
-	}
-	return float64(int64(val*p+0.5)) / p
 }
