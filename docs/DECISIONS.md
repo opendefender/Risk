@@ -158,8 +158,8 @@ published under it cannot be withdrawn (`LICENSE.commercial` section 8).
 3. *CARTE-4.* Options: keep it, reworded as a merchant duty; or retire it. **Chosen: retire**, and never
    reuse the code. Reason: art. 141 binds the merchant; a bank assessing itself would be scored on someone
    else's obligation. Retiring an item is MAJOR under ADR 0013 D3, hence 2.0.0.
-4. *Sign-off.* Options: set `Review.Status = reviewed` from the agent re-read; or keep `unreviewed` and
-   commit the review record. **Chosen: keep `unreviewed`** (D-120: a sign-off needs a human reviewer). The
+4. *Sign-off.* Options: set `Review.Status = reviewed` from this re-read; or keep `unreviewed` and
+   commit the review record. **Chosen: keep `unreviewed`** (D-120: a sign-off needs a qualified reviewer). The
    record is `docs/compliance/reviews/bceao-2026-12-25.md`, ready for #1469.
 **Consequence** — 35 → 56 controls. Existing tenants keep their imported text (no pack upgrade exists yet,
 ADR 0013); CHANGELOG.md tells them to re-evaluate ME-5 and the other changed rows. Re-import adds the 22
