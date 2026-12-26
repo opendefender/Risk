@@ -1273,7 +1273,7 @@
       "colImpact": "Required, between 0 and 10 (e.g. 8).",
       "colOptional": "Optional. Separate several values with \";\".",
       "colAssets": "Optional. Names or ids of assets in your inventory, separated by \";\". Their criticality is part of the score; a name that is unknown or shared by several assets refuses the row.",
-      "note": "Excel exports using \";\" and a decimal comma are accepted. Files on the old 1–5 scale are refused: convert them (probability 3/5 → 0.6, impact 4/5 → 8).",
+      "note": "The template holds the common risks for your sector, to keep, edit or delete. Excel exports using \";\" and a decimal comma are accepted. Files on the old 1–5 scale are refused: convert them (probability 3/5 → 0.6, impact 4/5 → 8).",
       "open": "Open the register",
       "created": "{count} risk(s) imported",
       "emptyFile": "The file contained no risks.",
@@ -2383,7 +2383,46 @@
       "unavailable": "The control status is temporarily unavailable. Please try again."
     }
   },
+  "riskModel": {
+    "title": "Start from a model",
+    "intro": "Common IT risks for your sector and country. Keep the ones that apply to you: they are added to the register as drafts.",
+    "sector": "Sector",
+    "sectorPlaceholder": "Choose a sector",
+    "country": "Country",
+    "noCountry": "Not specified",
+    "listTitle": "Proposed risks",
+    "notice": "These are proposals to adapt to your organization. Probability and impact are starting values, to review for each risk.",
+    "selected": "{selected} of {total} selected",
+    "tickAll": "Select all",
+    "untickAll": "Clear all",
+    "scope": {
+      "sector": "Typical of your sector",
+      "region": "Common in your region",
+      "generic": "For any organization"
+    },
+    "values": "Probability {probability} · Impact {impact}",
+    "alreadyAdded": "Already in your register",
+    "add": {
+      "one": "Add {count, number} risk",
+      "other": "Add {count, number} risks"
+    },
+    "added": {
+      "one": "{count, number} risk added as a draft",
+      "other": "{count, number} risks added as drafts"
+    },
+    "allAdded": "Every risk in this model is already in your register.",
+    "back": "Back to the register",
+    "loadFailed": "The model could not be loaded.",
+    "retry": "Try again",
+    "addFailed": "The risks could not be added. None was saved; your selection is kept.",
+    "roomLeft": {
+      "one": "There is room for {count, number} more risk: untick the others.",
+      "other": "There is room for {count, number} more risks: untick the others."
+    },
+    "forbidden": "Your role does not allow creating risks."
+  },
   "riskRegister": {
+    "fromModel": "Start from a model",
     "title": "Risk register",
     "newRisk": "New risk",
     "import": "Import",
@@ -2511,7 +2550,7 @@
     },
     "empty": {
       "title": "No risks yet",
-      "body": "Create your first risk to start mapping your exposure.",
+      "body": "Start from a model for your sector, or create your first risk.",
       "readOnly": "No risk has been recorded yet. Your role can view the register; an administrator can grant you the right to create risks."
     },
     "noMatch": {

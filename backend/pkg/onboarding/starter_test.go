@@ -8,18 +8,22 @@ import (
 	"testing"
 )
 
-// Step 2 renders eight cards and asks for three. A set whose size depends on the
-// sector is a screen that reflows, so the count is a contract, not a hope.
-func TestStarterRisksFor_AlwaysReturnsExactlyEight(t *testing.T) {
+// The model is the whole set (#1781): every sector statement, every regional one
+// and every generic one, with nothing cut and nothing repeated.
+func TestStarterRisksFor_ReturnsTheWholeSet(t *testing.T) {
 	countries := []string{"CM", "SN", "FR", "BE", "MA", "CA", "US", "ZZ", "", "cm", "fr"}
 	sectors := append(KnownStarterSectorKeys(), "unknown_sector", "")
 
 	for _, sector := range sectors {
+		pool, ok := starterBySector[sector]
+		if !ok {
+			pool = starterBySector["other"]
+		}
 		for _, country := range countries {
+			want := len(pool) + len(starterByRegion[regionFor(country)]) + len(starterGeneric)
 			got := StarterRisksFor(sector, country)
-			if len(got) != EightStarterRisks {
-				t.Errorf("StarterRisksFor(%q, %q) returned %d, want %d",
-					sector, country, len(got), EightStarterRisks)
+			if len(got) != want {
+				t.Errorf("StarterRisksFor(%q, %q) returned %d, want %d", sector, country, len(got), want)
 			}
 			seen := map[string]bool{}
 			for _, r := range got {
@@ -29,6 +33,14 @@ func TestStarterRisksFor_AlwaysReturnsExactlyEight(t *testing.T) {
 				seen[r.Key] = true
 			}
 		}
+	}
+
+	// The two figures the issue states.
+	if n := len(StarterRisksFor("banking", "CM")); n != 11 {
+		t.Errorf("banking/CM returned %d, want 11", n)
+	}
+	if n := len(StarterRisksFor("nope", "")); n != 9 {
+		t.Errorf("unknown sector with no country returned %d, want 9", n)
 	}
 }
 
@@ -70,7 +82,7 @@ func TestStarterRisksFor_CountryChangesTheSet(t *testing.T) {
 	cm := keysOf(StarterRisksFor("banking", "CM"))
 	fr := keysOf(StarterRisksFor("banking", "FR"))
 	if cm == fr {
-		t.Error("CM and FR produced the same eight statements; the region scoping does nothing")
+		t.Error("CM and FR produced the same statements; the region scoping does nothing")
 	}
 
 	// An unknown country still works, and falls back to sector + generic.
@@ -82,11 +94,10 @@ func TestStarterRisksFor_CountryChangesTheSet(t *testing.T) {
 	}
 }
 
-// Step 2 has no empty state that makes sense: "pick three of nothing" is broken.
 func TestStarterRisksFor_UnknownSectorFallsBackNotEmpty(t *testing.T) {
 	got := StarterRisksFor("aerospace_mining_whatever", "")
-	if len(got) != EightStarterRisks {
-		t.Fatalf("unknown sector returned %d statements", len(got))
+	if len(got) == 0 {
+		t.Fatal("unknown sector returned an empty model")
 	}
 	other := keysOf(StarterRisksFor("other", ""))
 	if keysOf(got) != other {
@@ -125,7 +136,7 @@ func TestStarterCatalogue_IsCompleteInBothLanguages(t *testing.T) {
 	for _, k := range KnownStarterSectorKeys() {
 		check("sector:"+k, starterBySector[k])
 		if len(starterBySector[k]) < 3 {
-			t.Errorf("sector %q has %d statements; 3 are needed to reach eight without padding-only sets",
+			t.Errorf("sector %q has %d statements; at least 3 are expected",
 				k, len(starterBySector[k]))
 		}
 	}
@@ -133,11 +144,6 @@ func TestStarterCatalogue_IsCompleteInBothLanguages(t *testing.T) {
 		check("region:"+k, starterByRegion[k])
 	}
 	check("generic", starterGeneric)
-
-	if len(starterGeneric) < EightStarterRisks-3 {
-		t.Errorf("generic pool holds %d; sector(3) + generic must reach %d",
-			len(starterGeneric), EightStarterRisks)
-	}
 }
 
 // Every sector offered in the wizard must have a starter set, or a user picks a
@@ -182,6 +188,39 @@ func TestStarterRiskByKey_UniqueAndResolvable(t *testing.T) {
 
 	if _, ok := StarterRiskByKey("starter_does_not_exist"); ok {
 		t.Error("an unknown key must not resolve — that is the write path's guard")
+	}
+}
+
+// Titles identify a statement that came back through the CSV template, so two
+// statements must never share one.
+func TestStarterKeyByTitle_RecognisesBothLanguages(t *testing.T) {
+	owner := map[string]string{}
+	check := func(pool []StarterRisk) {
+		for _, r := range pool {
+			for _, lang := range []string{"fr", "en"} {
+				title := r.Title(lang)
+				if prev, dup := owner[title]; dup && prev != r.Key {
+					t.Errorf("%q belongs to both %s and %s", title, prev, r.Key)
+				}
+				owner[title] = r.Key
+				if key, ok := StarterKeyByTitle(" " + title + " "); !ok || key != r.Key {
+					t.Errorf("StarterKeyByTitle(%q) = %q, %v", title, key, ok)
+				}
+			}
+		}
+	}
+	for _, pool := range starterBySector {
+		check(pool)
+	}
+	for _, pool := range starterByRegion {
+		check(pool)
+	}
+	check(starterGeneric)
+	if _, ok := StarterKeyByTitle("Mon propre risque"); ok {
+		t.Error("an unrelated title was recognised")
+	}
+	if len(StarterTitles()) != len(owner) {
+		t.Errorf("StarterTitles has %d entries, want %d", len(StarterTitles()), len(owner))
 	}
 }
 

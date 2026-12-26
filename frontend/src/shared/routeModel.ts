@@ -61,6 +61,12 @@ export const ROUTES: RouteNode[] = [
   /* ---------------- Risks ---------------- */
   { path: '/risks', labelKey: 'n_risks', perm: 'risks:read' },
   {
+    path: '/risks/model',
+    label: { fr: 'Partir d’un modèle', en: 'Start from a model' },
+    parent: '/risks',
+    perm: 'risks:create',
+  },
+  {
     path: '/risks/import',
     label: { fr: 'Importer', en: 'Import' },
     parent: '/risks',

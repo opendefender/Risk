@@ -23,43 +23,51 @@ import (
 // ---------------------------------------------------------------------------
 
 type fakeStarterWriter struct {
-	written map[uuid.UUID][]domain.StarterRiskDraft
-	failOn  int // 1-based index of the write that fails; 0 never fails
-	failHas bool
-	calls   int
+	written  map[uuid.UUID][]domain.StarterRiskDraft
+	failRead bool
+	failOn   bool
+	calls    int
 }
 
 func newFakeStarterWriter() *fakeStarterWriter {
 	return &fakeStarterWriter{written: map[uuid.UUID][]domain.StarterRiskDraft{}}
 }
 
-func (f *fakeStarterWriter) HasStarterRisks(_ context.Context, tenantID uuid.UUID) (bool, error) {
-	if f.failHas {
-		return false, errors.New("risk store down")
-	}
-	return len(f.written[tenantID]) > 0, nil
-}
-
-func (f *fakeStarterWriter) CreateStarterRisk(_ context.Context, tenantID uuid.UUID, draft domain.StarterRiskDraft) (*domain.Risk, error) {
-	f.calls++
-	if f.failOn == f.calls {
+func (f *fakeStarterWriter) AdoptedStarterKeys(_ context.Context, tenantID uuid.UUID) (map[string]bool, error) {
+	if f.failRead {
 		return nil, errors.New("risk store down")
 	}
-	f.written[tenantID] = append(f.written[tenantID], draft)
-	return &domain.Risk{ID: uuid.New(), TenantID: tenantID, Title: draft.Title}, nil
+	keys := map[string]bool{}
+	for _, d := range f.written[tenantID] {
+		keys[d.StarterKey] = true
+	}
+	return keys, nil
+}
+
+func (f *fakeStarterWriter) CreateStarterRisks(_ context.Context, tenantID uuid.UUID, drafts []domain.StarterRiskDraft) ([]domain.CreatedStarterRisk, error) {
+	f.calls++
+	if f.failOn {
+		return nil, errors.New("risk store down")
+	}
+	var out []domain.CreatedStarterRisk
+	for _, d := range drafts {
+		f.written[tenantID] = append(f.written[tenantID], d)
+		out = append(out, domain.CreatedStarterRisk{ID: uuid.New(), StarterKey: d.StarterKey})
+	}
+	return out, nil
+}
+
+func modelKeys() []string {
+	var keys []string
+	for _, r := range onboarding.StarterRisksFor("banking", "CM") {
+		keys = append(keys, r.Key)
+	}
+	return keys
 }
 
 func threeKeys(t *testing.T) []string {
 	t.Helper()
-	offered := onboarding.StarterRisksFor("banking", "CM")
-	if len(offered) < onboarding.StarterRiskPickCount {
-		t.Fatalf("the catalogue offered %d statements", len(offered))
-	}
-	keys := make([]string, 0, onboarding.StarterRiskPickCount)
-	for _, r := range offered[:onboarding.StarterRiskPickCount] {
-		keys = append(keys, r.Key)
-	}
-	return keys
+	return modelKeys()[:3]
 }
 
 func seedAnswers(repo *fakeRepo, tenantID, userID uuid.UUID, industry, country string) {
@@ -85,10 +93,10 @@ func TestAdoptStarterRisks_Success(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Adopt: %v", err)
 	}
-	if len(got.Created) != onboarding.StarterRiskPickCount {
-		t.Errorf("created %d risks, want %d", len(got.Created), onboarding.StarterRiskPickCount)
+	if len(got.Created) != 3 {
+		t.Errorf("created %d risks, want %d", len(got.Created), 3)
 	}
-	if len(writer.written[tenant]) != onboarding.StarterRiskPickCount {
+	if len(writer.written[tenant]) != 3 {
 		t.Fatalf("wrote %d rows", len(writer.written[tenant]))
 	}
 
@@ -153,7 +161,7 @@ func TestAdoptStarterRisks_Unauthorized(t *testing.T) {
 		if _, err := uc.Adopt(context.Background(), call[0], call[1], keys, "fr"); err == nil || !errors.Is(err, domain.ErrForbidden) {
 			t.Errorf("Adopt %s: error = %v, want ErrForbidden", name, err)
 		}
-		if _, err := uc.List(context.Background(), call[0], call[1]); err == nil || !errors.Is(err, domain.ErrForbidden) {
+		if _, err := uc.List(context.Background(), call[0], call[1], StarterRiskFilter{}); err == nil || !errors.Is(err, domain.ErrForbidden) {
 			t.Errorf("List %s: error = %v, want ErrForbidden", name, err)
 		}
 	}
@@ -222,26 +230,33 @@ func TestAdoptStarterRisks_UnknownLanguageFallsBackToFrench(t *testing.T) {
 	}
 }
 
-// The tunnel is resumable and back-navigable BY DESIGN, so a user will return to
-// step 2. Without this guard every return visit doubles the register.
-func TestAdoptStarterRisks_IsIdempotentPerTenant(t *testing.T) {
+// Both screens are meant to be reopened (#1781): what is already there is
+// skipped and named, what is new is written.
+func TestAdoptStarterRisks_SkipsWhatTheRegisterAlreadyHas(t *testing.T) {
 	repo, writer := newFakeRepo(), newFakeStarterWriter()
 	tenant, user := uuid.New(), uuid.New()
-	seedAnswers(repo, tenant, user, "banking", "CM")
 	uc := NewStarterRisksUseCase(repo, writer)
-	keys := threeKeys(t)
+	keys := modelKeys()
 
-	if _, err := uc.Adopt(context.Background(), tenant, user, keys, "fr"); err != nil {
+	if _, err := uc.Adopt(context.Background(), tenant, user, keys[:3], "fr"); err != nil {
 		t.Fatalf("first adopt: %v", err)
 	}
-
-	_, err := uc.Adopt(context.Background(), tenant, user, keys, "fr")
-	if err == nil || !errors.Is(err, domain.ErrConflict) {
-		t.Fatalf("second adopt: error = %v, want ErrConflict", err)
+	got, err := uc.Adopt(context.Background(), tenant, user, keys[1:5], "fr")
+	if err != nil {
+		t.Fatalf("second adopt: %v", err)
 	}
-	if len(writer.written[tenant]) != onboarding.StarterRiskPickCount {
-		t.Errorf("the register holds %d starter rows, want %d",
-			len(writer.written[tenant]), onboarding.StarterRiskPickCount)
+	if strings.Join(got.Keys, ",") != strings.Join(keys[3:5], ",") {
+		t.Errorf("created %v, want %v", got.Keys, keys[3:5])
+	}
+	if strings.Join(got.Skipped, ",") != strings.Join(keys[1:3], ",") {
+		t.Errorf("skipped %v, want %v", got.Skipped, keys[1:3])
+	}
+
+	// Nothing new: no write is attempted at all.
+	calls := writer.calls
+	got, err = uc.Adopt(context.Background(), tenant, user, keys[:5], "fr")
+	if err != nil || len(got.Created) != 0 || len(got.Skipped) != 5 || writer.calls != calls {
+		t.Errorf("repeat adopt: %+v, %v, %d calls", got, err, writer.calls-calls)
 	}
 }
 
@@ -266,56 +281,37 @@ func TestAdoptStarterRisks_NeverWritesToAnotherTenant(t *testing.T) {
 	}
 }
 
-// Exactly three. A client that could adopt eight would fill a register the
-// customer never reviewed; one that adopted two would under-deliver the reveal.
-func TestAdoptStarterRisks_RequiresExactlyThree(t *testing.T) {
-	repo, writer := newFakeRepo(), newFakeStarterWriter()
-	tenant, user := uuid.New(), uuid.New()
-	seedAnswers(repo, tenant, user, "banking", "CM")
-	uc := NewStarterRisksUseCase(repo, writer)
-
-	all := onboarding.StarterRisksFor("banking", "CM")
-	eight := make([]string, 0, len(all))
-	for _, r := range all {
-		eight = append(eight, r.Key)
-	}
-
-	for name, keys := range map[string][]string{
-		"none":  {},
-		"one":   eight[:1],
-		"two":   eight[:2],
-		"four":  eight[:4],
-		"eight": eight,
-	} {
-		if _, err := uc.Adopt(context.Background(), tenant, user, keys, "fr"); err == nil || !errors.Is(err, domain.ErrValidation) {
-			t.Errorf("%s: error = %v, want ErrValidation", name, err)
+// From one statement to all of them; never none, never the same one twice.
+func TestAdoptStarterRisks_AcceptsFromOneToAll(t *testing.T) {
+	all := modelKeys()
+	for _, n := range []int{1, 2, 4, len(all)} {
+		repo, writer := newFakeRepo(), newFakeStarterWriter()
+		got, err := NewStarterRisksUseCase(repo, writer).Adopt(context.Background(), uuid.New(), uuid.New(), all[:n], "fr")
+		if err != nil || len(got.Created) != n {
+			t.Errorf("%d keys: %+v, %v", n, got, err)
 		}
 	}
 
-	// A duplicate is three keys but not three statements.
-	dup := []string{eight[0], eight[0], eight[1]}
-	if _, err := uc.Adopt(context.Background(), tenant, user, dup, "fr"); err == nil || !errors.Is(err, domain.ErrValidation) {
-		t.Errorf("a repeated key must be rejected, got %v", err)
+	repo, writer := newFakeRepo(), newFakeStarterWriter()
+	for name, keys := range map[string][]string{"none": {}, "repeated": {all[0], all[0]}} {
+		if _, err := NewStarterRisksUseCase(repo, writer).Adopt(context.Background(), uuid.New(), uuid.New(), keys, "fr"); !errors.Is(err, domain.ErrValidation) {
+			t.Errorf("%s: error = %v, want ErrValidation", name, err)
+		}
 	}
-	if len(writer.written[tenant]) != 0 {
-		t.Error("a rejected selection wrote rows")
+	if writer.calls != 0 {
+		t.Error("a rejected selection reached the writer")
 	}
 }
 
-// A store failure part-way through must be reported, not swallowed. The rows
-// already written stay — they are real risks the user chose.
-func TestAdoptStarterRisks_SurfacesAPartialFailure(t *testing.T) {
-	repo, writer := newFakeRepo(), newFakeStarterWriter()
-	writer.failOn = 2
-	tenant, user := uuid.New(), uuid.New()
-	seedAnswers(repo, tenant, user, "banking", "CM")
-
-	got, err := NewStarterRisksUseCase(repo, writer).Adopt(context.Background(), tenant, user, threeKeys(t), "fr")
-	if err == nil {
-		t.Fatal("a failing writer must surface")
-	}
-	if got == nil || len(got.Created) != 1 {
-		t.Errorf("the result must report what WAS written, got %+v", got)
+func TestAdoptStarterRisks_SurfacesAStoreFailure(t *testing.T) {
+	for name, writer := range map[string]*fakeStarterWriter{
+		"read":  {failRead: true},
+		"write": {failOn: true},
+	} {
+		got, err := NewStarterRisksUseCase(newFakeRepo(), writer).Adopt(context.Background(), uuid.New(), uuid.New(), threeKeys(t), "fr")
+		if err == nil || got != nil {
+			t.Errorf("%s failure: got %+v, %v", name, got, err)
+		}
 	}
 }
 
@@ -323,45 +319,59 @@ func TestAdoptStarterRisks_SurfacesAPartialFailure(t *testing.T) {
 // List
 // ---------------------------------------------------------------------------
 
+func TestListStarterRisks_FilterOverridesTheStoredAnswers(t *testing.T) {
+	repo, writer := newFakeRepo(), newFakeStarterWriter()
+	tenant, user := uuid.New(), uuid.New()
+	seedAnswers(repo, tenant, user, "banking", "CM")
+	health, none := "health", ""
+
+	offer, err := NewStarterRisksUseCase(repo, writer).List(context.Background(), tenant, user,
+		StarterRiskFilter{Industry: &health, Country: &none})
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if offer.Industry != "health" || offer.Country != "" || len(offer.Risks) != 9 {
+		t.Errorf("got %q/%q with %d risks, want health, no country, 9", offer.Industry, offer.Country, len(offer.Risks))
+	}
+}
+
 func TestListStarterRisks_FollowsTheStoredAnswers(t *testing.T) {
 	repo, writer := newFakeRepo(), newFakeStarterWriter()
 	tenant, user := uuid.New(), uuid.New()
 	seedAnswers(repo, tenant, user, "banking", "CM")
 
-	offer, err := NewStarterRisksUseCase(repo, writer).List(context.Background(), tenant, user)
+	offer, err := NewStarterRisksUseCase(repo, writer).List(context.Background(), tenant, user, StarterRiskFilter{})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	if len(offer.Risks) != onboarding.EightStarterRisks {
-		t.Errorf("offered %d statements, want %d", len(offer.Risks), onboarding.EightStarterRisks)
-	}
-	if offer.Pick != onboarding.StarterRiskPickCount {
-		t.Errorf("pick = %d, want %d", offer.Pick, onboarding.StarterRiskPickCount)
+	if len(offer.Risks) != 11 {
+		t.Errorf("offered %d statements, want 11", len(offer.Risks))
 	}
 	if offer.Industry != "banking" || offer.Country != "CM" {
 		t.Errorf("the offer must echo the stored answers, got %q/%q", offer.Industry, offer.Country)
 	}
-	if offer.AlreadyAdopted {
-		t.Error("a tenant that has adopted nothing must not be reported as adopted")
+	for _, r := range offer.Risks {
+		if r.AlreadyAdded {
+			t.Errorf("%q reported as added in an empty register", r.Key)
+		}
 	}
 
 	// A different sector produces a different set — otherwise the scoping is
 	// decoration.
 	seedAnswers(repo, tenant, user, "health", "FR")
-	other, _ := NewStarterRisksUseCase(repo, writer).List(context.Background(), tenant, user)
+	other, _ := NewStarterRisksUseCase(repo, writer).List(context.Background(), tenant, user, StarterRiskFilter{})
 	if other.Risks[0].Key == offer.Risks[0].Key {
 		t.Error("changing the sector did not change the offered set")
 	}
 }
 
-// Step 2 has no empty state that makes sense: "pick three of nothing" is broken.
 func TestListStarterRisks_NeverEmptyEvenWithNoAnswers(t *testing.T) {
 	repo, writer := newFakeRepo(), newFakeStarterWriter()
-	offer, err := NewStarterRisksUseCase(repo, writer).List(context.Background(), uuid.New(), uuid.New())
+	offer, err := NewStarterRisksUseCase(repo, writer).List(context.Background(), uuid.New(), uuid.New(), StarterRiskFilter{})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	if len(offer.Risks) != onboarding.EightStarterRisks {
+	if len(offer.Risks) != 9 {
 		t.Errorf("a user with no stored answers got %d statements", len(offer.Risks))
 	}
 }
@@ -375,17 +385,19 @@ func TestListStarterRisks_ReportsAnExistingAdoption(t *testing.T) {
 	if _, err := uc.Adopt(context.Background(), tenant, user, threeKeys(t), "fr"); err != nil {
 		t.Fatalf("Adopt: %v", err)
 	}
-	offer, err := uc.List(context.Background(), tenant, user)
+	offer, err := uc.List(context.Background(), tenant, user, StarterRiskFilter{})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	if !offer.AlreadyAdopted {
-		t.Error("a tenant with starter rows must be told so, or the screen invites a refused adoption")
+	for i, r := range offer.Risks {
+		if r.AlreadyAdded != (i < 3) {
+			t.Errorf("%q already_added = %v", r.Key, r.AlreadyAdded)
+		}
 	}
 	// A failing read must not hide the statements.
-	writer.failHas = true
-	offer, err = uc.List(context.Background(), tenant, user)
-	if err != nil || len(offer.Risks) != onboarding.EightStarterRisks {
+	writer.failRead = true
+	offer, err = uc.List(context.Background(), tenant, user, StarterRiskFilter{})
+	if err != nil || len(offer.Risks) != 11 {
 		t.Errorf("a failing adoption check must not empty the screen: %v / %d statements", err, len(offer.Risks))
 	}
 }

@@ -9,6 +9,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 
 const post = vi.fn();
@@ -16,7 +17,11 @@ const toastSuccess = vi.fn();
 const fetchRisks = vi.fn();
 
 vi.mock('../../../lib/api', () => ({
-  api: { post: (...a: unknown[]) => post(...a), defaults: { baseURL: '' } },
+  api: {
+    post: (...a: unknown[]) => post(...a),
+    get: () => Promise.reject(new Error('no model in this test')),
+    defaults: { baseURL: '' },
+  },
 }));
 vi.mock('../../../hooks/useToast', () => ({
   useToast: () => ({ success: toastSuccess, error: vi.fn(), promise: vi.fn() }),
@@ -51,9 +56,11 @@ async function chooseAndImport(
 ) {
   const user = userEvent.setup();
   render(
-    <MemoryRouter>
-      <ImportRisksPage />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <ImportRisksPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
   await user.upload(
     screen.getByTestId('import-file-input'),
@@ -121,9 +128,11 @@ describe('ImportRisksPage', () => {
   it('refuses a non-CSV file before sending anything', async () => {
     const user = userEvent.setup({ applyAccept: false });
     render(
-      <MemoryRouter>
-        <ImportRisksPage />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ImportRisksPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     await user.upload(screen.getByTestId('import-file-input'), new File(['x'], 'register.xlsx'));
 

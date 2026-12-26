@@ -5,7 +5,10 @@
 
 package onboarding
 
-import "sort"
+import (
+	"sort"
+	"strings"
+)
 
 // ---------------------------------------------------------------------------
 // Starter risk catalogue — step 2 of the guided tunnel (#438).
@@ -16,9 +19,9 @@ import "sort"
 //   - It is BILINGUAL. RiskSuggestion carries French-only Title/Description, and
 //     widening it would touch every existing consumer for no benefit to them.
 //   - It is scoped by sector AND country, not sector alone.
-//   - StarterRisksFor always returns EXACTLY EightStarterRisks, because step 2's
-//     screen shows eight cards and asks the user to pick three. A screen whose
-//     card count depends on the sector is a screen that reflows.
+//   - StarterRisksFor returns the WHOLE set for a sector and a country, 9 to 11
+//     statements (#1781). It used to stop at eight, which hid generic risks
+//     from exactly the organisations with the most specific ones.
 //
 // These statements become REAL ROWS in a customer's register, written with
 // domain.SourceStarter (D-012). That is why the copy is deliberately generic
@@ -28,19 +31,6 @@ import "sort"
 // Nothing here is a compliance claim. The sector scoping is an activation
 // device — it must never be worded as "your regulator requires this".
 // ---------------------------------------------------------------------------
-
-// EightStarterRisks is the size of the set step 2 renders. Named because the
-// number is a UI contract, not an arbitrary truncation.
-const EightStarterRisks = 8
-
-// StarterRiskPickCount is how many of the eight the user adopts.
-//
-// Three, and the number is deliberate rather than round: one statement is a
-// demo, eight is a data-entry chore, and three is enough for the Posture Reveal
-// to show a distribution rather than a single dot. The server enforces it —
-// a client that could adopt eight would fill a register the customer never
-// reviewed.
-const StarterRiskPickCount = 3
 
 // StarterRisk is one pre-written risk statement the user may adopt.
 //
@@ -93,7 +83,6 @@ func pick(m map[string]string, lang string) string {
 
 // ---------------------------------------------------------------------------
 // Generic pool — true of any organisation with a network and employees.
-// Six entries, so the padding below can always reach eight.
 // ---------------------------------------------------------------------------
 
 var starterGeneric = []StarterRisk{
@@ -178,7 +167,7 @@ var starterGeneric = []StarterRisk{
 }
 
 // ---------------------------------------------------------------------------
-// Sector pool — three per sector, so sector ∪ region ∪ generic ≥ 8 always.
+// Sector pool — three per sector.
 // ---------------------------------------------------------------------------
 
 var starterBySector = map[string][]StarterRisk{
@@ -441,20 +430,18 @@ func regionFor(country string) string {
 	return ""
 }
 
-// StarterRisksFor returns EXACTLY EightStarterRisks statements for a (sector,
-// country) pair, most specific first: the sector's own, then the region's, then
-// the generic pool as padding.
+// StarterRisksFor returns every statement for a (sector, country) pair, most
+// specific first: the sector's own, then the region's, then the generic ones.
 //
 // Deterministic and de-duplicated by key. An unknown sector falls back to
-// "other" — never to an empty screen, because step 2 has no empty state that
-// makes sense: a tunnel that asks the user to pick three of nothing is broken.
+// "other", never to an empty list: a model with nothing in it is a broken screen.
 func StarterRisksFor(sector, country string) []StarterRisk {
-	out := make([]StarterRisk, 0, EightStarterRisks)
+	out := make([]StarterRisk, 0, len(starterGeneric)+5)
 	seen := map[string]bool{}
 
 	add := func(pool []StarterRisk, scope StarterScope) {
 		for _, r := range pool {
-			if len(out) >= EightStarterRisks || seen[r.Key] {
+			if seen[r.Key] {
 				continue
 			}
 			seen[r.Key] = true
@@ -470,8 +457,6 @@ func StarterRisksFor(sector, country string) []StarterRisk {
 	add(sectorPool, ScopeSector)
 	add(starterByRegion[regionFor(country)], ScopeRegion)
 	add(starterGeneric, ScopeGeneric)
-	// The generic pool alone cannot be short: sector (3) + generic (6) = 9 ≥ 8
-	// even with no region. The loop above is the only truncation.
 	return out
 }
 
@@ -503,6 +488,45 @@ func StarterRiskByKey(key string) (StarterRisk, bool) {
 		}
 	}
 	return StarterRisk{}, false
+}
+
+// starterKeyByTitle maps every FR and EN title to its key. Built once from the
+// catalogue; titles are unique (pinned by a test).
+var starterKeyByTitle = func() map[string]string {
+	out := map[string]string{}
+	add := func(pool []StarterRisk) {
+		for _, r := range pool {
+			for _, title := range r.TitleI18n {
+				out[title] = r.Key
+			}
+		}
+	}
+	for _, pool := range starterBySector {
+		add(pool)
+	}
+	for _, pool := range starterByRegion {
+		add(pool)
+	}
+	add(starterGeneric)
+	return out
+}()
+
+// StarterKeyByTitle recognises a statement by its title, in either language.
+// The CSV template hands the same statements out without their key (#1781), so
+// the title is what tells that an imported risk is one of them.
+func StarterKeyByTitle(title string) (string, bool) {
+	key, ok := starterKeyByTitle[strings.TrimSpace(title)]
+	return key, ok
+}
+
+// StarterTitles returns every title of the catalogue, FR and EN, sorted.
+func StarterTitles() []string {
+	out := make([]string, 0, len(starterKeyByTitle))
+	for title := range starterKeyByTitle {
+		out = append(out, title)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // KnownStarterSectorKeys returns the sector keys carrying a bespoke starter set,

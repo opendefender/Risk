@@ -440,20 +440,18 @@ test.describe('posture reveal — the Aha moment (#438)', () => {
       next: 'goal',
     });
     const offer = await (await api.get('/onboarding/starter-risks')).json();
-    expect(offer.risks, 'step 2 offers eight statements').toHaveLength(8);
-    expect(offer.pick, 'of which the user picks three').toBe(3);
+    expect(offer.risks, 'the whole model for a bank in Cameroon').toHaveLength(11);
 
     const keys = offer.risks.slice(0, 3).map((r: { key: string }) => r.key);
     const adopt = await api.post('/onboarding/starter-risks', { keys });
     expect(adopt.status(), `adoption should succeed: ${await adopt.text()}`).toBe(201);
     expect((await adopt.json()).created, 'three rows are written').toHaveLength(3);
 
-    // Idempotent: the tunnel is resumable, so a second adoption is a conflict,
-    // not a duplicated register.
-    expect(
-      (await api.post('/onboarding/starter-risks', { keys })).status(),
-      'a second adoption must not double the register',
-    ).toBe(409);
+    // Idempotent: the tunnel is resumable, so sending the same keys again
+    // writes nothing and says so.
+    const again = await api.post('/onboarding/starter-risks', { keys });
+    expect(again.status(), 'a second adoption must not double the register').toBe(200);
+    expect((await again.json()).skipped).toEqual(keys);
 
     // --- The reveal ---------------------------------------------------------
     const revealRes = await api.get('/posture');

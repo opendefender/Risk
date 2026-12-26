@@ -219,23 +219,27 @@ export interface StarterRisk {
   category: string;
   tags?: string[];
   scope: 'sector' | 'region' | 'generic';
+  /** The register already has a live risk from this statement. */
+  already_added: boolean;
 }
 
 export interface StarterRiskOffer {
   risks: StarterRisk[];
-  /** How many the user must pick. Sent by the server so the two can never
-   *  disagree about what "select three" means. */
-  pick: number;
   industry?: string;
   country?: string;
-  /** True when this tenant already has starter rows: the screen then shows the
-   *  selection as done instead of inviting an adoption the server would refuse. */
-  already_adopted: boolean;
 }
 
 export interface AdoptStarterRisksResult {
   created: string[];
   keys: string[];
+  /** Requested statements the register already had. */
+  skipped: string[];
+}
+
+/** Overrides the caller's onboarding answers; an empty string means "none". */
+export interface StarterRiskFilter {
+  industry?: string;
+  country?: string;
 }
 
 export const activationService = {
@@ -308,22 +312,23 @@ export const activationService = {
     return data;
   },
 
-  /** The eight statements step 2 renders, scoped to the stored sector/country. */
-  async getStarterRisks(): Promise<StarterRiskOffer> {
-    const { data } = await api.get<StarterRiskOffer>('/onboarding/starter-risks');
+  /** The risk model for a sector and a country (#1781). */
+  async getStarterRisks(filter: StarterRiskFilter = {}): Promise<StarterRiskOffer> {
+    const { data } = await api.get<StarterRiskOffer>('/onboarding/starter-risks', {
+      params: filter,
+    });
     return data;
   },
 
   /**
-   * Adopt the three chosen statements.
+   * Add the chosen statements to the register: all of them, or none.
    *
    * KEYS ONLY. There is deliberately no way to send a title or a description
    * from here: the server re-reads the statement from its own catalogue, because
    * a client that could post free text would be an unvalidated write into a
    * customer's risk register.
    *
-   * A 409 means this tenant already adopted — the tunnel is resumable, so that
-   * is an expected answer and not a failure to retry.
+   * A statement the register already has comes back in `skipped`.
    *
    * `lang` decides the language the rows are WRITTEN in. Getting it wrong writes
    * statements a customer's colleagues may not read into their own register.
