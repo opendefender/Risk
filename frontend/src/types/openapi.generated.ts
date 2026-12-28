@@ -2102,7 +2102,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft board report (human-in-the-loop)
-         * @description Marks the report approved, recording the approver and timestamp. Idempotent.
+         * @description Marks the report approved, recording the approver, the approver's name and the timestamp. Idempotent; a second approval returns the report unchanged. Requires reports:board:approve.
          */
         post: operations["approveBoardReport"];
         delete?: never;
@@ -4781,6 +4781,8 @@ export interface components {
             created_by?: string;
             /** Format: uuid */
             approved_by?: string | null;
+            /** @description Approver display name frozen at approval; empty for a draft and for reports approved before #1876 */
+            approved_by_name?: string;
             /** Format: date-time */
             approved_at?: string | null;
             /** Format: date-time */
@@ -12642,6 +12644,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BoardReport"];
                 };
+            };
+            /** @description Not authenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller lacks reports:board:approve. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Report not found. */
             404: {

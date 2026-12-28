@@ -137,9 +137,11 @@ decides.
 - `backend/internal/application/board/`
 - `backend/internal/handler/ai_handler.go`
 - `backend/internal/handler/board_report_handler.go`
+- `backend/internal/handler/board_report_handler_test.go`
 - `backend/pkg/ai/`
 - `frontend/src/features/ai/`
 - `frontend/src/features/reports/BoardReportPage.tsx`
+- `frontend/src/features/reports/__tests__/BoardReportApproval.test.tsx`
 
 **Automation and outbound channels**
 
