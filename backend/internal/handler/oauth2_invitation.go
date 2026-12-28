@@ -50,6 +50,9 @@ func OAuth2Providers(c *fiber.Ctx) error {
 			configured = append(configured, p)
 		}
 	}
+	if samlProvider != nil {
+		configured = append(configured, samlProviderName)
+	}
 	return c.JSON(fiber.Map{"providers": configured})
 }
 

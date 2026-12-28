@@ -91,6 +91,7 @@ import (
 	"github.com/opendefender/openrisk/internal/infrastructure/osv"
 	redisclient "github.com/opendefender/openrisk/internal/infrastructure/redis"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
+	"github.com/opendefender/openrisk/internal/infrastructure/samlsp"
 	"github.com/opendefender/openrisk/internal/infrastructure/scanmitigation"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
 	"github.com/opendefender/openrisk/internal/infrastructure/vulnlookup"
@@ -1029,6 +1030,13 @@ func main() {
 	// password login (previously they minted HS256 tokens the RS256 middleware
 	// rejected) and are audited with the full field set.
 	handlers.InitializeOAuth2()
+	// SAML is off until SAML2_IDP_METADATA_FILE is set; set wrongly, it stops the
+	// boot instead of failing at the first sign-in (#1045).
+	samlProvider, err := samlsp.New(samlsp.ConfigFromEnv())
+	if err != nil {
+		log.Fatalf("FATAL: SAML sign-in is misconfigured: %v", err)
+	}
+	handlers.ConfigureSAML2(samlProvider)
 	handlers.SetSSOTokenManager(tokenManager, authAudit, userRepo, orgRepo)
 	// GHSA-rv5c-pr27-gpxh — SSO passes the same MFA gate as password login.
 	handlers.SetSSOSecondFactor(loginUseCase)
