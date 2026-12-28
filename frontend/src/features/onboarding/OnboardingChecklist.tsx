@@ -14,13 +14,19 @@
 // re-render (the "is it done?" heuristic re-ran), and two rows struck through
 // after a single import (two steps read the same count).
 
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, ArrowRight, Sparkles, Loader2, LifeBuoy, X } from 'lucide-react';
+import { Check, ArrowRight, Sparkles, Loader2, LifeBuoy, X, ChevronDown } from 'lucide-react';
 
 import { useUIStore } from '../../store/uiStore';
 import { i18n, type ActivationStep } from '../../services/activationService';
 import { useActivationState, useCelebrateActivation } from './useActivation';
 import type { LocaleCode } from '../../i18n/locales';
+
+// #1848: once this share of the steps is done, the card opens folded to one row
+// so the dashboard's real overview is back on the first screen. 5 of 7 is the
+// point where the struck-through rows outnumber the useful ones three to one.
+export const COLLAPSE_AT_RATIO = 5 / 7;
 
 export function OnboardingChecklist() {
   const navigate = useNavigate();
@@ -40,6 +46,12 @@ export function OnboardingChecklist() {
   // hiding a panel a mutation of the tenant's activation record.
   const hidden = useUIStore((s) => s.checklistHidden);
   const setHidden = useUIStore((s) => s.setChecklistHidden);
+
+  // #1848: unfolded on request only. Local state, not persisted: a folded card
+  // is the default past the threshold, and re-folding on the next visit is the
+  // point — the list is reachable in one click, the overview should not be.
+  const [expanded, setExpanded] = useState(false);
+  const stepsId = useId();
 
   const { data: state, isLoading, isError } = useActivationState();
 
@@ -86,6 +98,13 @@ export function OnboardingChecklist() {
   const current =
     state.steps.find((s) => s.primary && !s.completed) ?? state.steps.find((s) => !s.completed);
 
+  // The threshold reads the server's answer only; nothing is written back.
+  const collapsible = done / total >= COLLAPSE_AT_RATIO;
+  const collapsed = collapsible && !expanded;
+  const toggleLabel = collapsed
+    ? tr('Afficher les étapes', 'Show steps')
+    : tr('Replier', 'Collapse');
+
   return (
     <section
       className="rounded-[16px] p-5 mb-4"
@@ -97,6 +116,8 @@ export function OnboardingChecklist() {
       aria-label={tr('Prise en main', 'Get started')}
     >
       <div className="flex items-start justify-between gap-4 mb-3.5">
+        {/* The subtitle stays in both states: it is one line, and it says why
+            the card is still here. */}
         <div>
           <div className="text-[15.5px] font-bold text-ink flex items-center gap-2">
             <Sparkles size={16} style={{ color: 'var(--accent-500)' }} />
@@ -118,6 +139,27 @@ export function OnboardingChecklist() {
           <span className="mono text-[12.5px] font-semibold text-ink-soft" aria-live="polite">
             {done}/{total}
           </span>
+          {collapsible && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              data-testid="checklist-toggle"
+              aria-expanded={!collapsed}
+              aria-controls={stepsId}
+              className="h-7 px-2 rounded-lg inline-flex items-center gap-1 text-[12px] font-semibold text-ink-soft"
+              style={{ background: 'transparent' }}
+            >
+              {toggleLabel}
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                style={{
+                  transform: collapsed ? 'none' : 'rotate(180deg)',
+                  transition: 'transform var(--dur-fast, .15s) var(--ease-out, ease)',
+                }}
+              />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setHidden(true)}
@@ -154,33 +196,83 @@ export function OnboardingChecklist() {
         />
       </div>
 
-      <ul className="flex flex-col gap-2 list-none p-0 m-0">
-        {state.steps.map((step) => (
-          <StepRow
-            key={step.key}
-            step={step}
-            lang={lang}
-            isCurrent={step.key === current?.key}
-            onGo={() => navigate(step.deep_link)}
-            ctaLabel={tr('Commencer', 'Start')}
-            nowLabel={tr('À faire maintenant', 'Do this next')}
-          />
-        ))}
-      </ul>
+      <div id={stepsId}>
+        {collapsed ? (
+          current && (
+            <NextStepRow
+              label={i18n(current.label_i18n, lang)}
+              onGo={() => navigate(current.deep_link)}
+              nextLabel={tr('Étape suivante', 'Next step')}
+              ctaLabel={tr('Commencer', 'Start')}
+            />
+          )
+        ) : (
+          <>
+            <ul className="flex flex-col gap-2 list-none p-0 m-0">
+              {state.steps.map((step) => (
+                <StepRow
+                  key={step.key}
+                  step={step}
+                  lang={lang}
+                  isCurrent={step.key === current?.key}
+                  onGo={() => navigate(step.deep_link)}
+                  ctaLabel={tr('Commencer', 'Start')}
+                  nowLabel={tr('À faire maintenant', 'Do this next')}
+                />
+              ))}
+            </ul>
 
-      {/* The tour lives here rather than as a permanent header button: it is a
-          first-run aid, and someone who wants to replay it is already looking at
-          the getting-started card. */}
+            {/* The tour lives here rather than as a permanent header button: it
+                is a first-run aid, and someone who wants to replay it is already
+                looking at the getting-started card. */}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('openrisk:tour'))}
+              className="mt-3 inline-flex items-center gap-1.5 text-[12px] self-start"
+              style={{ color: 'var(--fg-muted)' }}
+            >
+              <LifeBuoy size={13} />
+              {tr('Revoir la visite guidée', 'Replay the product tour')}
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// The folded card's single row: the next step and its call to action, nothing
+// struck through.
+function NextStepRow({
+  label,
+  onGo,
+  nextLabel,
+  ctaLabel,
+}: {
+  label: string;
+  onGo: () => void;
+  nextLabel: string;
+  ctaLabel: string;
+}) {
+  return (
+    <div
+      className="flex items-center gap-3 rounded-[12px] px-3 py-2"
+      style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }}
+      data-testid="checklist-next-step"
+    >
+      <div className="flex-1 min-w-0 text-[13px] text-ink">
+        <span className="text-ink-soft">{nextLabel} · </span>
+        <span className="font-semibold">{label}</span>
+      </div>
       <button
         type="button"
-        onClick={() => window.dispatchEvent(new CustomEvent('openrisk:tour'))}
-        className="mt-3 inline-flex items-center gap-1.5 text-[12px] self-start"
-        style={{ color: 'var(--fg-muted)' }}
+        onClick={onGo}
+        className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[filter] hover:brightness-110"
+        style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
       >
-        <LifeBuoy size={13} />
-        {tr('Revoir la visite guidée', 'Replay the product tour')}
+        {ctaLabel} <ArrowRight size={14} />
       </button>
-    </section>
+    </div>
   );
 }
 

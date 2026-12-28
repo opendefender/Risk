@@ -13,11 +13,12 @@
 //   • prefers-reduced-motion gets a toast instead of confetti, never nothing.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { OnboardingChecklist } from '../OnboardingChecklist';
+import { useUIStore } from '../../../store/uiStore';
 import { nextActionableStep } from '../useActivation';
 import {
   i18n,
@@ -156,6 +157,74 @@ describe('OnboardingChecklist — renders server state only', () => {
     const { container } = renderChecklist();
     await waitFor(() => expect(container.querySelector('section')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+// #1848: past 5 of 7, the card folds to one row so the overview is back on the
+// first screen.
+function sevenSteps(doneCount: number): ActivationStep[] {
+  return Array.from({ length: 7 }, (_, i) =>
+    step({
+      key: `s${i + 1}`,
+      order: i + 1,
+      primary: false,
+      completed: i < doneCount,
+      completed_at: i < doneCount ? '2026-12-01T00:00:00Z' : null,
+      label_i18n: { fr: `Étape ${i + 1}`, en: `Step ${i + 1}` },
+      deep_link: `/step-${i + 1}`,
+    }),
+  );
+}
+
+describe('OnboardingChecklist — folds once most steps are done (#1848)', () => {
+  it('stays unfolded below 5/7, with every row and no toggle', async () => {
+    getState.mockResolvedValue(state(sevenSteps(4)));
+    renderChecklist();
+    await screen.findByTestId('activation-step-s1');
+    expect(screen.getAllByTestId(/^activation-step-/)).toHaveLength(7);
+    expect(screen.queryByTestId('checklist-toggle')).toBeNull();
+    expect(screen.queryByTestId('checklist-next-step')).toBeNull();
+  });
+
+  it('opens folded at 5/7: no step rows, the next step and its link instead', async () => {
+    getState.mockResolvedValue(state(sevenSteps(5)));
+    renderChecklist();
+    const next = await screen.findByTestId('checklist-next-step');
+    expect(screen.queryAllByTestId(/^activation-step-/)).toHaveLength(0);
+    expect(next).toHaveTextContent('Étape 6');
+    expect(screen.getByText('5/7')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Commencer/ })).toBeInTheDocument();
+  });
+
+  it('unfolds and folds again from an accessible toggle', async () => {
+    getState.mockResolvedValue(state(sevenSteps(6)));
+    renderChecklist();
+    const toggle = await screen.findByTestId('checklist-toggle');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Afficher les étapes');
+    const controlled = toggle.getAttribute('aria-controls');
+    expect(controlled).toBeTruthy();
+    expect(document.getElementById(controlled as string)).not.toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Replier');
+    expect(screen.getAllByTestId(/^activation-step-/)).toHaveLength(7);
+    expect(screen.queryByTestId('checklist-next-step')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryAllByTestId(/^activation-step-/)).toHaveLength(0);
+  });
+
+  it('keeps the close button working while folded', async () => {
+    getState.mockResolvedValue(state(sevenSteps(5)));
+    const { container } = renderChecklist();
+    fireEvent.click(await screen.findByTestId('checklist-close'));
+    await waitFor(() => expect(container.querySelector('section')).toBeNull());
+    // The preference lives in the shared UI store; reset it for the next test.
+    useUIStore.setState({ checklistHidden: false });
   });
 });
 
