@@ -14,7 +14,7 @@ that must not be written here again.
 
 | Library | Licence | Maintenance | Notes |
 |---|---|---|---|
-| `crewjam/saml` 0.6.5 | BSD-2-Clause | Pushed 2026-12-28, not archived | Service provider and identity provider. Can refuse SHA-1, unknown conditions and replays. Six advisories published on 2026-12-23, one high (custom `SignatureVerifier`, which we do not use), all fixed in 0.6.5 |
+| `crewjam/saml` 0.6.5 | BSD-2-Clause | Pushed 2026-12-28, not archived | Service provider and identity provider. Can refuse SHA-1, unknown conditions and replays. 31 advisories published since 2026-12-20, three high, all fixed in 0.6.5 or before. It must be kept current |
 | `russellhaering/gosaml2` 0.13.0 | Apache-2.0 | Pushed 2026-12-28, not archived | Service provider only. Advisories published on 2026-12-27, two high, fixed in 0.13.0 |
 | Our own code | — | — | What #866 removed |
 

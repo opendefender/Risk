@@ -8,6 +8,7 @@ package handler
 import (
 	"crypto/subtle"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/crewjam/saml"
@@ -116,13 +117,14 @@ func SAML2ACS(c *fiber.Ctx) error {
 
 	proven, err := samlProvider.Verify(c.FormValue("SAMLResponse"), flow.RequestID)
 	if err != nil {
-		code := "assertion_rejected"
+		code, reason := "assertion_rejected", err.Error()
 		var status saml.ErrBadStatus
 		if errors.As(err, &status) {
 			// The identity provider itself said no; its answer is not a sign-in.
-			code = "provider_error"
+			// Its free text is left out: nothing has been verified at this point.
+			code, reason = "provider_error", "status "+status.Status+" "+status.SubStatus
 		}
-		log.Warn().Err(err).Msg("saml: response refused")
+		log.Warn().Str("reason", clip(reason, maxLoggedReason)).Msg("saml: response refused")
 		return oauthFlowFailure(c, code, samlProviderName, locale, flow.InvitationToken)
 	}
 
@@ -148,6 +150,17 @@ func SAML2ACS(c *fiber.Ctx) error {
 		return oauthResolveFailure(c, err, samlProviderName, locale)
 	}
 	return issueSSOSession(c, result.User, samlProviderName, flow.ReturnTo, locale)
+}
+
+// maxLoggedReason bounds what a refused response can write to the log: some
+// reasons quote it, and anyone can post one.
+const maxLoggedReason = 500
+
+func clip(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return strings.ToValidUTF8(s[:n], "") + "…"
 }
 
 // SAMLMetadata serves the service provider metadata, once SAML is on.

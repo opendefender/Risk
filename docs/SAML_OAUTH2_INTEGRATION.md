@@ -57,7 +57,7 @@ services:
 and set `SAML2_IDP_METADATA_FILE=/etc/openrisk/idp-metadata.xml` in `.env`.
 
 After a restart, the login screen shows *Company SSO (SAML)*. The backend refuses to start if
-the file is missing, is not identity provider metadata, has no signing certificate or no
+the file is missing, is not identity provider metadata, has no signing certificate valid today or no
 HTTPS sign-in address for the HTTP-Redirect binding, or if a required variable is missing.
 Our own metadata is then at `/api/v1/auth/saml2/metadata`.
 

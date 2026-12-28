@@ -15,6 +15,8 @@ import (
 
 	"github.com/crewjam/saml"
 	"github.com/gofiber/fiber/v2"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/require"
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
@@ -175,6 +177,27 @@ func TestSAMLACS_RefusedByTheIdentityProvider(t *testing.T) {
 	redirect, state, cookie := f.start("")
 	response := f.answer(redirect, func(r *samltest.Reply) { r.StatusCode = saml.StatusResponder })
 	requireSAMLLoginError(t, f.post(response, state, cookie.Value), "provider_error")
+}
+
+func TestSAMLACS_LogsABoundedReason(t *testing.T) {
+	var logged bytes.Buffer
+	prev := log.Logger
+	t.Cleanup(func() { log.Logger = prev })
+	log.Logger = zerolog.New(&logged)
+
+	f := newSAMLFixture(t)
+	redirect, state, cookie := f.start("")
+	response := f.answer(redirect, func(r *samltest.Reply) {
+		r.StatusCode, r.Unsigned = saml.StatusResponder, true // anyone can post this
+		r.Tamper = func(b []byte) []byte {
+			return bytes.ReplaceAll(b, []byte("refused"), bytes.Repeat([]byte("secret "), 5000))
+		}
+	})
+	requireSAMLLoginError(t, f.post(response, state, cookie.Value), "provider_error")
+	require.Contains(t, logged.String(), saml.StatusResponder)
+	require.NotContains(t, logged.String(), "secret")
+
+	require.Len(t, clip(strings.Repeat("a", 600), 500), 500+len("…"))
 }
 
 func TestSAMLACS_AcceptsAnInvitation(t *testing.T) {

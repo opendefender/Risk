@@ -46,11 +46,22 @@ type IDP struct {
 // New makes an identity provider with its own key.
 func New(t *testing.T) *IDP {
 	t.Helper()
+	return newIDP(t, time.Now().Add(time.Hour))
+}
+
+// NewExpired makes one whose signing certificate has expired.
+func NewExpired(t *testing.T) *IDP {
+	t.Helper()
+	return newIDP(t, time.Now().Add(-time.Minute))
+}
+
+func newIDP(t *testing.T, notAfter time.Time) *IDP {
+	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "idp"},
-		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: notAfter,
 	}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
 	require.NoError(t, err)

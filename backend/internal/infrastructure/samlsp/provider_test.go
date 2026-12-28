@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 
@@ -262,6 +263,10 @@ func TestNew_ConfigurationIsAllOrNothing(t *testing.T) {
 		"no certificate": func(c *Config) {
 			c.IDPMetadataFile = file(bytes.ReplaceAll(raw, []byte("X509Certificate"), []byte("Other")))
 		},
+		"unreadable certificate": func(c *Config) {
+			c.IDPMetadataFile = file(regexp.MustCompile(`(X509Certificate[^>]*>)[^<]+`).ReplaceAll(raw, []byte("${1}bm90IGEgY2VydGlmaWNhdGU=")))
+		},
+		"expired certificate": func(c *Config) { c.IDPMetadataFile = samltest.NewExpired(t).MetadataFile() },
 		"plain http sign-in": func(c *Config) {
 			c.IDPMetadataFile = file(bytes.ReplaceAll(raw, []byte("https://idp"), []byte("http://idp")))
 		},

@@ -12,6 +12,7 @@ package samlsp
 
 import (
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/xml"
@@ -20,6 +21,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/crewjam/saml"
 	crewsamlsp "github.com/crewjam/saml/samlsp"
@@ -31,8 +33,9 @@ import (
 // wrapped error says which check failed; it is for the log, not for the user.
 var ErrRejected = errors.New("saml response rejected")
 
-// maxResponseLen bounds the base64 text that is decoded and parsed.
-const maxResponseLen = 256 << 10
+// maxResponseLen bounds the base64 text that is decoded and parsed. A real
+// response is around 10 KB; one listing hundreds of groups still fits.
+const maxResponseLen = 128 << 10
 
 // Config is what the operator sets.
 type Config struct {
@@ -95,8 +98,11 @@ func New(cfg Config) (*Provider, error) {
 	if err != nil {
 		return nil, fmt.Errorf("SAML2_IDP_METADATA_FILE: not identity provider metadata: %w", err)
 	}
-	if idp.EntityID == "" || !hasSigningCertificate(idp) {
-		return nil, errors.New("SAML2_IDP_METADATA_FILE: the metadata has no entity ID or no signing certificate")
+	if idp.EntityID == "" {
+		return nil, errors.New("SAML2_IDP_METADATA_FILE: the metadata has no entity ID")
+	}
+	if err := checkSigningCertificates(idp, time.Now()); err != nil {
+		return nil, fmt.Errorf("SAML2_IDP_METADATA_FILE: %w", err)
 	}
 
 	p := &Provider{
@@ -134,15 +140,35 @@ func isSafeURL(u *url.URL) bool {
 	return false
 }
 
-func hasSigningCertificate(idp *saml.EntityDescriptor) bool {
+// checkSigningCertificates refuses certificates no sign-in could be verified
+// with. The library reads them only when a response arrives, and one it cannot
+// read makes it refuse every response.
+func checkSigningCertificates(idp *saml.EntityDescriptor, now time.Time) error {
+	valid := false
 	for _, role := range idp.IDPSSODescriptors {
 		for _, key := range role.KeyDescriptors {
-			if (key.Use == "" || key.Use == "signing") && len(key.KeyInfo.X509Data.X509Certificates) > 0 {
-				return true
+			if key.Use != "" && key.Use != "signing" {
+				continue
+			}
+			for _, c := range key.KeyInfo.X509Data.X509Certificates {
+				der, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(c.Data), ""))
+				if err != nil {
+					return fmt.Errorf("a signing certificate is not base64: %w", err)
+				}
+				cert, err := x509.ParseCertificate(der)
+				if err != nil {
+					return fmt.Errorf("a signing certificate cannot be read: %w", err)
+				}
+				if !now.Before(cert.NotBefore) && !now.After(cert.NotAfter) {
+					valid = true
+				}
 			}
 		}
 	}
-	return false
+	if !valid {
+		return errors.New("no signing certificate is valid today")
+	}
+	return nil
 }
 
 // ACSPath is the path the identity provider posts back to.
