@@ -6,13 +6,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PreferencesSync } from '../PreferencesSync';
 import { usePreferenceStore } from '../../../shared/preferences/preferenceStore';
-import { useUIStore } from '../../../store/uiStore';
+import { syncFromStorage, useUIStore } from '../../../store/uiStore';
 import type { MyProfile } from '../profileService';
 
 const getMe = vi.fn();
+const updateMe = vi.fn();
 vi.mock('../profileService', () => ({
-  profileService: { getMe: () => getMe() },
+  profileService: {
+    getMe: () => getMe(),
+    updateMe: (patch: unknown) => updateMe(patch),
+  },
 }));
+
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: (msg: string) => toastError(msg) } }));
 
 function profile(over: Partial<MyProfile>): MyProfile {
   return {
@@ -45,6 +52,8 @@ function mount() {
 
 beforeEach(() => {
   getMe.mockReset();
+  updateMe.mockReset();
+  toastError.mockReset();
   usePreferenceStore.getState().clear();
   useUIStore.getState().setLang('fr');
   useUIStore.getState().setThemeMode('light');
@@ -80,5 +89,76 @@ describe('PreferencesSync', () => {
     mount();
     await waitFor(() => expect(getMe).toHaveBeenCalled());
     expect(useUIStore.getState().lang).toBe('fr');
+  });
+});
+
+/** Long enough for THEME_SAVE_DELAY_MS plus the request. */
+const SAVE_WAIT = { timeout: 2000 };
+
+describe('PreferencesSync — saving the theme chosen in the app (#1853)', () => {
+  it('TestSaveTheme_Success: saves a theme chosen from the header to the profile', async () => {
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+
+    useUIStore.getState().setThemeMode('dark');
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ theme_mode: 'dark' }), SAVE_WAIT);
+    expect(updateMe).toHaveBeenCalledTimes(1);
+    expect(useUIStore.getState().themeMode).toBe('dark');
+  });
+
+  it('sends one request for several quick presses, with the last choice', async () => {
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+
+    useUIStore.getState().setThemeMode('dark');
+    useUIStore.getState().setThemeMode('system');
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ theme_mode: 'system' }), SAVE_WAIT);
+    expect(updateMe).toHaveBeenCalledTimes(1);
+  });
+
+  it('TestSaveTheme_NotFound: does not save back a theme that came from the profile', async () => {
+    getMe.mockResolvedValue(profile({ theme_mode: 'dark' }));
+    mount();
+    await waitFor(() => expect(useUIStore.getState().themeMode).toBe('dark'));
+
+    await new Promise((r) => setTimeout(r, 900));
+    expect(updateMe).not.toHaveBeenCalled();
+  });
+
+  it('TestSaveTheme_Unauthorized: a refused save restores the theme and says so', async () => {
+    getMe.mockResolvedValue(
+      profile({ theme_mode: 'light', effective: { timezone: 'Africa/Douala' } }),
+    );
+    updateMe.mockRejectedValue(new Error('403'));
+    mount();
+    // The profile has landed (and its theme was applied) before the press.
+    await waitFor(() => expect(usePreferenceStore.getState().timeZone).toBe('Africa/Douala'));
+
+    useUIStore.getState().setThemeMode('dark');
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalled(), SAVE_WAIT);
+    await waitFor(() => expect(toastError).toHaveBeenCalled(), SAVE_WAIT);
+    await waitFor(() => expect(useUIStore.getState().themeMode).toBe('light'));
+  });
+
+  it('does not save a theme picked up from another tab', async () => {
+    getMe.mockResolvedValue(profile({}));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+
+    const stored = JSON.parse(localStorage.getItem('openrisk-ui') ?? '{"state":{},"version":0}');
+    stored.state.themeMode = 'dark';
+    localStorage.setItem('openrisk-ui', JSON.stringify(stored));
+    await syncFromStorage();
+    expect(useUIStore.getState().themeMode).toBe('dark');
+
+    await new Promise((r) => setTimeout(r, 900));
+    expect(updateMe).not.toHaveBeenCalled();
   });
 });

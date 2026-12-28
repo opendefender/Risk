@@ -129,6 +129,16 @@ let latestLangRequest: Lang | undefined;
 /** True while syncFromStorage re-reads another tab's write (#1853). */
 let syncingFromOtherTab = false;
 
+/**
+ * Whether the store change being notified right now came from another tab.
+ * Store subscribers are called synchronously inside the re-read, so they can
+ * tell a change this tab made from one it merely picked up — the tab that made
+ * it has already acted on it (saved it to the profile, for one).
+ */
+export function isSyncingFromOtherTab(): boolean {
+  return syncingFromOtherTab;
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set, get) => ({

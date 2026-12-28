@@ -246,7 +246,8 @@
     "mitigationAddedSuccess": "Plan d'atténuation ajouté avec succès",
     "mitigationUpdatedSuccess": "Plan d'atténuation mis à jour avec succès",
     "mitigationDeletedSuccess": "Plan d'atténuation supprimé avec succès",
-    "exportCompleted": "Export terminé"
+    "exportCompleted": "Export terminé",
+    "themeNotSaved": "Thème non enregistré dans votre profil : il a été rétabli."
   },
   "filters": {
     "status": "Statut",
