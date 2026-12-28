@@ -6,7 +6,7 @@
 /** @vitest-environment jsdom */
 // #1863: the live score in "Nouveau risque" stayed at 2,5/30 whatever the
 // pickers said. This drives the real preview hook against a stubbed endpoint.
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -129,7 +129,9 @@ describe('CreateRiskModal live score', () => {
     const user = userEvent.setup();
     await user.click(screen.getByTestId('create-risk-p-5'));
 
-    expect(await screen.findByTestId('create-risk-score-error', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('create-risk-score-error', {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(card).not.toHaveTextContent('2,5/30');
 
     // Retrying reaches the server again and shows the current values.

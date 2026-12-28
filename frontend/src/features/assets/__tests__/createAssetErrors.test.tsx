@@ -29,7 +29,13 @@ vi.mock('../../../hooks/useToast', () => ({
 
 import { CreateAssetModal } from '../CreateAssetModal';
 
-const engine: AttributeDef = { key: 'engine', label: 'Moteur', label_en: 'Engine', type: 'string', required: true };
+const engine: AttributeDef = {
+  key: 'engine',
+  label: 'Moteur',
+  label_en: 'Engine',
+  type: 'string',
+  required: true,
+};
 const version: AttributeDef = { key: 'version', label: 'Version', type: 'string' };
 
 function badRequest(message: string): AxiosError {
@@ -47,7 +53,10 @@ async function fillNameAndCategory(onClose = vi.fn()) {
   const user = userEvent.setup();
   render(<CreateAssetModal isOpen onClose={onClose} />);
   await user.type(screen.getByPlaceholderText('Production-DB-01'), 'DB-01');
-  await user.selectOptions(document.getElementById('create-asset-category') as HTMLSelectElement, 'database');
+  await user.selectOptions(
+    document.getElementById('create-asset-category') as HTMLSelectElement,
+    'database',
+  );
   return user;
 }
 
@@ -56,7 +65,9 @@ describe('createAssetErrors helpers', () => {
     expect(missingRequiredAttributes([engine, version], {})).toEqual(['engine']);
     expect(missingRequiredAttributes([engine], { engine: '  ' })).toEqual(['engine']);
     expect(missingRequiredAttributes([engine], { engine: 'postgres' })).toEqual([]);
-    expect(missingRequiredAttributes([{ ...engine, type: 'boolean' }], { engine: false })).toEqual([]);
+    expect(missingRequiredAttributes([{ ...engine, type: 'boolean' }], { engine: false })).toEqual(
+      [],
+    );
   });
 
   it('maps a server message to the attribute it names, in either language', () => {
@@ -75,7 +86,9 @@ describe('asset creation dialog', () => {
   it('names a missing required attribute in the dialog without calling the API', async () => {
     const onClose = vi.fn();
     const user = await fillNameAndCategory(onClose);
-    await user.click(screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }));
+    await user.click(
+      screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }),
+    );
 
     expect(await screen.findByTestId('create-asset-error')).toBeInTheDocument();
     expect(screen.getByText(/champ obligatoire|required field/i)).toBeInTheDocument();
@@ -89,7 +102,9 @@ describe('asset creation dialog', () => {
     mutateAsync.mockRejectedValue(badRequest('port must be at most 65535'));
     const onClose = vi.fn();
     const user = await fillNameAndCategory(onClose);
-    await user.click(screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }));
+    await user.click(
+      screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }),
+    );
 
     const alert = await screen.findByTestId('create-asset-error');
     expect(alert).toHaveTextContent('port must be at most 65535');
@@ -103,7 +118,9 @@ describe('asset creation dialog', () => {
     mutateAsync.mockRejectedValue(badRequest('Moteur is required'));
     const user = await fillNameAndCategory();
     await user.type(screen.getByLabelText(/Moteur/), 'x');
-    await user.click(screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }));
+    await user.click(
+      screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }),
+    );
 
     expect(await screen.findByTestId('create-asset-error')).toHaveTextContent('Moteur is required');
     expect(screen.getAllByText('Moteur is required')).toHaveLength(2);

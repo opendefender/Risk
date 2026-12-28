@@ -8,6 +8,7 @@ package authmail
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -150,12 +151,13 @@ func (a *Async) dispatch(kind, to string, fn func(context.Context) error) {
 }
 
 // logFailure records one failed send without the recipient's mailbox. SMTP
-// replies often echo the address ("550 <x@y> unknown"), so it is scrubbed from
-// the error text too.
+// replies often echo the address ("550 <x@y> unknown"), in any case, so it is
+// scrubbed from the error text too.
 func (a *Async) logFailure(kind, to string, err error) {
 	msg := err.Error()
 	if to != "" {
-		msg = strings.ReplaceAll(msg, to, "<redacted>")
+		// Case-insensitive: servers often echo the address in another case.
+		msg = regexp.MustCompile("(?i)"+regexp.QuoteMeta(to)).ReplaceAllString(msg, "<redacted>")
 	}
 	a.log.Error().
 		Str("email_kind", kind).

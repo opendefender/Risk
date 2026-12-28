@@ -25,6 +25,13 @@ func (failingSender) SendEmail(_ context.Context, to, _, _ string) error {
 	return errors.New("550 5.1.1 <" + to + ">: mailbox unavailable")
 }
 
+// shoutingSender echoes the recipient upper-cased, as some servers do.
+type shoutingSender struct{}
+
+func (shoutingSender) SendEmail(_ context.Context, to, _, _ string) error {
+	return errors.New("550 <" + strings.ToUpper(to) + "> unknown")
+}
+
 type okSender struct{}
 
 func (okSender) SendEmail(context.Context, string, string, string) error { return nil }
@@ -95,5 +102,20 @@ func TestAsync_SuccessfulSendLogsNothing(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	if out := buf.String(); out != "" {
 		t.Fatalf("a delivered email must not be logged as a failure: %s", out)
+	}
+}
+
+func TestAsync_AddressIsScrubbedWhateverItsCase(t *testing.T) {
+	buf := &syncBuffer{}
+	a := NewAsync(New(shoutingSender{}))
+	a.log = zerolog.New(buf)
+
+	_ = a.SendResetLink(context.Background(), "alice@bank.example", "Alice", "https://app.test/x", "fr")
+	out := waitFor(t, buf)
+	if out == "" {
+		t.Fatal("a failed reset email must be logged")
+	}
+	if strings.Contains(strings.ToLower(out), "alice@bank.example") {
+		t.Fatalf("the address must be scrubbed in any case: %s", out)
 	}
 }

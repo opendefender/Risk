@@ -31,7 +31,9 @@ const plan = {
   plan: {
     summary: 'Résumé',
     recommended_strategy: 'mitigate',
-    actions: [{ title: 'Réduire la probabilité', description: 'Second opérateur', priority: 'high' }],
+    actions: [
+      { title: 'Réduire la probabilité', description: 'Second opérateur', priority: 'high' },
+    ],
     rationale: 'Règles',
   },
 };

@@ -228,3 +228,29 @@ func TestMatchTreatmentTheme_WordBoundaries(t *testing.T) {
 		t.Fatalf("UPS should match the power theme, got %+v", th)
 	}
 }
+
+// Review of #1863: raw substrings sent "Powershell" to the power theme and
+// "Accounting" to access. Keywords now match on word boundaries.
+func TestMatchTreatmentTheme_NoFalseFriends(t *testing.T) {
+	cases := []struct{ name, notKey, wantKey string }{
+		{"Powershell abuse on admin servers", "power", ""},
+		{"Firewall misconfiguration", "power", ""},
+		{"Accounting fraud", "access", "fraud"},
+		{"Panne électrique du datacenter", "", "power"},
+		{"Fuite de données personnelles", "", "data"},
+		{"Accès d'un prestataire non révoqué", "", ""},
+	}
+	for _, c := range cases {
+		th := matchTreatmentTheme(RiskContext{Name: c.name})
+		key := ""
+		if th != nil {
+			key = th.key
+		}
+		if c.notKey != "" && key == c.notKey {
+			t.Errorf("%q must not select %q", c.name, c.notKey)
+		}
+		if c.wantKey != "" && key != c.wantKey {
+			t.Errorf("%q: want %q, got %q", c.name, c.wantKey, key)
+		}
+	}
+}

@@ -15,8 +15,9 @@ import "strings"
 type treatmentTheme struct {
 	key string
 	// keywords are matched against the risk's title, description and tags,
-	// lower-cased and stripped of accents, as substrings, so a stem ("indisponib")
-	// covers its inflections.
+	// lower-cased and stripped of accents, on word boundaries: a plain keyword
+	// is a whole word or phrase ("fire" does not match "firewall"), and one
+	// ending in "*" is a word prefix ("indisponib*" covers its inflections).
 	keywords []string
 	labelFR  string
 	labelEN  string
@@ -28,8 +29,8 @@ type treatmentTheme struct {
 var treatmentThemes = []treatmentTheme{
 	{
 		key: "availability",
-		keywords: []string{"panne", "coupure", "indisponib", "outage", "downtime", "telecom", "lien ", "liaison",
-			"fibre", "operateur", "connectivit", "bande passante", "bandwidth", "reseau", "network", " isp ", " wan "},
+		keywords: []string{"panne*", "coupure*", "indisponib*", "outage*", "downtime", "telecom*", "lien", "liens", "liaison*",
+			"fibre*", "operateur*", "connectivit*", "bande passante", "bandwidth", "reseau*", "network*", "isp", "wan"},
 		labelFR: "disponibilité d'un service ou d'une liaison",
 		labelEN: "availability of a service or link",
 		likelihoodFR: "Contractualiser un niveau de service (SLA) avec l'opérateur, superviser la liaison en continu " +
@@ -42,10 +43,12 @@ var treatmentThemes = []treatmentTheme{
 			"the business continuity plan on this scenario.",
 	},
 	{
-		key:      "power",
-		keywords: []string{"electri", "power", "onduleur", " ups ", "groupe electrogene", "generator", "climatisation", "cooling", "datacenter", "salle serveur", "incendie", "fire", "inondation", "flood"},
-		labelFR:  "infrastructure physique (énergie, salle, sinistre)",
-		labelEN:  "physical infrastructure (power, room, disaster)",
+		key: "power",
+		keywords: []string{"electri*", "panne electrique", "power outage", "power supply", "power failure", "onduleur*", "ups",
+			"groupe electrogene", "generator*", "climatisation", "cooling", "datacenter*", "data center", "salle serveur",
+			"salle informatique", "incendie*", "fire", "inondation*", "flood*"},
+		labelFR: "infrastructure physique (énergie, salle, sinistre)",
+		labelEN: "physical infrastructure (power, room, disaster)",
 		likelihoodFR: "Entretenir onduleurs, groupe électrogène et climatisation selon un calendrier, " +
 			"et superviser température et alimentation de la salle.",
 		likelihoodEN: "Maintain UPS, generator and cooling on a schedule, " +
@@ -57,7 +60,7 @@ var treatmentThemes = []treatmentTheme{
 	},
 	{
 		key: "ransomware",
-		keywords: []string{"rancongiciel", "ransomware", "malware", "logiciel malveillant", "virus", "cryptolocker",
+		keywords: []string{"rancongiciel*", "ransomware*", "malware*", "logiciel malveillant", "virus", "cryptolocker",
 			"chiffrement malveillant"},
 		labelFR: "logiciel malveillant ou rançongiciel",
 		labelEN: "malware or ransomware",
@@ -72,8 +75,9 @@ var treatmentThemes = []treatmentTheme{
 	},
 	{
 		key: "access",
-		keywords: []string{"acces", "access", "mot de passe", "password", "identifiant", "credential", "compte utilisateur",
-			"account", "authentif", "phishing", "hameconnage", "privilege", " rdp ", " vpn ", "intrusion", "piratage"},
+		keywords: []string{"acces", "access", "acces non autorise", "mot de passe", "password*", "identifiant*", "credential*",
+			"compte utilisateur", "user account", "authentif*", "authentication", "phishing", "hameconnage", "privilege*",
+			"rdp", "vpn", "intrusion*", "piratage", "mfa"},
 		labelFR: "accès non autorisé",
 		labelEN: "unauthorised access",
 		likelihoodFR: "Imposer l'authentification multifacteur sur les accès distants et à privilèges, " +
@@ -87,8 +91,8 @@ var treatmentThemes = []treatmentTheme{
 	},
 	{
 		key: "data",
-		keywords: []string{"fuite", "leak", "donnees personnelles", "personal data", "confidentialit", "breach",
-			"exfiltr", "divulgation", "disclosure", "vol de donnees", "data theft"},
+		keywords: []string{"fuite*", "leak*", "donnees personnelles", "personal data", "confidentialit*", "breach*",
+			"exfiltr*", "divulgation*", "disclosure*", "vol de donnees", "data theft"},
 		labelFR: "fuite ou divulgation de données",
 		labelEN: "data leak or disclosure",
 		likelihoodFR: "Classifier les données, restreindre leur accès au besoin d'en connaître et chiffrer " +
@@ -102,7 +106,7 @@ var treatmentThemes = []treatmentTheme{
 	},
 	{
 		key: "vendor",
-		keywords: []string{"fournisseur", "prestataire", "sous-traitan", "vendor", "supplier", "third party",
+		keywords: []string{"fournisseur*", "prestataire*", "sous-traitan*", "vendor*", "supplier*", "third party", "third-party",
 			"tiers", "infogerance", "cloud provider"},
 		labelFR: "dépendance à un tiers",
 		labelEN: "third-party dependency",
@@ -117,7 +121,7 @@ var treatmentThemes = []treatmentTheme{
 	},
 	{
 		key:      "fraud",
-		keywords: []string{"fraude", "fraud", "detournement", "embezzl", "faux virement", "usurpation", "impersonat"},
+		keywords: []string{"fraude*", "fraud*", "detournement*", "embezzl*", "faux virement", "usurpation*", "impersonat*"},
 		labelFR:  "fraude",
 		labelEN:  "fraud",
 		likelihoodFR: "Séparer les tâches sensibles, exiger une double validation des paiements et " +
@@ -141,9 +145,9 @@ var accentFolder = strings.NewReplacer(
 func matchTreatmentTheme(in RiskContext) *treatmentTheme {
 	text := " " + accentFolder.Replace(strings.ToLower(strings.Join(
 		append([]string{in.Name, in.Description, in.AssetType}, in.Tags...), " "))) + " "
-	// Punctuation becomes a space, so " rdp " matches "RDP," and "(VPN)".
+	// Punctuation becomes a space, so "rdp" matches "RDP," and "(VPN)".
 	text = strings.Map(func(r rune) rune {
-		if strings.ContainsRune(".,;:!?()[]{}\"«»/", r) {
+		if strings.ContainsRune(".,;:!?()[]{}\"«»/'", r) {
 			return ' '
 		}
 		return r
@@ -153,7 +157,7 @@ func matchTreatmentTheme(in RiskContext) *treatmentTheme {
 	for i := range treatmentThemes {
 		hits := 0
 		for _, kw := range treatmentThemes[i].keywords {
-			if strings.Contains(text, kw) {
+			if keywordIn(text, kw) {
 				hits++
 			}
 		}
@@ -162,4 +166,13 @@ func matchTreatmentTheme(in RiskContext) *treatmentTheme {
 		}
 	}
 	return best
+}
+
+// keywordIn reports whether kw occurs in text (space-padded, normalised) on word
+// boundaries: as a whole word or phrase, or as a word prefix when it ends in "*".
+func keywordIn(text, kw string) bool {
+	if stem, ok := strings.CutSuffix(kw, "*"); ok {
+		return strings.Contains(text, " "+stem)
+	}
+	return strings.Contains(text, " "+kw+" ")
 }

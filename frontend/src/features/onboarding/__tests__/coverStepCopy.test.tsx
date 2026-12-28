@@ -57,7 +57,13 @@ function risk(measured: boolean): PostureRiskView {
       value: measured ? 1.2 : 1.9,
       level: 'low',
       reduction: measured ? 0.7 : 0,
-      coverage: { measured, ratio: measured ? 0.5 : 0, effectiveness: 0, applicable: measured ? 2 : 0, total: 4 },
+      coverage: {
+        measured,
+        ratio: measured ? 0.5 : 0,
+        effectiveness: 0,
+        applicable: measured ? 2 : 0,
+        total: 4,
+      },
       formula_version: 'v1',
     },
   } as PostureRiskView;
