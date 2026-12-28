@@ -190,8 +190,8 @@ func summaryFixture() (*fakeSummaryRepo, uuid.UUID, uuid.UUID) {
 		exposure: map[uuid.UUID][]domain.RiskExposureInput{
 			a: {
 				{SLEXAF: f64(1000), ARO: f64(2), Criticality: domain.CriticalityHighNew, Quantified: true}, // explicit: 2000
-				{Criticality: domain.CriticalityCriticalNew},                             // reference
-				{Criticality: domain.CriticalityLevel("LOW")},                            // legacy upper-case, reference
+				{Criticality: domain.CriticalityCriticalNew},                                               // reference
+				{Criticality: domain.CriticalityLevel("LOW")},                                              // legacy upper-case, reference
 			},
 			b: {{SLEXAF: f64(1e9), ARO: f64(1), Quantified: true}},
 		},
