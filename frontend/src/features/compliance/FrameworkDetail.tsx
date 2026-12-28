@@ -204,7 +204,7 @@ export function FrameworkDetail() {
               <span
                 tabIndex={0}
                 data-testid="framework-catalog-version"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft px-2.5 py-1 rounded-full bg-surface-3 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex flex-wrap items-center gap-x-1.5 max-w-full text-xs font-semibold text-ink-soft px-2.5 py-1 rounded-[12px] bg-surface-3 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {fw.catalog_version
                   ? t('compliance.catalogVersion.known', { version: fw.catalog_version })
