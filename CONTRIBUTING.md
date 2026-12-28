@@ -1,434 +1,131 @@
-# Contributing to OpenRisk
+# Contributing to OpenDefender Risk
 
-Thank you for your interest in contributing to OpenRisk! This document provides guidelines and instructions for contributing to our risk management platform and its open-source core.
+Thank you for giving some of your time to this project. This page tells you where to start, how to run the code, and what we look at before merging.
 
-## Table of Contents
+New here? Pick a [good first issue](https://github.com/opendefender/Risk/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22), leave a comment to say you are on it, and ask anything you need in the issue.
 
-1. [Code of Conduct](#code-of-conduct)
-2. [Asking Questions](#asking-questions)
-3. [Providing Feedback](#providing-feedback)
-4. [Reporting Bugs](#reporting-bugs)
-5. [Suggesting Features](#suggesting-features)
-6. [Contributing Code](#contributing-code)
-7. [Pull Request Process](#pull-request-process)
-8. [Development Setup](#development-setup)
-9. [Testing](#testing)
-10. [Documentation](#documentation)
-11. [Community](#community)
-12. [Contributor License Agreement (CLA)](#contributor-license-agreement-cla)
+## Contents
 
-## Code of Conduct
+1. [Ask a question](#ask-a-question)
+2. [Report a bug](#report-a-bug)
+3. [Suggest a feature](#suggest-a-feature)
+4. [Set up the project](#set-up-the-project)
+5. [Make a change](#make-a-change)
+6. [Open a pull request](#open-a-pull-request)
+7. [Code of conduct](#code-of-conduct)
+8. [Contributor License Agreement (CLA)](#contributor-license-agreement-cla)
 
-This project and everyone participating in it is governed by our [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to [conduct@openrisk.io](mailto:conduct@openrisk.io).
+## Ask a question
 
-## Asking Questions
+- How to use or install the product: [the documentation](https://opendefender.app/docs).
+- Anything else: [GitHub Discussions](https://github.com/opendefender/Risk/discussions).
+- Not something you want to write in public: [contact@opendefender.app](mailto:contact@opendefender.app).
 
-Before opening an issue for a question, please:
+## Report a bug
 
-1. **Check the documentation** at [https://docs.openrisk.io](https://docs.openrisk.io)
-2. **Search existing issues** to see if your question has been answered
-3. **Review the FAQ** section in the [README](README.md)
-4. **Ask on the community forums** at [https://community.openrisk.io](https://community.openrisk.io)
+**A security flaw never goes in a public issue.** Follow [SECURITY.md](SECURITY.md).
 
-For coding questions, consider asking on:
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/openrisk) using the `openrisk` tag
-- Our [GitHub Discussions](https://github.com/opendefender/OpenRisk/discussions)
-- Our [Discord Community](https://discord.gg/openrisk)
-
-## Providing Feedback
-
-Your comments and feedback are welcome. You can share feedback through:
-
-1. **GitHub Issues** - For specific bugs or feature requests
-2. **GitHub Discussions** - For general feedback and ideas
-3. **Email** - [feedback@openrisk.io](mailto:feedback@openrisk.io)
-4. **Community Chat** - Join our [Discord community](https://discord.gg/openrisk)
-
-## Reporting Bugs
-
-### Before Submitting a Bug Report
-
-- **Check the FAQ** - Your issue might already be answered
-- **Check the documentation** - The behavior might be expected
-- **Search existing issues** - Your bug might already be reported
-- **Try disabling extensions/plugins** - If applicable, to isolate the issue
-- **Collect diagnostics** - Gather version info, logs, and environment details
-
-### How to Submit a Good Bug Report
-
-File one bug per issue. Do not enumerate multiple bugs in a single issue.
-
-**Use a clear and descriptive title** that identifies the problem.
-
-**Describe the exact steps to reproduce the problem**:
-
-1. First step
-2. Second step
-3. Specific example to demonstrate the steps
-
-**Provide specific examples** to demonstrate the steps. Include links to files or GitHub projects, or copy/paste snippets, which you use in those examples.
-
-**Describe the behavior you observed** and **point out what exactly is the problem** with that behavior.
-
-**Explain which behavior you expected to see** instead and why.
-
-**Include screenshots and animated GIFs** if possible. You can use [this tool](https://www.cockos.com/licecap/) to record GIFs on macOS and Windows, and [this tool](https://github.com/colinkeenan/silentcast) or [this tool](https://github.com/GNOME/byzanz) on Linux.
-
-**Include your environment**:
-
-```
-- OpenRisk Version: [e.g. 1.0.0]
-- OS and Version: [e.g. macOS 13.0, Ubuntu 22.04, Windows 11]
-- Browser: [e.g. Chrome, Firefox, Safari]
-- Node Version: [e.g. 18.0.0]
-- Go Version: [e.g. 1.26.9]
-- Docker/Kubernetes: [if using containerized deployment]
-```
-
-**Include relevant logs**:
-
-- Application logs from `/var/log/openrisk/`
-- Database query logs
-- API endpoint responses
-- Browser console errors
-
-### Bug Report Template
+For everything else, [open an issue](https://github.com/opendefender/Risk/issues/new). One bug per issue, with:
 
 ```markdown
-## Summary
-[Brief description of the bug]
+## What happened
 
-## Steps to Reproduce
-1. [First step]
-2. [Second step]
-3. [Expected result]
+## What you expected
 
-## Actual Behavior
-[What actually happened]
-
-## Expected Behavior
-[What should have happened]
+## Steps to reproduce
+1.
+2.
 
 ## Environment
-- OpenRisk Version: [version]
-- OS: [operating system]
-- Browser: [if web UI issue]
+- Version: (shown by GET /api/v1/health)
+- Installed with: Docker Compose / Helm / from source
+- Browser, if it is a screen problem:
 
-## Logs
-[Relevant logs, if available]
-
-## Screenshots
-[If applicable]
+## Logs or screenshots
 ```
 
-## Suggesting Features
+Remove passwords, tokens and real names before you paste a log.
 
-### Before Submitting a Feature Request
+## Suggest a feature
 
-- **Check if the feature already exists** - It might be available in a different way
-- **Check existing feature requests** - Your feature might already be requested
-- **Consider if this is in scope** - Features should align with OpenRisk's vision
+Search the [open issues](https://github.com/opendefender/Risk/issues) first: the backlog is long, and your idea may be in it. A comment on an existing issue helps as much as a new one.
 
-### How to Submit a Good Feature Request
+If it is not there, open an issue that says who has the problem, what they do today, and what would be better. Describe the problem before the solution.
 
-**Use a clear and descriptive title** for the feature request.
+## Set up the project
 
-**Provide a step-by-step description of the suggested feature**:
+You need Git and Docker with Docker Compose. Go (the version in [`backend/go.mod`](backend/go.mod)) and Node.js are only needed to run the code outside Docker.
 
-1. Describe the current behavior
-2. Explain the desired behavior
-3. Describe alternatives you've considered
-4. Explain why this would be useful
-
-**Include mockups or wireframes** if the feature involves UI/UX changes.
-
-**Provide context**:
-
-- What problem does this feature solve?
-- Who would benefit from this feature?
-- How does this align with OpenRisk's vision?
-- What is the impact on existing functionality?
-
-### Feature Request Template
-
-```markdown
-## Feature Summary
-[Brief description]
-
-## Problem Statement
-[Problem this solves]
-
-## Proposed Solution
-[How to implement this]
-
-## Alternatives Considered
-[Other approaches]
-
-## Use Cases
-[Real-world usage]
-
-## Benefits
-[Why this matters]
+```bash
+# Fork the repository on GitHub, then
+git clone https://github.com/YOUR_USERNAME/Risk.git
+cd Risk
+git remote add upstream https://github.com/opendefender/Risk.git
 ```
 
-## Contributing Code
+Then follow [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md): environment file, first start, first sign-in, and what to do when a service does not come up. When it works, the application is on <http://localhost:5173>.
 
-### Getting Started
+## Make a change
 
-1. **Fork the repository** - Click the "Fork" button on GitHub
-2. **Clone your fork** - `git clone https://github.com/YOUR_USERNAME/Risk.git`
-3. **Add upstream remote** - `git remote add upstream https://github.com/opendefender/Risk.git`
-4. **Create a branch** - `git checkout -b fix/issue-123` or `git checkout -b feat/new-feature`
+Work starts from `develop`, and goes back to `develop`:
 
-### Development Setup
+```bash
+git fetch upstream
+git checkout -b fix/842-date-locale upstream/develop
+```
 
-For detailed setup instructions, see [DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md).
+Name the branch `<type>/<issue number>-<short description>`.
 
-**Quick Start**:
+Before you push, run what the continuous integration runs on the part you touched:
 
 ```bash
 # Backend
 cd backend
-go mod download
-go run cmd/server/main.go
+go build ./...
+go vet ./...
+go test ./...
 
 # Frontend
 cd frontend
-npm install
-npm start
-
-# Database
-docker run -d \
-  --name openrisk-postgres \
-  -e POSTGRES_PASSWORD=password \
-  -p 5432:5432 \
-  postgres:16
-
-# Redis (for caching)
-docker run -d \
-  --name openrisk-redis \
-  -p 6379:6379 \
-  redis:7
+npm ci
+npm run type-check
+npm run lint
+npm run format:check
+npm test -- --run
 ```
 
-### Code Style
+What we ask of the code:
 
-- **Go**: Follow [Effective Go](https://golang.org/doc/effective_go)
-- **TypeScript/React**: Follow [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html)
-- **SQL**: Follow [SQL Style Guide](https://sqlstyle.guide/)
-- **Comments**: Write clear, concise comments. Self-documenting code is preferred.
-- **Naming**: Use descriptive names for variables, functions, and types.
+- A bug fix comes with a test that fails without it.
+- Every query on customer data filters on the organisation (`tenant_id`).
+- Text shown to users exists in English and in French.
+- If you edit `docs/openapi.yaml`, run `npm run generate:api-types` in `frontend` and commit `frontend/src/types/openapi.generated.ts`. The checks fail when the two differ.
+- Documentation says what the product does today, not what it will do.
 
-### Commit Messages
+### Commit messages
 
-- **Use clear, descriptive titles** (max 72 characters)
-- **Reference related issues** using `#issue_number`
-- **Use conventional commits** when possible:
-  - `feat:` for new features
-  - `fix:` for bug fixes
-  - `docs:` for documentation
-  - `refactor:` for code refactoring
-  - `test:` for tests
-  - `chore:` for maintenance
-
-Example:
-```
-feat: Add organization management system
-
-- Implement multi-org support with RBAC
-- Add subscription tier management
-- Include team collaboration features
-
-Fixes #123
-```
-
-## Pull Request Process
-
-### Before Submitting
-
-1. **Check for existing pull requests** - Search for related PRs
-2. **Run tests locally** - Ensure all tests pass
-3. **Test your changes** - Verify the fix/feature works
-4. **Update documentation** - Include any necessary docs updates. If you edit `docs/openapi.yaml`, run `cd frontend && npm run generate:api-types` and commit `frontend/src/types/openapi.generated.ts`; CI fails when the two differ.
-5. **Sync with upstream** - `git pull upstream main`
-
-### Submitting a Pull Request
-
-1. **Push to your fork** - `git push origin your-branch-name`
-2. **Create a pull request** - Use the GitHub PR template
-3. **Fill out the PR template** - Provide all required information
-4. **Link related issues** - Use `Fixes #123` or `Relates to #456`
-5. **Request review** - Tag relevant maintainers
-
-### PR Title Format
-
-```
-[TYPE] Brief description
-
-Types:
-- [FEATURE] - New feature
-- [BUG] - Bug fix
-- [REFACTOR] - Code refactoring
-- [DOCS] - Documentation
-- [TEST] - Tests
-- [PERF] - Performance improvement
-```
-
-### PR Description Template
-
-```markdown
-## Description
-[Brief summary of changes]
-
-## Type of Change
-- [ ] Bug fix (non-breaking change)
-- [ ] New feature (non-breaking change)
-- [ ] Breaking change
-- [ ] Documentation update
-- [ ] Performance improvement
-
-## Related Issue
-Fixes #[issue_number]
-
-## Changes Made
-- [Change 1]
-- [Change 2]
-- [Change 3]
-
-## Testing
-- [ ] Added tests
-- [ ] Updated tests
-- [ ] All tests passing
-
-## Checklist
-- [ ] Code follows style guidelines
-- [ ] Documentation updated
-- [ ] No breaking changes
-- [ ] PR title is descriptive
-- [ ] Related issues linked
-
-## Screenshots/Videos
-[If applicable]
-```
-
-### Review Process
-
-1. **Automated checks** - CI/CD pipeline must pass
-2. **Code review** - At least one maintainer review required
-3. **Address feedback** - Make requested changes
-4. **Final approval** - Maintainer approves and merges
-
-### After Merge
-
-- Your changes are tested in staging
-- Changes are deployed to production after validation
-- You're added to the contributors list
-
-## Testing
-
-### Running Tests
+We use [conventional commits](https://www.conventionalcommits.org) and sign off every commit (see the [CLA](#contributor-license-agreement-cla)):
 
 ```bash
-# Backend tests
-cd backend
-go test ./...
-
-# Frontend tests
-cd frontend
-npm test
-
-# E2E tests
-npm run test:e2e
-
-# Load testing
-k6 run tests/performance/load_test.js
+git commit -s -m "fix(i18n): show dates in the language of the application (#842)"
 ```
 
-### Writing Tests
+## Open a pull request
 
-- **Unit tests** - Test individual functions
-- **Integration tests** - Test multiple components together
-- **E2E tests** - Test complete user workflows
-- **Performance tests** - Test at scale
+1. Push your branch to your fork.
+2. Open the pull request against **`develop`**, and fill in the template.
+3. Write `Closes #842` in the description, with your issue number.
+4. For a visible change, add a screenshot before and after.
 
-Example:
-```go
-func TestCreateRisk(t *testing.T) {
-    // Arrange
-    req := &CreateRiskRequest{
-        Name: "Test Risk",
-    }
-    
-    // Act
-    result, err := service.CreateRisk(context.Background(), req)
-    
-    // Assert
-    assert.NoError(t, err)
-    assert.NotNil(t, result)
-    assert.Equal(t, "Test Risk", result.Name)
-}
-```
+Keep it small: one issue, one pull request. A maintainer reads every one. If a check fails and you do not understand why, say so in the pull request, we will look at it with you.
 
-## Documentation
+## Code of conduct
 
-### Writing Documentation
-
-- **Be clear and concise** - Use simple language
-- **Include examples** - Show how to use features
-- **Update TOC** - Keep table of contents current
-- **Link related docs** - Help users navigate
-
-### Documentation Locations
-
-- **User Docs** - `/docs` directory
-- **API Docs** - OpenAPI/Swagger specs
-- **Code Comments** - Inline documentation
-- **README** - Quick start and overview
-- **CHANGELOG** - Document changes
-
-### Updating Documentation
-
-1. Make changes to `.md` files
-2. Test links and formatting
-3. Run spell check
-4. Submit in same PR as code changes
-
-## Community
-
-### Communication Channels
-
-- **GitHub Issues** - Bug reports and feature requests
-- **GitHub Discussions** - Questions and ideas
-- **Discord** - [Join our community](https://discord.gg/openrisk)
-- **Email** - [community@openrisk.io](mailto:community@openrisk.io)
-- **Twitter** - [@OpenRiskIO](https://twitter.com/OpenRiskIO)
-
-### Maintainers
-
-Current maintainers:
-
-- **@alex-dembele** - Project Lead
-- **@team-openrisk** - Core Team
-
-### Getting Help
-
-- Review [documentation](https://docs.openrisk.io)
-- Check [FAQ](FAQ.md)
-- Ask in [discussions](https://github.com/opendefender/OpenRisk/discussions)
-- Join [Discord](https://discord.gg/openrisk)
-
-## Recognition
-
-Contributors are recognized in:
-
-1. **CONTRIBUTORS.md** - All contributors listed
-2. **GitHub** - Automatic contributor tracking
-3. **Releases** - Contributors mentioned in release notes
-4. **Discord** - Special roles for active contributors
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). To report a problem: [contact@opendefender.app](mailto:contact@opendefender.app).
 
 ## Contributor License Agreement (CLA)
 
-By contributing to OpenRisk, you agree that your contributions will be licensed under the license
+By contributing to OpenDefender Risk, you agree that your contributions will be licensed under the license
 declared by the `SPDX-License-Identifier` header of the file you are editing. For almost every file
 that is the project's [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), the
 license of the Community Edition. Two exceptions:
@@ -471,7 +168,7 @@ have already written commits without one, sign off the whole branch at once and 
 remote:
 
 ```bash
-git rebase --signoff origin/master
+git rebase --signoff upstream/develop
 git push --force-with-lease
 ```
 
@@ -480,26 +177,6 @@ the pull request is touched.
 
 ## License
 
-By contributing to OpenRisk, you agree to the terms of the [CLA](CLA.md) and acknowledge the
+By contributing to OpenDefender Risk, you agree to the terms of the [CLA](CLA.md) and acknowledge the
 GNU Affero General Public License v3.0 of the project core, together with the CE/EE boundary
 defined in [`LICENSING.md`](LICENSING.md).
-
-## Additional Notes
-
-- **Security Issues** - See [SECURITY.md](SECURITY.md) for reporting
-- **Code of Conduct** - See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- **License** - See [LICENSE](LICENSE)
-
-## Thank You
-
-Thank you for contributing to OpenRisk! Your efforts help make this project better for everyone.
-
----
-
-**Questions?** Feel free to:
-- Open a discussion at [GitHub Discussions](https://github.com/opendefender/OpenRisk/discussions)
-- Email us at [contributors@openrisk.io](mailto:contributors@openrisk.io)
-- Join our [Discord community](https://discord.gg/openrisk)
-
-**Last Updated**: March 2, 2026  
-**Version**: 1.0
