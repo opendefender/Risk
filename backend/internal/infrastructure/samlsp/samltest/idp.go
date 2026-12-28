@@ -10,6 +10,7 @@ package samltest
 import (
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
@@ -85,6 +86,7 @@ type Reply struct {
 
 	Edit       func(*saml.Assertion) // before signing
 	Unsigned   bool                  // drop every signature
+	SignOnly   string                // keep one signature only: "Response" or "Assertion"
 	SHA1       bool                  // sign with SHA-1
 	Tamper     func([]byte) []byte   // after signing
 	StatusCode string                // answer with an error instead
@@ -132,10 +134,11 @@ func (i *IDP) Respond(r Reply) string {
 
 	doc := etree.NewDocument()
 	doc.SetRoot(req.ResponseEl)
+	if r.SignOnly != "" {
+		i.keepOneSignature(req, doc, r.SignOnly)
+	}
 	if r.Unsigned {
-		for _, sig := range doc.FindElements("//Signature") {
-			sig.Parent().RemoveChild(sig)
-		}
+		dropSignatures(doc.Root(), "//Signature")
 	}
 	raw, err := doc.WriteToBytes()
 	require.NoError(i.t, err)
@@ -143,6 +146,32 @@ func (i *IDP) Respond(r Reply) string {
 		raw = r.Tamper(raw)
 	}
 	return base64.StdEncoding.EncodeToString(raw)
+}
+
+// keepOneSignature leaves the response, or the assertion, as the only signed
+// element. A response signature covers the assertion as it is, so it is made
+// again once the assertion's own is gone.
+func (i *IDP) keepOneSignature(req *saml.IdpAuthnRequest, doc *etree.Document, element string) {
+	i.t.Helper()
+	root := doc.Root()
+	dropSignatures(root, "./Signature")
+	if element == "Assertion" {
+		return
+	}
+	dropSignatures(root, "./Assertion/Signature")
+	cert := tls.Certificate{Certificate: [][]byte{req.IDP.Certificate.Raw}, PrivateKey: req.IDP.Key, Leaf: req.IDP.Certificate}
+	ctx := dsig.NewDefaultSigningContext(dsig.TLSCertKeyStore(cert))
+	ctx.Canonicalizer = dsig.MakeC14N10ExclusiveCanonicalizerWithPrefixList("")
+	require.NoError(i.t, ctx.SetSignatureMethod(dsig.RSASHA256SignatureMethod))
+	sig, err := ctx.ConstructSignature(root, true)
+	require.NoError(i.t, err)
+	root.InsertChildAt(1, sig) // after Issuer, where the schema puts it
+}
+
+func dropSignatures(root *etree.Element, path string) {
+	for _, sig := range root.FindElements(path) {
+		sig.Parent().RemoveChild(sig)
+	}
 }
 
 type spProvider struct{ md *saml.EntityDescriptor }

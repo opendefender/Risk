@@ -5,6 +5,7 @@ package samlsp
 
 import (
 	"bytes"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"testing"
@@ -63,6 +64,33 @@ func TestVerify_Success(t *testing.T) {
 	require.Equal(t, got.Subject, again.Subject)
 }
 
+// Providers sign the response, the assertion or both. One signature is enough,
+// and what it covers cannot be changed.
+func TestVerify_OneSignatureIsEnough(t *testing.T) {
+	for _, element := range []string{"Response", "Assertion"} {
+		t.Run(element, func(t *testing.T) {
+			idp := samltest.New(t)
+			p := newProvider(t, idp)
+			reply := ada()
+			reply.SignOnly = element
+			response, id := signIn(t, p, idp, reply)
+			raw, err := base64.StdEncoding.DecodeString(response)
+			require.NoError(t, err)
+			require.Equal(t, 1, bytes.Count(raw, []byte("<ds:SignatureValue")))
+			got, err := p.Verify(response, id)
+			require.NoError(t, err)
+			require.Equal(t, "ada@acme.com", got.Email)
+
+			reply.Tamper = func(b []byte) []byte {
+				return bytes.ReplaceAll(b, []byte("ada@acme.com"), []byte("eve@acme.com"))
+			}
+			response, id = signIn(t, p, idp, reply)
+			_, err = p.Verify(response, id)
+			require.ErrorIs(t, err, saml.ErrInvalidSignature)
+		})
+	}
+}
+
 // Every response here differs from a good one in one way only.
 func TestVerify_Unauthorized(t *testing.T) {
 	past := time.Now().Add(-time.Hour)
@@ -94,6 +122,9 @@ func TestVerify_Unauthorized(t *testing.T) {
 				a.Subject.SubjectConfirmations[0].SubjectConfirmationData.NotOnOrAfter = past
 			}
 		}, saml.ErrExpired},
+		"not valid yet": {func(r *samltest.Reply) {
+			r.Edit = func(a *saml.Assertion) { a.Conditions.NotBefore = time.Now().Add(time.Hour) }
+		}, nil},
 		"other issuer": {func(r *samltest.Reply) {
 			r.Edit = func(a *saml.Assertion) { a.Issuer.Value = "https://evil.example.com" }
 		}, saml.ErrIssuerMismatch},

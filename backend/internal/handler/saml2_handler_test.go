@@ -15,8 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// SAML sign-in is off until assertions are verified (#866). Every request to
-// the two entry points must end on the login screen, with no session.
+// While no identity provider is configured, SAML is off: every request to the two
+// entry points ends on the login screen, with no session. saml2_flow_test.go
+// covers SAML once it is on.
 
 func newSAMLTestApp(t *testing.T) *fiber.App {
 	t.Helper()
@@ -70,7 +71,6 @@ func TestSAML2ACS_RefusesAnEmptyPost(t *testing.T) {
 
 func TestSAML2InitiateLogin_RedirectsToTheLoginScreen(t *testing.T) {
 	app := newSAMLTestApp(t)
-	t.Setenv("SAML2_IDP_URL", "https://idp.example")
 	t.Setenv("SAML2_SP_ENTITY_ID", "openrisk")
 	t.Setenv("SAML2_ACS_URL", "https://app.test/api/v1/auth/saml2/acs")
 
