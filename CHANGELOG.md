@@ -22,16 +22,19 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
 
 ### Fixed
-- Framework catalogues were checked against their official texts and nine were corrected
-  (#1893). ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT controls cite
-  a source that exists (#1188), DORA and NIS2 carry the Official Journal's corrections to
-  the French text, and rows of COBAC, ANTIC, GDPR, SOX, ISO 22301 and PCI DSS say what their
-  source says. No catalogue is signed by a professional yet.
-  **If you already imported one of them, your rows do not change.** Importing again adds the
-  new rows only. Compare the rows listed in
-  `docs/compliance/reviews/all-catalogues-2026-12-28.md` with yours. For ISO 27005, do not import
-  again into the same framework: 8.4, 8.5 and 10.2 would keep their old meaning next to the
-  new rows. Import it into a new framework and carry your answers over.
+- Framework catalogues were checked against their public sources and nine were corrected (#1893).
+  For ISO, SOC 2, PCI DSS and CIS only the codes and titles could be checked, and COBAC was
+  read on a secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT
+  controls cite a source that exists (#1188), DORA and NIS2 carry the Official Journal's corrections
+  to the French text, rows of COBAC, ANTIC, GDPR and SOX were brought back to what their article
+  says, and one title each was corrected in ISO 22301 and PCI DSS. No catalogue is signed by a
+  professional yet.
+  **If you already imported one of them, your rows do not change.** Importing again adds the new
+  rows only; the rows to compare are listed in
+  `docs/compliance/reviews/all-catalogues-2026-12-28.md`. ISO 27005 is different: 6.3, 8.4, 8.5
+  and 10.2 now name another clause, so importing it again creates a second framework with the
+  corrected numbering and leaves yours as it is. On a plan limited to one framework the import
+  is refused until you remove the old one.
 - Risks opened by a threat match, a vulnerability rule or an automation now take their
   score from `probability x impact x asset criticality`, like a risk a person creates, and
   their band and level from that score instead of the source severity. The asset is linked

@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { complianceService } from '../../services/complianceService';
+import { apiErrorCode, CATALOG_SUPERSEDED } from '../../lib/apiError';
 import { ACTIVATION_QUERY_KEY } from '../onboarding/useActivation';
 import { ENTITLEMENTS_KEY } from '../billing/useEntitlements';
 import type {
@@ -154,10 +155,31 @@ export function useImportCatalogAsFramework() {
           description: catalog.description,
         });
       }
-      const result = await complianceService.importCatalog(framework.id, {
-        catalog_key: catalog.key,
+      const importInto = (id: string) =>
+        complianceService.importCatalog(id, { catalog_key: catalog.key });
+      try {
+        return { framework, result: await importInto(framework.id), separate: false };
+      } catch (err) {
+        if ((await apiErrorCode(err)) !== CATALOG_SUPERSEDED) throw err;
+      }
+      // The framework holds an older numbering of this catalogue and stays as it
+      // is (#1893). Use the tenant's other framework of the same catalogue if one
+      // takes the import, so clicking twice never creates two.
+      const refusedId = framework.id;
+      const others = frameworks.filter((f) => f.catalog_key === catalog.key && f.id !== refusedId);
+      for (const other of others) {
+        try {
+          return { framework: other, result: await importInto(other.id), separate: true };
+        } catch (err) {
+          if ((await apiErrorCode(err)) !== CATALOG_SUPERSEDED) throw err;
+        }
+      }
+      const created = await complianceService.createFramework({
+        name: `${catalog.name} (${others.length + 2})`,
+        version: catalog.version,
+        description: catalog.description,
       });
-      return { framework, result };
+      return { framework: created, result: await importInto(created.id), separate: true };
     },
     onSuccess: ({ framework }) => {
       queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY });

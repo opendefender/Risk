@@ -143,6 +143,9 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		if c.PackKey != "" && c.PackKey != catalog.Key && !c.DeletedAt.Valid {
 			return nil, catalogMismatchError(fw.Name, c.PackKey, catalog)
 		}
+		if !c.DeletedAt.Valid && holdsRedefinedCode(fw, c, catalog) {
+			return nil, catalogSupersededError(fw.Name, catalog)
+		}
 		if c.PackKey == catalog.Key && c.PackItemKey != "" {
 			packItems[c.PackItemKey] = true
 		}
@@ -247,6 +250,36 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	}
 
 	return result, nil
+}
+
+// holdsRedefinedCode reports whether a live row was imported from an older content
+// version of this catalogue under a code that names another item today. The code
+// checked is the one it was imported under, so renaming a row does not hide it.
+// Rows imported before provenance existed count when the framework itself is
+// stamped with the catalogue; a hand-made row in an unstamped framework does not.
+func holdsRedefinedCode(fw *domain.ComplianceFramework, c domain.ComplianceControl, catalog pkgcompliance.Catalog) bool {
+	if c.PackKey == catalog.Key && c.PackItemKey != "" {
+		return catalog.RedefinedSince(c.PackVersion)[c.PackItemKey]
+	}
+	return c.PackKey == "" && fw.CatalogKey == catalog.Key &&
+		catalog.RedefinedSince(fw.CatalogContentVersion)[c.ReferenceCode]
+}
+
+// ReasonCatalogSuperseded is the stable code of an import refused because the
+// framework holds an older numbering of the same catalogue (#1893).
+const ReasonCatalogSuperseded = "catalog_superseded"
+
+// catalogSupersededError refuses to add new rows next to rows whose code now means
+// something else: the register would hold two readings of one standard.
+func catalogSupersededError(frameworkName string, catalog pkgcompliance.Catalog) error {
+	return &domain.AppError{
+		Err: domain.ErrConflict,
+		Message: "le référentiel « " + frameworkName + " » suit une ancienne numérotation de « " + catalog.Name +
+			" » : importez la version corrigée dans un référentiel distinct",
+		Detail: "catalog " + catalog.Key + " content " + catalog.ContentVersion,
+		Code:   http.StatusConflict,
+		Reason: ReasonCatalogSuperseded,
+	}
 }
 
 // ReasonCatalogMismatch is the stable code of an import refused because the

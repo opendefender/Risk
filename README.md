@@ -229,7 +229,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 | GDPR (EU 2016/679) | 2016 | 22 | Key operational articles only | `gdpr-2016-679` |
 | NIS2 (EU 2022/2555) | 2022 | 77 | Art. 20, 21, 23 and the annex of Implementing Regulation (EU) 2024/2690 | `nis2-2022-2555` |
 | DORA (EU 2022/2554) | 2022 | 105 | Entity-facing paragraphs of art. 5–30, and art. 45 | `dora-2022-2554` |
-| SOX (Sarbanes-Oxley) | 2002 | 10 | Seven statutory sections and three IT general controls (PCAOB AS 2201) | `sox-2002` |
+| SOX (Sarbanes-Oxley) | 2002 | 11 | Seven statutory sections and four IT general control areas (SEC Release 33-8810) | `sox-2002` |
 
 </details>
 

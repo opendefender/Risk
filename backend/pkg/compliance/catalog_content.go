@@ -7,6 +7,7 @@ package compliance
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -20,6 +21,46 @@ type ChangelogEntry struct {
 	Added   []string
 	Changed []string
 	Retired []string
+	// Redefined lists the codes that name ANOTHER item since this version: the
+	// source gives the number to a different clause. They are in Changed too. A
+	// row held from before means something else, so an import must not fill in
+	// around it and an upgrade must not match it by code (#1893, #1484).
+	Redefined []string
+}
+
+// RedefinedSince returns the codes whose meaning changed after the given content
+// version. An empty version is an import older than content versions, so every
+// redefinition applies.
+func (c Catalog) RedefinedSince(version string) map[string]bool {
+	out := map[string]bool{}
+	for _, e := range c.Changelog {
+		if version != "" && !versionLess(version, e.Version) {
+			continue
+		}
+		for _, code := range e.Redefined {
+			out[code] = true
+		}
+	}
+	return out
+}
+
+// versionLess compares two MAJOR.MINOR.PATCH versions number by number. A part
+// that is not a number counts as 0, so an unreadable version reads as old.
+func versionLess(a, b string) bool {
+	pa, pb := strings.SplitN(a, ".", 3), strings.SplitN(b, ".", 3)
+	for i := 0; i < 3; i++ {
+		var na, nb int
+		if i < len(pa) {
+			na, _ = strconv.Atoi(pa[i])
+		}
+		if i < len(pb) {
+			nb, _ = strconv.Atoi(pb[i])
+		}
+		if na != nb {
+			return na < nb
+		}
+	}
+	return false
 }
 
 // contentRevision is the version and changelog of one catalogue.
@@ -159,11 +200,12 @@ var contentRevisions = map[string]contentRevision{
 	}),
 	"iso27001-2022": ownWordingRewrite("Descriptions rewritten in our own words (D-145); seven rows now describe the 2022 control, not the 2013 one", iso27001OwnWordingRows),
 	"iso27005-2022": checkedAgainstSource(initialContent(), ChangelogEntry{
-		Version: "2.0.0",
-		Summary: "Clause numbers aligned with the published table of contents: 8.4, 8.5 and 10.2 change meaning, 8.6 becomes 8.6.1 to 8.6.3, missing clauses added",
-		Added:   []string{"6.4", "6.5", "8.6.1", "8.6.2", "8.6.3", "10.4", "10.5", "10.6", "10.7", "10.8"},
-		Changed: []string{"5", "6.3", "8.4", "8.5", "10.2"},
-		Retired: []string{"8.6"},
+		Version:   "2.0.0",
+		Summary:   "Clause numbers aligned with the published table of contents: 6.3, 8.4, 8.5 and 10.2 change meaning, 8.6 becomes 8.6.1 to 8.6.3, missing clauses added",
+		Added:     []string{"6.4", "6.5", "8.6.1", "8.6.2", "8.6.3", "10.4", "10.5", "10.6", "10.7", "10.8"},
+		Changed:   []string{"5", "6.3", "8.3", "8.4", "8.5", "10.2"},
+		Retired:   []string{"8.6"},
+		Redefined: []string{"6.3", "8.4", "8.5", "10.2"},
 	}),
 	"iso31000-2018": initialContent(),
 	"nis2-2022-2555": checkedAgainstSource(initialContent(), ChangelogEntry{
@@ -180,11 +222,10 @@ var contentRevisions = map[string]contentRevision{
 	}),
 	"soc2-tsc": ownWordingRewrite("Descriptions rewritten in our own words (D-145); P4.1 retitled to match its criterion", soc2OwnWordingRows),
 	"sox-2002": checkedAgainstSource(initialContent(), ChangelogEntry{
-		Version: "2.0.0",
-		Summary: "IT general controls cite PCAOB AS 2201 .B29; ITGC-PD retired for lack of a source; section 301 added; four statutory rows corrected",
+		Version: "1.1.0",
+		Summary: "IT general controls cite SEC Release No. 33-8810 instead of a source that does not exist; section 301 added; four statutory rows corrected",
 		Added:   []string{"SOX-301"},
-		Changed: []string{"SOX-404", "SOX-802", "SOX-806", "SOX-906", "ITGC-AC", "ITGC-CM", "ITGC-OP"},
-		Retired: []string{"ITGC-PD"},
+		Changed: []string{"SOX-404", "SOX-802", "SOX-806", "SOX-906", "ITGC-AC", "ITGC-CM", "ITGC-OP", "ITGC-PD"},
 	}),
 }
 

@@ -229,7 +229,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 | RGPD (UE 2016/679) | 2016 | 22 | Articles opérationnels clés seulement | `gdpr-2016-679` |
 | NIS2 (UE 2022/2555) | 2022 | 77 | Art. 20, 21, 23 et l'annexe du règlement d'exécution (UE) 2024/2690 | `nis2-2022-2555` |
 | DORA (UE 2022/2554) | 2022 | 105 | Paragraphes visant les entités, art. 5 à 30, et art. 45 | `dora-2022-2554` |
-| SOX (Sarbanes-Oxley) | 2002 | 10 | Sept sections de la loi et trois contrôles généraux informatiques (PCAOB AS 2201) | `sox-2002` |
+| SOX (Sarbanes-Oxley) | 2002 | 11 | Sept sections de la loi et quatre domaines de contrôles généraux informatiques (SEC Release 33-8810) | `sox-2002` |
 
 </details>
 

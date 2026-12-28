@@ -7,6 +7,7 @@ package compliance
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -137,11 +138,55 @@ func TestCatalogChangelog_MatchesTheRows(t *testing.T) {
 					t.Errorf("%s %s: changelog names %s, which is not a row", key, e.Version, code)
 				}
 			}
+			changed := map[string]bool{}
+			for _, code := range e.Changed {
+				changed[code] = true
+			}
+			for _, code := range e.Redefined {
+				if !changed[code] {
+					t.Errorf("%s %s: %s is redefined but not listed as changed", key, e.Version, code)
+				}
+			}
 			for _, code := range e.Retired {
 				if rows[code] {
 					t.Errorf("%s %s: %s is said retired but is still a row", key, e.Version, code)
 				}
 			}
 		}
+	}
+}
+
+func TestRedefinedSince(t *testing.T) {
+	cat, _ := Get("iso27005-2022")
+	for version, want := range map[string]int{"": 4, "1.0.0": 4, "1.10.0": 4, "2.0.0": 0, "2.0.1": 0, "10.0.0": 0} {
+		if got := cat.RedefinedSince(version); len(got) != want {
+			t.Errorf("RedefinedSince(%q) = %v, want %d codes", version, got, want)
+		}
+	}
+}
+
+// The generated French texts must carry the Official Journal's corrections: this
+// fails if the generator stops applying them, whatever its own tests say (#1893).
+func TestEUCatalogs_CarryTheFrenchCorrigenda(t *testing.T) {
+	for key, old := range map[string][]string{
+		"dora-2022-2554": {"test de pénétration", "tests de pénétration", "indicateurs de compromis,"},
+		"nis2-2022-2555": {"à compter du traitement de l’incident"},
+	} {
+		cat, _ := Get(key)
+		for _, c := range cat.Controls {
+			for _, o := range old {
+				if strings.Contains(strings.ToLower(c.Name+" "+c.Description), o) {
+					t.Errorf("%s %s still has the uncorrected %q", key, c.ReferenceCode, o)
+				}
+			}
+		}
+	}
+	nis2, _ := Get("nis2-2022-2555")
+	found := false
+	for _, c := range nis2.Controls {
+		found = found || (c.ReferenceCode == "Art.23(4)(e)" && strings.Contains(c.Description, "à compter de la gestion de l’incident"))
+	}
+	if !found {
+		t.Error("NIS2 Art.23(4)(e) does not carry the corrected wording")
 	}
 }

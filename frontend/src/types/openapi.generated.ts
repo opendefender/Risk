@@ -9456,7 +9456,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The framework already holds another catalog (code catalog_mismatch). Import it into a framework of its own. */
+            /** @description The framework already holds another catalog (code catalog_mismatch), or rows of an older version of this catalog whose codes now name another item (code catalog_superseded). Nothing is written. Import it into a framework of its own. */
             409: {
                 headers: {
                     [name: string]: unknown;

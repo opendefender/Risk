@@ -17,7 +17,7 @@ type corrigendum struct {
 	Ref  string // Official Journal reference
 	Old  string // text as first published, after textLines normalisation
 	New  string // text as corrected
-	Arts []int  // articles it applies to; nil means the whole act
+	Arts []int  // articles it applies to; nil means every article body
 }
 
 var corrigenda = map[string][]corrigendum{

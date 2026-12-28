@@ -36,12 +36,15 @@ let a tenant paste text from its own licensed copy into its own controls.
 ### D-165 — Catalogue corrections of 2026-12-28: ISO 27005 codes, SOX IT controls, corrigenda (#1893) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — under D-089.
 1. **ISO 27005 numbering (#1035).** Options: (A) keep the wrong codes and add the missing clauses under
-   other names; (B) use the standard's numbers, so 8.4, 8.5 and 10.2 change meaning. **Chosen: B**, as
+   other names; (B) use the standard's numbers, so 6.3, 8.4, 8.5 and 10.2 change meaning. **Chosen: B**, as
    content 2.0.0 (ADR 0013 D3: an identity change is MAJOR). An auditor looks a clause up by its number.
-   Cost: a tenant who imported 1.0.0 has to import again into a new framework (`CHANGELOG.md`), and the pack upgrade (#1484)
-   must not merge these three codes as if they were the same item.
-2. **SOX IT general controls (#1188).** Options: (A) drop the four rows; (B) cite a text that names them.
-   **Chosen: B where a text exists.** PCAOB AS 2201 .B29 names three. `ITGC-PD` has no citable text: retired.
+   The changelog marks these codes `Redefined`. An import into a framework that holds the old rows is
+   refused (409 `catalog_superseded`) and the UI imports into a second framework instead. The pack
+   upgrade (#1484) must honour the same list and never match those codes.
+2. **SOX IT general controls (#1188).** Options: (A) drop the four rows; (B) cite PCAOB AS 2201 .B29, which
+   addresses auditors and does not name program development; (C) cite SEC Release No. 33-8810 (2007),
+   section II.A.1.d, which addresses management and names all four areas. **Chosen: C.** It is interpretive
+   guidance, so the rows are conditional and mark their evidence examples as ours.
 3. **EU corrigenda.** The generator applies the French corrections that touch a quoted article, and fails
    when one no longer matches. The consolidated text was not used: it has no legal effect.
 4. **Status.** All 17 catalogues stay `unreviewed` (D-120). This check is an agent's, not a sign-off.

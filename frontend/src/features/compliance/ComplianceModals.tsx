@@ -407,9 +407,17 @@ export function ImportFrameworkDialog({
 
   const handleImport = (catalog: ComplianceCatalogSummary) => {
     importCatalog.mutate(catalog, {
-      onSuccess: ({ framework, result }) => {
+      onSuccess: ({ framework, result, separate }) => {
         toast.success(
-          tr(`${result.imported} contrôle(s) importé(s)`, `${result.imported} control(s) imported`),
+          separate
+            ? tr(
+                `${result.imported} contrôle(s) importé(s) dans « ${framework.name} ». Votre référentiel actuel suit l'ancienne numérotation et n'a pas été modifié.`,
+                `${result.imported} control(s) imported into “${framework.name}”. Your current framework follows the old numbering and was not changed.`,
+              )
+            : tr(
+                `${result.imported} contrôle(s) importé(s)`,
+                `${result.imported} control(s) imported`,
+              ),
         );
         onImported?.(framework.id);
         onClose();

@@ -79,7 +79,7 @@ var expectedControlCounts = map[string]int{
 	"iso27005-2022":  28, // Clauses 5 to 10, risk treatment plan at 8.6.1-8.6.3 (#1893)
 	"iso31000-2018":  22, // 8 principles + 6 framework components + 8 process activities
 	"gdpr-2016-679":  22, // key operational articles (principles, rights, security, DPO, transfers)
-	"sox-2002":       10, // 7 statutory sections + 3 IT general controls (AS 2201 .B29)
+	"sox-2002":       11, // 7 statutory sections + 4 IT general control areas (SEC 33-8810)
 	// Clauses 4-10, including the sub-clauses of 8.2 and 8.4 that an auditor
 	// asks for separately. Clauses 1-3 carry no requirements.
 	"iso22301-2019": 32,
