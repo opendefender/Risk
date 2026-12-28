@@ -108,7 +108,7 @@ export function FrameworkDetail() {
   const progressLoading = progress.isPending && !progress.isError;
   const total = progressData?.total ?? 0;
   const passed = progressData?.byStatus.implemented ?? 0;
-  const pct = Math.round(progressData?.percentComplete ?? 0);
+  const pct = progressData?.percentComplete ?? 0;
 
   const filtered = filter === 'all' ? controls : controls.filter((c) => c.status === filter);
   const col = fw ? frameworkColorFor(fw.name, fwIndex) : 'var(--accent)';

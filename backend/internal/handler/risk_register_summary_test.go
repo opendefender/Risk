@@ -82,6 +82,18 @@ func TestRiskSummary_Handler_Success(t *testing.T) {
 	// ...but the view counts ignore it.
 	assert.EqualValues(t, 2, body["views"].(map[string]any)["all"])
 
+	// One risk with its own SLE and the figure is served.
+	status, created := h.do(t, http.MethodPost, "/api/v1/risks", map[string]any{
+		"title": "A quantified", "description": "fixture", "impact": 5, "probability": 0.5,
+		"sle_xaf": 1_000_000,
+	})
+	require.Equal(t, http.StatusCreated, status, "%v", created)
+	_, body = h.do(t, http.MethodGet, "/api/v1/risks/summary", nil)
+	active = body["active"].(map[string]any)
+	assert.NotNil(t, active["ale_xaf"], "no plan gate wired and a quantified risk: the figure is served")
+	assert.Equal(t, "ok", active["data_status"])
+	assert.EqualValues(t, 1, active["quantified_risks"])
+
 	// Another tenant starts from zero.
 	h.as(tenantB)
 	_, body = h.do(t, http.MethodGet, "/api/v1/risks/summary", nil)

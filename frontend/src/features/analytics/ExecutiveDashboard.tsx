@@ -246,7 +246,7 @@ function KpiStrip() {
               >
                 {k.value}
               </span>
-              <span className="text-[13px] text-ink-muted">{k.unit}</span>
+              {k.unit && <span className="text-[13px] text-ink-muted">{k.unit}</span>}
             </div>
           )}
           <div className="text-[12px] mt-2 font-semibold" style={{ color: k.delta.color }}>

@@ -1147,7 +1147,10 @@
     "posture": {
       "title": "Your posture",
       "lead": "Everything below is computed from your own data.",
-      "riskCount": "{count} risks in your register",
+      "riskCount": {
+        "one": "{count} risk in your register",
+        "other": "{count} risks in your register"
+      },
       "coverage": "{percent} coverage",
       "coverageDetail": {
         "one": "{count} control implemented of {applicable} applicable",
