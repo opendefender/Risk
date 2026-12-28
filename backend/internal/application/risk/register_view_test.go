@@ -298,6 +298,9 @@ func TestRiskSummary_ALEIsNullWithoutTheEntitlement(t *testing.T) {
 			require.NoError(t, err)
 			assert.Nil(t, got.Active.ALEXAF, "null, never 0")
 			assert.Equal(t, int64(3), got.Active.Count, "the count is not an entitlement")
+			// How many risks carry loss figures is a financial signal too (#1849).
+			assert.Empty(t, got.Active.DataStatus, "no data_status without the entitlement")
+			assert.Nil(t, got.Active.QuantifiedRisks, "no quantified count without the entitlement")
 			assert.False(t, repo.exposureRead, "the ALE inputs are not even read")
 		})
 	}
