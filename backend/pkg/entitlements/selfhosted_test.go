@@ -36,7 +36,7 @@ func TestSelfHosted_MatchesD040(t *testing.T) {
 		FeatAIAdvisor:          LevelAdvanced, // operator's own key, or the template fallback
 		FeatSupport:            LevelCommunity,
 		FeatSLA:                LevelOff, // a service the owner renders
-		FeatSSO:                LevelOn,  // configured by the operator via OAUTH2_*; SAML stays off (#866)
+		FeatSSO:                LevelOn,  // configured by the operator via OAUTH2_* and SAML2_*
 	}
 	for _, f := range AllFeatures {
 		w, ok := want[f]

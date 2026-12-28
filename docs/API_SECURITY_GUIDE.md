@@ -239,15 +239,13 @@ Off until `SAML2_IDP_METADATA_FILE` is set: the routes then answer with
 5. Signature, issuer, audience, recipient, validity window and replay are checked, then
    the account is resolved like an OAuth2 one
 6. Same exit as OAuth2 steps 5 and 6: session cookies, then a `302` to
-   `/auth/sso/complete`. SAML carries no return target, so the user lands on
-   their usual page. A failure while creating the session redirects to
+   `/auth/sso/complete`, which opens the `return_to` page given at step 1, or the
+   user's usual page. A failure while creating the session redirects to
    `/login?error=internal`.
 
 #### Enterprise SSO Setup
 
-SAML2 is turned off (see above). Its return on a library that verifies signed
-assertions is tracked in #1045.
-For OAuth2 providers, see the [SSO integration guide](./SAML_OAUTH2_INTEGRATION.md).
+For OAuth2 providers and SAML 2.0, see the [SSO integration guide](./SAML_OAUTH2_INTEGRATION.md).
 
 ---
 

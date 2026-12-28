@@ -16,8 +16,8 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   with no permission, at first sign-in. This is off by default, and a wrong value stops the
   boot. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#sso-accounts).
 - **SAML 2.0 sign-in is back** (#1045), with one identity provider per deployment, set with the
-  `SAML2_*` variables and off by default. Only signed assertions that answer a sign-in started
-  here are accepted. See [docs/SAML_OAUTH2_INTEGRATION.md](docs/SAML_OAUTH2_INTEGRATION.md).
+  `SAML2_*` variables and off by default. A response is accepted only if it is signed, on the
+  response or on the assertion, and answers a sign-in started here. See [docs/SAML_OAUTH2_INTEGRATION.md](docs/SAML_OAUTH2_INTEGRATION.md).
 - **Start from a model** (#1781): the risk register offers the common IT risks for your
   sector and country, 9 to 11 of them, at any time. Those you keep are added as drafts,
   and a risk already in the register, even from the CSV template, is not added twice.
