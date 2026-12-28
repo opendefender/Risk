@@ -72,6 +72,22 @@ type PasswordAssessor interface {
 	Assess(ctx context.Context, password string, userInputs []string) pwpolicy.Assessment
 }
 
+// ProviderLinkReader lists the identity providers an account signs in through.
+type ProviderLinkReader interface {
+	ListByUser(ctx context.Context, userID uuid.UUID) ([]domain.OAuthProvider, error)
+}
+
+// signsInWithProvider reports whether a password must not be set on an account,
+// because it already signs in through a provider (#1150: one way in, never two).
+// A read failure counts as yes: the safe answer is to set nothing.
+func signsInWithProvider(ctx context.Context, links ProviderLinkReader, userID uuid.UUID) bool {
+	if links == nil {
+		return false
+	}
+	rows, err := links.ListByUser(ctx, userID)
+	return err != nil || len(rows) > 0
+}
+
 // ErrResetRateLimited is returned when an address exceeds the hourly cap.
 //
 // Surfacing this as a distinct error does NOT leak account existence: the cap is
@@ -114,6 +130,14 @@ type RequestPasswordResetUseCase struct {
 	users  ResetUserRepository
 	tokens PasswordResetRepository
 	mailer ResetMailer
+	links  ProviderLinkReader
+}
+
+// WithProviderLinks keeps reset links away from accounts that sign in through a
+// provider (#1165).
+func (uc *RequestPasswordResetUseCase) WithProviderLinks(l ProviderLinkReader) *RequestPasswordResetUseCase {
+	uc.links = l
+	return uc
 }
 
 // NewRequestPasswordResetUseCase wires the request side.
@@ -161,7 +185,7 @@ func (uc *RequestPasswordResetUseCase) Execute(ctx context.Context, input Reques
 	}
 
 	var plaintext string
-	if user != nil && user.IsActive {
+	if user != nil && user.IsActive && !signsInWithProvider(ctx, uc.links, user.ID) {
 		// Only a live account gets a usable token. A disabled account records the
 		// attempt like any other — reactivation is an administrator's call, and
 		// bouncing here would advertise that the address is known.
@@ -217,6 +241,14 @@ type ConfirmPasswordResetUseCase struct {
 	mailer  ResetMailer
 	// loginAttempts lets a completed reset end a sign-in lock (#688). Optional.
 	loginAttempts LoginAttemptStore
+	links         ProviderLinkReader
+}
+
+// WithProviderLinks refuses a reset on an account that has come to sign in
+// through a provider since the link was mailed (#1165).
+func (uc *ConfirmPasswordResetUseCase) WithProviderLinks(l ProviderLinkReader) *ConfirmPasswordResetUseCase {
+	uc.links = l
+	return uc
 }
 
 // NewConfirmPasswordResetUseCase wires the confirm side.
@@ -276,7 +308,7 @@ func (uc *ConfirmPasswordResetUseCase) Execute(ctx context.Context, input Confir
 	if err != nil || user == nil {
 		return nil, ErrInvalidResetToken
 	}
-	if !user.IsActive {
+	if !user.IsActive || signsInWithProvider(ctx, uc.links, user.ID) {
 		return nil, ErrInvalidResetToken
 	}
 
