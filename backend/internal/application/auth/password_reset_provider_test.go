@@ -54,3 +54,26 @@ func TestConfirmReset_RefusedOnceTheAccountHasAProvider(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidResetToken)
 	require.Empty(t, user.Password)
 }
+
+// An account linked before #1150 may hold a password too. Its owner must still be
+// able to replace that password: the reset adds no way in.
+func TestReset_AccountWithPasswordAndProviderKeepsItsReset(t *testing.T) {
+	user := activeUser("dual@opendefender.io")
+	user.Password = "hash-of-a-password-someone-else-knows"
+	users, tokens, mailer := newFakeResetUsers(user), &fakeResetTokens{}, &fakeMailer{}
+	links := &fakeLinks{rows: []domain.OAuthProvider{{ID: uuid.New(), UserID: user.ID, Provider: "google"}}}
+	ctx := context.Background()
+
+	_, err := NewRequestPasswordResetUseCase(users, tokens, mailer).WithProviderLinks(links).
+		Execute(ctx, RequestPasswordResetInput{Email: user.Email, BaseURL: "https://app.test"})
+	require.NoError(t, err)
+	require.Len(t, tokens.rows, 1)
+	require.NotNil(t, tokens.rows[0].TokenHash)
+
+	secret := "a-reset-secret"
+	hash := domain.HashResetToken(secret)
+	require.NoError(t, tokens.Create(ctx, &domain.PasswordResetToken{ID: uuid.New(), UserID: &user.ID, TokenHash: &hash, ExpiresAt: time.Now().Add(time.Hour)}))
+	_, err = NewConfirmPasswordResetUseCase(users, tokens, fakeHasher{}, pwpolicy.New(), &fakeRevoker{}, mailer).WithProviderLinks(links).
+		Execute(ctx, ConfirmPasswordResetInput{Token: secret, NewPassword: "correct-horse-battery-9!"})
+	require.NoError(t, err)
+}
