@@ -1,8 +1,8 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// Importing a catalogue whose numbering was corrected (#1893). The server
-// refuses the framework holding the old rows; the import goes to a second one.
+// One framework per catalogue (#1893): an import never creates a second one, even
+// when the first was renamed or its numbering was corrected.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode } from 'react';
@@ -61,50 +61,28 @@ function runImport(retry: number | false = false) {
   return result;
 }
 
-describe('useImportCatalogAsFramework — corrected numbering', () => {
+describe('useImportCatalogAsFramework — no duplicate framework', () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it('creates a second framework and leaves the old one alone', async () => {
-    service.listFrameworks.mockResolvedValue([framework('old', CATALOG.name)]);
-    service.importCatalog
-      .mockRejectedValueOnce(refusal('catalog_superseded'))
-      .mockResolvedValue(RESULT);
-    service.createFramework.mockResolvedValue(framework('new', 'ISO/IEC 27005 (2)'));
-
-    const hook = runImport();
-    await waitFor(() => expect(hook.current.isSuccess).toBe(true));
-
-    expect(service.createFramework).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'ISO/IEC 27005 (2)', version: '2022' }),
-    );
-    expect(service.importCatalog.mock.calls.map(([id]) => id)).toEqual(['old', 'new']);
-    expect(hook.current.data).toMatchObject({ framework: { id: 'new' }, separate: true });
-  });
-
-  it('reuses the second framework on the next import', async () => {
+  it('updates the framework that holds the catalogue, even renamed', async () => {
     service.listFrameworks.mockResolvedValue([
-      framework('old', CATALOG.name),
-      framework('new', 'ISO/IEC 27005 (2)'),
+      { ...framework('empty', CATALOG.name), catalog_key: '' },
+      framework('held', 'Notre gestion des risques'),
     ]);
-    service.importCatalog
-      .mockRejectedValueOnce(refusal('catalog_superseded'))
-      .mockResolvedValue(RESULT);
+    service.importCatalog.mockResolvedValue(RESULT);
 
     const hook = runImport();
     await waitFor(() => expect(hook.current.isSuccess).toBe(true));
 
     expect(service.createFramework).not.toHaveBeenCalled();
-    expect(hook.current.data).toMatchObject({ framework: { id: 'new' }, separate: true });
+    expect(service.importCatalog.mock.calls.map(([id]) => id)).toEqual(['held']);
   });
 
   it('reuses the empty framework left by an import that failed', async () => {
     service.listFrameworks.mockResolvedValue([
-      framework('old', CATALOG.name),
-      { ...framework('empty', 'ISO/IEC 27005 (2)'), catalog_key: '' },
+      { ...framework('empty', CATALOG.name), catalog_key: '' },
     ]);
-    service.importCatalog
-      .mockRejectedValueOnce(refusal('catalog_superseded'))
-      .mockResolvedValue(RESULT);
+    service.importCatalog.mockResolvedValue(RESULT);
 
     const hook = runImport();
     await waitFor(() => expect(hook.current.isSuccess).toBe(true));
@@ -113,7 +91,7 @@ describe('useImportCatalogAsFramework — corrected numbering', () => {
     expect(hook.current.data).toMatchObject({ framework: { id: 'empty' } });
   });
 
-  it('is never replayed, even when the app retries mutations', async () => {
+  it('creates one framework on a first import and is never replayed', async () => {
     service.listFrameworks.mockResolvedValue([]);
     service.createFramework.mockResolvedValue(framework('new', CATALOG.name));
     service.importCatalog.mockRejectedValue(new Error('network'));
@@ -124,9 +102,9 @@ describe('useImportCatalogAsFramework — corrected numbering', () => {
     expect(service.createFramework).toHaveBeenCalledTimes(1);
   });
 
-  it('does not work around any other refusal', async () => {
+  it('never works around a refusal', async () => {
     service.listFrameworks.mockResolvedValue([framework('old', CATALOG.name)]);
-    service.importCatalog.mockRejectedValue(refusal('catalog_mismatch'));
+    service.importCatalog.mockRejectedValue(refusal('catalog_renumbering_blocked'));
 
     const hook = runImport();
     await waitFor(() => expect(hook.current.isError).toBe(true));

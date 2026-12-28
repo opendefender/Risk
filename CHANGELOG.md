@@ -27,16 +27,16 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT
   controls cite a source that exists (#1188), DORA and NIS2 carry the Official Journal's corrections
   to the French text, rows of COBAC, ANTIC, GDPR and SOX were brought back to what their article
-  says, one title each was corrected in ISO 22301 and
-  PCI DSS, and stray link markup and a page footer were removed from NIST 800-53 and NIS2. No catalogue is signed by a
-  professional yet.
-  **If you already imported one of them, your rows do not change.** Importing again adds the new
-  rows only; the rows to compare are listed in
-  `docs/compliance/reviews/all-catalogues-2026-12-28.md`. ISO 27005 is different: 6.3, 8.4, 8.5
-  and 10.2 now name another clause, so importing it again creates a second framework with the
-  corrected numbering and leaves yours as it is. On a plan limited to one framework the import
-  is refused. Removing the old framework makes room but also removes your answers, so note them
-  first or move to a plan with more frameworks.
+  says, one title each was corrected in ISO 22301 and PCI DSS, and stray link markup and a page
+  footer were removed from NIST 800-53 and NIS2. No catalogue is signed by a professional yet.
+  **If you already imported one of them, the wording of your rows does not change.** Importing
+  again adds the new rows; the rows to compare are listed in
+  `docs/compliance/reviews/all-catalogues-2026-12-28.md`. For ISO 27005 it also renumbers five
+  controls in the same framework (6.3 → 6.4, 8.4 → 8.5, 8.5 → 8.6.1, 8.6 → 8.6.3, 10.2 → 10.5).
+  They keep their status, their evidence and any text you edited.
+- An organisation can no longer hold the same catalogue in two frameworks. Importing it again
+  updates the framework that has it, even renamed. Duplicates that already exist are kept: nothing
+  is merged or deleted (#1893).
 - Risks opened by a threat match, a vulnerability rule or an automation now take their
   score from `probability x impact x asset criticality`, like a risk a person creates, and
   their band and level from that score instead of the source severity. The asset is linked

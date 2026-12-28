@@ -115,6 +115,22 @@ func NewEvidenceIntegrityError(id any) *AppError {
 	}
 }
 
+// ReasonCatalogAlreadyImported is the stable code of a catalogue import refused
+// because another framework of the tenant already holds that catalogue (#1893).
+const ReasonCatalogAlreadyImported = "catalog_already_imported"
+
+// NewCatalogAlreadyImportedError names the framework that holds the catalogue, so
+// the user opens it instead of creating a duplicate.
+func NewCatalogAlreadyImportedError(frameworkName string) *AppError {
+	return &AppError{
+		Err:     ErrConflict,
+		Message: "ce catalogue est déjà importé dans le référentiel « " + frameworkName + " »",
+		Detail:  "one framework per catalog",
+		Code:    http.StatusConflict,
+		Reason:  ReasonCatalogAlreadyImported,
+	}
+}
+
 // ReasonEvidenceSuperseded is the stable code of an attempt to replace a version
 // of an evidence that a newer version already replaced (#1626).
 const ReasonEvidenceSuperseded = "evidence_superseded"

@@ -129,17 +129,17 @@ catalogue is in English, so it was not used.
    phrase. It was left as published, for the reviewer to decide.
 7. **ANTIC:** the copies of art. 24 disagree. The signed French scan says providers inform users of
    the "**in**existence de moyens techniques" to secure their communications; the French copy on
-   art.cm and the English version say "existence". RES-1 follows the last two. A Cameroonian lawyer should decide. Press sources also report a draft law to replace
-   Loi 2010/012; none was found adopted.
+   art.cm and the English version say "existence". RES-1 follows the last two. A Cameroonian lawyer should
+   decide. Press sources also report a draft law to replace Loi 2010/012; none was found adopted.
 8. **GDPR:** the Digital Omnibus proposal would change art. 33 (96 hours). It was not law in
    October 2026, the date of the latest source found.
 9. **ISO 22301** rows cite "Article". #1194 asks for "Clause"; the row texts are in French, so the
    right French term is left to the reviewer.
 10. The 29 crosswalk links between frameworks were not checked.
 11. **Tenants who already imported a corrected catalogue keep their rows.** Re-importing adds the
-    new codes and rewrites none. For ISO 27005, where 6.3, 8.4, 8.5 and 10.2 name another clause, the
-    import into the old framework is refused and the app imports into a second one. Rows imported
-    before provenance was recorded are recognised by their citation; if a tenant edited it, they are
-    taken for hand-made rows and the import is not refused.
+    new codes and rewrites none. ISO 27005 is the exception: five held controls take their correct
+    number in the same framework, with their status and evidence. Rows imported before provenance was
+    recorded are recognised by their shipped name. One the tenant renamed is not guessed: the import
+    is refused and names it.
 12. **SOX-802:** the seven years of SEC Rule 2-06 were read on
     https://www.law.cornell.edu/cfr/text/17/210.2-06, a reproduction; eCFR did not answer.

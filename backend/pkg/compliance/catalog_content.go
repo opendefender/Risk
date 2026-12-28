@@ -21,24 +21,28 @@ type ChangelogEntry struct {
 	Added   []string
 	Changed []string
 	Retired []string
-	// Redefined lists the codes that name ANOTHER item since this version: the
-	// source gives the number to a different clause. They are in Changed too. A
-	// row held from before means something else, so an import must not fill in
-	// around it and an upgrade must not match it by code (#1893, #1484).
-	Redefined []string
+	// Renumbered lists the items that kept their meaning under another code. A row
+	// held from before follows its item to the new code; matching it by its old
+	// code would give it another item's meaning (#1893, #1484).
+	Renumbered []Renumbering
 }
 
-// RedefinedSince returns the codes whose meaning changed after the given content
-// version. An empty version is an import older than content versions, so every
-// redefinition applies.
-func (c Catalog) RedefinedSince(version string) map[string]bool {
-	out := map[string]bool{}
+// Renumbering is one item that moved from a code to another. OldName is the name
+// it was shipped under: it identifies a row imported before provenance existed.
+type Renumbering struct {
+	From, To, OldName string
+}
+
+// RenumberedSince returns the renumberings after the given content version, by old
+// code. An empty version is an import older than content versions, so all apply.
+func (c Catalog) RenumberedSince(version string) map[string]Renumbering {
+	out := map[string]Renumbering{}
 	for _, e := range c.Changelog {
 		if version != "" && !versionLess(version, e.Version) {
 			continue
 		}
-		for _, code := range e.Redefined {
-			out[code] = true
+		for _, r := range e.Renumbered {
+			out[r.From] = r
 		}
 	}
 	return out
@@ -200,12 +204,18 @@ var contentRevisions = map[string]contentRevision{
 	}),
 	"iso27001-2022": ownWordingRewrite("Descriptions rewritten in our own words (D-145); seven rows now describe the 2022 control, not the 2013 one", iso27001OwnWordingRows),
 	"iso27005-2022": checkedAgainstSource(initialContent(), ChangelogEntry{
-		Version:   "2.0.0",
-		Summary:   "Clause numbers aligned with the published table of contents: 6.3, 8.4, 8.5 and 10.2 change meaning, 8.6 becomes 8.6.1 to 8.6.3, missing clauses added",
-		Added:     []string{"6.4", "6.5", "8.6.1", "8.6.2", "8.6.3", "10.4", "10.5", "10.6", "10.7", "10.8"},
-		Changed:   []string{"5", "6.3", "8.3", "8.4", "8.5", "10.2"},
-		Retired:   []string{"8.6"},
-		Redefined: []string{"6.3", "8.4", "8.5", "10.2"},
+		Version: "2.0.0",
+		Summary: "Clause numbers aligned with the published table of contents: 6.3, 8.4, 8.5 and 10.2 change meaning, 8.6 becomes 8.6.1 to 8.6.3, missing clauses added",
+		Added:   []string{"6.4", "6.5", "8.6.1", "8.6.2", "8.6.3", "10.4", "10.5", "10.6", "10.7", "10.8"},
+		Changed: []string{"5", "6.3", "8.3", "8.4", "8.5", "10.2"},
+		Retired: []string{"8.6"},
+		Renumbered: []Renumbering{
+			{From: "6.3", To: "6.4", OldName: "Applying Risk Assessment"},
+			{From: "8.4", To: "8.5", OldName: "Producing a Statement of Applicability"},
+			{From: "8.5", To: "8.6.1", OldName: "Risk Treatment Plan"},
+			{From: "8.6", To: "8.6.3", OldName: "Residual Risk Acceptance"},
+			{From: "10.2", To: "10.5", OldName: "Monitoring and Review"},
+		},
 	}),
 	"iso31000-2018": initialContent(),
 	"nis2-2022-2555": checkedAgainstSource(initialContent(), ChangelogEntry{

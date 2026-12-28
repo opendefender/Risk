@@ -30,9 +30,6 @@ export function apiErrorMessage(err: unknown): string {
 /** Stable machine code the backend sends with a refused tampered-evidence download. */
 export const EVIDENCE_INTEGRITY_MISMATCH = 'evidence_integrity_mismatch';
 
-/** Stable code of an import refused because the framework holds an older numbering of the catalogue. */
-export const CATALOG_SUPERSEDED = 'catalog_superseded';
-
 /** Blob.text() where it exists; FileReader elsewhere (older jsdom, some WebViews). */
 function blobText(blob: Blob): Promise<string> {
   if (typeof blob.text === 'function') return blob.text();

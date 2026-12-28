@@ -142,9 +142,12 @@ func TestCatalogChangelog_MatchesTheRows(t *testing.T) {
 			for _, code := range e.Changed {
 				changed[code] = true
 			}
-			for _, code := range e.Redefined {
-				if !changed[code] {
-					t.Errorf("%s %s: %s is redefined but not listed as changed", key, e.Version, code)
+			for _, r := range e.Renumbered {
+				if !rows[r.To] || r.OldName == "" {
+					t.Errorf("%s %s: %s moves to %s, which is not a row, or has no old name", key, e.Version, r.From, r.To)
+				}
+				if rows[r.From] && !changed[r.From] {
+					t.Errorf("%s %s: %s names another item but is not listed as changed", key, e.Version, r.From)
 				}
 			}
 			for _, code := range e.Retired {
@@ -156,11 +159,11 @@ func TestCatalogChangelog_MatchesTheRows(t *testing.T) {
 	}
 }
 
-func TestRedefinedSince(t *testing.T) {
+func TestRenumberedSince(t *testing.T) {
 	cat, _ := Get("iso27005-2022")
-	for version, want := range map[string]int{"": 4, "1.0.0": 4, "1.10.0": 4, "2.0.0": 0, "2.0.1": 0, "10.0.0": 0} {
-		if got := cat.RedefinedSince(version); len(got) != want {
-			t.Errorf("RedefinedSince(%q) = %v, want %d codes", version, got, want)
+	for version, want := range map[string]int{"": 5, "1.0.0": 5, "1.10.0": 5, "2.0.0": 0, "2.0.1": 0, "10.0.0": 0} {
+		if got := cat.RenumberedSince(version); len(got) != want {
+			t.Errorf("RenumberedSince(%q) = %v, want %d codes", version, got, want)
 		}
 	}
 }

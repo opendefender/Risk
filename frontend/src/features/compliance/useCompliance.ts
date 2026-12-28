@@ -6,13 +6,11 @@
 import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { complianceService } from '../../services/complianceService';
-import { apiErrorCode, CATALOG_SUPERSEDED } from '../../lib/apiError';
 import { ACTIVATION_QUERY_KEY } from '../onboarding/useActivation';
 import { ENTITLEMENTS_KEY } from '../billing/useEntitlements';
 import type {
   FrameworkExportDocument,
   ComplianceControl,
-  ComplianceFramework,
   ComplianceCatalogSummary,
   ControlEvidence,
   CreateControlInput,
@@ -131,8 +129,8 @@ export function useComplianceReport() {
 }
 
 // useImportCatalogAsFramework turns a regulatory catalog into its OWN selectable
-// framework: it reuses an existing framework matching the catalog's name+version
-// (so re-importing is idempotent and never duplicates), otherwise creates one,
+// framework: it reuses the framework that already holds the catalog, or one
+// matching its name+version (so re-importing is idempotent and never duplicates), otherwise creates one,
 // then imports the catalog's controls into it. This is what makes each imported
 // catalog show up as its own entry in the rail instead of piling every catalog's
 // controls into whichever framework happened to be selected.
@@ -143,13 +141,13 @@ export function useImportCatalogAsFramework() {
     // It creates a framework, so a replay after a failed import would add another.
     retry: false,
     mutationFn: async (catalog: ComplianceCatalogSummary) => {
-      const frameworks =
-        queryClient.getQueryData<ComplianceFramework[]>(FRAMEWORKS_QUERY_KEY) ??
-        (await complianceService.listFrameworks());
+      // Read from the server, not the cache: a stale list would create a duplicate.
+      const frameworks = await complianceService.listFrameworks();
       const version = catalog.version ?? '';
-      let framework = frameworks.find(
-        (f) => f.name === catalog.name && (f.version ?? '') === version,
-      );
+      // By catalogue first, so a renamed framework is still recognised (#1893).
+      let framework =
+        frameworks.find((f) => f.catalog_key === catalog.key) ??
+        frameworks.find((f) => f.name === catalog.name && (f.version ?? '') === version);
       if (!framework) {
         framework = await complianceService.createFramework({
           name: catalog.name,
@@ -157,35 +155,10 @@ export function useImportCatalogAsFramework() {
           description: catalog.description,
         });
       }
-      const importInto = (id: string) =>
-        complianceService.importCatalog(id, { catalog_key: catalog.key });
-      try {
-        return { framework, result: await importInto(framework.id), separate: false };
-      } catch (err) {
-        if ((await apiErrorCode(err)) !== CATALOG_SUPERSEDED) throw err;
-      }
-      // The framework holds an older numbering of this catalogue and stays as it
-      // is (#1893). Use the tenant's other framework of the same catalogue if one
-      // takes the import, so clicking twice never creates two.
-      const refusedId = framework.id;
-      const stamped = frameworks.filter((f) => f.catalog_key === catalog.key && f.id !== refusedId);
-      const separateName = `${catalog.name} (${stamped.length + 2})`;
-      // One created just before an import that failed has this name and no key yet.
-      const leftover = frameworks.filter((f) => !f.catalog_key && f.name === separateName);
-      const others = [...stamped, ...leftover];
-      for (const other of others) {
-        try {
-          return { framework: other, result: await importInto(other.id), separate: true };
-        } catch (err) {
-          if ((await apiErrorCode(err)) !== CATALOG_SUPERSEDED) throw err;
-        }
-      }
-      const created = await complianceService.createFramework({
-        name: separateName,
-        version: catalog.version,
-        description: catalog.description,
+      const result = await complianceService.importCatalog(framework.id, {
+        catalog_key: catalog.key,
       });
-      return { framework: created, result: await importInto(created.id), separate: true };
+      return { framework, result };
     },
     // On failure too: a framework may have been created before the import failed.
     onSettled: () => queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY }),

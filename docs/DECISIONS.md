@@ -38,17 +38,23 @@ let a tenant paste text from its own licensed copy into its own controls.
 1. **ISO 27005 numbering (#1035).** Options: (A) keep the wrong codes and add the missing clauses under
    other names; (B) use the standard's numbers, so 6.3, 8.4, 8.5 and 10.2 change meaning. **Chosen: B**, as
    content 2.0.0 (ADR 0013 D3: an identity change is MAJOR). An auditor looks a clause up by its number.
-   The changelog marks these codes `Redefined`. An import into a framework that holds the old rows is
-   refused (409 `catalog_superseded`) and the UI imports into a second framework instead. The pack
-   upgrade (#1484) must honour the same list and never match those codes.
+   The changelog lists each move under `Renumbered` (6.3 → 6.4, 8.4 → 8.5, 8.5 → 8.6.1, 8.6 → 8.6.3,
+   10.2 → 10.5). A re-import updates the framework in place: the held row takes its new code and keeps
+   its id, status, evidence and the tenant's own wording, then the missing clauses are added. When a
+   row cannot be moved without guessing, the import is refused and names it. The pack upgrade (#1484)
+   must follow the same list.
 2. **SOX IT general controls (#1188).** Options: (A) drop the four rows; (B) cite PCAOB AS 2201 .B29, which
    addresses auditors and does not name program development; (C) cite SEC Release No. 33-8810 (2007),
    section II.A.1.d, which addresses management and names all four areas. **Chosen: C.** It is interpretive
    guidance, so the rows are conditional and mark their evidence examples as ours.
 3. **EU corrigenda.** The generator applies the French corrections that touch a quoted article, and fails
    when one no longer matches. The consolidated text was not used: it has no legal effect.
-4. **Status.** All 17 catalogues stay `unreviewed` (D-120). This check is an agent's, not a sign-off.
-**Overturn** — revert the catalogue file and bump its content version.
+4. **No duplicate framework — decided (owner, 2026-12-29).** A tenant holds a catalogue in one
+   framework only; the server refuses a second (409 `catalog_already_imported`). This replaces the
+   part of D-123 that allowed it. Pairs that already exist are neither merged nor deleted.
+5. **Status.** All 17 catalogues stay `unreviewed` (D-120). This check is an agent's, not a sign-off.
+**Overturn** — revert the catalogue file and bump its content version. A framework already renumbered
+needs the reverse moves.
 
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones

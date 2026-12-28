@@ -1180,7 +1180,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk-import a regulatory catalog's controls into a framework (admin only, M2)
-         * @description Idempotent — controls already present (matched by reference_code) are skipped and listed in skipped_codes, so calling this again after a catalog is extended only creates what's new. A framework holds one catalog: importing a different catalog into a framework already stamped with, or holding controls of, another one is refused with 409 and nothing is written. The import is one transaction.
+         * @description Idempotent — controls already present (matched by reference_code) are skipped and listed in skipped_codes, so calling this again after a catalog is extended only creates what's new. A framework holds one catalog: importing a different catalog into a framework already stamped with, or holding controls of, another one is refused with 409 and nothing is written. The import is one transaction. Controls held under a number the standard has since given to another item are renumbered in place and listed in renumbered; they keep their status and evidence. A tenant holds a catalog in one framework only.
          */
         post: operations["importComplianceCatalog"];
         delete?: never;
@@ -4482,6 +4482,11 @@ export interface components {
             skipped: number;
             /** @description Reference codes of the skipped controls, in catalog order. Empty when nothing was skipped. */
             skipped_codes: string[];
+            /** @description Controls already held that took the number the standard gives them today. They keep their status and evidence. The two codes are equal when the tenant had set its own. */
+            renumbered?: {
+                from: string;
+                to: string;
+            }[];
             /** @description Total controls in the catalog. */
             total: number;
         };
@@ -9456,7 +9461,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The framework already holds another catalog (code catalog_mismatch), or rows of an older version of this catalog whose codes now name another item (code catalog_superseded). Nothing is written. Import it into a framework of its own. */
+            /** @description Nothing is written. The framework already holds another catalog (code catalog_mismatch), another framework of the tenant already holds this one (code catalog_already_imported), or a held control cannot be renumbered without guessing (code catalog_renumbering_blocked; the message names the controls). */
             409: {
                 headers: {
                     [name: string]: unknown;

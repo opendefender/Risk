@@ -32,6 +32,9 @@ type ImportCatalogResult struct {
 	// Always present, empty when nothing was skipped, so a re-import says
 	// exactly what it did not touch instead of only how many (#1181).
 	SkippedCodes []string `json:"skipped_codes"`
+	// Renumbered names the controls already held that took the number the standard
+	// gives them today. They keep their status and evidence. Always present (#1893).
+	Renumbered []RenumberedControl `json:"renumbered"`
 
 	// Crosswalks reports the curated correspondences materialised against the
 	// frameworks the tenant already held.
@@ -133,6 +136,15 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
+	moves, err := planRenumbering(all, catalog, fw.Name)
+	if err != nil {
+		return nil, err
+	}
+	// From here on, a moved row counts under its new code.
+	movedTo := make(map[uuid.UUID]domain.ComplianceControl, len(moves))
+	for _, m := range moves {
+		movedTo[m.Before.ID] = m.After
+	}
 	existingCodes := make(map[string]bool, len(all))
 	packItems := make(map[string]bool, len(all))
 	for _, c := range all {
@@ -143,8 +155,8 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		if c.PackKey != "" && c.PackKey != catalog.Key && !c.DeletedAt.Valid {
 			return nil, catalogMismatchError(fw.Name, c.PackKey, catalog)
 		}
-		if holdsRedefinedCode(c, catalog) {
-			return nil, catalogSupersededError(fw.Name, catalog)
+		if after, ok := movedTo[c.ID]; ok {
+			c = after
 		}
 		if c.PackKey == catalog.Key && c.PackItemKey != "" {
 			packItems[c.PackItemKey] = true
@@ -154,7 +166,7 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		}
 	}
 
-	result := &ImportCatalogResult{Total: len(catalog.Controls), SkippedCodes: []string{}}
+	result := &ImportCatalogResult{Total: len(catalog.Controls), SkippedCodes: []string{}, Renumbered: []RenumberedControl{}}
 	var created []*domain.ComplianceControl
 	for _, cc := range catalog.Controls {
 		if existingCodes[cc.ReferenceCode] || packItems[cc.ReferenceCode] {
@@ -181,7 +193,12 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		result.Imported++
 	}
 
-	plan := &domain.CatalogImportPlan{TenantID: tenantID, FrameworkID: input.FrameworkID, Controls: created}
+	plan := &domain.CatalogImportPlan{TenantID: tenantID, FrameworkID: input.FrameworkID, Controls: created, Moves: moves}
+	for _, m := range moves {
+		if !m.Before.DeletedAt.Valid {
+			result.Renumbered = append(result.Renumbered, RenumberedControl{From: m.Before.ReferenceCode, To: m.After.ReferenceCode})
+		}
+	}
 	// Stamp what this framework IS, so crosswalks keep working after a rename.
 	// Key, edition and revision are stamped together, and only when the
 	// catalogue changes (first import, or a different one) (#1478). A re-import
@@ -250,46 +267,6 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	}
 
 	return result, nil
-}
-
-// holdsRedefinedCode reports whether a row was imported from an older content
-// version of this catalogue under a code that names another item today. The code
-// checked is the one it was imported under, so renaming a row does not hide it.
-//
-// A deleted row with provenance counts: it is a tombstone, and would keep the new
-// item of that code from ever being created. A row older than provenance is
-// recognised by the catalogue's own citation under a name the catalogue no longer
-// uses; a hand-made row does not carry that citation.
-func holdsRedefinedCode(c domain.ComplianceControl, catalog pkgcompliance.Catalog) bool {
-	if c.PackKey == catalog.Key && c.PackItemKey != "" {
-		return catalog.RedefinedSince(c.PackVersion)[c.PackItemKey]
-	}
-	if c.PackKey != "" || c.DeletedAt.Valid || !catalog.RedefinedSince("")[c.ReferenceCode] {
-		return false
-	}
-	for _, cc := range catalog.Controls {
-		if cc.ReferenceCode == c.ReferenceCode {
-			return c.SourceReference == cc.SourceReference && c.Name != cc.Name
-		}
-	}
-	return false
-}
-
-// ReasonCatalogSuperseded is the stable code of an import refused because the
-// framework holds an older numbering of the same catalogue (#1893).
-const ReasonCatalogSuperseded = "catalog_superseded"
-
-// catalogSupersededError refuses to add new rows next to rows whose code now means
-// something else: the register would hold two readings of one standard.
-func catalogSupersededError(frameworkName string, catalog pkgcompliance.Catalog) error {
-	return &domain.AppError{
-		Err: domain.ErrConflict,
-		Message: "le référentiel « " + frameworkName + " » suit une ancienne numérotation de « " + catalog.Name +
-			" » : importez la version corrigée dans un référentiel distinct",
-		Detail: "catalog " + catalog.Key + " content " + catalog.ContentVersion,
-		Code:   http.StatusConflict,
-		Reason: ReasonCatalogSuperseded,
-	}
 }
 
 // ReasonCatalogMismatch is the stable code of an import refused because the
