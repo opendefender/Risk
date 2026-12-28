@@ -62,25 +62,24 @@ func approvalAt(t time.Time) (domain.AcceptanceApproval, uuid.UUID) {
 	return domain.AcceptanceApproval{RequestID: uuid.New(), ApproverID: &approver, ApprovedAt: t}, approver
 }
 
-func acceptUC(repo *stateRepo, ap ApprovalChecker, pol AcceptancePolicy, j AuditJournal) *TransitionRiskStateUseCase {
-	return NewTransitionRiskStateUseCase(repo).
+func acceptUC(repo *stateRepo, ap ApprovalChecker, pol AcceptancePolicy) *TransitionRiskStateUseCase {
+	return newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}}).
 		WithApprovals(ap).
 		WithAcceptancePolicy(pol).
-		WithJournal(j).
 		WithClock(func() time.Time { return acceptNow })
 }
 
 func TestAcceptResidual_Success(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
 	ap, approver := approvalAt(acceptNow.Add(-time.Hour))
-	j := &memJournal{}
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, nil, j)
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, nil)
 
-	got, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted, Actor: uuid.New()})
+	res, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted, Actor: uuid.New()})
 	if err != nil {
 		t.Fatalf("accept: %v", err)
 	}
+	got := res.Risk
 	want := acceptNow.AddDate(0, 12, 0)
 	if got.AcceptanceExpiresAt == nil || !got.AcceptanceExpiresAt.Equal(want) {
 		t.Fatalf("default expiry = %v, want 12 months (%v)", got.AcceptanceExpiresAt, want)
@@ -95,16 +94,16 @@ func TestAcceptResidual_Success(t *testing.T) {
 		t.Fatalf("accepted_at = %v", got.AcceptedAt)
 	}
 
-	if len(j.events) != 1 {
-		t.Fatalf("chained trail got %d events, want 1", len(j.events))
+	if len(repo.events) != 1 {
+		t.Fatalf("chained trail got %d events, want 1", len(repo.events))
 	}
-	after := j.events[0].After
+	after := repo.events[0].After
 	for _, k := range []string{"acceptance_expires_at", "acceptance_approved_by", "acceptance_approval_id", "accepted_at"} {
 		if _, ok := after[k]; !ok {
 			t.Fatalf("trail entry lacks %q: %v", k, after)
 		}
 	}
-	if j.events[0].TenantID != tenant || j.events[0].EntityID != id.String() {
+	if repo.events[0].TenantID != tenant || repo.events[0].EntityID != id.String() {
 		t.Fatal("trail entry addressed to the wrong tenant or risk")
 	}
 }
@@ -112,7 +111,7 @@ func TestAcceptResidual_Success(t *testing.T) {
 func TestAcceptResidual_NotFound(t *testing.T) {
 	repo, tenant, _ := newFixture(domain.StateInTreatment)
 	ap, _ := approvalAt(acceptNow.Add(-time.Hour))
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, nil, nil)
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, nil)
 	_, err := uc.Execute(context.Background(), tenant, uuid.New(), TransitionRiskStateInput{To: domain.StateResidualAccepted})
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("want ErrNotFound, got %v", err)
@@ -124,7 +123,7 @@ func TestAcceptResidual_NotFound(t *testing.T) {
 func TestAcceptResidual_Unauthorized(t *testing.T) {
 	repo, _, id := newFixture(domain.StateInTreatment)
 	ap, _ := approvalAt(acceptNow.Add(-time.Hour))
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, nil, nil)
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, nil)
 	_, err := uc.Execute(context.Background(), uuid.New(), id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("cross-tenant accept must read as not found, got %v", err)
@@ -152,8 +151,8 @@ func TestAcceptResidual_EndDateIsBoundedByTheTenantMaximum(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			repo, tenant, id := newFixture(domain.StateInTreatment)
-			uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, fixedPolicy{months: tc.max}, nil)
-			got, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{
+			uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, fixedPolicy{months: tc.max})
+			res, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{
 				To: domain.StateResidualAccepted, AcceptanceExpiresAt: tc.at,
 			})
 			if tc.wantErr {
@@ -165,6 +164,7 @@ func TestAcceptResidual_EndDateIsBoundedByTheTenantMaximum(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			got := res.Risk
 			if !got.AcceptanceExpiresAt.Equal(tc.want) {
 				t.Fatalf("expiry = %v, want %v", got.AcceptanceExpiresAt, tc.want)
 			}
@@ -180,7 +180,7 @@ func TestAcceptResidual_SpentApprovalIsRefused(t *testing.T) {
 	repo.risk.AcceptedAt = &firstAccepted
 	old, _ := approvalAt(firstAccepted.Add(-time.Hour))
 	checker := &approvalsSince{approvals: []domain.AcceptanceApproval{old}}
-	uc := acceptUC(repo, checker, nil, nil)
+	uc := acceptUC(repo, checker, nil)
 
 	_, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
 	if err == nil || !strings.Contains(err.Error(), "nouvelle approbation") {
@@ -192,10 +192,11 @@ func TestAcceptResidual_SpentApprovalIsRefused(t *testing.T) {
 
 	fresh, _ := approvalAt(acceptNow.Add(-time.Minute))
 	checker.approvals = append(checker.approvals, fresh)
-	got, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
+	res, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
 	if err != nil {
 		t.Fatalf("a fresh approval must be accepted: %v", err)
 	}
+	got := res.Risk
 	if *got.AcceptanceApprovalID != fresh.RequestID {
 		t.Fatal("the fresh request must be the one recorded")
 	}
@@ -209,14 +210,14 @@ func TestRenewAcceptance_Success(t *testing.T) {
 	repo.risk.AcceptedAt, repo.risk.AcceptanceExpiresAt, repo.risk.AcceptanceReminder30At = &began, &ends, &reminded
 
 	fresh, approver := approvalAt(acceptNow.Add(-time.Hour))
-	j := &memJournal{}
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{fresh}}, nil, j)
-	got, err := uc.RenewAcceptance(context.Background(), tenant, id, RenewAcceptanceInput{
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{fresh}}, nil)
+	res, err := uc.RenewAcceptance(context.Background(), tenant, id, RenewAcceptanceInput{
 		AcceptanceExpiresAt: ptrTime(acceptNow.AddDate(0, 9, 0)),
 	})
 	if err != nil {
 		t.Fatalf("renew: %v", err)
 	}
+	got := res.Risk
 	if !got.AcceptanceExpiresAt.Equal(acceptNow.AddDate(0, 9, 0)) || *got.AcceptanceApprovedBy != approver {
 		t.Fatalf("renewal did not record the new end date and approver: %v", got.AcceptanceExpiresAt)
 	}
@@ -226,7 +227,7 @@ func TestRenewAcceptance_Success(t *testing.T) {
 	if got.State() != domain.StateResidualAccepted {
 		t.Fatalf("a renewal does not change the state, got %s", got.State())
 	}
-	if len(j.events) != 1 || j.events[0].Before["acceptance_expires_at"] == nil {
+	if len(repo.events) != 1 || repo.events[0].Before["acceptance_expires_at"] == nil {
 		t.Fatal("the renewal must be journalled with the previous end date")
 	}
 }
@@ -239,7 +240,7 @@ func TestRenewAcceptance_RequiresANewApproval(t *testing.T) {
 	repo.risk.AcceptedAt, repo.risk.AcceptanceExpiresAt = &began, &ends
 	spent, _ := approvalAt(began.Add(-time.Hour))
 
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{spent}}, nil, nil)
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{spent}}, nil)
 	_, err := uc.RenewAcceptance(context.Background(), tenant, id, RenewAcceptanceInput{})
 	if !errors.Is(err, domain.ErrValidation) {
 		t.Fatalf("want ErrValidation, got %v", err)
@@ -251,7 +252,7 @@ func TestRenewAcceptance_RequiresANewApproval(t *testing.T) {
 
 func TestRenewAcceptance_NotFound(t *testing.T) {
 	repo, tenant, _ := newFixture(domain.StateResidualAccepted)
-	uc := acceptUC(repo, &approvalsSince{}, nil, nil)
+	uc := acceptUC(repo, &approvalsSince{}, nil)
 	if _, err := uc.RenewAcceptance(context.Background(), tenant, uuid.New(), RenewAcceptanceInput{}); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
@@ -260,7 +261,7 @@ func TestRenewAcceptance_NotFound(t *testing.T) {
 func TestRenewAcceptance_Unauthorized(t *testing.T) {
 	repo, _, id := newFixture(domain.StateResidualAccepted)
 	fresh, _ := approvalAt(acceptNow)
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{fresh}}, nil, nil)
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{fresh}}, nil)
 	if _, err := uc.RenewAcceptance(context.Background(), uuid.New(), id, RenewAcceptanceInput{}); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("cross-tenant renewal must read as not found, got %v", err)
 	}
@@ -269,7 +270,7 @@ func TestRenewAcceptance_Unauthorized(t *testing.T) {
 func TestRenewAcceptance_OnlyAnAcceptedRisk(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateAssessed)
 	fresh, _ := approvalAt(acceptNow)
-	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{fresh}}, nil, nil)
+	uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{fresh}}, nil)
 	if _, err := uc.RenewAcceptance(context.Background(), tenant, id, RenewAcceptanceInput{}); !errors.Is(err, domain.ErrValidation) {
 		t.Fatalf("want ErrValidation, got %v", err)
 	}

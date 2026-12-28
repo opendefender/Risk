@@ -144,7 +144,7 @@ func newRiskTestApp(t *testing.T, presenters *applicationrisk.FinancialPresenter
 		applicationrisk.NewUpdateRiskUseCase(riskRepo),
 		applicationrisk.NewDeleteRiskUseCase(riskRepo),
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
-		applicationrisk.NewTransitionRiskStateUseCase(riskRepo),
+		applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(db, repository.NewGormAuditChainRepository(db))),
 		nil,
 		crq.NewQuantifier(0, crq.Reference{}),
 	).WithFinancialPresenters(presenters)
