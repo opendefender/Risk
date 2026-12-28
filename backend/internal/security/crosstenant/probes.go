@@ -389,9 +389,6 @@ func dropsForeign(p Probe, linkSQL string) Probe {
 	return p
 }
 
-// blockedBy records the issue that keeps a probe's own-ids control failing.
-func blockedBy(p Probe, issue string) Probe { p.BlockedBy = issue; return p }
-
 func q(p Probe, query string) Probe { p.Query = query; return p }
 
 // readAt sets the probe's own read for the unchanged-body check.
