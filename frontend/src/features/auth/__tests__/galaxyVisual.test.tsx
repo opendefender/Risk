@@ -14,6 +14,8 @@ import { GalaxyVisual } from '../GalaxyVisual';
 
 const drawArrays = vi.fn();
 const uniform1f = vi.fn();
+const uniform2f = vi.fn();
+const uniform3f = vi.fn();
 const loseContext = vi.fn();
 
 /** A WebGL context where every call is a no-op, except those the tests read. */
@@ -21,6 +23,8 @@ function fakeGl(): WebGLRenderingContext {
   const known: Record<string, unknown> = {
     drawArrays,
     uniform1f,
+    uniform2f,
+    uniform3f,
     getUniformLocation: (_: unknown, name: string) => name,
     getProgramParameter: () => true,
     getExtension: () => ({ loseContext }),
@@ -31,9 +35,14 @@ function fakeGl(): WebGLRenderingContext {
 }
 
 let frames: Map<number, FrameRequestCallback>;
+const resized = new Set<() => void>();
 let hidden = false;
 let panelShown = true;
 let now = 0;
+
+/** The value last sent to a shader uniform. */
+const sent = (fn: typeof uniform1f, name: string) =>
+  (fn.mock.calls.findLast(([n]) => n === name)?.slice(1) ?? []) as number[];
 
 /** Runs the pending animation frame, if there is one. */
 function tick(ms = 16) {
@@ -58,6 +67,15 @@ beforeEach(() => {
   hidden = false;
   panelShown = true;
   now = 0;
+  resized.clear();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private fn: () => void) {}
+      observe = () => resized.add(this.fn);
+      disconnect = () => resized.delete(this.fn);
+    },
+  );
   let id = 0;
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
     frames.set(++id, fn);
@@ -98,10 +116,41 @@ describe('GalaxyVisual', () => {
     const panel = screen.getByTestId('panel');
     fireEvent.pointerDown(panel, { button: 0, clientX: 500, clientY: 380 });
     fireEvent.pointerMove(panel, { clientX: 300, clientY: 100 });
-    uniform1f.mockClear();
     tick();
-    const turn = uniform1f.mock.calls.find(([name]) => name === 'turn')?.[1] as number;
-    expect(Math.abs(turn)).toBeGreaterThan(0.1);
+    expect(Math.abs(sent(uniform1f, 'turn')[0])).toBeGreaterThan(0.1);
+    fireEvent.pointerUp(panel, { clientX: 300, clientY: 100 });
+    tick();
+    expect(sent(uniform3f, 'wave')[2]).toBe(0); // a drag is not a click
+  });
+
+  it('drops the drag when the browser takes the pointer away', () => {
+    mount();
+    const panel = screen.getByTestId('panel');
+    fireEvent.pointerDown(panel, { button: 0, clientX: 500, clientY: 380 });
+    fireEvent.lostPointerCapture(panel);
+    fireEvent.pointerMove(panel, { clientX: 300, clientY: 100 });
+    tick();
+    expect(sent(uniform1f, 'turn')[0]).toBeCloseTo(0);
+  });
+
+  it('pushes the stars and tilts under the cursor', () => {
+    mount();
+    tick();
+    expect(sent(uniform1f, 'hold')[0]).toBe(0);
+    fireEvent.pointerMove(screen.getByTestId('panel'), { clientX: 500, clientY: 100 });
+    tick();
+    expect(sent(uniform1f, 'hold')[0]).toBeGreaterThan(0);
+    expect(sent(uniform2f, 'ptr')[0]).toBeGreaterThan(0);
+    expect(sent(uniform2f, 'ptr')[1]).toBeGreaterThan(0);
+  });
+
+  it('sends a ripple on click', () => {
+    mount();
+    const panel = screen.getByTestId('panel');
+    fireEvent.pointerDown(panel, { button: 0, clientX: 300, clientY: 380 });
+    fireEvent.pointerUp(panel, { clientX: 300, clientY: 380 });
+    tick();
+    expect(sent(uniform3f, 'wave')[2]).toBeGreaterThan(0);
   });
 
   it('is a still image under reduced motion, and ignores the pointer', () => {
@@ -139,11 +188,23 @@ describe('GalaxyVisual', () => {
     expect(frames.size).toBe(1);
   });
 
-  it('does nothing while the panel is not displayed (below 768 px)', () => {
+  it('survives a crash while starting', () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => {
+      throw new Error('driver');
+    });
+    mount();
+    expect(screen.getByTestId('auth-orbit')).toBeInTheDocument();
+  });
+
+  it('builds nothing until the panel is displayed (from 768 px)', () => {
     panelShown = false;
     mount();
+    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled();
     expect(frames.size).toBe(0);
-    expect(drawArrays).not.toHaveBeenCalled();
+    panelShown = true;
+    act(() => [...resized].forEach((fn) => fn()));
+    expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledTimes(1);
+    expect(frames.size).toBe(1);
   });
 
   it('stops and releases the context on unmount', () => {

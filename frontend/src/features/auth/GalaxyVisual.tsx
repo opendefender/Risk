@@ -140,14 +140,29 @@ export function GalaxyVisual({ panelRef, reduced, theme }: GalaxyVisualProps) {
     // context was released can never get another one.
     const canvas = document.createElement('canvas');
     canvas.className = 'absolute inset-0 block h-full w-full';
-    sky.append(canvas);
-    const stop = startGalaxy(canvas, {
-      panel,
-      still: reduced,
-      onUnavailable: () => setFailed(true),
-    });
+    let stop: (() => void) | undefined;
+    // Below 768 px the panel is hidden by CSS, but this still mounts. Build
+    // nothing until the panel has a size, so a phone pays nothing for it.
+    const start = () => {
+      if (stop || !sky.clientWidth) return;
+      sky.append(canvas);
+      try {
+        stop = startGalaxy(canvas, {
+          panel,
+          still: reduced,
+          onUnavailable: () => setFailed(true),
+        });
+      } catch {
+        // Decoration must never take the sign-in screen down with it.
+        setFailed(true);
+      }
+    };
+    const observer = new ResizeObserver(start);
+    observer.observe(sky);
+    start();
     return () => {
-      stop();
+      observer.disconnect();
+      stop?.();
       canvas.remove();
     };
   }, [panelRef, reduced, failed]);

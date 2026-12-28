@@ -174,7 +174,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       {/* Narrative panel */}
       <div
         ref={panelRef}
-        className="relative flex-col justify-between p-7 lg:p-11 hidden md:flex touch-pan-y"
+        className="relative flex-col justify-between p-7 lg:p-11 hidden md:flex touch-pan-y touch-pinch-zoom"
         style={{ flex: '0 0 45%' }}
       >
         <GalaxyVisual panelRef={panelRef} reduced={reduced} theme={theme} />

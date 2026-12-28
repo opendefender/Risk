@@ -40,9 +40,9 @@ void main(){v=c;k=e.y;float tw=1.;
  if(far>.5){gl_Position=vec4(a.xy+ptr*.012,0,1);tw=.65+.35*sin(t*(.4+e.x)+e.x*40.);gl_PointSize=max(a.w*unit,1.3);}
  else{float th=a.y-t*spin-turn,b=e.x*6.283;
   vec3 p=vec3(a.x*cos(th),a.z+.006*sin(t*.3+b),a.x*sin(th));
-  float inc=.98+ptr.y*.20+.03*sin(t*.11);
+  float inc=${LEAN.toFixed(3)}+ptr.y*.20+.03*sin(t*.11);
   vec3 q=vec3(p.x,p.y*sin(inc)+p.z*cos(inc),p.z*sin(inc)-p.y*cos(inc));
-  float ro=.663+ptr.x*.14;
+  float ro=${ROLL.toFixed(3)}+ptr.x*.14;
   vec2 s=vec2(q.x*cos(ro)-q.y*sin(ro),q.x*sin(ro)+q.y*cos(ro));
   float w=1./(1.+q.z*.28);
   s*=w;
@@ -255,7 +255,12 @@ export function startGalaxy(
   canvas: HTMLCanvasElement,
   { panel, still, onUnavailable }: GalaxyOptions,
 ): () => void {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    alpha: false,
+    // No GPU: the plain orbit beats 42,000 points drawn by the CPU.
+    failIfMajorPerformanceCaveat: true,
+  });
   const program = gl && link(gl);
   if (!gl || !program) {
     onUnavailable();
@@ -309,7 +314,14 @@ export function startGalaxy(
   const cursor = { x: 0, y: 0, toX: 0, toY: 0, hold: 0, over: false };
   const spin = { turn: 0, speed: 0 };
   const wave = { x: 0, y: 0, age: 0 };
-  let grab: { angle: number; time: number; x: number; y: number; travel: number } | null = null;
+  let grab: {
+    id: number;
+    angle: number;
+    time: number;
+    x: number;
+    y: number;
+    travel: number;
+  } | null = null;
 
   const draw = () => {
     if (!width || !height) return;
@@ -423,7 +435,7 @@ export function startGalaxy(
     cursor.over = true;
     lean.toX = clamp(point[0], 1);
     lean.toY = clamp(point[1], 1);
-    if (!grab) return;
+    if (grab?.id !== e.pointerId) return;
     const angle = angleOf(point);
     const raw = angle - grab.angle;
     const delta = Math.atan2(Math.sin(raw), Math.cos(raw));
@@ -431,17 +443,24 @@ export function startGalaxy(
     spin.turn -= delta;
     spin.speed = clamp(spin.speed * 0.6 - (delta / seconds) * 0.4, 3);
     const travel = grab.travel + Math.hypot(e.clientX - grab.x, e.clientY - grab.y);
-    grab = { angle, time: e.timeStamp, x: e.clientX, y: e.clientY, travel };
+    grab = { id: grab.id, angle, time: e.timeStamp, x: e.clientX, y: e.clientY, travel };
   };
   const onDown = (e: PointerEvent) => {
     // The quote can be selected and focused: a press there is not for the galaxy.
-    if (frozen || e.button !== 0 || (e.target as Element).closest('figure')) return;
+    if (frozen || grab || e.button !== 0 || (e.target as Element).closest('figure')) return;
     panel.setPointerCapture(e.pointerId);
     spin.speed = 0;
-    grab = { angle: angleOf(at(e)), time: e.timeStamp, x: e.clientX, y: e.clientY, travel: 0 };
+    grab = {
+      id: e.pointerId,
+      angle: angleOf(at(e)),
+      time: e.timeStamp,
+      x: e.clientX,
+      y: e.clientY,
+      travel: 0,
+    };
   };
   const onRelease = (e: PointerEvent) => {
-    if (!grab) return;
+    if (grab?.id !== e.pointerId) return;
     if (e.timeStamp - grab.time > 90) spin.speed = 0;
     if (e.type === 'pointerup' && grab.travel < 6) {
       [wave.x, wave.y] = at(e);
@@ -449,6 +468,10 @@ export function startGalaxy(
     }
     grab = null;
     if (e.pointerType !== 'mouse') cursor.over = false;
+  };
+  // Otherwise a drag towards the form selects its text.
+  const onMouseDown = (e: MouseEvent) => {
+    if (!(e.target as Element).closest('figure')) e.preventDefault();
   };
   const onLeave = () => {
     cursor.over = false;
@@ -469,6 +492,9 @@ export function startGalaxy(
     panel.addEventListener('pointerdown', onDown);
     panel.addEventListener('pointerup', onRelease);
     panel.addEventListener('pointercancel', onRelease);
+    // Fires last, and also when the browser takes the pointer without a release.
+    panel.addEventListener('lostpointercapture', onRelease);
+    panel.addEventListener('mousedown', onMouseDown);
     panel.addEventListener('pointerleave', onLeave);
   }
   resize();
@@ -485,6 +511,8 @@ export function startGalaxy(
     panel.removeEventListener('pointerdown', onDown);
     panel.removeEventListener('pointerup', onRelease);
     panel.removeEventListener('pointercancel', onRelease);
+    panel.removeEventListener('lostpointercapture', onRelease);
+    panel.removeEventListener('mousedown', onMouseDown);
     panel.removeEventListener('pointerleave', onLeave);
     // Browsers cap live contexts; give this one back now, not at the next GC.
     gl.getExtension('WEBGL_lose_context')?.loseContext();
