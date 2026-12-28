@@ -46,3 +46,22 @@ func TestApplyCorrigenda_NoMatchIsAnError(t *testing.T) {
 		t.Fatalf("want an error naming the corrigendum, got %v", err)
 	}
 }
+
+// Both slipped into shipped rows: a journal footer and raw markdown links (#1893).
+func TestParseAct_AnnexStopsAtTheJournalImprint(t *testing.T) {
+	a, err := parseAct([]string{"Article premier", "Objet", "Texte.", "ANNEXE", "Dernier point.",
+		"ELI: http://data.europa.eu/eli/reg_impl/2024/2690/oj", "ISSN 1977-0693 (electronic edition)"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.annex) != 1 || a.annex[0] != "Dernier point." {
+		t.Fatalf("annex = %q", a.annex)
+	}
+}
+
+func TestStatementText_DropsMarkdownLinks(t *testing.T) {
+	got := statementText([]oscalPart{{Name: "statement", Prose: "Include the content defined in [AU-3](#au-3)."}}, nil)
+	if got != "Include the content defined in AU-3." {
+		t.Fatalf("got %q", got)
+	}
+}

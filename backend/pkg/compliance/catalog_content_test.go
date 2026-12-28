@@ -190,3 +190,15 @@ func TestEUCatalogs_CarryTheFrenchCorrigenda(t *testing.T) {
 		t.Error("NIS2 Art.23(4)(e) does not carry the corrected wording")
 	}
 }
+
+// A generated or pasted row must hold the text only: no link, markup or footer.
+func TestCatalogRows_HoldNoMarkup(t *testing.T) {
+	markup := regexp.MustCompile(`https?://|\]\(|\(#|ISSN|</?[a-z]+>|\{\{`)
+	for key, cat := range catalogs {
+		for _, c := range cat.Controls {
+			if m := markup.FindString(c.Name + " " + c.Description); m != "" {
+				t.Errorf("%s %s contains %q", key, c.ReferenceCode, m)
+			}
+		}
+	}
+}

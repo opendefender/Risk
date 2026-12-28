@@ -171,8 +171,8 @@ func checkedAgainstSource(base contentRevision, e ChangelogEntry) contentRevisio
 var contentRevisions = map[string]contentRevision{
 	"antic-cm": checkedAgainstSource(initialContent(), ChangelogEntry{
 		Version: "1.0.1",
-		Summary: "Eight rows brought back to what their article says; ACC-2 is a condition of liability, not a duty",
-		Changed: []string{"ANTIC-RES-2", "ANTIC-RES-3", "ANTIC-SI-1", "ANTIC-SI-2", "ANTIC-ACC-2", "ANTIC-VP-2", "ANTIC-CERT-1", "ANTIC-SIG-1"},
+		Summary: "Rows brought back to what their article says, and to whom it applies; ACC-2 is a condition of liability, not a duty",
+		Changed: []string{"ANTIC-AUDIT-2", "ANTIC-RES-1", "ANTIC-RES-2", "ANTIC-RES-3", "ANTIC-SI-1", "ANTIC-SI-2", "ANTIC-SI-3", "ANTIC-SI-4", "ANTIC-SI-5", "ANTIC-SI-6", "ANTIC-CONT-1", "ANTIC-ACC-1", "ANTIC-ACC-2", "ANTIC-ACC-3", "ANTIC-ACC-4", "ANTIC-VP-2", "ANTIC-CERT-1", "ANTIC-SIG-1"},
 	}),
 	"bceao":           bceaoRevision(),
 	"cis-v8":          initialContent(),
@@ -210,11 +210,15 @@ var contentRevisions = map[string]contentRevision{
 	"iso31000-2018": initialContent(),
 	"nis2-2022-2555": checkedAgainstSource(initialContent(), ChangelogEntry{
 		Version: "1.0.1",
-		Summary: "French text corrected by the Official Journal corrigendum of 24.7.2025",
-		Changed: []string{"Art.23(4)(e)"},
+		Summary: "French text corrected by the Official Journal corrigendum of 24.7.2025; page footer removed from RE2690-13.3",
+		Changed: []string{"Art.23(4)(e)", "RE2690-13.3"},
 	}),
-	"nist-800-53-r5": initialContent(),
-	"nist-csf-2.0":   initialContent(),
+	"nist-800-53-r5": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Raw link markup removed from the text of two controls",
+		Changed: []string{"AU-2", "AU-12"},
+	}),
+	"nist-csf-2.0": initialContent(),
 	"pci-dss-4.0": checkedAgainstSource(ownWordingRewrite("Descriptions rewritten in our own words at requirement-family level (D-145, D-057)", pciDSSOwnWordingRows), ChangelogEntry{
 		Version: "1.0.2",
 		Summary: "Title of requirement 4 completed",

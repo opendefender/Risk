@@ -22,12 +22,13 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
 
 ### Fixed
-- Framework catalogues were checked against their public sources and nine were corrected (#1893).
-  For ISO, SOC 2, PCI DSS and CIS only the codes and titles could be checked, and COBAC was
-  read on a secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT
+- Framework catalogues were checked against their public sources and ten were corrected (#1893).
+  For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
+  secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT
   controls cite a source that exists (#1188), DORA and NIS2 carry the Official Journal's corrections
   to the French text, rows of COBAC, ANTIC, GDPR and SOX were brought back to what their article
-  says, and one title each was corrected in ISO 22301 and PCI DSS. No catalogue is signed by a
+  says, one title each was corrected in ISO 22301 and
+  PCI DSS, and stray link markup and a page footer were removed from NIST 800-53 and NIS2. No catalogue is signed by a
   professional yet.
   **If you already imported one of them, your rows do not change.** Importing again adds the new
   rows only; the rows to compare are listed in
