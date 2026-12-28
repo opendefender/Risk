@@ -33,7 +33,9 @@ export function QuickViews({
       role="group"
       aria-label={t('riskRegister.view.label')}
       data-testid="risk-views"
-      className="inline-flex shrink-0 gap-0.5 p-0.5 rounded-lg bg-surface-0 border border-border-subtle"
+      // max-w-full + overflow: on a phone the views scroll inside the control
+      // instead of pushing the whole page sideways (#1846).
+      className="inline-flex shrink-0 max-w-full overflow-x-auto gap-0.5 p-0.5 rounded-lg bg-surface-0 border border-border-subtle"
     >
       {RISK_VIEWS.map((v) => {
         const on = value === v;

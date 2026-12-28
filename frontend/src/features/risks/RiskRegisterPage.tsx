@@ -772,6 +772,8 @@ export function RiskRegisterPage() {
             // table's, so there is one way to export, in one format.
             exportFilename=""
             minWidth={960}
+            // On a phone the four columns a register is read for, as cards (#1846).
+            cardColumns={['title', 'score', 'band', 'status']}
             estimateRowHeight={52}
             searchClassName="max-w-[320px]"
             noResults={<NoMatch onReset={resetFilters} />}
