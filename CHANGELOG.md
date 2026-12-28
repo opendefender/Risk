@@ -9,6 +9,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **Accounts that sign in with a provider** (#1165): an invitation can be accepted with
+  Google, GitHub or Microsoft instead of a password, when the provider has verified the
+  invited address. Operators can also set `OAUTH2_ALLOWED_DOMAINS` and
+  `OAUTH2_DEFAULT_ORGANIZATION` so that a verified address on their domain gets an account,
+  with no permission, at first sign-in. This is off by default, and a wrong value stops the
+  boot. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#sso-accounts).
 - **Start from a model** (#1781): the risk register offers the common IT risks for your
   sector and country, 9 to 11 of them, at any time. Those you keep are added as drafts,
   and a risk already in the register, even from the CSV template, is not added twice.
@@ -20,6 +26,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - `POST /onboarding/starter-risks` skips the risks the register already has and lists them
   in `skipped`; it no longer answers 409. `GET` returns `already_added` on each risk in
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
+
+### Security
+- A second identity at the same provider is no longer linked to an account that already has
+  one, and a password reset no longer sets a password on an account that signs in with a
+  provider (#1165).
 
 ### Fixed
 - Risks opened by a threat match, a vulnerability rule or an automation now take their

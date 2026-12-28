@@ -179,11 +179,41 @@ Two rows are worth reading closely:
   with Google, GitHub or Microsoft Entra and set the `OAUTH2_*` variables of
   `deploy/selfhost/.env.example`. Microsoft sign-in also needs
   `OAUTH2_AZURE_TENANT_ID` set to your own directory; without it the backend
-  keeps Microsoft off rather than admit any Entra tenant. **Today a provider
-  signs in accounts already linked to it.** It adds a link only to an account
-  without a password, when it has verified the email, and no screen creates such an
-  account yet. Accepting an invitation through SSO, and operator-allowed
-  domains, are #1165. SAML is off everywhere until #1045.
+  keeps Microsoft off rather than admit any Entra tenant. SAML is off everywhere
+  until #1045. How people get an account is described next.
+
+### SSO accounts
+
+An account signs in with a password or with a provider, never both. There are two
+ways to get one that signs in with a provider:
+
+- **By invitation.** Invite the person from *Settings → Members*. The invitation
+  screen offers every provider you configured next to the password form. The address
+  the provider has verified must be the invited one; the account then joins your
+  organisation with the invited role.
+- **By domain (off by default).** Set both variables:
+
+  ```
+  OAUTH2_ALLOWED_DOMAINS=acme.com,acme.fr
+  OAUTH2_DEFAULT_ORGANIZATION=acme
+  ```
+
+  Anyone whose verified address is on one of those domains gets an account the first
+  time they sign in with a provider. They join the organisation with that slug as a
+  plain member with no permission, until an administrator gives them a role. Domains
+  match exactly: `acme.com` does not cover `eu.acme.com`. The backend refuses to start
+  if the organisation is missing or unknown, or if an entry is not a domain name.
+
+Before you allow a domain, know what "verified" means. Google and GitHub verify an
+address when it is added to an account, including a personal one, and do not withdraw
+that when the person leaves your company. Someone who left can therefore still create
+an account if they had none. Allow only domains you own, never a public one such as
+`gmail.com`, and deactivate leavers under *Settings → Members*: a deactivated member
+is not created again.
+
+A password reset does nothing for an account that signs in with a provider: no email
+is sent. If the person loses access to their provider account, they cannot get back in
+on their own; converting such an account to a password is #1151.
 
 ### Licensing
 
