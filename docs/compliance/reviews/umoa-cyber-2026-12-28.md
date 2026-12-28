@@ -48,6 +48,10 @@ images on 2026-12-28. First pass: 95 matched, 11 had drifted wording and 1 was m
 was invented and every deadline was right. Corrected before release: 09A, 10C, 10D, 18A, 24A,
 27A, 29A, 31B, 34D, 37A, 37D, 38B, with additions to 05B, 10A, 20A, 34A and 42A.
 
+Second pass, same day, on the corrected text: 107 out of 107 match. The same agent proposed
+most of the replacement wording, so this pass checks it against the source but is not a fresh
+pair of eyes.
+
 ## Readings to confirm by the qualified reviewer
 
 1. Art. 4 par. 2 opens the exemption to "un établissement agréé autre qu'un EBIS ou une
@@ -58,6 +62,9 @@ was invented and every deadline was right. Corrected before release: 09A, 10C, 1
 3. Art. 49: UMOA-CYB-49A gives the period (six months from 1 January 2027), not a computed
    calendar date, because the text does not say how the period is counted.
 4. Art. 35 par. 3: the operational security centre binds regional EBIS only.
+5. Art. 34 par. 2 lets certificates replace only the audit rights of the institution or
+   financial company. UMOA-CYB-34D therefore says the Commission's own rights are not
+   covered; the text does not state this expressly.
 
 ## Gaps
 

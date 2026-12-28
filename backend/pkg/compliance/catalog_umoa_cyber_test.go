@@ -63,6 +63,7 @@ func TestUMOACyber_KeepsTheDeadlinesOfTheText(t *testing.T) {
 		"UMOA-CYB-09C": {"au moins une fois par an"},
 		"UMOA-CYB-09D": {"au moins une fois par an"},
 		"UMOA-CYB-10C": {"sans délai", "chaque trimestre"},
+		"UMOA-CYB-10D": {"au moins une fois par an"},
 		"UMOA-CYB-13B": {"une fois par an", "tous les cinq ans", "tous les trois ans pour un EBIS"},
 		"UMOA-CYB-15A": {"tous les trois ans"},
 		"UMOA-CYB-17A": {"tous les trois ans"},
