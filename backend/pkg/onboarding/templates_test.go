@@ -91,7 +91,7 @@ func TestSuggestedFrameworks_GoalCountrySectorOrdering(t *testing.T) {
 	if len(got) < 4 {
 		t.Fatalf("want a populated list, got %v", got)
 	}
-	if got[0] != "cobac" || got[1] != "bceao" {
+	if got[0] != "cobac" || got[1] != "cobac-r-2024-01" || got[2] != "bceao" {
 		t.Errorf("goal frameworks should lead, got %v", got)
 	}
 	if !contains(got, "antic-cm") {
@@ -101,6 +101,21 @@ func TestSuggestedFrameworks_GoalCountrySectorOrdering(t *testing.T) {
 		t.Errorf("banking should contribute pci-dss-4.0, got %v", got)
 	}
 	assertNoDuplicates(t, got)
+}
+
+// Every CEMAC country is offered both COBAC regulations, whatever the goal (#1892).
+func TestSuggestedFrameworks_CEMACGetsBothCOBACTexts(t *testing.T) {
+	for _, country := range []string{"CM", "GA", "CG", "TD", "CF", "GQ"} {
+		got := SuggestedFrameworks("banking", country, "")
+		for _, key := range []string{"cobac", "cobac-r-2024-01"} {
+			if !contains(got, key) {
+				t.Errorf("%s should suggest %s, got %v", country, key, got)
+			}
+		}
+	}
+	if got := SuggestedFrameworks("banking", "SN", ""); contains(got, "cobac-r-2024-01") {
+		t.Errorf("Senegal is not supervised by COBAC, got %v", got)
+	}
 }
 
 func TestSuggestedFrameworks_EUSectoralOverlay(t *testing.T) {

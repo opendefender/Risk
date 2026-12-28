@@ -33,6 +33,19 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-164 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — for #1892, under D-089.
+**Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
+read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
+**Options** — (a) wait for the official PDF; (b) ship the 40 articles read, `unreviewed`, with the source and
+the two missing articles stated in the product; (c) fill 35 and 41 from summaries.
+**Choice: (b).** It is the source `cobac` (R-2016/04) already rests on, and CEMAC institutions are assessed on
+this text now. (c) is excluded: nothing regulatory is written from memory or from a summary (D-002).
+It is a separate catalogue, not a new version of `cobac`: art. 1 says the two regulations add up.
+**Consequence** — a compliance score on this framework does not measure articles 35 and 41. The catalogue
+description says so. Reading the official text, then adding the two articles, is a MINOR content version.
+**Overturn** — set `Available: false` in `catalog_cobac_2024.go`; frameworks already imported keep their rows.
+
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones
 that follow a clear order, and the move of #1585 to Phase 2.

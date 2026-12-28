@@ -35,7 +35,7 @@
 Un risque ne vit jamais seul. Il touche un actif, il dépend d'un contrôle, il vient parfois d'un fournisseur, et un jour il faut montrer à un auditeur ce qui a été fait. OpenDefender Risk garde ces liens dans une seule application web, pour les équipes risques, les RSSI, les responsables conformité et les consultants.
 
 - **Des risques qui s'expliquent.** `0.85 × 9.5 × 3.0 = 24.2 → Critical` : probabilité × impact × criticité de l'actif. Vous pouvez le refaire à la main. Les risques que le système ouvre de lui-même (correspondance de menace, règle de vulnérabilité, automatisation) ne reçoivent pas cette formule à leur création.
-- **La conformité.** Dix-sept référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
+- **La conformité.** Dix-huit référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
 - **Les preuves et les audits.** Chaque fichier est haché au dépôt et revérifié à chaque téléchargement, et la piste d'audit détecte les altérations.
 - **Actifs, vulnérabilités, incidents, fournisseurs.** Un registre pour chacun, à côté des risques, avec des approbations et des automatisations pour la suite (fournisseurs en Beta).
 - **Le risque en argent.** Une perte annuelle estimée par risque, calculée en XAF et affichée en huit devises (Beta).
@@ -100,7 +100,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
-| Travailler avec COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA et ANTIC Cameroun Loi 2010/012 | Beta | Texte reformulé, pas encore relu par un professionnel ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
+| Travailler avec COBAC R-2016/04 et R-2024/01, BCEAO 15/2002/CM/UEMOA et ANTIC Cameroun Loi 2010/012 | Beta | Texte reformulé, pas encore relu par un professionnel ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
 | Importer quatorze autres référentiels, d'ISO 27001 à DORA ([liste complète](#contenu-de-conformité)) | Beta | Même réserve. | C-024 |
 | Importer votre propre référentiel depuis un fichier JSON | **GA** | 2 Mio et 2000 contrôles au plus, tout ou rien. Ni CSV, ni OSCAL. | C-011 |
 | Exporter un référentiel en JSON | **GA** | JSON uniquement. | C-012 |
@@ -209,11 +209,12 @@ Ce qui manque ou n'est pas prouvé aujourd'hui :
 Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en détient aucune.
 
 <details>
-<summary><b>Les 17 référentiels, avec édition, nombre de contrôles et portée</b></summary>
+<summary><b>Les 18 référentiels, avec édition, nombre de contrôles et portée</b></summary>
 
 | Référentiel | Édition | Contrôles | Portée | Clé |
 |---|---|---|---|---|
 | COBAC (CEMAC) — contrôle interne | R-2016/04 | 45 | Obligations de contrôle interne | `cobac` |
+| COBAC (CEMAC) — risque informatique | R-2024/01 | 83 | Gestion du risque informatique et sécurité des systèmes d'information ; articles 35 et 41 non couverts, leur texte n'a pas été lu | `cobac-r-2024-01` |
 | BCEAO / UEMOA — systèmes de paiement | Règlement 15/2002/CM/UEMOA | 56 | Le règlement et ses textes d'application en vigueur, dont la monnaie électronique modifiée par l'Instruction n°020 (2026) | `bceao` |
 | ANTIC (Cameroun) — cybersécurité | Loi 2010/012 | 25 | Obligations des opérateurs et des autorités de certification | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Contrôles de l'annexe A | `iso27001-2022` |

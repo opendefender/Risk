@@ -110,6 +110,17 @@ func bceaoRevision() contentRevision {
 	return rev
 }
 
+// cobac2024Revision is the first content of the R-2024/01 catalogue (#1892). It is
+// dated on its own: the shared 2026-11-20 entry predates it.
+func cobac2024Revision() contentRevision {
+	return contentRevision{
+		Version: "1.0.0",
+		Changelog: []ChangelogEntry{
+			{Version: "1.0.0", Date: "2026-12-28", Summary: "First content. Articles 35 and 41 are not covered: their text has not been read"},
+		},
+	}
+}
+
 // contentRevisions holds the content version of every registered catalogue.
 //
 // It lives in this hand-written file, not in the catalog_*.go files, because
@@ -124,6 +135,7 @@ var contentRevisions = map[string]contentRevision{
 	"cis-v8":          initialContent(),
 	"cm-loi-2024-017": initialContent(),
 	"cobac":           initialContent(),
+	"cobac-r-2024-01": cobac2024Revision(),
 	"dora-2022-2554":  initialContent(),
 	"gdpr-2016-679":   initialContent(),
 	"hipaa-security":  initialContent(),
