@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useI18n } from '../../../hooks/useI18n';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { formatDate, formatNumber } from '../../../i18n/format';
+import { formatCoverage, formatDate, formatNumber } from '../../../i18n/format';
 import { vulnerabilityService } from '../../vulnerabilities/vulnerabilityService';
 import { incidentService } from '../../incidents/incidentService';
 import { complianceService } from '../../../services/complianceService';
@@ -264,7 +264,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
       const fw = gaps.data?.frameworks ?? [];
       const coverage =
         gaps.data && fw.length
-          ? Math.round(fw.reduce((a, f) => a + (f.percent_complete ?? 0), 0) / fw.length)
+          ? fw.reduce((a, f) => a + (f.percent_complete ?? 0), 0) / fw.length
           : undefined;
       return [
         {
@@ -302,7 +302,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           key: 'coverage',
           label: t('dashboard.counters.coverage'),
           sub: t('dashboard.counters.coverageSub', { count: fw.length }),
-          value: coverage === undefined ? '—' : `${coverage} %`,
+          value: coverage === undefined ? '—' : formatCoverage(locale, coverage),
           to: '/compliance',
           loading: gaps.isLoading,
         },

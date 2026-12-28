@@ -189,11 +189,11 @@ func summaryFixture() (*fakeSummaryRepo, uuid.UUID, uuid.UUID) {
 		},
 		exposure: map[uuid.UUID][]domain.RiskExposureInput{
 			a: {
-				{SLEXAF: f64(1000), ARO: f64(2), Criticality: domain.CriticalityHighNew}, // explicit: 2000
-				{Criticality: domain.CriticalityCriticalNew},                             // reference
-				{Criticality: domain.CriticalityLevel("LOW")},                            // legacy upper-case, reference
+				{SLEXAF: f64(1000), ARO: f64(2), Criticality: domain.CriticalityHighNew, Quantified: true}, // explicit: 2000
+				{Criticality: domain.CriticalityCriticalNew},                                               // reference
+				{Criticality: domain.CriticalityLevel("LOW")},                                              // legacy upper-case, reference
 			},
-			b: {{SLEXAF: f64(1e9), ARO: f64(1)}},
+			b: {{SLEXAF: f64(1e9), ARO: f64(1), Quantified: true}},
 		},
 	}
 	return repo, a, b
@@ -219,6 +219,9 @@ func TestRiskSummary_Success(t *testing.T) {
 	want += ref.For("critical") + ref.For("low")
 	require.NotNil(t, got.Active.ALEXAF)
 	assert.InDelta(t, want, *got.Active.ALEXAF, 0.001)
+	assert.Equal(t, FinancialDataOK, got.Active.DataStatus)
+	require.NotNil(t, got.Active.QuantifiedRisks)
+	assert.Equal(t, int64(1), *got.Active.QuantifiedRisks)
 
 	assert.Equal(t, domain.RiskViewHot, repo.gotView, "bands are counted inside the selected view")
 	assert.Equal(t, "log", repo.gotSearch, "and inside the search")
@@ -238,8 +241,10 @@ func TestRiskSummary_NotFound(t *testing.T) {
 	got, err := uc.Execute(context.Background(), empty, uuid.New(), "", "")
 	require.NoError(t, err)
 	assert.Zero(t, got.Active.Count)
-	require.NotNil(t, got.Active.ALEXAF)
-	assert.Zero(t, *got.Active.ALEXAF, "entitled and empty is a real zero")
+	// Nothing quantified, so nothing to sum but the reference model: no figure,
+	// the same answer the financial summary gives an empty register (#1849).
+	assert.Nil(t, got.Active.ALEXAF)
+	assert.Equal(t, FinancialDataInsufficient, got.Active.DataStatus)
 	assert.Equal(t, domain.RiskViewAll, repo.gotView, "no view means all")
 }
 
@@ -293,6 +298,9 @@ func TestRiskSummary_ALEIsNullWithoutTheEntitlement(t *testing.T) {
 			require.NoError(t, err)
 			assert.Nil(t, got.Active.ALEXAF, "null, never 0")
 			assert.Equal(t, int64(3), got.Active.Count, "the count is not an entitlement")
+			// How many risks carry loss figures is a financial signal too (#1849).
+			assert.Empty(t, got.Active.DataStatus, "no data_status without the entitlement")
+			assert.Nil(t, got.Active.QuantifiedRisks, "no quantified count without the entitlement")
 			assert.False(t, repo.exposureRead, "the ALE inputs are not even read")
 		})
 	}
@@ -312,4 +320,40 @@ func TestRiskSummary_RepositoryErrorsAreInternal(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, 500, domain.HTTPStatusFromError(err))
 	assert.NotContains(t, err.Error(), "db down", "internals stay out of the message")
+}
+
+// #1849 — the register printed "54,0 M FCFA" while the executive dashboard and
+// the financial page said "no quantified risk": with no active risk carrying its
+// own loss figures, the sum is the reference model's alone and is not shown.
+func TestRiskSummary_ALEIsNullUntilARiskIsQuantified(t *testing.T) {
+	tenant := uuid.New()
+	repo := &fakeSummaryRepo{
+		views: map[uuid.UUID]map[domain.RiskView]int64{tenant: {domain.RiskViewAll: 2}},
+		bands: map[uuid.UUID]map[domain.CriticalityLevel]int64{tenant: {}},
+		exposure: map[uuid.UUID][]domain.RiskExposureInput{
+			tenant: {
+				{Criticality: domain.CriticalityCriticalNew},
+				{ARO: f64(4), Criticality: domain.CriticalityHighNew}, // a frequency is not a loss figure
+			},
+		},
+	}
+	uc := NewGetRiskSummaryUseCase(repo, crq.NewQuantifier(600, crq.DefaultReference()), fakeEntitlement{allowed: true})
+
+	got, err := uc.Execute(context.Background(), tenant, uuid.New(), domain.RiskViewAll, "")
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), got.Active.Count, "the count is still served")
+	assert.Nil(t, got.Active.ALEXAF, "a reference-only sum is not the tenant's exposure")
+	assert.Equal(t, FinancialDataInsufficient, got.Active.DataStatus)
+	require.NotNil(t, got.Active.QuantifiedRisks)
+	assert.Zero(t, *got.Active.QuantifiedRisks)
+
+	// One risk with its own loss figure is enough (MinQuantifiedRisks), and the
+	// figure then covers the whole register, reference rows included.
+	repo.exposure[tenant][0].Quantified = true
+	repo.exposure[tenant][0].SLEXAF = f64(5000)
+	got, err = uc.Execute(context.Background(), tenant, uuid.New(), domain.RiskViewAll, "")
+	require.NoError(t, err)
+	require.NotNil(t, got.Active.ALEXAF)
+	assert.Positive(t, *got.Active.ALEXAF)
+	assert.Equal(t, FinancialDataOK, got.Active.DataStatus)
 }

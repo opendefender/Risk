@@ -21,7 +21,7 @@ import { isAxiosError } from 'axios';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useScore } from '../../hooks/useScore';
-import { formatDate, formatNumber } from '../../i18n/format';
+import { formatCoverage, formatDate, formatNumber } from '../../i18n/format';
 import { PageFrame, PageHeader } from '../../shared/ui';
 import { Button } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
@@ -217,8 +217,10 @@ function KpiStrip() {
     {
       key: 'compliance',
       label: t('executive.kpi.compliance'),
-      value: coverage !== undefined ? String(Math.round(coverage)) : '—',
-      unit: '%',
+      // The full locale-formatted figure, the same string as every other
+      // coverage on the product (#1849): "2,2 %", never "2" beside a "%".
+      value: coverage !== undefined ? formatCoverage(locale, coverage) : '—',
+      unit: '',
       color: 'var(--fg-primary)',
       delta: delta(coverage, base?.compliance_pct, false, (d) =>
         t('executive.kpi.pts', { delta: fmt1(d) }),
@@ -245,7 +247,7 @@ function KpiStrip() {
               >
                 {k.value}
               </span>
-              <span className="text-[13px] text-ink-muted">{k.unit}</span>
+              {k.unit && <span className="text-[13px] text-ink-muted">{k.unit}</span>}
             </div>
           )}
           <div className="text-[12px] mt-2 font-semibold" style={{ color: k.delta.color }}>
@@ -336,7 +338,7 @@ function TopExposures({ className = '' }: { className?: string }) {
 /* ------------------------------------------------------ compliance bars */
 
 function FrameworkBars({ className = '' }: { className?: string }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const gaps = useQuery({
     queryKey: ['compliance', 'gap-analysis', 'all'],
     queryFn: () => complianceService.getGapAnalysis(),
@@ -355,12 +357,15 @@ function FrameworkBars({ className = '' }: { className?: string }) {
         <>
           <div className="grid gap-3.5">
             {fw.map((f, i) => {
-              const pct = Math.round(f.percent_complete ?? 0);
+              const pct = f.percent_complete ?? 0;
               return (
                 <Link
                   key={f.framework_id}
                   to={`/compliance/${f.framework_id}`}
-                  className="grid grid-cols-[90px_1fr_44px] gap-3 items-center text-[13px]"
+                  // The name column grows with the panel, the same width on
+                  // every row so the bars stay aligned (#1849: "COBAC (CEMAC)"
+                  // was cut in a fixed 90 px column with room to spare).
+                  className="grid grid-cols-[clamp(90px,36%,180px)_1fr_56px] gap-3 items-center text-[13px]"
                 >
                   <span className="font-medium text-ink truncate" title={f.framework_name}>
                     {shortName(f.framework_name)}
@@ -377,7 +382,9 @@ function FrameworkBars({ className = '' }: { className?: string }) {
                       }}
                     />
                   </span>
-                  <span className="mono font-semibold text-right text-ink">{pct} %</span>
+                  <span className="mono font-semibold text-right text-ink whitespace-nowrap">
+                    {fmt.coverage(pct)}
+                  </span>
                 </Link>
               );
             })}

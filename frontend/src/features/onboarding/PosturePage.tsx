@@ -45,7 +45,7 @@ export function PosturePage() {
 /* -------------------------------------------------------------------------- */
 
 function PostureReveal({ summary }: { summary: PostureSummary }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const reduced = usePrefersReducedMotion();
 
   // coverage_percent is `number | null`. Null means "nothing is applicable",
@@ -66,17 +66,19 @@ function PostureReveal({ summary }: { summary: PostureSummary }) {
           testId="posture-risk-count"
           value={summary.risks.total}
           label={t('onboarding.posture.riskCount', { count: summary.risks.total })}
-          detail={levelBreakdown(summary.risks.by_level)}
+          detail={levelBreakdown(summary.risks.by_level, t)}
           reduced={reduced}
         />
         {coverage !== null && (
           <Figure
             testId="posture-coverage"
             value={coverage}
-            suffix="%"
-            label={t('onboarding.posture.coverage', { percent: `${coverage}%` })}
+            // One decimal while counting, so the settled figure is the same
+            // string as the label under it and every other coverage (#1849).
+            format={(n) => fmt.coverage(Math.round(n * 10) / 10)}
+            label={t('onboarding.posture.coverage', { percent: fmt.coverage(coverage) })}
             detail={t('onboarding.posture.coverageDetail', {
-              implemented: summary.controls.implemented,
+              count: summary.controls.implemented,
               applicable: summary.controls.total - summary.controls.not_applicable,
             })}
             reduced={reduced}
@@ -194,14 +196,14 @@ function InviteBlock() {
 /** One headline number. Counts up unless the viewer asked us not to animate. */
 function Figure({
   value,
-  suffix,
+  format = (n) => String(Math.round(n)),
   label,
   detail,
   reduced,
   testId,
 }: {
   value: number;
-  suffix?: string;
+  format?: (n: number) => string;
   label: string;
   detail: string;
   reduced: boolean;
@@ -222,8 +224,7 @@ function Figure({
           announcing every intermediate frame would be unusable, so the live
           value is aria-hidden and the settled label carries the meaning. */}
       <div className="text-[34px] font-bold text-ink leading-none" aria-hidden="true">
-        {Math.round(shown)}
-        {suffix}
+        {format(shown)}
       </div>
       <div className="text-[13px] font-semibold text-ink mt-2">{label}</div>
       <div className="text-[12px] text-ink-soft mt-1">{detail}</div>
@@ -340,11 +341,17 @@ function PostureError() {
 
 /* -------------------------------------------------------------------------- */
 
-/** "2 critical · 4 high · 5 medium" — from the tenant's own banding, nothing invented. */
-function levelBreakdown(byLevel: Record<string, number>): string {
+/**
+ * "2 critiques · 4 élevés · 5 modérés" — from the tenant's own banding, nothing
+ * invented, in the reader's language (#1849: it printed the raw level keys).
+ */
+function levelBreakdown(
+  byLevel: Record<string, number>,
+  t: (key: string, params?: { count: number }) => string,
+): string {
   return (['critical', 'high', 'medium', 'low'] as const)
     .filter((level) => (byLevel[level] ?? 0) > 0)
-    .map((level) => `${byLevel[level]} ${level}`)
+    .map((level) => t(`onboarding.posture.level.${level}`, { count: byLevel[level] ?? 0 }))
     .join(' · ');
 }
 
