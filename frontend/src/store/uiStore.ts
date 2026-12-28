@@ -148,10 +148,14 @@ export const useUIStore = create<UIState>()(
       },
 
       toggleTheme: () => {
-        // Toggling from 'system' commits to the opposite of what is on screen,
-        // which is what the user is asking for by flipping a visible switch.
+        // Flipping the visible switch always shows the opposite theme. When that
+        // opposite is what the OS asks for, the user is back where 'system' would
+        // put them, so the mode goes back to 'system' instead of freezing an
+        // explicit choice (#1853). Without this, one round trip on the switch
+        // left the app pinned to a theme that no longer followed the OS, with
+        // the profile page as the only way back.
         const theme: Theme = get().theme === 'dark' ? 'light' : 'dark';
-        get().setThemeMode(theme);
+        get().setThemeMode(theme === systemTheme() ? 'system' : theme);
       },
       setVariant: (variant) => {
         applyDom(get().theme, variant, get().lang);
@@ -251,5 +255,34 @@ if (typeof window !== 'undefined' && window.matchMedia) {
     const theme = systemTheme();
     applyDom(theme, variant, lang);
     useUIStore.setState({ theme });
+  });
+}
+
+/**
+ * Re-read the persisted preferences and reflect them onto <html> and the store.
+ *
+ * Every tab holds its own copy of the preferences in memory, and the persist
+ * middleware writes the WHOLE copy back on any change — density, sidebar,
+ * language. Without this, a tab left open with an older theme choice rewrote
+ * that choice over the one made in another tab the next time it saved anything,
+ * and the next page loaded showed whichever tab wrote last: the theme changed
+ * from page to page (#1853).
+ */
+export async function syncFromStorage(): Promise<void> {
+  await useUIStore.persist.rehydrate();
+  const s = useUIStore.getState();
+  const theme = resolveTheme(s.themeMode ?? 'system');
+  applyDom(theme, s.variant, s.lang);
+  applyDensity(s.density);
+  // setState, not the in-place assignment of onRehydrateStorage: subscribers
+  // (the header toggle, the toaster) must re-render with the new theme.
+  useUIStore.setState({ theme });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    // key === null is localStorage.clear() in another tab.
+    if (e.key !== null && e.key !== 'openrisk-ui') return;
+    void syncFromStorage();
   });
 }
