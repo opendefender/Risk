@@ -63,9 +63,10 @@ func acceptOAuthInvitation(c *fiber.Ctx, token string, identity appauth.OAuthIde
 		code := oauthErrorCode(err)
 		if code == "internal" {
 			switch domain.HTTPStatusFromError(err) {
-			case fiber.StatusNotFound, fiber.StatusGone:
+			case fiber.StatusNotFound, fiber.StatusGone, fiber.StatusConflict:
 				// The screen previews the token again and says which it is:
-				// unknown, expired, revoked or already used.
+				// unknown, expired, revoked or already used. A conflict is the
+				// last one, found by losing a race.
 				code = "invitation_invalid"
 			default:
 				log.Error().Err(err).Str("provider", identity.Provider).Msg("oauth: could not accept the invitation")

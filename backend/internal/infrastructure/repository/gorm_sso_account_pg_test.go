@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -143,4 +144,32 @@ func TestCreateSSOAccount_CrossTenantInvitation_Postgres(t *testing.T) {
 	err := NewGormOAuthLinkRepository(db).CreateSSOAccount(context.Background(), ssoAccount(uuid.New(), "ada@acme.com", "sub-1", inv))
 	require.ErrorIs(t, err, domain.ErrValidation)
 	require.Equal(t, [3]int64{}, ssoCounts(t, db))
+}
+
+// One provider identity presented at once with several addresses opens one account.
+func TestCreateSSOAccount_OneIdentityOneAccountUnderRace_Postgres(t *testing.T) {
+	db := newSSOAccountDB(t)
+	repo, orgID := NewGormOAuthLinkRepository(db), uuid.New()
+
+	errs := make([]error, 8)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = repo.CreateSSOAccount(context.Background(), ssoAccount(orgID, fmt.Sprintf("a%d@acme.com", i), "same-subject", nil))
+		}()
+	}
+	wg.Wait()
+
+	created := 0
+	for _, err := range errs {
+		if err == nil {
+			created++
+			continue
+		}
+		require.ErrorIs(t, err, domain.ErrConflict)
+	}
+	require.Equal(t, 1, created)
+	require.Equal(t, [3]int64{1, 1, 1}, ssoCounts(t, db))
 }

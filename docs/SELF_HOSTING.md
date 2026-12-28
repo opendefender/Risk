@@ -204,6 +204,8 @@ ways to get one that signs in with a provider:
   match exactly: `acme.com` does not cover `eu.acme.com`. The backend refuses to start
   if the organisation is missing or unknown, or if an entry is not a domain name.
 
+For GitHub, the address used is the account's primary one, and it must be verified.
+
 Before you allow a domain, know what "verified" means. Google and GitHub verify an
 address when it is added to an account, including a personal one, and do not withdraw
 that when the person leaves your company. Someone who left can therefore still create

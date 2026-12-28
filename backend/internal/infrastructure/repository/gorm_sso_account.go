@@ -33,7 +33,14 @@ func (r *GormOAuthLinkRepository) CreateSSOAccount(ctx context.Context, a *domai
 			}
 		}
 
-		// One provider identity opens one account.
+		// One provider identity opens one account. No unique index says so yet, so
+		// two sign-ins of one identity wait for each other here.
+		if tx.Dialector.Name() == "postgres" {
+			if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+				"sso_identity:"+a.Link.Provider+":"+a.Link.ProviderUserID).Error; err != nil {
+				return fmt.Errorf("lock provider identity: %w", err)
+			}
+		}
 		var linked int64
 		if err := tenantguard.CrossTenant(tx, "SSO account creation: a provider subject is unique across organisations; no session yet").
 			Model(&domain.OAuthProvider{}).

@@ -99,7 +99,7 @@ func TestOAuthInvitation_RefusalsReturnToTheInvitation(t *testing.T) {
 		"invitation_account_exists": membership.ErrInvitationAccountExists,
 		"identity_in_use":           membership.ErrProviderIdentityInUse,
 		"email_unverified":          appauth.ErrOAuthEmailUnverified,
-		"invitation_invalid":        domain.NewGoneError("this invitation has expired"),
+		"invitation_invalid":        domain.NewConflictError("invitation", "status"),
 		"internal":                  domain.NewInternalError("boom"),
 	} {
 		t.Run(want, func(t *testing.T) {
