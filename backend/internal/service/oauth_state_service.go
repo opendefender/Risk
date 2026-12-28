@@ -37,6 +37,9 @@ type OAuthState struct {
 	// Locale is the language the user started the flow in, so an error lands in
 	// the language they were reading.
 	Locale string
+	// InvitationToken is set when the flow accepts an organisation invitation
+	// (#1165). It stays on the server and never reaches the provider.
+	InvitationToken string
 }
 
 // OAuthStateService manages OAuth state storage for CSRF protection

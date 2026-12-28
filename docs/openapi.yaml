@@ -913,6 +913,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RateLimitedError'
+  /auth/oauth2/providers:
+    get:
+      tags:
+        - Authentication
+      summary: List the configured OAuth2 providers
+      description: >-
+        The providers this deployment can sign in with, so a screen offers only those. Empty when
+        the operator configured none.
+      operationId: oauth2Providers
+      security: []
+      responses:
+        '200':
+          description: The configured providers
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - providers
+                properties:
+                  providers:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - google
+                        - github
+                        - azure
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
   /auth/oauth2/login/{provider}:
     get:
       tags:
@@ -942,6 +972,15 @@ paths:
           schema:
             type: string
           description: Root-relative path to land on after sign-in
+        - name: invitation
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+          description: >-
+            Token of an organisation invitation. The callback then accepts that invitation and
+            creates the account, and failures return to /invitations/accept instead of /login
         - name: lang
           in: query
           required: false
@@ -974,8 +1013,11 @@ paths:
         is a 302 to /login with an `error` code: `access_denied`, `consent_required`, `provider_error`,
         `state_missing`, `state_invalid`, `code_missing`, `unsupported_provider`, `exchange_failed`,
         `userinfo_failed`, `email_unverified`, `no_email`, `account_disabled`, `no_account`,
-        `password_account`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that
+        `password_account`, `identity_changed`, `seat_limit`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that
         already owns the address.
+        A flow started with `invitation` returns to /invitations/accept instead, with `token` and
+        possibly `invitation_invalid`, `invitation_mismatch`, `invitation_account_exists` or
+        `identity_in_use`.
       operationId: oauth2Callback
       security: []
       parameters:

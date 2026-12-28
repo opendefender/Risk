@@ -266,6 +266,8 @@ type Service struct {
 	mfaCache MFAStatusInvalidator
 	// seats caps reactivations and revived invitations (D-078). Optional.
 	seats SeatQuota
+	// sso creates accounts that sign in through a provider (#1165). Optional.
+	sso SSOAccountStore
 }
 
 // MFAStatusInvalidator drops a cached MFA decision for one member.

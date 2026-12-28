@@ -77,6 +77,8 @@ type Decision struct {
 // converts "somebody must remember to test the new endpoint" into a build error.
 var decisions = []Decision{
 	// --- Public / pre-authentication -------------------------------------
+	{"/api/v1/auth/oauth2/providers", PublicByDesign,
+		"names of the providers the operator configured; reads no table and runs before a session exists"},
 	{"/api/v1/auth/oauth2/login/{id}", PublicByDesign,
 		"provider name in path, no tenant resource touched; runs before a session exists"},
 	{"/api/v1/auth/oauth2/callback/{id}", PublicByDesign,
