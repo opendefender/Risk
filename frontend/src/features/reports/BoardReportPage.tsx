@@ -3,7 +3,7 @@
 // This file is part of the OpenRisk Enterprise Edition and is NOT covered by the
 // AGPL; it is licensed under the OpenRisk Commercial License (see LICENSE.commercial).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from '../../shared/motion';
 import {
   Sparkles,
@@ -16,7 +16,8 @@ import {
   ShieldAlert,
   ScrollText,
 } from 'lucide-react';
-import { Button, cn } from '../../shared/ds';
+import { AlertDialog, Button, cn } from '../../shared/ds';
+import { useI18n } from '../../hooks/useI18n';
 import { ProgressState } from '../../shared/ProgressState';
 import { useBoardReports, useBoardReport } from './useBoardReports';
 import type { BoardReport, BoardLocale } from '../../types/board';
@@ -37,6 +38,7 @@ function provenanceLabel(model: string): string {
 }
 
 function StatusBadge({ status }: { status: BoardReport['status'] }) {
+  const { t } = useI18n();
   const approved = status === 'approved';
   return (
     <span
@@ -48,7 +50,7 @@ function StatusBadge({ status }: { status: BoardReport['status'] }) {
       )}
     >
       {approved ? <CheckCircle2 size={12} /> : <ScrollText size={12} />}
-      {approved ? 'Approuvé' : 'Brouillon'}
+      {approved ? t('boardReport.status.approved') : t('boardReport.status.draft')}
     </span>
   );
 }
@@ -58,6 +60,7 @@ function StatusBadge({ status }: { status: BoardReport['status'] }) {
 // ---------------------------------------------------------------------------
 
 export const BoardReportPage = () => {
+  const { t } = useI18n();
   const { reports, isLoading, error, generate, remove } = useBoardReports();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [period, setPeriod] = useState('');
@@ -97,6 +100,7 @@ export const BoardReportPage = () => {
           <input
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
+            aria-label={t('boardReport.generate.period')}
             placeholder={locale === 'fr' ? 'Période (ex. Juillet 2026)' : 'Period (e.g. July 2026)'}
             className="bg-surface border border-border rounded-lg px-3 py-2 text-sm w-48 focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
@@ -299,8 +303,12 @@ function ReportDetail({
   onDeleted: () => void;
   deleting: boolean;
 }) {
+  const { t, fmt } = useI18n();
   const { report, isLoading, error, update, approve, download } = useBoardReport(id);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Approval freezes the report and puts the approver's name in the PDF, so
+  // it is asked, never done on one click (#1876).
+  const [confirmingApproval, setConfirmingApproval] = useState(false);
 
   useEffect(() => {
     if (report) setDraft(toDraft(report));
@@ -336,6 +344,10 @@ function ReportDetail({
         .map((s) => s.trim())
         .filter(Boolean),
     });
+  };
+
+  const onConfirmApproval = () => {
+    approve.mutate(undefined, { onSettled: () => setConfirmingApproval(false) });
   };
 
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLTextAreaElement>) =>
@@ -457,10 +469,13 @@ function ReportDetail({
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => approve.mutate()}
+                onClick={() => {
+                  approve.reset();
+                  setConfirmingApproval(true);
+                }}
                 loading={approve.isPending}
               >
-                <CheckCircle2 size={16} className="mr-2" /> Approuver
+                <CheckCircle2 size={16} className="mr-2" /> {t('boardReport.approve.action')}
               </Button>
             </>
           )}
@@ -473,12 +488,45 @@ function ReportDetail({
           </Button>
         </div>
 
-        {readOnly && (
-          <p className="text-xs text-fg-muted mt-3">
-            Ce rapport est approuvé et ne peut plus être modifié.
-            {report.approved_at && ` Approuvé le ${new Date(report.approved_at).toLocaleString()}.`}
+        {approve.isError && (
+          <p
+            role="alert"
+            className="mt-3 flex items-center gap-2 text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg px-4 py-2"
+          >
+            <AlertTriangle size={16} /> {t('boardReport.approve.error')}
           </p>
         )}
+
+        {readOnly && (
+          <p className="text-xs text-fg-muted mt-3">
+            {t('boardReport.approved.frozen')}
+            {report.approved_at &&
+              ' ' +
+                (report.approved_by_name
+                  ? t('boardReport.approved.by', {
+                      name: report.approved_by_name,
+                      date: fmt.date(report.approved_at),
+                    })
+                  : t('boardReport.approved.on', { date: fmt.date(report.approved_at) }))}
+          </p>
+        )}
+
+        <AlertDialog
+          open={confirmingApproval}
+          onCancel={() => setConfirmingApproval(false)}
+          onConfirm={onConfirmApproval}
+          title={t('boardReport.approve.confirmTitle')}
+          description={t('boardReport.approve.confirmBody')}
+          confirmLabel={t('boardReport.approve.confirm')}
+          cancelLabel={t('boardReport.approve.cancel')}
+          busy={approve.isPending}
+        >
+          {report.period_label && (
+            <p className="text-sm font-medium text-fg-primary">
+              {t('boardReport.approve.period', { period: report.period_label })}
+            </p>
+          )}
+        </AlertDialog>
       </motion.div>
     </AnimatePresence>
   );
@@ -542,6 +590,7 @@ function Section({
   readOnly: boolean;
   rows?: number;
 }) {
+  const titleId = useId();
   return (
     <div>
       <div className="flex items-center gap-2 mb-1.5">
@@ -550,7 +599,9 @@ function Section({
         ) : (
           <FileText size={14} className="text-fg-muted" />
         )}
-        <h4 className="text-sm font-semibold text-fg-secondary">{title}</h4>
+        <h4 id={titleId} className="text-sm font-semibold text-fg-secondary">
+          {title}
+        </h4>
       </div>
       {readOnly ? (
         <p className="text-sm text-fg-secondary whitespace-pre-wrap leading-relaxed">
@@ -558,6 +609,7 @@ function Section({
         </p>
       ) : (
         <textarea
+          aria-labelledby={titleId}
           value={value}
           onChange={onChange}
           rows={rows}

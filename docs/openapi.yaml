@@ -5463,7 +5463,7 @@ paths:
     post:
       tags: [BoardReport]
       summary: Approve a draft board report (human-in-the-loop)
-      description: Marks the report approved, recording the approver and timestamp. Idempotent.
+      description: Marks the report approved, recording the approver, the approver's name and the timestamp. Idempotent; a second approval returns the report unchanged. Requires reports:board:approve.
       operationId: approveBoardReport
       security: [{ bearerAuth: [] }]
       parameters:
@@ -5477,6 +5477,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoardReport' }
+        '401':
+          description: Not authenticated.
+        '403':
+          description: The caller lacks reports:board:approve.
         '404':
           description: Report not found.
 
@@ -9209,6 +9213,7 @@ components:
         generated_by_model: { type: string, description: '"claude-opus-4-8" or "template" (provenance)' }
         created_by: { type: string, format: uuid }
         approved_by: { type: [string, 'null'], format: uuid }
+        approved_by_name: { type: string, description: 'Approver display name frozen at approval; empty for a draft and for reports approved before #1876' }
         approved_at: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }

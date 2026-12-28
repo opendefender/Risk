@@ -8,6 +8,7 @@ package report
 import (
 	"bytes"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/go-pdf/fpdf"
@@ -158,10 +159,12 @@ func RenderBoardPDF(data BoardReportData) ([]byte, error) {
 		setText(pdf, textMuted)
 		left := lbl.confidential
 		if isDraft {
-			left = lbl.draftBanner
+			// A draft page torn out of the file still says what it is, for
+			// which period, and when it was produced (#1876).
+			left = draftFooter(lbl, data)
 		}
-		pdf.CellFormat(usableWidth/2, 6, tr(left), "", 0, "L", false, 0, "")
-		pdf.CellFormat(usableWidth/2, 6,
+		pdf.CellFormat(usableWidth-footerPageW, 6, tr(left), "", 0, "L", false, 0, "")
+		pdf.CellFormat(footerPageW, 6,
 			fmt.Sprintf("%s %d/{nb}", lbl.page, pdf.PageNo()),
 			"", 0, "R", false, 0, "")
 	})
@@ -188,6 +191,25 @@ func RenderBoardPDF(data BoardReportData) ([]byte, error) {
 		return nil, fmt.Errorf("board pdf output error: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// footerPageW is the width of the "Page n/N" cell; the rest of the footer line
+// carries the draft banner, period and date, which need more than half of it.
+const footerPageW = 22.0
+
+// draftFooter is the left footer of every draft page: the draft banner, the
+// period and the generation date.
+func draftFooter(lbl boardLabels, data BoardReportData) string {
+	genAt := data.GeneratedAt
+	if genAt.IsZero() {
+		genAt = time.Now()
+	}
+	parts := []string{lbl.draftBanner}
+	if data.PeriodLabel != "" {
+		parts = append(parts, data.PeriodLabel)
+	}
+	parts = append(parts, lbl.generatedAt+" "+genAt.Format(lbl.shortDate))
+	return strings.Join(parts, " · ")
 }
 
 func drawBoardHeader(pdf *fpdf.Fpdf, tr func(string) string, lbl boardLabels) {

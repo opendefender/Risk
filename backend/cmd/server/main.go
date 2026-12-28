@@ -2115,7 +2115,7 @@ func main() {
 	getBoardUC := board.NewGetBoardReportUseCase(boardRepo)
 	listBoardUC := board.NewListBoardReportsUseCase(boardRepo)
 	updateBoardUC := board.NewUpdateBoardReportUseCase(boardRepo)
-	approveBoardUC := board.NewApproveBoardReportUseCase(boardRepo)
+	approveBoardUC := board.NewApproveBoardReportUseCase(boardRepo, userRepo)
 	deleteBoardUC := board.NewDeleteBoardReportUseCase(boardRepo)
 	boardHandler := handlers.NewBoardReportHandler(
 		generateBoardUC, getBoardUC, listBoardUC, updateBoardUC, approveBoardUC, deleteBoardUC, userRepo,
