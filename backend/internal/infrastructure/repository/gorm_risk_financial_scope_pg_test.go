@@ -92,6 +92,11 @@ func TestFinancialScope_RegisterAndFinancialAgree_Postgres(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, all, 3, "the full register still lists closed risks")
 
+		tops, err := repo.TopRisksByScore(ctx, tenant, 10)
+		require.NoError(t, err)
+		require.Len(t, tops, 1, "the executive top risks leave closed risks out")
+		assert.Equal(t, open.ID, tops[0].ID)
+
 		register, fin := both(t, repo, tenant)
 		assert.Equal(t, risk.FinancialDataInsufficient, fin.DataStatus)
 		assert.Equal(t, risk.FinancialDataInsufficient, register.Active.DataStatus)
@@ -124,5 +129,7 @@ func TestFinancialScope_NilTenant_Unauthorized(t *testing.T) {
 	_, _, err := repo.CountFinancialCoverage(context.Background(), uuid.Nil)
 	assert.ErrorIs(t, err, domain.ErrUnauthorized)
 	_, err = repo.ListActiveRisksForFinancial(context.Background(), uuid.Nil)
+	assert.ErrorIs(t, err, domain.ErrUnauthorized)
+	_, err = repo.TopRisksByScore(context.Background(), uuid.Nil, 10)
 	assert.ErrorIs(t, err, domain.ErrUnauthorized)
 }

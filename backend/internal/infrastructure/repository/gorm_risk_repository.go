@@ -461,7 +461,7 @@ func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUI
 	return risks, err
 }
 
-// CountFinancialCoverage returns, for a tenant, the total active risk count and
+// CountFinancialCoverage returns, for a tenant, the not-closed risk count and
 // how many are "quantified" — carrying an explicit SLE or at least one loss
 // component (downtime pair, fines, data-loss or other direct cost). This is a
 // single SQL aggregate so the "N/M risks quantified" counter is a server fact,
@@ -532,13 +532,17 @@ func (r *GormRiskRepository) ListActiveRisksForFinancial(ctx context.Context, te
 // hand-written SELECT) so the executive use case can quantify each one's ALE from
 // the stored monetary drivers. Concrete method (off the domain.RiskRepository
 // port) so existing mocks stay valid — same rationale as ListRisksForFinancial.
+// Closed risks are left out (activeRisks): the widget prints each one's ALE
+// beside the summary's total_ale, which excludes them too (#1864).
 func (r *GormRiskRepository) TopRisksByScore(ctx context.Context, tenantID uuid.UUID, limit int) ([]domain.Risk, error) {
+	if tenantID == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("tenant required")
+	}
 	if limit <= 0 {
 		limit = 10
 	}
 	var risks []domain.Risk
-	err := r.db.WithContext(ctx).
-		Where("tenant_id = ?", tenantID).
+	err := r.activeRisks(ctx, tenantID).
 		Order("score DESC").
 		Limit(limit).
 		Find(&risks).Error
