@@ -214,7 +214,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 | Référentiel | Édition | Contrôles | Portée | Clé |
 |---|---|---|---|---|
 | COBAC (CEMAC) — contrôle interne | R-2016/04 | 45 | Obligations de contrôle interne | `cobac` |
-| COBAC (CEMAC) — risque informatique | R-2024/01 | 83 | Gestion du risque informatique et sécurité des systèmes d'information ; articles 35 et 41 non couverts, leur texte n'a pas été lu | `cobac-r-2024-01` |
+| COBAC (CEMAC) — risque informatique | R-2024/01 | 85 | Gestion du risque informatique et sécurité des systèmes d'information ; articles 35 et 41 non couverts, leur texte n'a pas été lu | `cobac-r-2024-01` |
 | BCEAO / UEMOA — systèmes de paiement | Règlement 15/2002/CM/UEMOA | 56 | Le règlement et ses textes d'application en vigueur, dont la monnaie électronique modifiée par l'Instruction n°020 (2026) | `bceao` |
 | ANTIC (Cameroun) — cybersécurité | Loi 2010/012 | 25 | Obligations des opérateurs et des autorités de certification | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Contrôles de l'annexe A | `iso27001-2022` |

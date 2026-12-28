@@ -39,8 +39,8 @@ let a tenant paste text from its own licensed copy into its own controls.
 read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
 **Options** — (a) wait for the official PDF; (b) ship the 40 articles read, `unreviewed`, with the source and
 the two missing articles stated in the product; (c) fill 35 and 41 from summaries.
-**Choice: (b).** It is the source `cobac` (R-2016/04) already rests on, and CEMAC institutions are assessed on
-this text now. (c) is excluded: nothing regulatory is written from memory or from a summary (D-002).
+**Choice: (b).** It is the source `cobac` (R-2016/04) already rests on, and the text was
+adopted on 13 December 2024 (its entry into force has not been read). (c) is excluded: nothing regulatory is written from memory or from a summary (D-002).
 It is a separate catalogue, not a new version of `cobac`: art. 1 says the two regulations add up.
 **Consequence** — a compliance score on this framework does not measure articles 35 and 41. The catalogue
 description says so. Reading the official text, then adding the two articles, is a MINOR content version.

@@ -21,7 +21,7 @@ func cobac2024Articles() map[int]bool {
 		out[n] = true
 	}
 	for _, n := range []int{
-		1, 2, 3, // purpose, scope, definitions
+		1, 3, // purpose, definitions
 		10,     // definition; its text is cut short in the copy read
 		42,     // publication
 		35, 41, // not in the copy read: never write them from memory
@@ -72,13 +72,12 @@ func TestCOBAC2024_CitesOnlyArticlesRead(t *testing.T) {
 	}
 }
 
-// The gap is said where the user chooses the framework, not only in a document.
+// The gap opens the description, which the import picker shows in full and the onboarding
+// step cuts after two lines: it has to be read before the import, not after.
 func TestCOBAC2024_DescriptionNamesTheMissingArticles(t *testing.T) {
 	cat, _ := Get("cobac-r-2024-01")
-	for _, s := range []string{"articles 35 et 41 ne sont pas couverts", "reproduction non officielle"} {
-		if !strings.Contains(cat.Description, s) {
-			t.Errorf("description does not say %q: %s", s, cat.Description)
-		}
+	if want := "Articles 35 et 41 non couverts ; rédigé d'après une reproduction non officielle du texte."; !strings.HasPrefix(cat.Description, want) {
+		t.Errorf("description must open with %q, got %s", want, cat.Description)
 	}
 }
 

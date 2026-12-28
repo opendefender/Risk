@@ -98,7 +98,7 @@ var expectedControlCounts = map[string]int{
 	"bceao":    56, // Règlement n°15/2002/CM/UEMOA and its instructions in force (#1182)
 	"cobac":    45, // Règlement COBAC R-2016/04 — internal control
 	// Règlement COBAC R-2024/01 — IT risk; art. 35 and 41 not read (#1892).
-	"cobac-r-2024-01": 83,
+	"cobac-r-2024-01": 85,
 
 	// Withdrawn pending its source text: registered, no rows.
 	"cm-loi-2024-017": 0,

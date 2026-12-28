@@ -595,7 +595,7 @@ func TestImportCatalog_COBAC2024_NextToR2016(t *testing.T) {
 	require.NotEmpty(t, before)
 
 	it := controlsOf(importInto("COBAC risque informatique", "R-2024/01", "cobac-r-2024-01"))
-	require.Len(t, it, 83)
+	require.Len(t, it, 85)
 	for _, c := range it {
 		require.Contains(t, c.SourceReference, "Règlement COBAC R-2024/01, art. ", c.ReferenceCode)
 	}
