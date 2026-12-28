@@ -9,12 +9,18 @@
 //   • Escape, "Skip" and clicking anywhere else all dismiss it;
 //   • it points AT things (anchored to a real element) instead of describing them.
 //
+// Closing is total (#1844): the cross, "Skip", Escape, a press anywhere outside
+// the card and a route change all end the whole tour, never just one step — a
+// coach mark that outlives the page it was opened on sits on top of the next
+// page's content.
+//
 // It shows once per user and is replayable from the Help menu, which dispatches
 // `openrisk:tour`. The "seen" flag is the one piece of purely cosmetic client
 // state left in this feature — deliberately: unlike activation, nothing depends
 // on it being right, and replaying a tour on a second device is harmless.
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { X, ArrowRight } from 'lucide-react';
 
 import { useUIStore } from '../../store/uiStore';
@@ -88,12 +94,33 @@ export function ProductTour() {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const [step, setStep] = useState<number | null>(null);
-  const [rect, setRect] = useState<DOMRect | null>(null);
+  // The measurement is tagged with the step it belongs to. Before the layout
+  // effect has measured the current step, there is no rect yet — and that is
+  // not the same thing as a missing anchor. Reading the two as one skipped the
+  // first coach mark on every start, so the tour always opened at 2/3 (#1844).
+  const [measured, setMeasured] = useState<{ step: number; rect: DOMRect | null } | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
 
   const close = useCallback(() => {
     setStep(null);
     markSeen();
   }, []);
+
+  // Seen as soon as it is shown, not only once closed: a reload or a new tab in
+  // the middle of the tour must not relight it on the next page.
+  useEffect(() => {
+    if (step !== null) markSeen();
+  }, [step]);
+
+  // A route change ends the tour. Adjusted during render (React's pattern for
+  // state derived from a changing input), not in an effect, so the card is
+  // never painted over the new page even for one frame.
+  const [tourPath, setTourPath] = useState(pathname);
+  if (tourPath !== pathname) {
+    setTourPath(pathname);
+    if (step !== null) setStep(null);
+  }
 
   // Replay from the Help menu.
   useEffect(() => {
@@ -119,13 +146,12 @@ export function ProductTour() {
 
   // Position against the live anchor, and keep up with scroll/resize.
   useLayoutEffect(() => {
-    if (!mark) {
-      setRect(null);
-      return;
-    }
+    // Nothing to reset when closed: a stale measurement is ignored below
+    // because it is tagged with another step.
+    if (!mark || step === null) return;
     const measure = () => {
       const el = document.querySelector(mark.anchor);
-      setRect(el ? el.getBoundingClientRect() : null);
+      setMeasured({ step, rect: el ? el.getBoundingClientRect() : null });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -134,23 +160,39 @@ export function ProductTour() {
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
-  }, [mark]);
+  }, [mark, step]);
 
   useEffect(() => {
     if (step === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
+    // A press anywhere outside the card dismisses, as the contract above says.
+    // The layer under the card is pointer-events-none, so the press still
+    // reaches the app: dismissing never swallows the user's click.
+    const onPointerDown = (e: PointerEvent) => {
+      const card = cardRef.current;
+      if (card && e.target instanceof Node && card.contains(e.target)) return;
+      close();
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
   }, [step, close]);
 
-  if (!mark) return null;
+  if (!mark || step === null) return null;
+
+  // Not measured yet for this step: wait for the layout effect, do not skip.
+  if (!measured || measured.step !== step) return null;
+  const { rect } = measured;
 
   // A missing anchor (a route without that element, a permission-hidden nav
   // item) skips forward rather than pointing at nothing.
   if (!rect) {
-    if (step !== null && step < MARKS.length - 1) {
+    if (step < MARKS.length - 1) {
       queueMicrotask(() => setStep(step + 1));
     } else {
       queueMicrotask(close);
@@ -184,6 +226,7 @@ export function ProductTour() {
       />
 
       <div
+        ref={cardRef}
         role="dialog"
         aria-label={copy.title}
         className="absolute w-[290px] max-w-[86vw] rounded-[14px] p-4 pointer-events-auto"
@@ -211,11 +254,12 @@ export function ProductTour() {
 
         <div className="flex items-center justify-between gap-3">
           <span className="mono text-[11px] text-ink-muted">
-            {(step ?? 0) + 1}/{MARKS.length}
+            {step + 1}/{MARKS.length}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
+              data-testid="tour-skip"
               onClick={close}
               className="text-[12px] font-semibold text-ink-soft"
             >
