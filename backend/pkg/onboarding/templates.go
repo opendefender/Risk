@@ -408,6 +408,18 @@ var euSectoralOverlay = map[string][]string{
 	"public":    {"nis2-2022-2555"},
 }
 
+// umoaSectoralOverlay adds the UMOA Banking Commission's cybersecurity circular
+// (n°011-2026/CB/CS). It binds banks, credit, payment and e-money institutions
+// and financial companies only, so it is not suggested to the other sectors.
+var umoaSectoralOverlay = map[string][]string{
+	"banking": {"umoa-cyber-2026"},
+}
+
+var umoaCountries = map[string]bool{
+	"BJ": true, "BF": true, "CI": true, "GW": true,
+	"ML": true, "NE": true, "SN": true, "TG": true,
+}
+
 var euCountries = map[string]bool{
 	"FR": true, "BE": true, "LU": true, "DE": true,
 	"ES": true, "IT": true, "PT": true, "NL": true,
@@ -415,8 +427,8 @@ var euCountries = map[string]bool{
 
 // SuggestedFrameworks returns catalog keys ordered by relevance for a
 // (sector, country, goal) triple, de-duplicated, most relevant first:
-// the goal's own frameworks, then the country's binding regimes (plus the EU
-// sectoral overlay), then the sector's peers. ISO 27001 closes the list as the
+// the goal's own frameworks, then the country's binding regimes (plus the EU and
+// UMOA sectoral overlays), then the sector's peers. ISO 27001 closes the list as the
 // universal default so the result is never empty.
 func SuggestedFrameworks(sector, country, goal string) []string {
 	var ordered []string
@@ -437,6 +449,9 @@ func SuggestedFrameworks(sector, country, goal string) []string {
 	add(countryFrameworks[normaliseCountry(country)]...)
 	if euCountries[normaliseCountry(country)] {
 		add(euSectoralOverlay[sector]...)
+	}
+	if umoaCountries[normaliseCountry(country)] {
+		add(umoaSectoralOverlay[sector]...)
 	}
 	add(sectorFrameworks[sector]...)
 	add("iso27001-2022")
