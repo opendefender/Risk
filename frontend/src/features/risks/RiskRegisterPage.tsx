@@ -567,6 +567,7 @@ export function RiskRegisterPage() {
   /* ------------------------------------------------------------------ header */
   const activeCount = summary.data?.active?.count;
   const ale = summary.data?.active?.ale_xaf;
+  const referenceCount = summary.data?.active?.reference_count ?? 0;
   const subtitle = summary.isError ? (
     <span data-testid="risk-subtitle">
       {t('riskRegister.subtitle.error')}{' '}
@@ -593,6 +594,18 @@ export function RiskRegisterPage() {
             currency: money.currency,
           })
         : t('riskRegister.subtitle.noAle', { count: activeCount })}
+      {/* Where the figure comes from (#1863). Risks with no quantification of
+          their own count at the reference value of their band; without this
+          line the register showed millions while the executive dashboard said
+          "no risk quantified", and nothing explained the gap. */}
+      {typeof ale === 'number' && referenceCount > 0 ? (
+        <span data-testid="risk-subtitle-reference">
+          {' · '}
+          {referenceCount >= activeCount
+            ? t('riskRegister.subtitle.allReference')
+            : t('riskRegister.subtitle.someReference', { count: referenceCount })}
+        </span>
+      ) : null}
     </span>
   );
 

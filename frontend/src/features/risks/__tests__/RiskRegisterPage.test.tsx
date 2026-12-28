@@ -309,6 +309,31 @@ describe('header, quick views and filters (V2 layout)', () => {
     expect(sub).toHaveTextContent('234,0 M FCFA d’exposition annualisée');
   });
 
+  // #1863: a total built from reference values must say so, or it reads as a
+  // quantified exposure the executive dashboard then contradicts.
+  it('says when the exposure comes from reference values', async () => {
+    summary.active = { count: 2, ale_xaf: 234_000_000, reference_count: 2 };
+    renderPage();
+    expect(await screen.findByTestId('risk-subtitle-reference')).toHaveTextContent(
+      'estimation par valeurs de référence, aucun risque chiffré',
+    );
+  });
+
+  it('says how many risks are estimated when only some are quantified', async () => {
+    summary.active = { count: 2, ale_xaf: 234_000_000, reference_count: 1 };
+    renderPage();
+    expect(await screen.findByTestId('risk-subtitle-reference')).toHaveTextContent(
+      'dont 1 risque estimé par valeur de référence',
+    );
+  });
+
+  it('adds nothing when every risk is quantified', async () => {
+    summary.active = { count: 2, ale_xaf: 234_000_000, reference_count: 0 };
+    renderPage();
+    await screen.findByTestId('risk-subtitle');
+    expect(screen.queryByTestId('risk-subtitle-reference')).toBeNull();
+  });
+
   it('omits the exposure when the plan has no financial quantification (ale_xaf null)', async () => {
     summary.active = { count: 2, ale_xaf: null };
     renderPage();

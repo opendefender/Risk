@@ -219,6 +219,9 @@ func TestRiskSummary_Success(t *testing.T) {
 	want += ref.For("critical") + ref.For("low")
 	require.NotNil(t, got.Active.ALEXAF)
 	assert.InDelta(t, want, *got.Active.ALEXAF, 0.001)
+	// #1863: two of the three come from the reference values, and the register
+	// is told so.
+	assert.Equal(t, int64(2), got.Active.ReferenceCount)
 
 	assert.Equal(t, domain.RiskViewHot, repo.gotView, "bands are counted inside the selected view")
 	assert.Equal(t, "log", repo.gotSearch, "and inside the search")
@@ -292,6 +295,7 @@ func TestRiskSummary_ALEIsNullWithoutTheEntitlement(t *testing.T) {
 			got, err := tc.uc(repo).Execute(context.Background(), a, uuid.New(), domain.RiskViewAll, "")
 			require.NoError(t, err)
 			assert.Nil(t, got.Active.ALEXAF, "null, never 0")
+			assert.Zero(t, got.Active.ReferenceCount, "no reference count without a figure")
 			assert.Equal(t, int64(3), got.Active.Count, "the count is not an entitlement")
 			assert.False(t, repo.exposureRead, "the ALE inputs are not even read")
 		})

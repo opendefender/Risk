@@ -66,12 +66,16 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 			return nil, domain.NewInternalError("failed to read active risk exposure")
 		}
 		var total float64
+		var fromReference int64
 		for _, in := range inputs {
-			ale, _ := uc.quantifier.ALEXAF(in.SLEXAF, in.ARO, string(in.Criticality))
+			ale, basis := uc.quantifier.ALEXAF(in.SLEXAF, in.ARO, string(in.Criticality))
 			total += ale
+			if basis == crq.BasisReference {
+				fromReference++
+			}
 		}
 		total = math.Round(total*100) / 100
-		summary.Active = domain.RiskActiveSummary{Count: int64(len(inputs)), ALEXAF: &total}
+		summary.Active = domain.RiskActiveSummary{Count: int64(len(inputs)), ALEXAF: &total, ReferenceCount: fromReference}
 		return summary, nil
 	}
 

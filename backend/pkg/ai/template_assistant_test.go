@@ -172,3 +172,59 @@ func TestTemplateAssistant_AnalyzeEvidence(t *testing.T) {
 
 // TemplateAssistant must satisfy the Assistant interface.
 var _ Assistant = (*TemplateAssistant)(nil)
+
+// #1863: the local plan used to propose MFA and segmentation for every risk,
+// including a telecom link outage. Measures now follow the risk's own words.
+func TestTemplateAssistant_TreatmentPlanFollowsTheRisk(t *testing.T) {
+	a := NewTemplateAssistant()
+	text := func(p TreatmentPlan) string {
+		var b strings.Builder
+		for _, act := range p.Actions {
+			b.WriteString(act.Description + " ")
+		}
+		return b.String()
+	}
+
+	outage, _ := a.SuggestTreatmentPlan(context.Background(), RiskContext{
+		Locale: LocaleFR, Name: "Panne du lien télécom", Description: "Coupure de la liaison opérateur vers l'agence", Criticality: "high",
+	})
+	got := text(outage)
+	for _, banned := range []string{"MFA", "multifacteur", "segment"} {
+		if strings.Contains(got, banned) {
+			t.Fatalf("a link outage must not get %q: %s", banned, got)
+		}
+	}
+	if !strings.Contains(got, "opérateur") || !strings.Contains(got, "bascule") {
+		t.Fatalf("a link outage needs carrier redundancy and failover: %s", got)
+	}
+	if !strings.Contains(outage.Rationale, "disponibilité") {
+		t.Fatalf("the rationale should name the theme: %s", outage.Rationale)
+	}
+
+	rdp, _ := a.SuggestTreatmentPlan(context.Background(), RiskContext{
+		Locale: LocaleEN, Name: "Exposed RDP (no VPN)", Criticality: "critical",
+	})
+	if !strings.Contains(text(rdp), "multi-factor") {
+		t.Fatalf("an access risk should get MFA: %s", text(rdp))
+	}
+
+	vague, _ := a.SuggestTreatmentPlan(context.Background(), RiskContext{
+		Locale: LocaleFR, Name: "Risque stratégique", Criticality: "medium",
+	})
+	if strings.Contains(text(vague), "MFA") || strings.Contains(text(vague), "segmentation") {
+		t.Fatalf("an unrecognised risk must not get technical guesses: %s", text(vague))
+	}
+	if !strings.Contains(vague.Rationale, "Aucun thème") {
+		t.Fatalf("the rationale should say the plan stays general: %s", vague.Rationale)
+	}
+}
+
+func TestMatchTreatmentTheme_WordBoundaries(t *testing.T) {
+	// "backups" contains "ups"; it must not read as a power-supply risk.
+	if th := matchTreatmentTheme(RiskContext{Name: "Missing backups"}); th != nil && th.key == "power" {
+		t.Fatalf("backups matched the power theme")
+	}
+	if th := matchTreatmentTheme(RiskContext{Name: "Onduleur (UPS) défaillant"}); th == nil || th.key != "power" {
+		t.Fatalf("UPS should match the power theme, got %+v", th)
+	}
+}

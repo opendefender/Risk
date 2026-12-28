@@ -321,6 +321,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/oauth2/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the OAuth2 providers this deployment can sign in with
+         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory). The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
+         */
+        get: operations["oauth2Providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oauth2/login/{provider}": {
         parameters: {
             query?: never;
@@ -5853,6 +5873,11 @@ export interface components {
                 count: number;
                 /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement. */
                 ale_xaf: number | null;
+                /**
+                 * Format: int64
+                 * @description How many active risks have no quantification of their own (SLE x ARO), so their share of ale_xaf is the reference value for their criticality band. 0 when ale_xaf is null.
+                 */
+                reference_count?: number;
             };
         };
         ErrorResponse: {
@@ -7047,6 +7072,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RateLimitedError"];
+                };
+            };
+        };
+    };
+    oauth2Providers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configured providers, possibly none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        providers: ("google" | "github" | "azure")[];
+                    };
                 };
             };
         };

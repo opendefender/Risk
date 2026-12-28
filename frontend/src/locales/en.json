@@ -180,7 +180,9 @@
         "titleLong": "The title cannot exceed 100 characters.",
         "descriptionLong": "The description cannot exceed 5,000 characters."
       },
-      "assetsLabel": "Affected assets"
+      "assetsLabel": "Affected assets",
+      "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
+      "liveScoreRetry": "Try again"
     },
     "scoreName": "P×I×C score"
   },
@@ -489,7 +491,9 @@
       "name": "Asset name",
       "type": "Type",
       "criticality": "Criticality",
-      "owner": "Owner"
+      "owner": "Owner",
+      "requiredAttribute": "Required field",
+      "missingAttributes": "Fill in the required fields marked below."
     },
     "criticality": {
       "LOW": "Low",
@@ -2437,6 +2441,11 @@
         "one": "{count, number} active risk",
         "other": "{count, number} active risks"
       },
+      "allReference": "estimated from reference values, no risk quantified",
+      "someReference": {
+        "one": "of which {count, number} risk estimated from a reference value",
+        "other": "of which {count, number} risks estimated from reference values"
+      },
       "error": "The register summary could not be loaded."
     },
     "export": {
@@ -2523,7 +2532,9 @@
       "tags": "Tags",
       "updated": "Updated",
       "category": "Category",
-      "aleUnit": "ALE (M {currency})"
+      "aleUnit": "ALE (M {currency})",
+      "aleReference": "ref.",
+      "aleReferenceHint": "Reference value for the criticality: this risk has no quantification of its own yet (loss per event × frequency)."
     },
     "trend": {
       "up": "Rising",

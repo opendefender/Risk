@@ -30,6 +30,12 @@ type RiskActiveSummary struct {
 	// ALEXAF is the summed annual loss expectancy, null when the tenant's plan
 	// does not include financial quantification (never 0: 0 is a figure).
 	ALEXAF *float64 `json:"ale_xaf"`
+	// ReferenceCount is how many of the active risks have no quantification of
+	// their own (SLE x ARO), so their share of ALEXAF is the reference value for
+	// their criticality band (#1863). The register has to say so: a total built
+	// from reference values sat beside "no risk quantified" on the executive
+	// dashboard with nothing to explain the gap. Zero without ALEXAF.
+	ReferenceCount int64 `json:"reference_count"`
 }
 
 // RiskExposureInput is what the per-risk ALE is computed from.
