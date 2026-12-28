@@ -161,8 +161,9 @@ What you may notice after upgrading:
   `BCEAO-ME-6`, `BCEAO-ME-10` and `BCEAO-EREL-1`. Re-importing the catalogue into
   the same framework adds the 22 new controls as `not_implemented` and leaves your
   existing rows alone. A `BCEAO-CARTE-4` row you already hold stays until you delete
-  it. The catalogue remains `unreviewed`: this re-read was done by an agent, which is
-  not a professional sign-off (D-120).
+  it. The catalogue remains `unreviewed`: this re-read against the official texts is
+  not a professional sign-off, and no qualified UEMOA compliance reviewer has signed
+  it yet (D-120, #1469).
 - **The two-factor QR code works for an e-mail address with `%`, `?` or `#` (#1699).** The
   account name in the authenticator URI is now escaped, and the issuer `OpenDefender Risk` is
   percent-encoded. Before, an unescaped `?` or `#` cut the secret off and a `%` made the URI

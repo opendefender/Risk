@@ -21,7 +21,7 @@ package compliance
 // contrôle découle. Contenu 2.0.0 : chaque contrôle a été relu article par article, les
 // 2026-12-24 et 2026-12-25, sur les textes officiels publiés par la BCEAO (#1182) ; sources,
 // verdicts et limites dans docs/compliance/reviews/bceao-2026-12-25.md. Cette relecture
-// est celle d'un agent : elle ne vaut pas sign-off (D-120), d'où ReviewUnreviewed.
+// n'est signée par aucun spécialiste qualifié : elle ne vaut pas sign-off (D-120), d'où ReviewUnreviewed.
 //
 // BCEAO-CARTE-4 est retiré en 2.0.0 (l'article 141 oblige le commerçant, pas
 // l'établissement) : ne jamais réutiliser ce code.
