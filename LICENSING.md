@@ -116,8 +116,8 @@ Contact: **licensing@opendefender.io**
 | **Ticketing** | Jira and ServiceNow tickets. |
 | **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It signs in an account already linked to the provider. It creates an account when someone accepts an invitation with a provider, or when the operator allowed the domain of their verified address. It never adds a link to an account that has a password. |
 
-**SAML2 sign-in is turned off.** Its endpoints refuse every sign-in. Its files remain
-under the Enterprise Edition license, so they are in the list below.
+**SAML 2.0 sign-in** is part of the Enterprise Edition too. It is off until the operator
+gives the metadata of their identity provider, and it follows the same account rules as OAuth2.
 
 Email and password sign-in, multi-factor authentication, personal access tokens and
 tenant isolation are part of the AGPL core.
@@ -172,8 +172,10 @@ decides.
 - `backend/internal/handler/oauth2_invitation_test.go`
 - `backend/internal/handler/oauth2_password_account_test.go`
 - `backend/internal/handler/oauth2_state_cookie_test.go`
+- `backend/internal/handler/saml2_flow_test.go`
 - `backend/internal/handler/saml2_handler.go`
 - `backend/internal/handler/saml2_handler_test.go`
+- `backend/internal/infrastructure/samlsp/`
 - `backend/internal/handler/sso_mfa_test.go`
 - `backend/internal/handler/sso_session.go`
 - `backend/internal/handler/sso_session_test.go`

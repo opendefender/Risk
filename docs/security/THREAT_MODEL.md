@@ -97,7 +97,7 @@ the hosting provider's own controls, and physical security.
 | `/api/v1/auth/mfa/challenge`, `/auth/sso/mfa` | `MFA_REQUIRED` typed token | `backend/internal/middleware/auth.go` (`MFATokenMiddleware`) |
 | `/api/v1/auth/mfa/setup`, `/auth/mfa/verify` | Enrolment token or session | `backend/internal/middleware/mfa_enrollment.go` |
 | `/api/v1/auth/oauth2/login/:provider`, `/callback/:provider` | None (the flow itself) | `backend/internal/handler/oauth2_handler.go` |
-| `/api/v1/auth/saml2/login`, `/acs`, `/metadata` | Disabled: login and ACS always refuse (#866). Metadata is still served | `backend/internal/handler/saml2_handler.go` |
+| `/api/v1/auth/saml2/login`, `/acs`, `/metadata` | None (the flow itself). Off until the operator sets an identity provider | `backend/internal/handler/saml2_handler.go`, `backend/internal/infrastructure/samlsp/provider.go` |
 | About 460 routes behind `protected` | JWT RS256 by cookie (with CSRF) or bearer, or a PAT | `backend/internal/middleware/protect.go`, `backend/internal/middleware/pat_middleware.go` |
 | `/api/v1/scanner/agents/register`, `/scanner/agent/{stream,push,inventory,heartbeat}` | RS256 agent tokens, hash-checked against the agent row, and an HMAC push signature | `backend/internal/handler/scanner_agent_handler.go` |
 | `/api/v1/vulnerabilities/webhook/:source` | Opaque per-integration token | `backend/internal/handler/vuln_webhook_handler.go` |
@@ -155,7 +155,7 @@ the hosting provider's own controls, and physical security.
 | S | Login CSRF or a swapped authorisation code | Per-attempt `state`, bound to a short-lived HttpOnly cookie and single-use. PKCE S256 for every provider | Proven: `oauth2_state_cookie_test.go`, `oauth2_flow_test.go::TestOAuthLogin_SendsPKCEChallengeAndState_AllProviders`, `TestOAuthCallback_StateIsSingleUse` |
 | S | Takeover through an unverified IdP e-mail | Accounts link only on a verified e-mail. Password accounts are not auto-linked. No provisioning | Proven: `internal/application/auth/oauth_link_test.go`, `oauth2_password_account_test.go` |
 | S | Forged Azure ID token | `tid`, `iss`, `aud` and expiry are checked. The signature is **not** verified (`ParseUnverified`); the token's integrity rests on the direct TLS back-channel from the code exchange (OIDC Core §3.1.3.7) | Proven for the claim checks: `oauth2_azure_identity_test.go`. Acceptable while the token only comes from the token endpoint |
-| S | Forged SAML assertion | SAML login and ACS refuse every request (#866) | Proven: `saml2_handler_test.go::TestSAML2ACS_RefusesAWellFormedSuccessResponse`. `/auth/saml2/metadata` still advertises `WantAssertionsSigned="false"`: #1344 |
+| S | Forged, replayed or misdirected SAML assertion | `crewjam/saml` checks signature, issuer, audience, recipient, validity and `InResponseTo`; SHA-1 is refused; a response is used once and only in the browser that started the flow (ADR 0018) | Proven: `samlsp/provider_test.go::TestVerify_Unauthorized`, `saml2_flow_test.go::TestSAMLACS_Unauthorized`, `TestSAMLACS_NotFound` |
 | T | Open redirect after login | `sanitiseReturnTo` on the server, `safeNextPath` on the client | Proven: `oauth2_flow_test.go::TestSanitiseReturnTo_RejectsOffsiteTargets`, `sso_session_test.go::TestIssueSSOSession_OffSiteReturnToIsIgnored` |
 | I | Client secret disclosure | Secrets are held server-side only and never logged | Code-read. A log-scan test is #1317 |
 | D | Provider response exhausts memory | User-info reads are capped at 1 MiB with a 10 s timeout (`oauth2_handler.go`) | Code-read |
