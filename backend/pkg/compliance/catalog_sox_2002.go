@@ -10,7 +10,7 @@ package compliance
 // sections (301, 302, 404, 409, 802, 806, 906) plus the four IT general
 // control areas named in the SEC's guidance to management, Release No. 33-8810
 // (2007), section II.A.1.d. The Act itself names no IT control, and the guidance
-// asks only for those other controls depend on. Descriptions are original
+// asks management to evaluate only those that other controls depend on. Descriptions are original
 // summaries, not legal text. Checked on 2026-12-28, see
 // docs/compliance/reviews/all-catalogues-2026-12-28.md (#1893).
 //

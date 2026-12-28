@@ -31,16 +31,23 @@ func importISO27005(t *testing.T, fw *domain.ComplianceFramework, held []domain.
 }
 
 func TestImportCatalog_Conflict_FrameworkHoldsOldNumbering(t *testing.T) {
+	old := domain.ComplianceControl{ReferenceCode: "8.5", PackKey: iso27005Key, PackItemKey: "8.5", PackVersion: "1.0.0"}
+	renamed, deleted := old, old
+	renamed.ReferenceCode = "RTP"
+	deleted.DeletedAt = gorm.DeletedAt{Valid: true}
 	for name, tc := range map[string]struct {
-		fwVersion string
-		row       domain.ComplianceControl
+		catalogKey string
+		row        domain.ComplianceControl
 	}{
-		"row stamped 1.0.0":          {"1.0.0", domain.ComplianceControl{ReferenceCode: "8.5", PackKey: iso27005Key, PackItemKey: "8.5", PackVersion: "1.0.0"}},
-		"row renamed by the tenant":  {"1.0.0", domain.ComplianceControl{ReferenceCode: "RTP", PackKey: iso27005Key, PackItemKey: "8.5", PackVersion: "1.0.0"}},
-		"row from before provenance": {"", domain.ComplianceControl{ReferenceCode: "10.2"}},
+		"row stamped 1.0.0":         {iso27005Key, old},
+		"row renamed by the tenant": {iso27005Key, renamed},
+		// Its tombstone would keep the new 8.5 from ever being created.
+		"row deleted by the tenant": {iso27005Key, deleted},
+		"row from before provenance": {"", domain.ComplianceControl{
+			ReferenceCode: "8.5", Name: "Risk Treatment Plan", SourceReference: "ISO/IEC 27005:2022, Clause 8.5"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			fw := &domain.ComplianceFramework{ID: uuid.New(), TenantID: uuid.New(), Name: "Mon 27005", CatalogKey: iso27005Key, CatalogContentVersion: tc.fwVersion}
+			fw := &domain.ComplianceFramework{ID: uuid.New(), TenantID: uuid.New(), Name: "Mon 27005", CatalogKey: tc.catalogKey}
 			repo, _, err := importISO27005(t, fw, []domain.ComplianceControl{tc.row})
 
 			require.ErrorIs(t, err, domain.ErrConflict)
@@ -53,22 +60,17 @@ func TestImportCatalog_Conflict_FrameworkHoldsOldNumbering(t *testing.T) {
 
 func TestImportCatalog_Success_NoOldNumberingHeld(t *testing.T) {
 	cat, _ := pkgcompliance.Get(iso27005Key)
-	for name, tc := range map[string]struct {
-		key, version string
-		row          domain.ComplianceControl
-		skipped      int
-	}{
-		"re-import at the current version":    {iso27005Key, cat.ContentVersion, domain.ComplianceControl{ReferenceCode: "8.5", PackKey: iso27005Key, PackItemKey: "8.5", PackVersion: cat.ContentVersion}, 1},
-		"old row whose code kept its meaning": {iso27005Key, "1.0.0", domain.ComplianceControl{ReferenceCode: "8.1", PackKey: iso27005Key, PackItemKey: "8.1", PackVersion: "1.0.0"}, 1},
-		"hand-made row, unstamped framework":  {"", "", domain.ComplianceControl{ReferenceCode: "8.5"}, 1},
-		"old row the tenant deleted":          {iso27005Key, "1.0.0", domain.ComplianceControl{ReferenceCode: "8.5", PackKey: iso27005Key, PackItemKey: "8.5", PackVersion: "1.0.0", DeletedAt: gorm.DeletedAt{Valid: true}}, 1},
+	for name, row := range map[string]domain.ComplianceControl{
+		"re-import at the current version":    {ReferenceCode: "8.5", PackKey: iso27005Key, PackItemKey: "8.5", PackVersion: cat.ContentVersion},
+		"old row whose code kept its meaning": {ReferenceCode: "8.1", PackKey: iso27005Key, PackItemKey: "8.1", PackVersion: "1.0.0"},
+		"hand-made row":                       {ReferenceCode: "8.5", Name: "Our own rule"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			fw := &domain.ComplianceFramework{ID: uuid.New(), TenantID: uuid.New(), Name: "27005", CatalogKey: tc.key, CatalogContentVersion: tc.version}
-			_, res, err := importISO27005(t, fw, []domain.ComplianceControl{tc.row})
+			fw := &domain.ComplianceFramework{ID: uuid.New(), TenantID: uuid.New(), Name: "27005", CatalogKey: iso27005Key}
+			_, res, err := importISO27005(t, fw, []domain.ComplianceControl{row})
 			require.NoError(t, err)
-			assert.Equal(t, tc.skipped, res.Skipped)
-			assert.Equal(t, len(cat.Controls)-tc.skipped, res.Imported)
+			assert.Equal(t, 1, res.Skipped)
+			assert.Equal(t, len(cat.Controls)-1, res.Imported)
 		})
 	}
 }

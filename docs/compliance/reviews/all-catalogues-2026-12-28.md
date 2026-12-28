@@ -31,7 +31,7 @@ the corrections the Official Journal made since.
 | `bceao` | 2.0.0 | 56 | see [bceao-2026-12-25.md](bceao-2026-12-25.md) | compared on 2026-12-25, not repeated | none |
 | `iso27001-2022` | 1.0.1 | 93 | 93/93 match | **not checked** (no licensed copy) | none |
 | `iso22301-2019` | 1.0.0 → 1.0.1 | 32 | 32/32 numbers match | **not checked** | title of 8.4.2 |
-| `iso27005-2022` | 1.0.0 → 2.0.0 | 19 → 28 | 5 wrong numbers, 7 clauses missing | **not checked** | added 6.4, 6.5, 8.6.1, 8.6.2, 8.6.3, 10.4 to 10.8; changed 5, 6.3, 8.3, 8.4, 8.5, 10.2; retired 8.6 |
+| `iso27005-2022` | 1.0.0 → 2.0.0 | 19 → 28 | 5 rows under a wrong number; 9 clauses missing (6.3, 6.5, 8.4, 8.6.2, 10.2, 10.4, 10.6 to 10.8) | **not checked** | added 6.4, 6.5, 8.6.1, 8.6.2, 8.6.3, 10.4 to 10.8; changed 5, 6.3, 8.3, 8.4, 8.5, 10.2; retired 8.6 |
 | `iso31000-2018` | 1.0.0 | 22 | 14/14 clause numbers match; the 8 principle names were not in the preview | **not checked** | none |
 | `soc2-tsc` | 1.0.1 | 51 | 51/51 codes exist; titles are ours | **not checked** | none |
 | `pci-dss-4.0` | 1.0.1 → 1.0.2 | 12 | 11/12 titles match | **not checked** | title of requirement 4 |
@@ -64,7 +64,7 @@ the corrections the Official Journal made since.
   five-year retention binds the accountants who audit an issuer.
 - **ISO 27005** (#1035): risk criteria are 6.4 (were 6.3), the Statement of Applicability is 8.5
   (was 8.4), the treatment plan 8.6.1 (was 8.5), residual risk acceptance 8.6.3 (was 8.6), monitoring
-  10.5 (was 10.2). 6.3, 6.5, 8.4, 10.2, 10.4 and 10.6 to 10.8 were missing or held another meaning.
+  10.5 (was 10.2). 6.3, 6.5, 8.4, 8.6.2, 10.2, 10.4 and 10.6 to 10.8 were missing or held another meaning.
 - **DORA and NIS2** are generated from the act as first published. `cmd/catalogsync` now applies
   the French corrigenda that touch a quoted article, and fails if one no longer matches.
 
@@ -112,6 +112,8 @@ the corrections the Official Journal made since.
 10. The 29 crosswalk links between frameworks were not checked.
 11. **Tenants who already imported a corrected catalogue keep their rows.** Re-importing adds the
     new codes and rewrites none. For ISO 27005, where 6.3, 8.4, 8.5 and 10.2 name another clause, the
-    import into the old framework is refused and the app imports into a second one.
+    import into the old framework is refused and the app imports into a second one. Rows imported
+    before provenance was recorded are recognised by their citation; if a tenant edited it, they are
+    taken for hand-made rows and the import is not refused.
 12. **SOX-802:** the seven years of SEC Rule 2-06 were read on
     https://www.law.cornell.edu/cfr/text/17/210.2-06, a reproduction; eCFR did not answer.

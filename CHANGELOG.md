@@ -34,7 +34,8 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   `docs/compliance/reviews/all-catalogues-2026-12-28.md`. ISO 27005 is different: 6.3, 8.4, 8.5
   and 10.2 now name another clause, so importing it again creates a second framework with the
   corrected numbering and leaves yours as it is. On a plan limited to one framework the import
-  is refused until you remove the old one.
+  is refused. Removing the old framework makes room but also removes your answers, so note them
+  first or move to a plan with more frameworks.
 - Risks opened by a threat match, a vulnerability rule or an automation now take their
   score from `probability x impact x asset criticality`, like a risk a person creates, and
   their band and level from that score instead of the source severity. The asset is linked

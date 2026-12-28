@@ -51,8 +51,8 @@ function refusal(code: string): AxiosError {
   } as AxiosResponse);
 }
 
-function runImport() {
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+function runImport(retry: number | false = false) {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry, retryDelay: 0 } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -95,6 +95,33 @@ describe('useImportCatalogAsFramework — corrected numbering', () => {
 
     expect(service.createFramework).not.toHaveBeenCalled();
     expect(hook.current.data).toMatchObject({ framework: { id: 'new' }, separate: true });
+  });
+
+  it('reuses the empty framework left by an import that failed', async () => {
+    service.listFrameworks.mockResolvedValue([
+      framework('old', CATALOG.name),
+      { ...framework('empty', 'ISO/IEC 27005 (2)'), catalog_key: '' },
+    ]);
+    service.importCatalog
+      .mockRejectedValueOnce(refusal('catalog_superseded'))
+      .mockResolvedValue(RESULT);
+
+    const hook = runImport();
+    await waitFor(() => expect(hook.current.isSuccess).toBe(true));
+
+    expect(service.createFramework).not.toHaveBeenCalled();
+    expect(hook.current.data).toMatchObject({ framework: { id: 'empty' } });
+  });
+
+  it('is never replayed, even when the app retries mutations', async () => {
+    service.listFrameworks.mockResolvedValue([]);
+    service.createFramework.mockResolvedValue(framework('new', CATALOG.name));
+    service.importCatalog.mockRejectedValue(new Error('network'));
+
+    const hook = runImport(3);
+    await waitFor(() => expect(hook.current.isError).toBe(true));
+
+    expect(service.createFramework).toHaveBeenCalledTimes(1);
   });
 
   it('does not work around any other refusal', async () => {

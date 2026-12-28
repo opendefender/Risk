@@ -140,6 +140,8 @@ export function useImportCatalogAsFramework() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // It creates a framework, so a replay after a failed import would add another.
+    retry: false,
     mutationFn: async (catalog: ComplianceCatalogSummary) => {
       const frameworks =
         queryClient.getQueryData<ComplianceFramework[]>(FRAMEWORKS_QUERY_KEY) ??
@@ -166,7 +168,11 @@ export function useImportCatalogAsFramework() {
       // is (#1893). Use the tenant's other framework of the same catalogue if one
       // takes the import, so clicking twice never creates two.
       const refusedId = framework.id;
-      const others = frameworks.filter((f) => f.catalog_key === catalog.key && f.id !== refusedId);
+      const stamped = frameworks.filter((f) => f.catalog_key === catalog.key && f.id !== refusedId);
+      const separateName = `${catalog.name} (${stamped.length + 2})`;
+      // An empty one left by an import that failed after the create has no key yet.
+      const leftover = frameworks.filter((f) => !f.catalog_key && f.name === separateName);
+      const others = [...stamped, ...leftover];
       for (const other of others) {
         try {
           return { framework: other, result: await importInto(other.id), separate: true };
@@ -175,14 +181,15 @@ export function useImportCatalogAsFramework() {
         }
       }
       const created = await complianceService.createFramework({
-        name: `${catalog.name} (${others.length + 2})`,
+        name: separateName,
         version: catalog.version,
         description: catalog.description,
       });
       return { framework: created, result: await importInto(created.id), separate: true };
     },
+    // On failure too: a framework may have been created before the import failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY }),
     onSuccess: ({ framework }) => {
-      queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: controlsQueryKey(framework.id) });
       queryClient.invalidateQueries({ queryKey: progressQueryKey(framework.id) });
       queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });

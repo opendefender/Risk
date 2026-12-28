@@ -143,7 +143,7 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		if c.PackKey != "" && c.PackKey != catalog.Key && !c.DeletedAt.Valid {
 			return nil, catalogMismatchError(fw.Name, c.PackKey, catalog)
 		}
-		if !c.DeletedAt.Valid && holdsRedefinedCode(fw, c, catalog) {
+		if holdsRedefinedCode(c, catalog) {
 			return nil, catalogSupersededError(fw.Name, catalog)
 		}
 		if c.PackKey == catalog.Key && c.PackItemKey != "" {
@@ -252,17 +252,27 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	return result, nil
 }
 
-// holdsRedefinedCode reports whether a live row was imported from an older content
+// holdsRedefinedCode reports whether a row was imported from an older content
 // version of this catalogue under a code that names another item today. The code
 // checked is the one it was imported under, so renaming a row does not hide it.
-// Rows imported before provenance existed count when the framework itself is
-// stamped with the catalogue; a hand-made row in an unstamped framework does not.
-func holdsRedefinedCode(fw *domain.ComplianceFramework, c domain.ComplianceControl, catalog pkgcompliance.Catalog) bool {
+//
+// A deleted row with provenance counts: it is a tombstone, and would keep the new
+// item of that code from ever being created. A row older than provenance is
+// recognised by the catalogue's own citation under a name the catalogue no longer
+// uses; a hand-made row does not carry that citation.
+func holdsRedefinedCode(c domain.ComplianceControl, catalog pkgcompliance.Catalog) bool {
 	if c.PackKey == catalog.Key && c.PackItemKey != "" {
 		return catalog.RedefinedSince(c.PackVersion)[c.PackItemKey]
 	}
-	return c.PackKey == "" && fw.CatalogKey == catalog.Key &&
-		catalog.RedefinedSince(fw.CatalogContentVersion)[c.ReferenceCode]
+	if c.PackKey != "" || c.DeletedAt.Valid || !catalog.RedefinedSince("")[c.ReferenceCode] {
+		return false
+	}
+	for _, cc := range catalog.Controls {
+		if cc.ReferenceCode == c.ReferenceCode {
+			return c.SourceReference == cc.SourceReference && c.Name != cc.Name
+		}
+	}
+	return false
 }
 
 // ReasonCatalogSuperseded is the stable code of an import refused because the
