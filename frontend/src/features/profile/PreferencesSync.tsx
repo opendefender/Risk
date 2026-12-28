@@ -32,8 +32,14 @@ export const THEME_SAVE_DELAY_MS = 600;
 
 export function PreferencesSync() {
   const { data } = useMyProfile();
-  const { mutate: updateProfile } = useUpdateMyProfile();
+  const { mutateAsync: updateProfile } = useUpdateMyProfile();
   const { t } = useI18n();
+  // Read through a ref: `t` changes with the language, and re-subscribing on
+  // that would cancel a save still waiting out its delay.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const setThemeMode = useUIStore((s) => s.setThemeMode);
   const setLang = useUIStore((s) => s.setLang);
   const setDatePreferences = usePreferenceStore((s) => s.setDatePreferences);
@@ -76,29 +82,37 @@ export function PreferencesSync() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useUIStore.subscribe((state, prev) => {
       if (state.themeMode === prev.themeMode) return;
-      // The tab that made the change saves it; the others only show it.
-      if (isSyncingFromOtherTab()) return;
+      // The tab that made the change saves it; the others only show it, and
+      // take it as the confirmed value so a later switch back is still saved.
+      if (isSyncingFromOtherTab()) {
+        confirmedTheme.current = state.themeMode;
+        return;
+      }
       clearTimeout(timer);
       timer = setTimeout(() => {
         const mode = useUIStore.getState().themeMode;
-        if (mode === confirmedTheme.current) return;
-        updateProfile(
-          { theme_mode: mode },
-          {
-            onSuccess: () => {
-              confirmedTheme.current = mode;
-            },
-            onError: () => {
-              // Optimistic update put back on refusal, and said so: leaving the
-              // new theme on screen would claim a choice the profile does not
-              // hold, and the next sign-in would undo it unannounced.
-              if (useUIStore.getState().themeMode === mode) {
-                useUIStore.getState().setThemeMode(confirmedTheme.current);
-              }
-              toast.error(
-                t('messages.themeNotSaved', 'Theme not saved to your profile: it was restored.'),
-              );
-            },
+        // Captured before the request: the optimistic cache update re-runs the
+        // effect above, which moves confirmedTheme to the new mode at once.
+        const previous = confirmedTheme.current;
+        if (mode === previous) return;
+        updateProfile({ theme_mode: mode }).then(
+          () => {
+            confirmedTheme.current = mode;
+          },
+          () => {
+            // Optimistic update put back on refusal, and said so: leaving the
+            // new theme on screen would claim a choice the profile does not
+            // hold, and the next sign-in would undo it unannounced.
+            confirmedTheme.current = previous;
+            if (useUIStore.getState().themeMode === mode) {
+              useUIStore.getState().setThemeMode(previous);
+            }
+            toast.error(
+              tRef.current(
+                'messages.themeNotSaved',
+                'Theme not saved to your profile: it was restored.',
+              ),
+            );
           },
         );
       }, THEME_SAVE_DELAY_MS);
@@ -107,7 +121,7 @@ export function PreferencesSync() {
       unsubscribe();
       clearTimeout(timer);
     };
-  }, [updateProfile, t]);
+  }, [updateProfile]);
 
   return null;
 }

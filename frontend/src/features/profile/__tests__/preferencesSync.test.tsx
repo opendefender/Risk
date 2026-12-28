@@ -161,4 +161,33 @@ describe('PreferencesSync — saving the theme chosen in the app (#1853)', () =>
     await new Promise((r) => setTimeout(r, 900));
     expect(updateMe).not.toHaveBeenCalled();
   });
+
+  it('a language change during the delay does not cancel the save', async () => {
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+
+    useUIStore.getState().setThemeMode('dark');
+    useUIStore.getState().setLang('en');
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ theme_mode: 'dark' }), SAVE_WAIT);
+  });
+
+  it("a tab that picked up another tab's theme still saves a switch back", async () => {
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+    expect(useUIStore.getState().themeMode).toBe('light');
+
+    const stored = JSON.parse(localStorage.getItem('openrisk-ui') ?? '{"state":{},"version":0}');
+    stored.state.themeMode = 'dark';
+    localStorage.setItem('openrisk-ui', JSON.stringify(stored));
+    await syncFromStorage();
+
+    useUIStore.getState().setThemeMode('light');
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ theme_mode: 'light' }), SAVE_WAIT);
+  });
 });
