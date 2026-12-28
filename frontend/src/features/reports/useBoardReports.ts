@@ -57,7 +57,10 @@ export function useBoardReports() {
 }
 
 // useBoardReport loads a single report and exposes the update/approve/download
-// actions. update/approve optimistically refresh the list and detail caches.
+// actions. update/approve write the server's answer into the list and detail
+// caches on success. Approval is deliberately not optimistic (#1876): the
+// approver's name and date come from the server, and showing them before it
+// answers would display an approval that may not exist.
 export function useBoardReport(id: string | null) {
   const queryClient = useQueryClient();
 

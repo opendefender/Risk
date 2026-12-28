@@ -2780,5 +2780,27 @@
       "methodUnknown": "Méthode inconnue"
     },
     "extendValidityDate": "Nouvelle date de validité"
+  },
+  "boardReport": {
+    "generate": {
+      "period": "Période du rapport",
+      "placeholderFr": "Période (ex. Juillet 2026)",
+      "placeholderEn": "Période, en anglais (ex. July 2026)"
+    },
+    "status": { "draft": "Brouillon", "approved": "Approuvé" },
+    "approve": {
+      "action": "Approuver",
+      "confirmTitle": "Approuver ce rapport ?",
+      "period": "Période : {period}",
+      "confirmBody": "Une fois approuvé, le rapport ne pourra plus être modifié. Votre nom et la date d'approbation figureront sur la page et dans le PDF remis au conseil.",
+      "confirm": "Approuver le rapport",
+      "cancel": "Annuler",
+      "error": "L'approbation a échoué. Le rapport est toujours un brouillon. Réessayez."
+    },
+    "approved": {
+      "frozen": "Ce rapport est approuvé et ne peut plus être modifié.",
+      "by": "Approuvé par {name} le {date}.",
+      "on": "Approuvé le {date}."
+    }
   }
 }

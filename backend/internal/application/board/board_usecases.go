@@ -7,6 +7,8 @@ package board
 
 import (
 	"context"
+	"errors"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -107,15 +109,30 @@ func (uc *UpdateBoardReportUseCase) Execute(ctx context.Context, tenantID, id uu
 // Approve (human-in-the-loop endorsement)
 // =============================================================================
 
-type ApproveBoardReportUseCase struct{ repo domain.BoardReportRepository }
-
-func NewApproveBoardReportUseCase(repo domain.BoardReportRepository) *ApproveBoardReportUseCase {
-	return &ApproveBoardReportUseCase{repo: repo}
+type ApproveBoardReportUseCase struct {
+	repo  domain.BoardReportRepository
+	users UserLookup
+	now   func() time.Time
 }
 
-// Execute marks a draft report approved, recording who approved it and when.
-// Approving an already-approved report is idempotent (returns it unchanged).
+// NewApproveBoardReportUseCase wires the approval. users resolves the
+// approver's display name, frozen on the report (#1876); nil leaves the name
+// empty and the renderer falls back to resolving ApprovedBy.
+func NewApproveBoardReportUseCase(repo domain.BoardReportRepository, users UserLookup) *ApproveBoardReportUseCase {
+	return &ApproveBoardReportUseCase{repo: repo, users: users, now: time.Now}
+}
+
+// Execute marks a draft report approved, recording who approved it, under
+// which name, and when. Approving an already-approved report is idempotent: it
+// returns the report unchanged, first approver and date kept.
+//
+// The route's reports:board:approve guard answers 403 to a member without the
+// right; this use case refuses a caller with no tenant or no user before it
+// reads anything, so no path reaches the repository anonymously.
 func (uc *ApproveBoardReportUseCase) Execute(ctx context.Context, tenantID, id, approvedBy uuid.UUID) (*domain.BoardReport, error) {
+	if tenantID == uuid.Nil || approvedBy == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("board report approval requires an authenticated member of the tenant")
+	}
 	report, err := uc.repo.GetByID(ctx, id, tenantID)
 	if err != nil {
 		return nil, err
@@ -127,15 +144,47 @@ func (uc *ApproveBoardReportUseCase) Execute(ctx context.Context, tenantID, id, 
 		return report, nil
 	}
 
-	now := time.Now()
+	now := uc.now()
 	report.Status = domain.BoardReportApproved
 	report.ApprovedBy = &approvedBy
 	report.ApprovedAt = &now
+	report.ApprovedByName = uc.approverName(ctx, approvedBy)
 
 	if err := uc.repo.Update(ctx, report); err != nil {
+		// Another approval landed between the read and the write: the stored
+		// approver is the record, so answer with it, as a second approval does.
+		if errors.Is(err, domain.ErrConflict) {
+			if current, rerr := uc.repo.GetByID(ctx, id, tenantID); rerr == nil && current != nil &&
+				current.Status == domain.BoardReportApproved {
+				return current, nil
+			}
+		}
 		return nil, err
 	}
 	return report, nil
+}
+
+// approverName is the approver's full name, else their email. The id is the
+// caller's own, taken from a request the tenant guard already admitted, so the
+// lookup reads the caller's row only. A failed lookup never blocks approval:
+// the id and date are the record, the name is how a director reads it.
+func (uc *ApproveBoardReportUseCase) approverName(ctx context.Context, id uuid.UUID) string {
+	if uc.users == nil {
+		return ""
+	}
+	u, err := uc.users.GetByID(ctx, id)
+	if err != nil {
+		// No name, no PII in the log: the id and date still record the approval.
+		log.Printf("board report approval: approver name lookup failed: %v", err)
+		return ""
+	}
+	if u == nil {
+		return ""
+	}
+	if u.FullName != "" {
+		return u.FullName
+	}
+	return u.Email
 }
 
 // =============================================================================

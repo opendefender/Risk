@@ -47,6 +47,8 @@ export interface BoardReport {
   generated_by_model: string;
   created_by: string;
   approved_by: string | null;
+  /** The approver's name, frozen at approval (#1876); empty on a draft. */
+  approved_by_name: string;
   approved_at: string | null;
   created_at: string;
   updated_at: string;
