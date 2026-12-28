@@ -20,15 +20,17 @@ import (
 )
 
 // FinancialRiskLister is the narrow port the financial summary needs: the
-// tenant's risks with their monetary drivers. GormRiskRepository satisfies it via
-// its concrete ListRisksForFinancial method (kept off the domain port so mocks of
-// RiskRepository stay valid).
+// tenant's not-closed risks with their monetary drivers. GormRiskRepository
+// satisfies it via its concrete ListActiveRisksForFinancial method (kept off the
+// domain port so mocks of RiskRepository stay valid). Closed risks carry no
+// expected loss: GET /risks/summary leaves them out, and so does this summary
+// (#1864).
 type FinancialRiskLister interface {
-	ListRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error)
+	ListActiveRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error)
 }
 
-// FinancialCoverageCounter returns the tenant's total + quantified risk counts
-// from a single SQL aggregate, so the "N/M quantified" figure is a server fact
+// FinancialCoverageCounter returns the tenant's not-closed + quantified risk
+// counts from a single SQL aggregate, so the "N/M quantified" figure is a server fact
 // rather than a client-side filter (spec §6). Optional/nil-safe.
 type FinancialCoverageCounter interface {
 	CountFinancialCoverage(ctx context.Context, tenantID uuid.UUID) (total, quantified int, err error)
@@ -181,9 +183,14 @@ const (
 	MinQuantifiedRisks = 1
 )
 
-// Execute computes the financial summary for a tenant.
+// Execute computes the financial summary for a tenant, over its not-closed
+// risks. tenantID == uuid.Nil is unauthenticated: the fail-closed answer,
+// never "all tenants".
 func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UUID) (*FinancialSummary, error) {
-	risks, err := uc.lister.ListRisksForFinancial(ctx, tenantID)
+	if tenantID == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("tenant required")
+	}
+	risks, err := uc.lister.ListActiveRisksForFinancial(ctx, tenantID)
 	if err != nil {
 		return nil, domain.NewInternalError("failed to list risks for financial summary: " + err.Error())
 	}
