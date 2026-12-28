@@ -27,7 +27,7 @@ func init() {
 		Version: "R-2024/01",
 		Description: "Articles 35 et 41 non couverts ; rédigé d'après une reproduction non officielle du texte. " +
 			"Exigences minimales de gestion du risque informatique et de sécurité des systèmes d'information pour les établissements assujettis à la COBAC (Règlement COBAC R-2024/01). " +
-			"S'ajoute au Règlement COBAC R-2016/04. L'article 2 allège certaines exigences pour les établissements de microfinance selon leur catégorie et leur taille.",
+			"S'ajoute aux Règlements COBAC R-2016/04 et COBAC EMF R-2017/06. L'article 2 allège certaines exigences pour les établissements de microfinance selon leur catégorie et leur taille.",
 		Available: true,
 		Review:    Review{Status: ReviewUnreviewed},
 		Controls:  cobac2024Controls,
@@ -59,7 +59,7 @@ var cobac2024Controls = []CatalogControl{
 	{"COBAC-R24-9.1", "Qualification des prestations informatiques externalisées", "Apprécier si les prestations de services informatiques auxquelles l'établissement recourt remplissent les conditions des activités ou prestations essentielles ou opérationnelles externalisées au sens des règlements COBAC R-2016/04 (art. 63) et COBAC EMF R-2017/06 (art. 69) et, le cas échéant, leur appliquer les règles d'externalisation de ces règlements.", cobac2024 + "9"},
 
 	// --- Gestion du risque informatique ---
-	{"COBAC-R24-11.1", "Risque informatique dans la culture de contrôle interne", "Faire en sorte que l'organe délibérant et l'organe exécutif assurent la prise en compte du risque informatique dans la diffusion de la culture de contrôle interne et donnent les orientations à suivre pour sa bonne gestion, et que chaque membre du personnel comprenne son rôle dans ce dispositif et y soit totalement impliqué.", cobac2024 + "11"},
+	{"COBAC-R24-11.1", "Risque informatique dans la culture de contrôle interne", "Faire en sorte que l'organe délibérant et l'organe exécutif assurent la prise en compte du risque informatique dans la diffusion de la culture de contrôle interne et donnent les orientations à suivre pour une bonne gestion de ce risque, et que chaque membre du personnel comprenne son rôle dans le dispositif de gestion du risque informatique et y soit totalement impliqué.", cobac2024 + "11"},
 	{"COBAC-R24-12.1", "Politique de gestion du risque informatique", "Mettre en œuvre un processus de gestion du risque informatique, encadré par une politique validée par l'organe exécutif et approuvée par l'organe délibérant, cohérente avec l'appétence ou la tolérance au risque informatique, les principaux objectifs de gestion de ces risques et les seuils de tolérance appliqués.", cobac2024 + "12"},
 	{"COBAC-R24-12.2", "Évaluation, traitement et surveillance des risques informatiques", "Prévoir dans la politique l'évaluation des risques informatiques (identification et analyse), leur traitement par des mesures d'atténuation qui protègent la confidentialité, l'intégrité et la disponibilité des actifs informatiques et informationnels, ainsi que leur surveillance, leur examen et leur rapport, pour identifier et communiquer rapidement leurs changements.", cobac2024 + "12"},
 	{"COBAC-R24-13.1", "Cartographie des risques informatiques", "Identifier les facteurs de risque informatique en tenant compte de l'ensemble des activités et processus et de leur niveau d'importance, en établir la cartographie, la tenir à jour selon l'évolution des activités, des processus et des menaces, et l'intégrer à la cartographie globale des risques.", cobac2024 + "13"},
