@@ -17,7 +17,13 @@ import { useAuthStore } from '../../hooks/useAuthStore';
 import { landingForBusinessRole } from '../../shared/navModel';
 import { useUIStore } from '../../store/uiStore';
 import { authCopy, providerLabel, type OAuthErrorCode } from './authStrings';
-import { challengeMFA, setupMFA, verifyMFA } from './authService';
+import {
+  challengeMFA,
+  configuredOAuthProviders,
+  providerSignInUrl,
+  setupMFA,
+  verifyMFA,
+} from './authService';
 import { classifyChallengeRefusal, minutesToWait } from './challengeRefusal';
 import { OtpField, sanitiseCode } from '../../shared/ds';
 import { AuthLayout } from './AuthLayout';
@@ -202,9 +208,23 @@ function LoginForm({
   // Full-page navigation: the OAuth flow is a browser redirect, and the backend
   // now answers /login/:provider with a 302 straight to the provider.
   const startOAuth = (provider: string) => {
-    const base = api.defaults.baseURL ?? '';
-    window.location.href = `${base}/auth/oauth2/login/${provider}?lang=${lang}`;
+    window.location.href = providerSignInUrl(provider, lang);
   };
+
+  // SAML exists only where the operator set it up, so its button does too. If the
+  // list cannot be read, the other ways in still work and nothing is said.
+  const [samlOn, setSamlOn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    configuredOAuthProviders()
+      .then((p) => {
+        if (!cancelled) setSamlOn(p.includes('saml2'));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (mfa) {
     // The address and password stay filled in: signing in again is one click,
@@ -334,6 +354,17 @@ function LoginForm({
             {p.label}
           </button>
         ))}
+        {samlOn && (
+          <button
+            type="button"
+            data-testid="oauth-saml2"
+            onClick={() => startOAuth('saml2')}
+            className="col-span-3 h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center hover:bg-hover transition-colors"
+            style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
+          >
+            {copy.continueWithSaml}
+          </button>
+        )}
       </div>
 
       <div className="text-center text-[13px] text-ink-soft mt-[18px]" style={cascade(7, reduced)}>
