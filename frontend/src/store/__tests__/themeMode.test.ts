@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { syncFromStorage, useUIStore } from '../uiStore';
+import { isCatalogLoaded } from '../../i18n/catalog';
 
 /** Make the OS report a dark or light preference. */
 function osPrefers(scheme: 'dark' | 'light') {
@@ -35,7 +36,9 @@ function writeFromOtherTab(state: Record<string, unknown>) {
 }
 
 beforeEach(() => {
+  localStorage.removeItem('openrisk-ui');
   osPrefers('dark');
+  useUIStore.getState().setLang('fr');
   useUIStore.getState().setThemeMode('system');
 });
 
@@ -103,6 +106,34 @@ describe('cross-tab sync', () => {
     expect(saved.state.themeMode).toBe('system');
     expect(html()).toBe('light');
     useUIStore.getState().setDensity('comfort');
+  });
+
+  it('re-reading another tab writes nothing back, so tabs cannot loop', async () => {
+    useUIStore.getState().setThemeMode('dark');
+    writeFromOtherTab({ themeMode: 'system', density: 'compact' });
+    const before = localStorage.getItem('openrisk-ui');
+    const spy = vi.spyOn(localStorage, 'setItem');
+
+    await syncFromStorage();
+
+    expect(spy).not.toHaveBeenCalled();
+    expect(localStorage.getItem('openrisk-ui')).toBe(before);
+    expect(document.documentElement.getAttribute('data-density')).toBe('compact');
+    spy.mockRestore();
+    useUIStore.getState().setDensity('comfort');
+  });
+
+  it("takes another tab's language only through setLang", async () => {
+    const loaded = isCatalogLoaded('en');
+    writeFromOtherTab({ lang: 'en' });
+
+    const pending = syncFromStorage();
+    // A lazy catalogue must arrive before the tab switches language (#966).
+    if (!loaded) expect(useUIStore.getState().lang).toBe('fr');
+    await pending;
+
+    await vi.waitFor(() => expect(useUIStore.getState().lang).toBe('en'));
+    expect(document.documentElement.getAttribute('lang')).toBe('en');
   });
 
   it('TestSyncFromStorage_NotFound: missing storage falls back to the current state', async () => {
