@@ -26,7 +26,7 @@ import type { LocaleCode } from '../../i18n/locales';
 // #1848: once this share of the steps is done, the card opens folded to one row
 // so the dashboard's real overview is back on the first screen. 5 of 7 is the
 // point where the struck-through rows outnumber the useful ones three to one.
-export const COLLAPSE_AT_RATIO = 5 / 7;
+const COLLAPSE_AT_RATIO = 5 / 7;
 
 export function OnboardingChecklist() {
   const navigate = useNavigate();

@@ -14,7 +14,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Routes, Route } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { OnboardingChecklist } from '../OnboardingChecklist';
@@ -195,6 +195,37 @@ describe('OnboardingChecklist — folds once most steps are done (#1848)', () =>
     expect(screen.getByText('5/7')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Commencer/ })).toBeInTheDocument();
+  });
+
+  it("sends the folded card's call to action to the next step's deep link", async () => {
+    getState.mockResolvedValue(state(sevenSteps(5)));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<OnboardingChecklist />} />
+            <Route path="/step-6" element={<div>arrived at step 6</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Commencer/ }));
+    expect(await screen.findByText('arrived at step 6')).toBeInTheDocument();
+  });
+
+  it('labels the toggle in English too', async () => {
+    useUIStore.setState({ lang: 'en' });
+    try {
+      getState.mockResolvedValue(state(sevenSteps(5)));
+      renderChecklist();
+      const toggle = await screen.findByTestId('checklist-toggle');
+      expect(toggle).toHaveTextContent('Show steps');
+      fireEvent.click(toggle);
+      expect(toggle).toHaveTextContent('Collapse');
+    } finally {
+      useUIStore.setState({ lang: 'fr' });
+    }
   });
 
   it('unfolds and folds again from an accessible toggle', async () => {
