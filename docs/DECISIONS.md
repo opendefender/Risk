@@ -46,7 +46,11 @@ read "insufficient data" on the register and an amount on the quantification pag
 *Choice.* **(b).** A closed risk is resolved or no longer relevant (`domain.RiskClosed`): it carries
 no expected annual loss, and counting it would overstate the exposure the CFO reads. One predicate
 decides "closed" everywhere (`activeRisks`: status lower-cased, NULL read as open, `closed` and
-`done`). The full register report still lists closed risks; the tenant score's inputs are unchanged.
+`done`). The executive top-risks widget leaves them out too, since it prints each risk's ALE beside
+the total. Out of scope and unchanged: the full register report (it lists closed risks), the risk
+counts by criticality (`CountRisksByCriticality`, behind the executive distribution, the score and
+the board report), and the tenant score's inputs (mitigation average, an asset's linked risks).
+They are counts or scores, not exposure figures.
 
 *Effect.* For a tenant with closed risks that carry loss figures, `total_ale`, `total_risks` and
 `quantified_risks` on the quantification page and the executive view go down, and may turn to
