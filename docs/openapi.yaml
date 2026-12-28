@@ -2190,7 +2190,8 @@ paths:
         shows what picking it would add. active is the not-closed part of the
         whole register; its ale_xaf is the sum of the per-risk annual loss
         expectancy the list computes, and is null when the plan does not include
-        financial quantification (null, never 0).
+        financial quantification (null, never 0) or while no active risk carries
+        a loss figure of its own (data_status insufficient_data).
       operationId: getRiskSummary
       security:
         - bearerAuth: []
@@ -11001,10 +11002,27 @@ components:
             ale_xaf:
               description: >-
                 Summed annual loss expectancy in XAF; null without the
-                financial-quantification entitlement.
+                financial-quantification entitlement, and null while no active
+                risk carries a loss figure of its own (data_status
+                insufficient_data), since the sum would then be the reference
+                model's alone (#756, #1849).
               oneOf:
                 - type: number
                 - type: 'null'
+            data_status:
+              type: string
+              enum: [ok, insufficient_data]
+              description: >-
+                Present only with the financial-quantification entitlement.
+                insufficient_data until min_quantified_risks active risks carry
+                their own loss figures, the rule of GET /financial/summary.
+            quantified_risks:
+              type: integer
+              format: int64
+              description: >-
+                Active risks carrying a loss figure of their own (SLE, fines,
+                data-loss, other direct cost or the downtime pair). Present only
+                with the financial-quantification entitlement.
 
     ErrorResponse:
       type: object

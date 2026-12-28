@@ -317,6 +317,21 @@ describe('header, quick views and filters (V2 layout)', () => {
     expect(sub).not.toHaveTextContent('FCFA');
   });
 
+  // #1849 — the register printed a reference-only sum while the executive
+  // dashboard said "aucun risque chiffré" for the same tenant.
+  it('says no risk is quantified when the server withholds a reference-only sum', async () => {
+    summary.active = {
+      count: 2,
+      ale_xaf: null,
+      data_status: 'insufficient_data',
+      quantified_risks: 0,
+    };
+    renderPage();
+    const sub = await screen.findByTestId('risk-subtitle');
+    expect(sub).toHaveTextContent('2 risques actifs · aucun risque chiffré');
+    expect(sub).not.toHaveTextContent('FCFA');
+  });
+
   it('counts every quick view from the summary, and the total beside the title', async () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId('risk-tab-hot')).toHaveTextContent('2'));

@@ -40,7 +40,10 @@ func NewGetRiskSummaryUseCase(repo domain.RiskSummaryRepository, q *crq.Quantifi
 //
 // ale_xaf is null unless the plan has financial quantification; when the
 // entitlement cannot be read it is null too, because a figure shown by mistake
-// cannot be taken back.
+// cannot be taken back. With the entitlement it is still null while fewer than
+// MinQuantifiedRisks active risks carry their own loss figures: the sum would be
+// the reference model's alone, and the executive dashboard and the financial
+// page already say "no quantified risk" for that tenant (#756, #1849).
 func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID uuid.UUID, view domain.RiskView, search string) (*domain.RiskSummary, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("tenant required")
@@ -66,12 +69,26 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 			return nil, domain.NewInternalError("failed to read active risk exposure")
 		}
 		var total float64
+		var quantified int64
 		for _, in := range inputs {
 			ale, _ := uc.quantifier.ALEXAF(in.SLEXAF, in.ARO, string(in.Criticality))
 			total += ale
+			if in.Quantified {
+				quantified++
+			}
 		}
-		total = math.Round(total*100) / 100
-		summary.Active = domain.RiskActiveSummary{Count: int64(len(inputs)), ALEXAF: &total}
+		active := domain.RiskActiveSummary{
+			Count:           int64(len(inputs)),
+			QuantifiedRisks: &quantified,
+			DataStatus:      FinancialDataOK,
+		}
+		if quantified < MinQuantifiedRisks {
+			active.DataStatus = FinancialDataInsufficient
+		} else {
+			total = math.Round(total*100) / 100
+			active.ALEXAF = &total
+		}
+		summary.Active = active
 		return summary, nil
 	}
 

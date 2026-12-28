@@ -763,7 +763,7 @@ export interface paths {
         };
         /**
          * Register header, view tabs and band pills
-         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0).
+         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0) or while no active risk carries a loss figure of its own (data_status insufficient_data).
          */
         get: operations["getRiskSummary"];
         put?: never;
@@ -5851,8 +5851,18 @@ export interface components {
             active: {
                 /** Format: int64 */
                 count: number;
-                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement. */
+                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement, and null while no active risk carries a loss figure of its own (data_status insufficient_data), since the sum would then be the reference model's alone (#756, #1849). */
                 ale_xaf: number | null;
+                /**
+                 * @description Present only with the financial-quantification entitlement. insufficient_data until min_quantified_risks active risks carry their own loss figures, the rule of GET /financial/summary.
+                 * @enum {string}
+                 */
+                data_status?: "ok" | "insufficient_data";
+                /**
+                 * Format: int64
+                 * @description Active risks carrying a loss figure of their own (SLE, fines, data-loss, other direct cost or the downtime pair). Present only with the financial-quantification entitlement.
+                 */
+                quantified_risks?: number;
             };
         };
         ErrorResponse: {

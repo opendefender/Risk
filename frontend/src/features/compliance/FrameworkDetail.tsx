@@ -80,7 +80,7 @@ export function FrameworkDetail() {
   const fwIndex = fws.findIndex((f) => f.id === frameworkId);
   const fw = fwIndex >= 0 ? fws[fwIndex] : undefined;
   const { controls, isLoading, updateControl, deleteControl } = useControls(frameworkId);
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const report = useComplianceReport();
   const exportJson = useExportFramework();
   const [filter, setFilter] = useState<'all' | ControlStatus>('all');
@@ -107,7 +107,7 @@ export function FrameworkDetail() {
   const progressLoading = progress.isPending && !progress.isError;
   const total = progressData?.total ?? 0;
   const passed = progressData?.byStatus.implemented ?? 0;
-  const pct = Math.round(progressData?.percentComplete ?? 0);
+  const pct = progressData?.percentComplete ?? 0;
 
   const filtered = filter === 'all' ? controls : controls.filter((c) => c.status === filter);
   const col = fw ? frameworkColorFor(fw.name, fwIndex) : 'var(--accent)';
@@ -257,7 +257,7 @@ export function FrameworkDetail() {
               </div>
             ) : progressData ? (
               <RingGauge value={pct} size={84} color={col} thickness={8}>
-                <span className="mono text-[18px] font-bold text-ink">{pct}%</span>
+                <span className="mono text-[18px] font-bold text-ink">{fmt.coverage(pct)}</span>
               </RingGauge>
             ) : (
               <div
@@ -449,7 +449,7 @@ function EvidenceButton({ count, onClick }: { count: number; onClick: () => void
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-[12px] font-semibold transition-all hover:brightness-110"
+      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-[12px] font-semibold whitespace-nowrap shrink-0 transition-all hover:brightness-110"
       style={
         has
           ? {

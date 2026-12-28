@@ -49,6 +49,7 @@ export {
   boundFormatters,
   formatPreferredDate,
   formatCompact,
+  formatCoverage,
   formatCurrency,
   formatDate,
   formatDateTime,
