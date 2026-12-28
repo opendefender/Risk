@@ -139,4 +139,24 @@ describe('ProductTour (#1844)', () => {
     expect(screen.getByRole('dialog', { name: 'Commencez ici' })).toBeInTheDocument();
     expect(screen.getByText('1/3')).toBeInTheDocument();
   });
+
+  it('a replay after a skipped first step starts at 1/3 once the anchor exists', async () => {
+    const { rerender } = render(<Shell anchors={['search', 'nav-compliance']} />);
+    await startFirstRun();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('tour-skip'));
+
+    rerender(<Shell />);
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent('openrisk:tour'));
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('dialog', { name: 'Commencez ici' })).toBeInTheDocument();
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+  });
 });

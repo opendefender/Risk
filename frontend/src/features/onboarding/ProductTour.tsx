@@ -102,8 +102,11 @@ export function ProductTour() {
   const cardRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
 
+  // Every close and every start drops the measurement: a stale `{step: 0,
+  // rect: null}` from an earlier run would otherwise skip step 1 of a replay.
   const close = useCallback(() => {
     setStep(null);
+    setMeasured(null);
     markSeen();
   }, []);
 
@@ -120,11 +123,15 @@ export function ProductTour() {
   if (tourPath !== pathname) {
     setTourPath(pathname);
     if (step !== null) setStep(null);
+    if (measured !== null) setMeasured(null);
   }
 
   // Replay from the Help menu.
   useEffect(() => {
-    const replay = () => setStep(0);
+    const replay = () => {
+      setMeasured(null);
+      setStep(0);
+    };
     window.addEventListener('openrisk:tour', replay);
     return () => window.removeEventListener('openrisk:tour', replay);
   }, []);
