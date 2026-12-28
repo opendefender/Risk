@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"mime"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"strings"
 	"time"
@@ -57,7 +58,10 @@ type Config struct {
 	Port     int
 	Username string
 	Password string
-	From     string
+	// From is EMAIL_FROM: a bare address ("noreply@example.com") or one with a
+	// display name ("OpenDefender <noreply@example.com>"). Only the address goes
+	// into the SMTP envelope (MAIL FROM); the name is shown in the From: header.
+	From string
 	// StartTLS upgrades the connection after EHLO (port 587). When false and the
 	// port is 465, the connection is TLS from the first byte.
 	StartTLS bool
@@ -136,7 +140,8 @@ func (t *Transport) SendEmail(ctx context.Context, to, subject, htmlBody string)
 			return fmt.Errorf("email: auth: %w", err)
 		}
 	}
-	if err := client.Mail(t.cfg.From); err != nil {
+	envelope, _ := t.sender()
+	if err := client.Mail(envelope); err != nil {
 		return fmt.Errorf("email: from: %w", err)
 	}
 	if err := client.Rcpt(to); err != nil {
@@ -159,8 +164,9 @@ func (t *Transport) SendEmail(ctx context.Context, to, subject, htmlBody string)
 // message renders RFC 5322 headers plus the HTML body. The subject is
 // Q-encoded so accented French copy survives the wire.
 func (t *Transport) message(to, subject, htmlBody string) []byte {
+	_, from := t.sender()
 	var b strings.Builder
-	b.WriteString("From: " + t.cfg.From + "\r\n")
+	b.WriteString("From: " + from + "\r\n")
 	b.WriteString("To: " + to + "\r\n")
 	b.WriteString("Subject: " + mime.QEncoding.Encode("UTF-8", subject) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
@@ -169,6 +175,22 @@ func (t *Transport) message(to, subject, htmlBody string) []byte {
 	b.WriteString("\r\n")
 	b.WriteString(htmlBody)
 	return []byte(b.String())
+}
+
+// sender splits EMAIL_FROM into the SMTP envelope address and the From: header.
+//
+// The whole value used to go into both. With a display name configured, MAIL FROM
+// then read `MAIL FROM:<OpenDefender <noreply@…>>`, which a server rejects, and
+// every message failed. A value net/mail cannot parse is passed through as
+// before, so a deployment that worked keeps working.
+func (t *Transport) sender() (envelope, header string) {
+	from := strings.TrimSpace(t.cfg.From)
+	addr, err := mail.ParseAddress(from)
+	if err != nil {
+		return from, from
+	}
+	// String() quotes the name and RFC 2047-encodes it when it is not ASCII.
+	return addr.Address, addr.String()
 }
 
 // FromEnv builds the transport a deployment configured, or the honest
