@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -62,11 +63,15 @@ func (r *GormBoardReportRepository) List(ctx context.Context, tenantID uuid.UUID
 }
 
 // Update saves the report. The WHERE clause pins both id and tenant_id so a
-// crafted payload can never write across tenants.
+// crafted payload can never write across tenants, and status = 'draft' because
+// only a draft is ever written: an approved report is frozen. Two approvals
+// racing on one draft therefore cannot both land; the second finds no draft
+// and gets ErrConflict, so the first approver and date stay (#1876).
 func (r *GormBoardReportRepository) Update(ctx context.Context, report *domain.BoardReport) error {
-	res := r.db.WithContext(ctx).
+	db := r.db.WithContext(ctx)
+	res := db.
 		Model(&domain.BoardReport{}).
-		Where("id = ? AND tenant_id = ?", report.ID, report.TenantID).
+		Where("id = ? AND tenant_id = ? AND status = ?", report.ID, report.TenantID, domain.BoardReportDraft).
 		Updates(map[string]interface{}{
 			"title":                 report.Title,
 			"status":                report.Status,
@@ -76,12 +81,26 @@ func (r *GormBoardReportRepository) Update(ctx context.Context, report *domain.B
 			"financial_commentary":  report.FinancialCommentary,
 			"recommendations":       report.Recommendations,
 			"approved_by":           report.ApprovedBy,
+			"approved_by_name":      report.ApprovedByName,
 			"approved_at":           report.ApprovedAt,
 		})
 	if res.Error != nil {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
+		var n int64
+		if err := db.Model(&domain.BoardReport{}).
+			Where("id = ? AND tenant_id = ?", report.ID, report.TenantID).
+			Count(&n).Error; err != nil {
+			return err
+		}
+		if n > 0 {
+			return &domain.AppError{
+				Err:     domain.ErrConflict,
+				Message: "board report is no longer a draft",
+				Code:    http.StatusConflict,
+			}
+		}
 		return domain.NewNotFoundError("board_report", report.ID)
 	}
 	return nil

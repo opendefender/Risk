@@ -24,6 +24,9 @@ type fakeBoardRepo struct {
 	reports map[uuid.UUID]*domain.BoardReport
 	gets    int
 	updates int
+	// beforeUpdate runs between the use case's read and its write, to
+	// interleave a concurrent request.
+	beforeUpdate func()
 }
 
 func (f *fakeBoardRepo) Create(_ context.Context, r *domain.BoardReport) error {
@@ -45,7 +48,16 @@ func (f *fakeBoardRepo) List(_ context.Context, tenantID uuid.UUID) ([]domain.Bo
 	return nil, nil
 }
 
+// Update writes only a stored draft, as the GORM repository does.
 func (f *fakeBoardRepo) Update(_ context.Context, r *domain.BoardReport) error {
+	if f.beforeUpdate != nil {
+		hook := f.beforeUpdate
+		f.beforeUpdate = nil
+		hook()
+	}
+	if stored, ok := f.reports[r.ID]; ok && stored.Status != domain.BoardReportDraft {
+		return &domain.AppError{Err: domain.ErrConflict, Message: "board report is no longer a draft", Code: 409}
+	}
 	f.updates++
 	cp := *r
 	f.reports[r.ID] = &cp
@@ -164,4 +176,43 @@ func TestApproveBoardReport_Unauthorized(t *testing.T) {
 			assert.Zero(t, repo.updates)
 		})
 	}
+}
+
+func TestApproveBoardReport_ConcurrentApprovalKeepsFirst(t *testing.T) {
+	uc, repo, tenant, reportID, _ := approveFixture()
+	first, second := uuid.New(), uuid.New()
+	uc.users = fakeUsers{
+		first:  {ID: first, FullName: "Premier Approbateur"},
+		second: {ID: second, FullName: "Second Approbateur"},
+	}
+	// The first approval lands after the second request has read the draft.
+	repo.beforeUpdate = func() {
+		stored := repo.reports[reportID]
+		stored.Status = domain.BoardReportApproved
+		stored.ApprovedBy = &first
+		stored.ApprovedByName = "Premier Approbateur"
+		at := approvalTime.Add(-time.Minute)
+		stored.ApprovedAt = &at
+	}
+
+	got, err := uc.Execute(context.Background(), tenant, reportID, second)
+	require.NoError(t, err, "losing the race is not an error: the report is approved")
+	assert.Equal(t, first, *got.ApprovedBy)
+	assert.Equal(t, "Premier Approbateur", got.ApprovedByName)
+	assert.Equal(t, "Premier Approbateur", repo.reports[reportID].ApprovedByName)
+	assert.Zero(t, repo.updates, "the second write never lands")
+}
+
+func TestUpdateBoardReport_ConflictAfterConcurrentApproval(t *testing.T) {
+	_, repo, tenant, reportID, approver := approveFixture()
+	uc := NewUpdateBoardReportUseCase(repo)
+	repo.beforeUpdate = func() {
+		repo.reports[reportID].Status = domain.BoardReportApproved
+		repo.reports[reportID].ApprovedBy = &approver
+	}
+	summary := "edited after the read"
+	_, err := uc.Execute(context.Background(), tenant, reportID, UpdateBoardReportInput{ExecutiveSummary: &summary})
+	require.Error(t, err)
+	assert.True(t, errors.Is(err, domain.ErrConflict))
+	assert.Equal(t, domain.BoardReportApproved, repo.reports[reportID].Status, "an edit never reverts an approval")
 }

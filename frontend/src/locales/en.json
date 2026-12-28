@@ -2782,7 +2782,11 @@
     "extendValidityDate": "New validity date"
   },
   "boardReport": {
-    "generate": { "period": "Report period" },
+    "generate": {
+      "period": "Report period",
+      "placeholderFr": "Period, in French (e.g. Juillet 2026)",
+      "placeholderEn": "Period (e.g. July 2026)"
+    },
     "status": { "draft": "Draft", "approved": "Approved" },
     "approve": {
       "action": "Approve",

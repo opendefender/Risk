@@ -101,7 +101,9 @@ type BoardReportRepository interface {
 	GetByID(ctx context.Context, id, tenantID uuid.UUID) (*BoardReport, error)
 	// List returns a tenant's reports, most recent first.
 	List(ctx context.Context, tenantID uuid.UUID) ([]BoardReport, error)
-	// Update saves narrative/status changes. MUST filter by tenant_id AND id.
+	// Update saves narrative/status changes of a DRAFT. MUST filter by
+	// tenant_id AND id, and write only while the stored status is draft: a
+	// report already approved answers ErrConflict and is left unchanged.
 	Update(ctx context.Context, report *BoardReport) error
 	// Delete soft-deletes a report scoped to a tenant.
 	Delete(ctx context.Context, id, tenantID uuid.UUID) error

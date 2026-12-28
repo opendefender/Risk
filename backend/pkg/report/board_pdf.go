@@ -163,7 +163,9 @@ func RenderBoardPDF(data BoardReportData) ([]byte, error) {
 			// which period, and when it was produced (#1876).
 			left = draftFooter(lbl, data)
 		}
-		pdf.CellFormat(usableWidth-footerPageW, 6, tr(left), "", 0, "L", false, 0, "")
+		// A long period label is cut with an ellipsis rather than run into the
+		// page number.
+		pdf.CellFormat(usableWidth-footerPageW, 6, tr(clip(pdf, tr, left, usableWidth-footerPageW-2)), "", 0, "L", false, 0, "")
 		pdf.CellFormat(footerPageW, 6,
 			fmt.Sprintf("%s %d/{nb}", lbl.page, pdf.PageNo()),
 			"", 0, "R", false, 0, "")

@@ -101,7 +101,11 @@ export const BoardReportPage = () => {
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
             aria-label={t('boardReport.generate.period')}
-            placeholder={locale === 'fr' ? 'Période (ex. Juillet 2026)' : 'Period (e.g. July 2026)'}
+            placeholder={
+              locale === 'fr'
+                ? t('boardReport.generate.placeholderFr')
+                : t('boardReport.generate.placeholderEn')
+            }
             className="bg-surface border border-border rounded-lg px-3 py-2 text-sm w-48 focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
           <select

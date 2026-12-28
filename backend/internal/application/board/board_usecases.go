@@ -7,6 +7,8 @@ package board
 
 import (
 	"context"
+	"errors"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -149,6 +151,14 @@ func (uc *ApproveBoardReportUseCase) Execute(ctx context.Context, tenantID, id, 
 	report.ApprovedByName = uc.approverName(ctx, approvedBy)
 
 	if err := uc.repo.Update(ctx, report); err != nil {
+		// Another approval landed between the read and the write: the stored
+		// approver is the record, so answer with it, as a second approval does.
+		if errors.Is(err, domain.ErrConflict) {
+			if current, rerr := uc.repo.GetByID(ctx, id, tenantID); rerr == nil && current != nil &&
+				current.Status == domain.BoardReportApproved {
+				return current, nil
+			}
+		}
 		return nil, err
 	}
 	return report, nil
@@ -163,7 +173,12 @@ func (uc *ApproveBoardReportUseCase) approverName(ctx context.Context, id uuid.U
 		return ""
 	}
 	u, err := uc.users.GetByID(ctx, id)
-	if err != nil || u == nil {
+	if err != nil {
+		// No name, no PII in the log: the id and date still record the approval.
+		log.Printf("board report approval: approver name lookup failed: %v", err)
+		return ""
+	}
+	if u == nil {
 		return ""
 	}
 	if u.FullName != "" {
