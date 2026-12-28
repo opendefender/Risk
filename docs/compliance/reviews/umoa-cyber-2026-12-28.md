@@ -36,11 +36,17 @@ article. The letter is ours: `SourceReference` gives the exact paragraph and poi
 
 Parts of covered articles left out on purpose:
 
-- Art. 8 point 9 repeats art. 5 (UMOA-CYB-05A, 05B).
 - Art. 10 point 14 and art. 11 point 4 are residual clauses ("toute activité nécessaire").
 - Art. 24 par. 3 lets the institution assess more often; it adds no duty.
 - Art. 46 last paragraph binds the BCEAO national office, not the institution.
 - The annex lists example risks. Art. 41 refers to it as a presentation, not a requirement.
+
+## Independent check
+
+The `compliance-officer` agent, which did not write the controls, compared all 107 with the page
+images on 2026-12-28. First pass: 95 matched, 11 had drifted wording and 1 was mis-cited; none
+was invented and every deadline was right. Corrected before release: 09A, 10C, 10D, 18A, 24A,
+27A, 29A, 31B, 34D, 37A, 37D, 38B, with additions to 05B, 10A, 20A, 34A and 42A.
 
 ## Readings to confirm by the qualified reviewer
 

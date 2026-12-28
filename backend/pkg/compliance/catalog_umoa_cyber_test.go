@@ -92,12 +92,14 @@ func TestUMOACyber_KeepsTheDeadlinesOfTheText(t *testing.T) {
 	}
 }
 
-// A duty that binds only some institutions says which.
+// A duty that binds only some institutions, or some cases, says which.
 func TestUMOACyber_NamesTheInstitutionsBound(t *testing.T) {
 	for code, want := range map[string]string{
 		"UMOA-CYB-04B": "ni aux EBIS, ni aux holdings bancaires",
 		"UMOA-CYB-05C": "Pour une compagnie financière ou une holding bancaire",
 		"UMOA-CYB-06B": "filiale d'une compagnie financière ou d'une holding bancaire",
+		"UMOA-CYB-31B": "caractère obligatoire pour les accès privilégiés",
+		"UMOA-CYB-34D": "ne vise pas les droits d'audit et d'accès de la Commission Bancaire",
 		"UMOA-CYB-34A": "En cas de recours au cloud pour des fonctions essentielles ou des données sensibles",
 		"UMOA-CYB-35E": "Pour un EBIS régional",
 	} {

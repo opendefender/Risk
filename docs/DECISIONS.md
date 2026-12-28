@@ -43,8 +43,8 @@ let a tenant paste text from its own licensed copy into its own controls.
    **Per obligation** (107 rows for 44 articles). An article such as 46 holds four deadlines, and a single
    status would hide a missed one.
 3. *Whom onboarding suggests it to.* Options: every organisation in the eight UMOA countries, like `bceao`;
-   or the banking and finance sector only. **Banking and finance.** The circular binds nobody else (art. 2,
-   point 26). Anyone can still import it.
+   or the banking and finance sector only. **Banking and finance.** The circular binds nobody else (art. 1;
+   art. 2, points 11 and 26). Anyone can still import it.
 4. *Sign-off.* `unreviewed` (D-120). The record is `docs/compliance/reviews/umoa-cyber-2026-12-28.md`, ready for #1469.
 **Overturn** — the suggestion is one line in `backend/pkg/onboarding/templates.go`. Merging the rows into
 `bceao` would need new codes there and the retirement of this catalogue.
