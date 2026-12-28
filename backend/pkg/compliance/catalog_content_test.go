@@ -119,3 +119,29 @@ func TestCrosswalkPackBase_HoldsCoverageAndRationale(t *testing.T) {
 		t.Fatalf("unexpected %+v", pb)
 	}
 }
+
+// The changelog of the current version must describe the catalogue as it is: what
+// it says it added or changed is a row, what it says it retired is not (#1893).
+func TestCatalogChangelog_MatchesTheRows(t *testing.T) {
+	for key, cat := range catalogs {
+		rows := map[string]bool{}
+		for _, c := range cat.Controls {
+			rows[c.ReferenceCode] = true
+		}
+		for _, e := range cat.Changelog {
+			if e.Version != cat.ContentVersion {
+				continue
+			}
+			for _, code := range append(append([]string{}, e.Added...), e.Changed...) {
+				if !rows[code] {
+					t.Errorf("%s %s: changelog names %s, which is not a row", key, e.Version, code)
+				}
+			}
+			for _, code := range e.Retired {
+				if rows[code] {
+					t.Errorf("%s %s: %s is said retired but is still a row", key, e.Version, code)
+				}
+			}
+		}
+	}
+}

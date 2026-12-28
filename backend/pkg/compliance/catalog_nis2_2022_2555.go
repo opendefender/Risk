@@ -14,6 +14,7 @@ package compliance
 //
 // Source: https://publications.europa.eu/resource/celex/32022L2555 (French XHTML, https://eur-lex.europa.eu/eli/dir/2022/2555/oj)
 // SHA-256 of the source: 285a80894358ab8c50be855e8457faf7d16b40101e4ad316254a4e662af5eea8
+// Corrected by: JO L, 2025/90613, 24.7.2025 (corrigenda applied by catalogsync)
 // Source: https://publications.europa.eu/resource/celex/32024R2690 (French XHTML, https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj)
 // SHA-256 of the source: 646e9e14ace9a1f96826b0c77c1c108092044ebecb1ca3fc305164923052e207
 //
@@ -106,7 +107,7 @@ var nis220222555Controls = []CatalogControl{
 		"4. Les États membres veillent à ce que, aux fins de la notification visée au paragraphe 1, les entités concernées soumettent au CSIRT ou, selon le cas, à l’autorité compétente: […] d) un rapport final au plus tard un mois après la présentation de la notification d’incident visée au point b), comprenant les éléments suivants: i) une description détaillée de l’incident, y compris de sa gravité et de son impact; ii) le type de menace ou la cause profonde qui a probablement déclenché l’incident; iii) les mesures d’atténuation appliquées et en cours; iv) le cas échéant, l’impact transfrontière de l’incident;",
 		"Directive (UE) 2022/2555 (NIS2), art. 23, paragraphe 4, point d) — https://eur-lex.europa.eu/eli/dir/2022/2555/oj"},
 	{"Art.23(4)(e)", "Rapport d'avancement pour un incident en cours",
-		"4. Les États membres veillent à ce que, aux fins de la notification visée au paragraphe 1, les entités concernées soumettent au CSIRT ou, selon le cas, à l’autorité compétente: […] e) en cas d’incident en cours au moment de la présentation du rapport final visé au point d), les États membres veillent à ce que les entités concernées fournissent à ce moment-là un rapport d’avancement puis un rapport final dans un délai d’un mois à compter du traitement de l’incident.",
+		"4. Les États membres veillent à ce que, aux fins de la notification visée au paragraphe 1, les entités concernées soumettent au CSIRT ou, selon le cas, à l’autorité compétente: […] e) en cas d’incident en cours au moment de la présentation du rapport final visé au point d), les États membres veillent à ce que les entités concernées fournissent à ce moment-là un rapport d’avancement puis un rapport final dans un délai d’un mois à compter de la gestion de l’incident.",
 		"Directive (UE) 2022/2555 (NIS2), art. 23, paragraphe 4, point e) — https://eur-lex.europa.eu/eli/dir/2022/2555/oj"},
 	{"Art.23(4)(al.2)", "Notification sous 24 heures (prestataires de services de confiance)",
 		"Par dérogation au premier alinéa, point b), un prestataire de services de confiance notifie au CSIRT ou, selon le cas, à l’autorité compétente les incidents importants qui ont un impact sur la fourniture de ses services de confiance, sans retard injustifié et en tout état de cause dans les 24 heures après avoir eu connaissance de l’incident important.",

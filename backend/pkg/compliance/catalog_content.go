@@ -110,6 +110,15 @@ func bceaoRevision() contentRevision {
 	return rev
 }
 
+// checkedAgainstSource is the revision a catalogue got from the check of all
+// catalogues against their official texts (#1893, 2026-12-28).
+func checkedAgainstSource(base contentRevision, e ChangelogEntry) contentRevision {
+	e.Date = "2026-12-28"
+	base.Version = e.Version
+	base.Changelog = append(base.Changelog, e)
+	return base
+}
+
 // contentRevisions holds the content version of every registered catalogue.
 //
 // It lives in this hand-written file, not in the catalog_*.go files, because
@@ -119,24 +128,64 @@ func bceaoRevision() contentRevision {
 // same change that edits its content (ADR 0013 D3: PATCH wording, MINOR items
 // added, MAJOR item retired).
 var contentRevisions = map[string]contentRevision{
-	"antic-cm":        initialContent(),
+	"antic-cm": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Eight rows brought back to what their article says; ACC-2 is a condition of liability, not a duty",
+		Changed: []string{"ANTIC-RES-2", "ANTIC-RES-3", "ANTIC-SI-1", "ANTIC-SI-2", "ANTIC-ACC-2", "ANTIC-VP-2", "ANTIC-CERT-1", "ANTIC-SIG-1"},
+	}),
 	"bceao":           bceaoRevision(),
 	"cis-v8":          initialContent(),
 	"cm-loi-2024-017": initialContent(),
-	"cobac":           initialContent(),
-	"dora-2022-2554":  initialContent(),
-	"gdpr-2016-679":   initialContent(),
-	"hipaa-security":  initialContent(),
-	"iso22301-2019":   initialContent(),
-	"iso27001-2022":   ownWordingRewrite("Descriptions rewritten in our own words (D-145); seven rows now describe the 2022 control, not the 2013 one", iso27001OwnWordingRows),
-	"iso27005-2022":   initialContent(),
-	"iso31000-2018":   initialContent(),
-	"nis2-2022-2555":  initialContent(),
-	"nist-800-53-r5":  initialContent(),
-	"nist-csf-2.0":    initialContent(),
-	"pci-dss-4.0":     ownWordingRewrite("Descriptions rewritten in our own words at requirement-family level (D-145, D-057)", pciDSSOwnWordingRows),
-	"soc2-tsc":        ownWordingRewrite("Descriptions rewritten in our own words (D-145); P4.1 retitled to match its criterion", soc2OwnWordingRows),
-	"sox-2002":        initialContent(),
+	"cobac": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Ten rows corrected or re-cited; the internal control charter is examined every year, not only every three years",
+		Changed: []string{"COBAC-GOV-1", "COBAC-GOV-2", "COBAC-AUDIT-1", "COBAC-PERM-1", "COBAC-AI-1", "COBAC-GR-1", "COBAC-EXT-1", "COBAC-SI-1", "COBAC-LIM-1", "COBAC-REP-3"},
+	}),
+	"dora-2022-2554": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "French text corrected by the Official Journal corrigenda of 25.10.2024 and 30.7.2025",
+		Changed: []string{"Art.25(1)", "Art.26(1)", "Art.26(2)", "Art.26(3)", "Art.26(4)", "Art.26(6)", "Art.26(7)", "Art.26(8)", "Art.27(1)", "Art.27(3)", "Art.30(3)", "Art.45"},
+	}),
+	"gdpr-2016-679": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Five rows brought back to what their article says",
+		Changed: []string{"Art.9", "Art.17", "Art.20", "Art.22", "Art.33"},
+	}),
+	"hipaa-security": initialContent(),
+	"iso22301-2019": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Title of clause 8.4.2 aligned with the 2019 edition",
+		Changed: []string{"8.4.2"},
+	}),
+	"iso27001-2022": ownWordingRewrite("Descriptions rewritten in our own words (D-145); seven rows now describe the 2022 control, not the 2013 one", iso27001OwnWordingRows),
+	"iso27005-2022": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "2.0.0",
+		Summary: "Clause numbers aligned with the published table of contents: 8.4, 8.5 and 10.2 change meaning, 8.6 becomes 8.6.1 to 8.6.3, missing clauses added",
+		Added:   []string{"6.4", "6.5", "8.6.1", "8.6.2", "8.6.3", "10.4", "10.5", "10.6", "10.7", "10.8"},
+		Changed: []string{"5", "6.3", "8.4", "8.5", "10.2"},
+		Retired: []string{"8.6"},
+	}),
+	"iso31000-2018": initialContent(),
+	"nis2-2022-2555": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "French text corrected by the Official Journal corrigendum of 24.7.2025",
+		Changed: []string{"Art.23(4)(e)"},
+	}),
+	"nist-800-53-r5": initialContent(),
+	"nist-csf-2.0":   initialContent(),
+	"pci-dss-4.0": checkedAgainstSource(ownWordingRewrite("Descriptions rewritten in our own words at requirement-family level (D-145, D-057)", pciDSSOwnWordingRows), ChangelogEntry{
+		Version: "1.0.2",
+		Summary: "Title of requirement 4 completed",
+		Changed: []string{"PCI-4"},
+	}),
+	"soc2-tsc": ownWordingRewrite("Descriptions rewritten in our own words (D-145); P4.1 retitled to match its criterion", soc2OwnWordingRows),
+	"sox-2002": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "2.0.0",
+		Summary: "IT general controls cite PCAOB AS 2201 .B29; ITGC-PD retired for lack of a source; section 301 added; four statutory rows corrected",
+		Added:   []string{"SOX-301"},
+		Changed: []string{"SOX-404", "SOX-802", "SOX-806", "SOX-906", "ITGC-AC", "ITGC-CM", "ITGC-OP"},
+		Retired: []string{"ITGC-PD"},
+	}),
 }
 
 var semverPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)

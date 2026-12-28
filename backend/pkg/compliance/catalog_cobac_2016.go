@@ -43,22 +43,22 @@ var cobacControls = []CatalogControl{
 	{"COBAC-CI-5", "Culture de contrôle interne", "Promouvoir, à tous les niveaux du personnel, une culture de contrôle interne à laquelle chaque agent comprend son rôle et est pleinement associé.", cobac + "9"},
 
 	// --- Gouvernance ---
-	{"COBAC-GOV-1", "Surveillance du contrôle interne par l'organe délibérant", "Faire assurer par l'organe délibérant la mise en place et le suivi du système de contrôle interne, l'approbation de la politique de gestion des risques et la fixation de limites, avec examen au moins annuel des résultats du contrôle interne.", cobac + "14"},
-	{"COBAC-GOV-2", "Charte de contrôle interne", "Élaborer une charte de contrôle interne précisant les dispositifs, l'indépendance vis-à-vis des unités opérationnelles et les niveaux de responsabilité, approuvée par l'organe délibérant et revue au moins tous les trois ans.", cobac + "22"},
+	{"COBAC-GOV-1", "Surveillance du contrôle interne par l'organe délibérant", "Faire assurer par l'organe délibérant la mise en place et le suivi du système de contrôle interne, avec examen de ses résultats au moins une fois par an, l'approbation de la politique globale de gestion des risques et la fixation de limites.", cobac + "14 et 15"},
+	{"COBAC-GOV-2", "Charte de contrôle interne", "Faire élaborer par l'organe exécutif une charte de contrôle interne précisant les dispositifs, leur indépendance vis-à-vis des unités opérationnelles et les niveaux de responsabilité ; la faire approuver par l'organe délibérant, l'examiner chaque année et la mettre à jour au moins une fois tous les trois ans.", cobac + "22"},
 	{"COBAC-RISK-1", "Dispositif de gestion des risques par type de risque", "Mettre en œuvre, pour chaque risque, un système d'identification, d'analyse, de mesure, de surveillance et de maîtrise, incluant une cartographie des risques au regard des facteurs internes et externes.", cobac + "10"},
 	{"COBAC-RISK-2", "Analyse prospective des nouveaux produits et opérations", "Analyser en amont et de façon prospective les risques encourus avant de lancer de nouveaux produits, de modifier significativement un produit existant ou de réaliser des opérations de croissance ou exceptionnelles.", cobac + "11"},
 
 	// --- Comité d'audit ---
-	{"COBAC-AUDIT-1", "Comité d'audit obligatoire", "Mettre en place un comité d'audit chargé d'assister l'organe délibérant dans la supervision du système de contrôle interne et l'appréciation de la fiabilité de l'information financière.", cobac + "25"},
+	{"COBAC-AUDIT-1", "Comité d'audit obligatoire", "Mettre en place un comité d'audit qui assiste l'organe délibérant dans la supervision du système de contrôle interne et s'assure notamment de la fiabilité et de la clarté des informations financières.", cobac + "25 et 26"},
 	{"COBAC-AUDIT-2", "Composition et indépendance du comité d'audit", "Constituer le comité d'audit d'au moins trois membres, présidé par un membre de l'organe délibérant et comprenant un administrateur indépendant, à l'exclusion de toute personne exerçant des responsabilités exécutives.", cobac + "30"},
 	{"COBAC-AUDIT-3", "Notification des membres du comité d'audit", "Notifier au Secrétaire Général de la COBAC la nomination des membres du comité d'audit avant sa prise d'effet, avec les pièces attestant de leurs compétences.", cobac + "31"},
 
 	// --- Contrôle permanent ---
-	{"COBAC-PERM-1", "Dispositif de contrôle permanent", "Doter l'établissement d'un contrôle permanent garantissant la régularité, la sécurité et la validation des opérations, l'adéquation des procédures de mesure et de limitation des risques et le suivi des risques.", cobac + "36"},
+	{"COBAC-PERM-1", "Dispositif de contrôle permanent", "Organiser un contrôle permanent au niveau des unités opérationnelles garantissant la régularité, la sécurité et la validation des opérations, et s'assurant de l'adéquation des procédures de mesure, de limitation et de suivi des risques.", cobac + "35 et 36"},
 	{"COBAC-PERM-2", "Responsable du contrôle permanent", "Désigner un ou plusieurs responsables du contrôle permanent, n'effectuant au niveau le plus élevé aucune opération commerciale, financière ou comptable.", cobac + "40"},
 
 	// --- Audit interne ---
-	{"COBAC-AI-1", "Fonction d'audit interne indépendante", "Doter l'établissement d'un audit interne fonctionnant de manière indépendante, rattaché à l'organe délibérant et au comité d'audit, chargé d'évaluer périodiquement l'efficacité des processus de gestion des risques et de gouvernance.", cobac + "45"},
+	{"COBAC-AI-1", "Fonction d'audit interne indépendante", "Doter l'établissement d'un audit interne indépendant des structures qu'il contrôle, rattaché fonctionnellement à l'organe délibérant et au comité d'audit, et administrativement à l'organe exécutif, chargé d'évaluer périodiquement l'efficacité des processus de gestion des risques et de gouvernance.", cobac + "45 à 47"},
 	{"COBAC-AI-2", "Charte d'audit interne", "Élaborer une charte d'audit interne définissant la position, les pouvoirs, les objectifs, les responsabilités de la fonction et les modalités de communication de ses résultats, communiquée au Secrétariat Général de la Commission Bancaire.", cobac + "44"},
 	{"COBAC-AI-3", "Plan d'audit pluriannuel", "Préparer un plan d'audit pluriannuel approuvé par le comité d'audit, couvrant l'ensemble des activités, fonctions et implantations, y compris les filiales, dans un délai maximal de trois ans.", cobac + "48"},
 	{"COBAC-AI-4", "Nomination du responsable de l'audit interne", "Faire nommer et révoquer le responsable de l'audit interne par l'organe délibérant, sur proposition de l'organe exécutif et après approbation du comité d'audit, et notifier cette nomination à la COBAC.", cobac + "49"},
@@ -69,18 +69,18 @@ var cobacControls = []CatalogControl{
 	{"COBAC-CONF-3", "Examen de conformité des produits nouveaux", "Soumettre les produits nouveaux et les transformations significatives à une procédure d'approbation préalable incluant un avis écrit du responsable de la conformité.", cobac + "121"},
 
 	// --- Gestion des risques ---
-	{"COBAC-GR-1", "Comité et responsable de la gestion des risques", "Instituer un comité des risques et désigner un responsable de la gestion des risques, notifié à la Commission Bancaire, n'effectuant aucune opération commerciale, financière ou comptable.", cobac + "57"},
+	{"COBAC-GR-1", "Comité et responsable de la gestion des risques", "Instituer un comité des risques mis en place par l'organe délibérant et désigner un responsable de la gestion des risques, dont la nomination est notifiée au Secrétariat Général de la Commission Bancaire et qui n'effectue aucune opération commerciale, financière ou comptable.", cobac + "56 et 57"},
 	{"COBAC-GR-2", "Simulation de crise sur les risques significatifs", "Faire procéder par le responsable de la gestion des risques, au moins une fois par an, à une simulation de crise sur les risques les plus significatifs, communiquée au Secrétariat Général de la COBAC.", cobac + "61"},
 
 	// --- Externalisation ---
-	{"COBAC-EXT-1", "Encadrement contractuel de l'externalisation", "Encadrer toute activité externalisée par un contrat écrit, une politique formalisée de contrôle des prestataires et le maintien de l'entière maîtrise de l'activité, sans réduction des responsabilités des fonctions de contrôle.", cobac + "65"},
+	{"COBAC-EXT-1", "Encadrement contractuel de l'externalisation", "Conserver l'entière maîtrise de toute activité externalisée, l'encadrer par un contrat écrit et l'inscrire dans une politique formalisée de contrôle des prestataires externes.", cobac + "65"},
 	{"COBAC-EXT-2", "Localisation des données dans l'État du siège", "Conserver et rendre accessibles en permanence, sur le territoire de l'État du siège dans la CEMAC, les serveurs, dossiers physiques, procédures et archives de l'établissement.", cobac + "65"},
 	{"COBAC-EXT-3", "Accord préalable de la COBAC pour l'externalisation", "Soumettre l'externalisation des opérations à l'accord préalable du Secrétaire Général de la COBAC, en fournissant tout élément relatif à la décision envisagée.", cobac + "69"},
 
 	// --- Organisation comptable et systèmes d'information ---
 	{"COBAC-COMPTA-1", "Contrôle comptable dédié", "Se doter d'un dispositif formel de contrôle de la comptabilité comprenant une fonction dédiée assurant la fiabilité et l'exhaustivité des données comptables et financières.", cobac + "75"},
 	{"COBAC-COMPTA-2", "Piste d'audit comptable", "Prévoir une piste d'audit permettant de reconstituer les opérations dans l'ordre chronologique, de justifier toute information par une pièce d'origine et d'expliquer l'évolution des soldes d'un arrêté à l'autre.", cobac + "76"},
-	{"COBAC-SI-1", "Sécurité et contrôle du système d'information", "Déterminer un niveau de sécurité informatique adapté aux métiers, disposer de procédures de secours informatique et préserver en toutes circonstances l'intégrité et la confidentialité des opérations.", cobac + "82"},
+	{"COBAC-SI-1", "Sécurité et contrôle du système d'information", "Déterminer le niveau de sécurité informatique jugé acceptable au regard des métiers, l'apprécier périodiquement, disposer de procédures de secours informatique et préserver en toutes circonstances l'intégrité et la confidentialité des opérations.", cobac + "80 et 82"},
 	{"COBAC-PCA-1", "Cohérence avec le plan de continuité d'activité", "S'assurer que le système de contrôle interne est cohérent avec le plan de continuité d'activité exigé par la réglementation.", cobac + "131"},
 
 	// --- Mesure des risques : crédit ---
@@ -99,12 +99,12 @@ var cobacControls = []CatalogControl{
 	{"COBAC-MKT-2", "Simulation de crise sur le risque de marché", "Procéder au moins une fois par an à une simulation de crise sur le risque de marché, communiquée au Secrétariat Général de la COBAC.", cobac + "119"},
 
 	// --- Limites et surveillance ---
-	{"COBAC-LIM-1", "Système de limites globales et opérationnelles", "Mettre en place des systèmes de surveillance et de maîtrise des risques faisant apparaître des limites globales et opérationnelles, régulièrement revues, ainsi que les procédures d'alerte des organes exécutif et délibérant.", cobac + "132"},
+	{"COBAC-LIM-1", "Système de limites internes", "Mettre en place des systèmes de surveillance et de maîtrise des risques faisant apparaître des limites internes et les conditions de leur respect ; revoir régulièrement ces limites et les procédures d'alerte des organes exécutif et délibérant.", cobac + "132"},
 	{"COBAC-LIM-2", "Contrôle du respect des limites", "Contrôler le respect des limites de façon régulière par le contrôle permanent et inopinée par l'audit interne, avec rapport aux organes exécutif et délibérant expliquant les dépassements.", cobac + "136"},
 
 	// --- Reporting ---
 	{"COBAC-REP-1", "Reporting interne trimestriel sur les limites", "Définir des procédures d'information au moins trimestrielle de l'organe exécutif sur le respect des limites de risque, notamment lorsque les limites globales sont susceptibles d'être atteintes.", cobac + "143"},
 	{"COBAC-REP-2", "Rapport annuel de contrôle interne à la COBAC", "Élaborer au moins une fois par an un rapport sur les conditions du contrôle interne et la gestion des risques, adressé au Secrétariat Général de la COBAC avant le 30 avril suivant la fin de l'exercice.", cobac + "150"},
-	{"COBAC-REP-3", "Rapport annuel de conformité à la COBAC", "Faire établir par le responsable de la conformité un rapport annuel sur ses activités, adressé au Secrétariat Général de la Commission Bancaire au plus tard le 31 mars suivant la fin de l'exercice.", cobac + "147"},
+	{"COBAC-REP-3", "Rapport annuel du responsable de la conformité", "Faire établir par le responsable de la conformité, au moins une fois par an, un rapport d'activité adressé à l'organe exécutif, qui le transmet à l'organe délibérant ou au comité d'audit ; en adresser copie au Secrétariat Général de la Commission Bancaire au plus tard le 31 mars suivant la fin de l'exercice.", cobac + "147"},
 	{"COBAC-FP-1", "Évaluation de l'adéquation des fonds propres internes", "Mettre en place des systèmes et procédures pour évaluer en permanence l'adéquation des fonds propres internes à la nature et à l'étendue des risques et maintenir un niveau de fonds propres jugé approprié.", cobac + "152"},
 }

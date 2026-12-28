@@ -76,10 +76,10 @@ var expectedControlCounts = map[string]int{
 	"pci-dss-4.0":    12, // 12 core requirements
 	"hipaa-security": 22, // Administrative(9)+Physical(4)+Technical(5)+Organizational(2)+Docs(2)
 	"soc2-tsc":       51, // Common Criteria(33)+A(3)+C(2)+PI(5)+P(8)
-	"iso27005-2022":  19, // Process clauses 5,6,7,8,9,10 activities
+	"iso27005-2022":  28, // Clauses 5 to 10, risk treatment plan at 8.6.1-8.6.3 (#1893)
 	"iso31000-2018":  22, // 8 principles + 6 framework components + 8 process activities
 	"gdpr-2016-679":  22, // key operational articles (principles, rights, security, DPO, transfers)
-	"sox-2002":       10, // 6 statutory sections + 4 ITGC domains
+	"sox-2002":       10, // 7 statutory sections + 3 IT general controls (AS 2201 .B29)
 	// Clauses 4-10, including the sub-clauses of 8.2 and 8.4 that an auditor
 	// asks for separately. Clauses 1-3 carry no requirements.
 	"iso22301-2019": 32,

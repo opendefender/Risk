@@ -23,7 +23,7 @@ func init() {
 		Key:         "pci-dss-4.0",
 		Name:        "PCI DSS",
 		Version:     "4.0",
-		Description: "Payment Card Industry Data Security Standard v4.0 — the 12 core requirements protecting cardholder data.",
+		Description: "Payment Card Industry Data Security Standard v4.0 — the 12 core requirements protecting cardholder data. PCI SSC retired v4.0 on 31 December 2024 in favour of v4.0.1, which keeps the same 12 requirements.",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    pciDSS40Controls,
@@ -38,7 +38,7 @@ var pciDSS40Controls = []CatalogControl{
 	{"PCI-2", "Apply Secure Configurations to All System Components", "Systems handling card data do not run with vendor defaults or unnecessary features that attackers routinely exploit, because hardened baselines are applied.", pciDSSSource + "2"},
 	// Goal: Protect Account Data
 	{"PCI-3", "Protect Stored Account Data", "Stored card data is kept to the minimum needed and, where retained, is unusable to anyone who obtains it without authorization.", pciDSSSource + "3"},
-	{"PCI-4", "Protect Cardholder Data with Strong Cryptography During Transmission", "Card data cannot be intercepted in readable form while it travels over open or public networks.", pciDSSSource + "4"},
+	{"PCI-4", "Protect Cardholder Data with Strong Cryptography During Transmission Over Open, Public Networks", "Card data cannot be intercepted in readable form while it travels over open or public networks.", pciDSSSource + "4"},
 	// Goal: Maintain a Vulnerability Management Program
 	{"PCI-5", "Protect All Systems and Networks from Malicious Software", "Malware remains a top cause of card data theft, so anti-malware coverage, update status and staff phishing defenses are inspected.", pciDSSSource + "5"},
 	{"PCI-6", "Develop and Maintain Secure Systems and Software", "In-scope software and systems are built, changed and patched so that known vulnerabilities and coding flaws do not expose card data.", pciDSSSource + "6"},

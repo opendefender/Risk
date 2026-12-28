@@ -33,6 +33,20 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-165 — Catalogue corrections of 2026-12-28: ISO 27005 codes, SOX IT controls, corrigenda (#1893) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — under D-089.
+1. **ISO 27005 numbering (#1035).** Options: (A) keep the wrong codes and add the missing clauses under
+   other names; (B) use the standard's numbers, so 8.4, 8.5 and 10.2 change meaning. **Chosen: B**, as
+   content 2.0.0 (ADR 0013 D3: an identity change is MAJOR). An auditor looks a clause up by its number.
+   Cost: a tenant who imported 1.0.0 has to import again into a new framework (`CHANGELOG.md`), and the pack upgrade (#1484)
+   must not merge these three codes as if they were the same item.
+2. **SOX IT general controls (#1188).** Options: (A) drop the four rows; (B) cite a text that names them.
+   **Chosen: B where a text exists.** PCAOB AS 2201 .B29 names three. `ITGC-PD` has no citable text: retired.
+3. **EU corrigenda.** The generator applies the French corrections that touch a quoted article, and fails
+   when one no longer matches. The consolidated text was not used: it has no legal effect.
+4. **Status.** All 17 catalogues stay `unreviewed` (D-120). This check is an agent's, not a sign-off.
+**Overturn** — revert the catalogue file and bump its content version.
+
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones
 that follow a clear order, and the move of #1585 to Phase 2.

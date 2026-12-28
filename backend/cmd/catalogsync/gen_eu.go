@@ -32,7 +32,10 @@ func fetchAct(f fetcher, celex string) (act, source, error) {
 		return act{}, src, err
 	}
 	a, err := parseAct(textLines(src.Body))
-	return a, src, err
+	if err != nil {
+		return a, src, err
+	}
+	return a, src, applyCorrigenda(a, corrigenda[celex])
 }
 
 func euRows(a act, spec []euRow, prefix, eli string) ([]row, error) {
@@ -120,6 +123,7 @@ func genDORA(f fetcher) (string, []byte, error) {
 		"",
 		"Source: " + src.URL + " (French XHTML, " + eliDORA + ")",
 		"SHA-256 of the source: " + src.SHA256,
+		corrigendaLine(celexDORA),
 		"",
 		"One row per paragraph of Art. 5-30 that places an obligation on a financial",
 		"entity, plus Art. 45. The description is the paragraph, verbatim. Left out,",
@@ -199,6 +203,7 @@ func genNIS2(f fetcher) (string, []byte, error) {
 			"",
 			"Source: " + srcA.URL + " (French XHTML, " + eliNIS2 + ")",
 			"SHA-256 of the source: " + srcA.SHA256,
+			corrigendaLine(celexNIS2),
 			"Source: " + srcIR.URL + " (French XHTML, " + eliIR + ")",
 			"SHA-256 of the source: " + srcIR.SHA256,
 			"",
