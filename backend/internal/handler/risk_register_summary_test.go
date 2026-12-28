@@ -69,7 +69,10 @@ func TestRiskSummary_Handler_Success(t *testing.T) {
 
 	active := body["active"].(map[string]any)
 	assert.EqualValues(t, 2, active["count"])
-	assert.NotNil(t, active["ale_xaf"], "no plan gate wired: the figure is served")
+	// No plan gate is wired, but neither risk carries loss figures of its own:
+	// the sum would be the reference model alone, so no figure (#1850).
+	assert.Nil(t, active["ale_xaf"], "a reference-model sum is not served as the exposure")
+	assert.Equal(t, "insufficient_data", active["data_status"])
 
 	// Bands follow the selected view and the search.
 	_, body = h.do(t, http.MethodGet, "/api/v1/risks/summary?view=hot", nil)

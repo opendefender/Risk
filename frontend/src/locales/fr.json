@@ -353,7 +353,11 @@
       "noEvidence": "Aucune preuve déposée",
       "delete": "Supprimer",
       "download": "Télécharger",
-      "uploadedBy": "Déposé par"
+      "uploadedBy": "Déposé par",
+      "count": {
+        "one": "{count} preuve",
+        "other": "{count} preuves"
+      }
     },
     "form": {
       "name": "Nom",
@@ -1145,7 +1149,28 @@
       "lead": "Tout ce qui suit est calculé à partir de vos propres données.",
       "riskCount": "{count} risques dans votre registre",
       "coverage": "{percent} de couverture",
-      "coverageDetail": "{implemented} contrôles mis en œuvre sur {applicable} applicables",
+      "coverageDetail": {
+        "one": "{count} contrôle mis en œuvre sur {applicable} applicables",
+        "other": "{count} contrôles mis en œuvre sur {applicable} applicables"
+      },
+      "levels": {
+        "critical": {
+          "one": "{count} critique",
+          "other": "{count} critiques"
+        },
+        "high": {
+          "one": "{count} élevé",
+          "other": "{count} élevés"
+        },
+        "medium": {
+          "one": "{count} moyen",
+          "other": "{count} moyens"
+        },
+        "low": {
+          "one": "{count} faible",
+          "other": "{count} faibles"
+        }
+      },
       "topRisks": "Vos expositions les plus fortes",
       "inherent": "Inhérent",
       "residual": "Résiduel",
@@ -2437,7 +2462,11 @@
         "one": "{count, number} risque actif",
         "other": "{count, number} risques actifs"
       },
-      "error": "Le résumé du registre n’a pas pu être chargé."
+      "error": "Le résumé du registre n’a pas pu être chargé.",
+      "unquantified": {
+        "one": "{count, number} risque actif · aucun risque chiffré",
+        "other": "{count, number} risques actifs · aucun risque chiffré"
+      }
     },
     "export": {
       "action": "Exporter la vue",

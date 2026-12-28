@@ -763,7 +763,7 @@ export interface paths {
         };
         /**
          * Register header, view tabs and band pills
-         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0).
+         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0). It is also null while data_status is insufficient_data, i.e. no active risk carries loss figures of its own and the sum would be the reference model alone, the rule GET /financial/summary applies (#756, #1850).
          */
         get: operations["getRiskSummary"];
         put?: never;
@@ -5851,8 +5851,13 @@ export interface components {
             active: {
                 /** Format: int64 */
                 count: number;
-                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement. */
+                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement, and null while data_status is insufficient_data. */
                 ale_xaf: number | null;
+                /**
+                 * @description Whether ale_xaf describes the tenant. Absent without the financial-quantification entitlement (#1850).
+                 * @enum {string}
+                 */
+                data_status?: "ok" | "insufficient_data";
             };
         };
         ErrorResponse: {

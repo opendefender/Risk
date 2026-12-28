@@ -10,6 +10,7 @@ import {
   formatList,
   formatNumber,
   formatPercent,
+  formatCoverage,
   formatRelativeTime,
 } from '../format';
 
@@ -48,6 +49,16 @@ describe('locale-aware formatting', () => {
     expect(formatPercent('fr', Number.POSITIVE_INFINITY)).toBe('—');
     expect(formatCompact('fr', Number.NaN)).toBe('—');
     expect(formatDate('fr', 'not-a-date')).toBe('—');
+  });
+
+  // #1850: the posture said "2.2%", the executive view "2 %", the framework
+  // gauge "2%". One writing now, per language, one decimal at most.
+  it('writes coverage the same way everywhere, per language', () => {
+    expect(norm(formatCoverage('fr', 2.2222))).toBe('2,2 %');
+    expect(formatCoverage('en', 2.2222)).toBe('2.2%');
+    expect(norm(formatCoverage('fr', 100))).toBe('100 %');
+    expect(formatCoverage('en', 50)).toBe('50%');
+    expect(formatCoverage('fr', Number.NaN)).toBe('—');
   });
 
   it('treats a percent input as a ratio', () => {

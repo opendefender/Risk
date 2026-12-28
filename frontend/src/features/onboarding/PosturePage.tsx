@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, Copy, Users } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
+import { formatCoverage } from '../../i18n/format';
 import type { PostureRiskView, PostureSummary } from '../../services/activationService';
 import {
   useOnboardingState,
@@ -45,7 +46,7 @@ export function PosturePage() {
 /* -------------------------------------------------------------------------- */
 
 function PostureReveal({ summary }: { summary: PostureSummary }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const reduced = usePrefersReducedMotion();
 
   // coverage_percent is `number | null`. Null means "nothing is applicable",
@@ -66,17 +67,19 @@ function PostureReveal({ summary }: { summary: PostureSummary }) {
           testId="posture-risk-count"
           value={summary.risks.total}
           label={t('onboarding.posture.riskCount', { count: summary.risks.total })}
-          detail={levelBreakdown(summary.risks.by_level)}
+          detail={levelBreakdown(summary.risks.by_level, (level, count) =>
+            t(`onboarding.posture.levels.${level}`, { count }),
+          )}
           reduced={reduced}
         />
         {coverage !== null && (
           <Figure
             testId="posture-coverage"
             value={coverage}
-            suffix="%"
-            label={t('onboarding.posture.coverage', { percent: `${coverage}%` })}
+            format={(v) => formatCoverage(locale, v)}
+            label={t('onboarding.posture.coverage', { percent: formatCoverage(locale, coverage) })}
             detail={t('onboarding.posture.coverageDetail', {
-              implemented: summary.controls.implemented,
+              count: summary.controls.implemented,
               applicable: summary.controls.total - summary.controls.not_applicable,
             })}
             reduced={reduced}
@@ -194,14 +197,15 @@ function InviteBlock() {
 /** One headline number. Counts up unless the viewer asked us not to animate. */
 function Figure({
   value,
-  suffix,
+  format = (v) => String(Math.round(v)),
   label,
   detail,
   reduced,
   testId,
 }: {
   value: number;
-  suffix?: string;
+  /** How the settled and the counting value are written. Whole number by default. */
+  format?: (value: number) => string;
   label: string;
   detail: string;
   reduced: boolean;
@@ -222,8 +226,7 @@ function Figure({
           announcing every intermediate frame would be unusable, so the live
           value is aria-hidden and the settled label carries the meaning. */}
       <div className="text-[34px] font-bold text-ink leading-none" aria-hidden="true">
-        {Math.round(shown)}
-        {suffix}
+        {format(shown)}
       </div>
       <div className="text-[13px] font-semibold text-ink mt-2">{label}</div>
       <div className="text-[12px] text-ink-soft mt-1">{detail}</div>
@@ -340,11 +343,20 @@ function PostureError() {
 
 /* -------------------------------------------------------------------------- */
 
-/** "2 critical · 4 high · 5 medium" — from the tenant's own banding, nothing invented. */
-function levelBreakdown(byLevel: Record<string, number>): string {
+type PostureLevel = 'critical' | 'high' | 'medium' | 'low';
+
+/**
+ * "2 critiques · 4 élevés · 5 moyens" — from the tenant's own banding, nothing
+ * invented. The words come from the catalogue: the level keys used to be printed
+ * raw, so a French reveal read "1 critical · 2 low" (#1850).
+ */
+function levelBreakdown(
+  byLevel: Record<string, number>,
+  label: (level: PostureLevel, count: number) => string,
+): string {
   return (['critical', 'high', 'medium', 'low'] as const)
     .filter((level) => (byLevel[level] ?? 0) > 0)
-    .map((level) => `${byLevel[level]} ${level}`)
+    .map((level) => label(level, byLevel[level]))
     .join(' · ');
 }
 

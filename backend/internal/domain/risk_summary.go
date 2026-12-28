@@ -28,8 +28,16 @@ type RiskSummary struct {
 type RiskActiveSummary struct {
 	Count int64 `json:"count"`
 	// ALEXAF is the summed annual loss expectancy, null when the tenant's plan
-	// does not include financial quantification (never 0: 0 is a figure).
+	// does not include financial quantification (never 0: 0 is a figure), and
+	// null while DataStatus is "insufficient_data" (#1850).
 	ALEXAF *float64 `json:"ale_xaf"`
+	// DataStatus says whether ALEXAF describes the tenant: "ok" once enough
+	// active risks carry their own loss figures, "insufficient_data" while the
+	// sum would be the per-criticality reference model alone. It is the rule
+	// GET /financial/summary applies (#756), so the register no longer prints a
+	// figure the executive view and the quantification page refuse to show.
+	// Empty when the plan has no financial quantification.
+	DataStatus string `json:"data_status,omitempty"`
 }
 
 // RiskExposureInput is what the per-risk ALE is computed from.
@@ -37,6 +45,9 @@ type RiskExposureInput struct {
 	SLEXAF      *float64
 	ARO         *float64
 	Criticality CriticalityLevel
+	// HasLossFigures is Risk.HasLossFigures: the risk carries loss figures of
+	// its own rather than the reference model's.
+	HasLossFigures bool
 }
 
 // RiskSummaryRepository reads the aggregates behind RiskSummary. Every method

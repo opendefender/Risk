@@ -21,7 +21,7 @@ import { isAxiosError } from 'axios';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useScore } from '../../hooks/useScore';
-import { formatDate, formatNumber } from '../../i18n/format';
+import { formatCoverage, formatDate, formatNumber } from '../../i18n/format';
 import { PageFrame, PageHeader } from '../../shared/ui';
 import { Button } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
@@ -217,8 +217,9 @@ function KpiStrip() {
     {
       key: 'compliance',
       label: t('executive.kpi.compliance'),
-      value: coverage !== undefined ? String(Math.round(coverage)) : '—',
-      unit: '%',
+      // The same writing as the posture and the framework gauge (#1850).
+      value: coverage !== undefined ? formatCoverage(locale, coverage) : '—',
+      unit: '',
       color: 'var(--fg-primary)',
       delta: delta(coverage, base?.compliance_pct, false, (d) =>
         t('executive.kpi.pts', { delta: fmt1(d) }),
@@ -336,7 +337,7 @@ function TopExposures({ className = '' }: { className?: string }) {
 /* ------------------------------------------------------ compliance bars */
 
 function FrameworkBars({ className = '' }: { className?: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const gaps = useQuery({
     queryKey: ['compliance', 'gap-analysis', 'all'],
     queryFn: () => complianceService.getGapAnalysis(),
@@ -353,14 +354,18 @@ function FrameworkBars({ className = '' }: { className?: string }) {
         <BlockEmpty>{t('executive.fw.empty')}</BlockEmpty>
       ) : (
         <>
-          <div className="grid gap-3.5">
+          {/* One grid for every row, shared through subgrid: the name column is
+              as wide as the longest short name ("COBAC (CEMAC)" used to be cut
+              at a fixed 90px with room to spare) and the bars still line up.
+              The bar keeps 80px; past that, the name truncates (#1850). */}
+          <div className="grid grid-cols-[minmax(0,max-content)_minmax(80px,1fr)_auto] gap-x-3 gap-y-3.5">
             {fw.map((f, i) => {
-              const pct = Math.round(f.percent_complete ?? 0);
+              const pct = f.percent_complete ?? 0;
               return (
                 <Link
                   key={f.framework_id}
                   to={`/compliance/${f.framework_id}`}
-                  className="grid grid-cols-[90px_1fr_44px] gap-3 items-center text-[13px]"
+                  className="col-span-3 grid grid-cols-subgrid items-center text-[13px]"
                 >
                   <span className="font-medium text-ink truncate" title={f.framework_name}>
                     {shortName(f.framework_name)}
@@ -372,12 +377,14 @@ function FrameworkBars({ className = '' }: { className?: string }) {
                     <span
                       className="block h-full rounded-[8px]"
                       style={{
-                        width: `${pct}%`,
+                        width: `${Math.min(100, Math.max(0, pct))}%`,
                         background: frameworkColorFor(f.framework_name, i),
                       }}
                     />
                   </span>
-                  <span className="mono font-semibold text-right text-ink">{pct} %</span>
+                  <span className="mono font-semibold text-right text-ink whitespace-nowrap">
+                    {formatCoverage(locale, pct)}
+                  </span>
                 </Link>
               );
             })}

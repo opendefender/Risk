@@ -90,6 +90,23 @@ export function formatPercent(locale: LocaleCode, value: number, fractionDigits 
   }).format(value);
 }
 
+/**
+ * Control coverage, the one way it is written anywhere in the product (#1850).
+ *
+ * `percent` is the percentage (2.2 for 2.2 %), as every coverage payload sends
+ * it. At most one decimal, none when it is whole: "2,2 %" and "100 %" in French,
+ * "2.2%" and "100%" in English. The posture, the executive view and the
+ * framework gauge used to print the same figure three different ways.
+ */
+export function formatCoverage(locale: LocaleCode, percent: number): string {
+  if (!Number.isFinite(percent)) return '—';
+  return numberFormat(localeTag(locale), {
+    style: 'percent',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(percent / 100);
+}
+
 /* ------------------------------ currency -------------------------------- */
 
 export interface CurrencyOptions {

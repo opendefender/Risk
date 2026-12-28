@@ -53,6 +53,18 @@ vi.mock('../../../lib/api', () => {
           ],
         },
       });
+    if (url === '/compliance/gap-analysis')
+      return Promise.resolve({
+        data: {
+          frameworks: [
+            {
+              framework_id: 'fw-cobac',
+              framework_name: 'COBAC (CEMAC) — Contrôle interne',
+              percent_complete: 2.2222,
+            },
+          ],
+        },
+      });
     return Promise.resolve({ data: {} });
   };
   return {
@@ -102,5 +114,26 @@ describe('#756 — executive exposure', () => {
     renderBoard();
     await waitFor(() => expect(screen.getByTestId('exec-kpi-ale-value')).toHaveTextContent('6,0'));
     expect(within(screen.getByTestId('exec-top')).getByText('Phishing ciblé')).toBeInTheDocument();
+  });
+});
+
+// #1850 — the coverage was "2.2%" on the posture, "2 %" here and "2%" on the
+// framework; and the framework name was cut at a fixed 90px ("COBAC (CE…").
+describe('#1850 — executive coverage', () => {
+  it('writes the coverage like every other screen, with its decimal', async () => {
+    renderBoard();
+    const value = await screen.findByTestId('exec-kpi-compliance-value');
+    await waitFor(() => expect(value.textContent?.replace(/\s/g, ' ')).toBe('2,2 %'));
+    const bars = screen.getByTestId('exec-frameworks');
+    expect(bars.textContent?.replace(/\s/g, ' ')).toContain('2,2 %');
+  });
+
+  it('gives the framework name its own width instead of a fixed 90px column', async () => {
+    renderBoard();
+    const name = await screen.findByText('COBAC (CEMAC)');
+    expect(name).toHaveAttribute('title', 'COBAC (CEMAC) — Contrôle interne');
+    const row = name.closest('a');
+    expect(row?.className).toContain('grid-cols-subgrid');
+    expect(row?.className).not.toContain('90px');
   });
 });

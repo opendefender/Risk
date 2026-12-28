@@ -461,3 +461,31 @@ describe('FrameworkDetail catalogue version and revision (#1478)', () => {
     expect(screen.queryByText(/catalogue|revision/i)).toBeNull();
   });
 });
+
+// #1850 — "1 preuve" broke onto two lines inside its own pill, and the gauge
+// wrote "2%" where the posture wrote "2.2%".
+describe('#1850 — evidence pill and gauge', () => {
+  it('keeps the evidence count on one line, pluralised by the catalogue', async () => {
+    useUIStore.setState({ lang: 'fr' });
+    serve([
+      { ...control(1, 'not_implemented'), evidence_count: 1 },
+      { ...control(2, 'not_implemented'), evidence_count: 3 },
+    ]);
+    renderDetail();
+    const one = await screen.findByRole('button', { name: '1 preuve' });
+    expect(one.className).toContain('whitespace-nowrap');
+    expect(screen.getByRole('button', { name: '3 preuves' })).toBeInTheDocument();
+  });
+
+  it('writes the gauge with the shared coverage format', async () => {
+    useUIStore.setState({ lang: 'fr' });
+    serve([control(1, 'not_implemented')], {
+      Total: 45,
+      ByStatus: { implemented: 1, not_implemented: 44 },
+      Applicable: 45,
+      PercentComplete: 2.2222,
+    });
+    renderDetail();
+    expect(await screen.findByText((t) => t.replace(/\s/g, ' ') === '2,2 %')).toBeInTheDocument();
+  });
+});

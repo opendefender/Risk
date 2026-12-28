@@ -36,6 +36,7 @@ import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useI18n } from '../../hooks/useI18n';
+import { formatCoverage } from '../../i18n/format';
 import { downloadErrorMessage } from '../../lib/apiError';
 import { useUndoableRemove } from '../../shared/useUndoableRemove';
 import {
@@ -80,7 +81,7 @@ export function FrameworkDetail() {
   const fwIndex = fws.findIndex((f) => f.id === frameworkId);
   const fw = fwIndex >= 0 ? fws[fwIndex] : undefined;
   const { controls, isLoading, updateControl, deleteControl } = useControls(frameworkId);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const report = useComplianceReport();
   const exportJson = useExportFramework();
   const [filter, setFilter] = useState<'all' | ControlStatus>('all');
@@ -257,7 +258,9 @@ export function FrameworkDetail() {
               </div>
             ) : progressData ? (
               <RingGauge value={pct} size={84} color={col} thickness={8}>
-                <span className="mono text-[18px] font-bold text-ink">{pct}%</span>
+                <span className="mono text-[18px] font-bold text-ink">
+                  {formatCoverage(locale, progressData.percentComplete)}
+                </span>
               </RingGauge>
             ) : (
               <div
@@ -442,14 +445,15 @@ export function FrameworkDetail() {
 function EvidenceButton({ count, onClick }: { count: number; onClick: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
   const has = count > 0;
-  const label = has
-    ? `${count} ${tr(count > 1 ? 'preuves' : 'preuve', count > 1 ? 'proofs' : 'proof')}`
-    : tr('Ajouter', 'Add');
+  const label = has ? t('compliance.evidence.count', { count }) : tr('Ajouter', 'Add');
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-[12px] font-semibold transition-all hover:brightness-110"
+      // whitespace-nowrap: in a narrow table cell "1 preuve" broke onto two
+      // lines inside its own pill (#1850).
+      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-[12px] font-semibold whitespace-nowrap shrink-0 transition-all hover:brightness-110"
       style={
         has
           ? {

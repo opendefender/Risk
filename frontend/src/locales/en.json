@@ -353,7 +353,11 @@
       "noEvidence": "No evidence uploaded",
       "delete": "Delete",
       "download": "Download",
-      "uploadedBy": "Uploaded by"
+      "uploadedBy": "Uploaded by",
+      "count": {
+        "one": "{count} proof",
+        "other": "{count} proofs"
+      }
     },
     "form": {
       "name": "Name",
@@ -1145,7 +1149,24 @@
       "lead": "Everything below is computed from your own data.",
       "riskCount": "{count} risks in your register",
       "coverage": "{percent} coverage",
-      "coverageDetail": "{implemented} controls implemented of {applicable} applicable",
+      "coverageDetail": {
+        "one": "{count} control implemented of {applicable} applicable",
+        "other": "{count} controls implemented of {applicable} applicable"
+      },
+      "levels": {
+        "critical": {
+          "other": "{count} critical"
+        },
+        "high": {
+          "other": "{count} high"
+        },
+        "medium": {
+          "other": "{count} medium"
+        },
+        "low": {
+          "other": "{count} low"
+        }
+      },
       "topRisks": "Your largest exposures",
       "inherent": "Inherent",
       "residual": "Residual",
@@ -2437,7 +2458,11 @@
         "one": "{count, number} active risk",
         "other": "{count, number} active risks"
       },
-      "error": "The register summary could not be loaded."
+      "error": "The register summary could not be loaded.",
+      "unquantified": {
+        "one": "{count, number} active risk · no quantified risk yet",
+        "other": "{count, number} active risks · no quantified risk yet"
+      }
     },
     "export": {
       "action": "Export view",

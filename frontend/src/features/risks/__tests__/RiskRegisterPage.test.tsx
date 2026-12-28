@@ -317,6 +317,16 @@ describe('header, quick views and filters (V2 layout)', () => {
     expect(sub).not.toHaveTextContent('FCFA');
   });
 
+  // #1850: the register printed "54,0 M FCFA" while the executive view and the
+  // quantification page said "aucun risque chiffré" for the same tenant.
+  it('says no risk is quantified instead of a figure when data_status is insufficient', async () => {
+    summary.active = { count: 2, ale_xaf: null, data_status: 'insufficient_data' };
+    renderPage();
+    const sub = await screen.findByTestId('risk-subtitle');
+    expect(sub).toHaveTextContent('2 risques actifs · aucun risque chiffré');
+    expect(sub).not.toHaveTextContent('FCFA');
+  });
+
   it('counts every quick view from the summary, and the total beside the title', async () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId('risk-tab-hot')).toHaveTextContent('2'));

@@ -154,7 +154,23 @@ func TestRiskRegister_Postgres(t *testing.T) {
 			assert.Len(t, inputs, 5)
 			for _, in := range inputs {
 				assert.NotEmpty(t, in.Criticality, "criticality must be read for the reference ALE")
+				assert.False(t, in.HasLossFigures, "no seeded risk carries its own loss figures")
 			}
+
+			// #1850: a fine alone makes a risk quantified, as Risk.HasLossFigures
+			// and the financial coverage aggregate both say; every loss column
+			// must be read for that, not only SLE.
+			require.NoError(t, tx.Model(&domain.Risk{}).Where("id = ?", noReview.ID).
+				Update("fines_xaf", 5000).Error)
+			inputs, err = repo.ActiveExposureInputs(ctx, tenant)
+			require.NoError(t, err)
+			quantified := 0
+			for _, in := range inputs {
+				if in.HasLossFigures {
+					quantified++
+				}
+			}
+			assert.Equal(t, 1, quantified)
 		})
 
 		t.Run("next_review_at_sorts_nulls_last_both_ways", func(t *testing.T) {

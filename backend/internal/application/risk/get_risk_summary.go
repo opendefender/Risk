@@ -40,7 +40,8 @@ func NewGetRiskSummaryUseCase(repo domain.RiskSummaryRepository, q *crq.Quantifi
 //
 // ale_xaf is null unless the plan has financial quantification; when the
 // entitlement cannot be read it is null too, because a figure shown by mistake
-// cannot be taken back.
+// cannot be taken back. It is null as well while fewer than MinQuantifiedRisks
+// active risks carry their own loss figures (data_status insufficient_data).
 func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID uuid.UUID, view domain.RiskView, search string) (*domain.RiskSummary, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("tenant required")
@@ -66,12 +67,24 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 			return nil, domain.NewInternalError("failed to read active risk exposure")
 		}
 		var total float64
+		quantified := 0
 		for _, in := range inputs {
 			ale, _ := uc.quantifier.ALEXAF(in.SLEXAF, in.ARO, string(in.Criticality))
 			total += ale
+			if in.HasLossFigures {
+				quantified++
+			}
+		}
+		summary.Active = domain.RiskActiveSummary{Count: int64(len(inputs))}
+		// Below the threshold every amount is the reference model's alone: no
+		// figure, the same answer GET /financial/summary gives (#756, #1850).
+		if quantified < MinQuantifiedRisks {
+			summary.Active.DataStatus = FinancialDataInsufficient
+			return summary, nil
 		}
 		total = math.Round(total*100) / 100
-		summary.Active = domain.RiskActiveSummary{Count: int64(len(inputs)), ALEXAF: &total}
+		summary.Active.ALEXAF = &total
+		summary.Active.DataStatus = FinancialDataOK
 		return summary, nil
 	}
 

@@ -592,7 +592,11 @@ export function RiskRegisterPage() {
             ale: millions(money.toDisplay(ale), locale),
             currency: money.currency,
           })
-        : t('riskRegister.subtitle.noAle', { count: activeCount })}
+        : summary.data?.active?.data_status === 'insufficient_data'
+          ? // No active risk carries its own loss figures: the executive view
+            // and the quantification page say so too, instead of a figure (#1850).
+            t('riskRegister.subtitle.unquantified', { count: activeCount })
+          : t('riskRegister.subtitle.noAle', { count: activeCount })}
     </span>
   );
 
