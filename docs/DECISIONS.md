@@ -33,7 +33,7 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
-### D-164 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
+### D-165 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — for #1892, under D-089.
 **Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
 read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
