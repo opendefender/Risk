@@ -11,8 +11,9 @@ package compliance
 // Content posture: D-145, option B (#1479). Each row ships the requirement number,
 // the published requirement title and one sentence of our own (25 words or fewer)
 // stating the outcome a requirement family aims at. Written to the D-145 rule from
-// the requirements' intent, without a licensed copy: the six-word check against
-// the source has not been run, so the catalogue stays unreviewed.
+// the requirements' intent, then compared with PCI DSS v4.0.1 at requirement level
+// on 2026-12-29 (#1893): no description shares six consecutive words with it. That
+// is not a sign-off, so the catalogue stays unreviewed.
 // A tenant can add the detailed sub-requirements (e.g. 1.2.1) as ad-hoc controls
 // on the imported framework.
 //

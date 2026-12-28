@@ -57,7 +57,8 @@ the corrections the Official Journal made since.
 - **COBAC-GOV-1** also gave the board the approval of the risk policy under art. 14; it is art. 15.
 - **Eleven other ANTIC rows** (RES-1 to RES-3, SI-3 to SI-6, CONT-1, ACC-1, ACC-3, ACC-4) did not say
   whom their article binds. **AUDIT-2** said "at least once a year" where art. 32 says each year or
-  when circumstances require. **SIG-1** cited art. 18 for an equivalence set by art. 17.
+  when circumstances require. **SI-3, SI-4, SI-6 and ACC-4** also dropped a condition or part
+  of the duty. **SIG-1** cited art. 18 for an equivalence set by art. 17.
 - **GDPR** Art.17 told processors to act where the text says other controllers; Art.9, 20, 22 and 33
   dropped conditions or added a duty.
 - **SOX-806** included a confidential reporting channel. That is section 301, now `SOX-301`.
@@ -126,10 +127,9 @@ catalogue is in English, so it was not used.
 6. **DORA Art.26(4)** still reads "test groupé de pénétration". The corrigendum replaces "test de
    pénétration" across the regulation "dans la forme grammaticale appropriée", which may cover this
    phrase. It was left as published, for the reviewer to decide.
-7. **ANTIC:** the two official versions of art. 24 contradict each other. The signed French text
-   says providers inform users of the "**in**existence de moyens techniques" to secure their
-   communications; the English one says "the existence of techniques". RES-1 follows the English
-   meaning. A Cameroonian lawyer should decide. Press sources also report a draft law to replace
+7. **ANTIC:** the copies of art. 24 disagree. The signed French scan says providers inform users of
+   the "**in**existence de moyens techniques" to secure their communications; the French copy on
+   art.cm and the English version say "existence". RES-1 follows the last two. A Cameroonian lawyer should decide. Press sources also report a draft law to replace
    Loi 2010/012; none was found adopted.
 8. **GDPR:** the Digital Omnibus proposal would change art. 33 (96 hours). It was not law in
    October 2026, the date of the latest source found.

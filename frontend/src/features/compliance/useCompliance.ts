@@ -170,7 +170,7 @@ export function useImportCatalogAsFramework() {
       const refusedId = framework.id;
       const stamped = frameworks.filter((f) => f.catalog_key === catalog.key && f.id !== refusedId);
       const separateName = `${catalog.name} (${stamped.length + 2})`;
-      // An empty one left by an import that failed after the create has no key yet.
+      // One created just before an import that failed has this name and no key yet.
       const leftover = frameworks.filter((f) => !f.catalog_key && f.name === separateName);
       const others = [...stamped, ...leftover];
       for (const other of others) {
