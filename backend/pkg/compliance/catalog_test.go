@@ -100,6 +100,9 @@ var expectedControlCounts = map[string]int{
 	// Règlement COBAC R-2024/01 — IT risk; art. 35 and 41 not read (#1892).
 	"cobac-r-2024-01": 85,
 
+	// Circulaire n°011-2026/CB/CS of the UMOA Banking Commission, art. 4-46 and 49 (#1891).
+	"umoa-cyber-2026": 107,
+
 	// Withdrawn pending its source text: registered, no rows.
 	"cm-loi-2024-017": 0,
 }

@@ -33,7 +33,7 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
-### D-165 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
+### D-169 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — for #1892, under D-089.
 **Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
 read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
@@ -45,6 +45,22 @@ It is a separate catalogue, not a new version of `cobac`: art. 1 says the two re
 **Consequence** — a compliance score on this framework does not measure articles 35 and 41. The catalogue
 description says so. Reading the official text, then adding the two articles, is a MINOR content version.
 **Overturn** — set `Available: false` in `catalog_cobac_2024.go`; frameworks already imported keep their rows.
+
+### D-164 — UMOA cybersecurity circular: its own framework, suggested to the financial sector (#1891) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — for #1891, under D-089. Nothing irreversible and nothing that spends money.
+**Questions and choices**
+1. *Where the circular goes.* Options: add its rows to `bceao`; or a separate catalogue. **Separate**
+   (`umoa-cyber-2026`). The issuer is the Banking Commission and the subject is cybersecurity, not payments.
+   Art. 49 asks for a self-assessment on this circular alone, so it needs its own score.
+2. *Grain.* Options: one row per article; or one row per obligation that can be assessed on its own.
+   **Per obligation** (107 rows for 44 articles). An article such as 46 holds four deadlines, and a single
+   status would hide a missed one.
+3. *Whom onboarding suggests it to.* Options: every organisation in the eight UMOA countries, like `bceao`;
+   or the banking and finance sector only. **Banking and finance.** The circular binds nobody else (art. 1;
+   art. 2, points 11 and 26). Anyone can still import it.
+4. *Sign-off.* `unreviewed` (D-120). The record is `docs/compliance/reviews/umoa-cyber-2026-12-28.md`, ready for #1469.
+**Overturn** — the suggestion is one line in `backend/pkg/onboarding/templates.go`. Merging the rows into
+`bceao` would need new codes there and the retirement of this catalogue.
 
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones

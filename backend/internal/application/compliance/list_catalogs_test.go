@@ -41,7 +41,7 @@ func TestListCatalogsUseCase_Success(t *testing.T) {
 
 	// The African regulatory frameworks are now real, cited catalogs (source documents
 	// were provided) — they must be present, available, and carry controls.
-	for _, key := range []string{"cobac", "cobac-r-2024-01", "bceao", "antic-cm"} {
+	for _, key := range []string{"cobac", "cobac-r-2024-01", "bceao", "antic-cm", "umoa-cyber-2026"} {
 		c, found := byKey[key]
 		assert.True(t, found, "expected catalog %q in the list", key)
 		assert.True(t, c.Available, "catalog %q should be available", key)
