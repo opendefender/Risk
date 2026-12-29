@@ -993,7 +993,7 @@ function DelegationsView() {
           title={tr('Aucune délégation', 'No delegations')}
           description={tr(
             'Une délégation confie temporairement vos droits à un collègue, pendant un congé par exemple. Elle expire d’elle-même à la date de fin.',
-            'A delegation temporarily hands your rights to a colleague, during leave for instance. It expires on its own end date.',
+            'A delegation temporarily hands your rights to a colleague, during leave, for instance. It expires on its own end date.',
           )}
         />
       ) : (

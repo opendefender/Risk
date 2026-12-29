@@ -15,6 +15,8 @@ export interface Finding {
   /** `features/x/Y.tsx`, or `locales/en.json#some.key` for a catalogue value. */
   where: string;
   text: string;
+  /** A bare dash that joins two pieces of text, so not a placeholder. */
+  joins?: true;
 }
 
 /**
@@ -26,7 +28,8 @@ export type AllowEntry = { where: string; text: string; times?: number } & (
 );
 
 /** Categories A (empty-value placeholder) and B (`— Select —` option wrapper). */
-export function isExempt(text: string): boolean {
+export function isExempt({ text, joins }: Finding): boolean {
+  if (joins) return false;
   // Exact match on purpose: `' \u2014 '` glues two pieces of a sentence together.
   return text === EM_DASH || /^\u2014\s[^\u2014]+\s\u2014$/.test(text);
 }
@@ -47,16 +50,41 @@ function decodeEntities(text: string): string {
   return text.replace(/&(mdash|#8212|#x2014);/gi, EM_DASH);
 }
 
+/** `{x} — {y}`, `x + '—' + y` and `[x, '—', y].join(' ')`, however they are spaced. */
+function joinsText(node: ts.Node): boolean {
+  const { parent } = node;
+  if (ts.isBinaryExpression(parent)) return parent.operatorToken.kind === ts.SyntaxKind.PlusToken;
+  if (ts.isArrayLiteralExpression(parent)) {
+    const access = parent.parent;
+    return ts.isPropertyAccessExpression(access) && access.name.text === 'join';
+  }
+  const child = ts.isJsxExpression(parent) ? parent : node;
+  const box = child.parent;
+  if (!ts.isJsxElement(box) && !ts.isJsxFragment(box)) return false;
+  return box.children.some(
+    (c) =>
+      c !== child &&
+      !(ts.isJsxText(c) && !c.text.trim()) &&
+      !(ts.isJsxExpression(c) && (!c.expression || isBlank(c.expression))),
+  );
+}
+
+function isBlank(node: ts.Node): boolean {
+  return ts.isStringLiteral(node) && !node.text.trim();
+}
+
 export function scanSource(where: string, code: string): Finding[] {
   const kind = where.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const source = ts.createSourceFile(where, code, ts.ScriptTarget.Latest, false, kind);
+  const source = ts.createSourceFile(where, code, ts.ScriptTarget.Latest, true, kind);
   const found: Finding[] = [];
-  const add = (text: string) => {
-    if (text.includes(EM_DASH)) found.push({ where, text });
+  const add = (text: string, node?: ts.Node) => {
+    if (!text.includes(EM_DASH)) return;
+    const joins = node && text.trim() === EM_DASH && joinsText(node);
+    found.push({ where, text, ...(joins ? { joins } : {}) });
   };
   const visit = (node: ts.Node) => {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      add(decodeEntities(node.text));
+      add(decodeEntities(node.text), node);
     } else if (ts.isTemplateExpression(node)) {
       // One finding per template, keeping the substitutions as written so that an
       // allowlist entry cannot cover a different sentence of the same shape. Only
@@ -71,7 +99,7 @@ export function scanSource(where: string, code: string): Finding[] {
         );
       }
     } else if (ts.isJsxText(node)) {
-      add(jsxValue(decodeEntities(node.text)));
+      add(jsxValue(decodeEntities(node.text)), node);
     }
     ts.forEachChild(node, visit);
   };
@@ -102,12 +130,16 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** Parsing is the slow part, so files that cannot contain a dash are skipped. */
+export function mayContainDash(code: string): boolean {
+  return /\u2014|\\u2014|\\u\{0*2014\}|&mdash;|&#8212;|&#x2014;/i.test(code);
+}
+
 /** Every em-dash string under a `src/` directory, exempt ones included. */
 export function scanTree(src: string): Finding[] {
   const inline = sourceFiles(src).flatMap((path) => {
     const code = readFileSync(path, 'utf8');
-    // Parsing is the slow part, so skip files that cannot contain a dash.
-    if (!/\u2014|\\u2014|&mdash;|&#8212;|&#x2014;/i.test(code)) return [];
+    if (!mayContainDash(code)) return [];
     return scanSource(relative(src, path).split(sep).join('/'), code);
   });
   const catalogues = ['en', 'fr'].flatMap((locale) => {
@@ -123,7 +155,7 @@ export function audit(findings: Finding[], allowlist: readonly AllowEntry[]) {
   const allowed = new Map(allowlist.map((a) => [id(a), a.times ?? 1]));
   const seen = new Map<string, number>();
   const violations = findings.filter((f) => {
-    if (isExempt(f.text)) return false;
+    if (isExempt(f)) return false;
     const count = (seen.get(id(f)) ?? 0) + 1;
     seen.set(id(f), count);
     return count > (allowed.get(id(f)) ?? 0);

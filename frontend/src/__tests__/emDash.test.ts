@@ -7,7 +7,14 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALLOWLIST } from './emDashAllowlist';
-import { audit, scanCatalog, scanSource, scanTree, type AllowEntry } from './emDashScanner';
+import {
+  audit,
+  mayContainDash,
+  scanCatalog,
+  scanSource,
+  scanTree,
+  type AllowEntry,
+} from './emDashScanner';
 
 const violationsOf = (code: string, file = 'features/x/X.tsx') =>
   audit(scanSource(file, code), []).violations.map((f) => f.text);
@@ -55,6 +62,32 @@ describe('the em-dash scanner', () => {
     expect(violationsOf('const a = <p>{x} — {y}</p>;')).toEqual([' — ']);
     expect(violationsOf("const a = <p>{x}{' — '}{y}</p>;")).toEqual([' — ']);
     expect(violationsOf('const a = <p>Saved &#8212; reload</p>;')).toEqual(['Saved — reload']);
+  });
+
+  it('catches a bare dash that joins two pieces of text', () => {
+    const joined = [
+      "const a = <p>{x}{' '}—{' '}{y}</p>;",
+      'const a = <p>\n  {x}\n  —\n  {y}\n</p>;',
+      "const a = <p>{x}{'—'}{y}</p>;",
+      "const a = x + ' ' + '—' + ' ' + y;",
+      "const a = [x, '—', y].join(' ');",
+    ];
+    for (const code of joined) expect(violationsOf(code), code).toEqual(['—']);
+  });
+
+  it('never skips a file that can show a dash, however it is written', () => {
+    for (const dash of [
+      '—',
+      '\\u2014',
+      '\\u{2014}',
+      '\\u{002014}',
+      '&mdash;',
+      '&#8212;',
+      '&#x2014;',
+    ]) {
+      expect(mayContainDash(`const a = 'Saved ${dash} reload';`), dash).toBe(true);
+    }
+    expect(violationsOf("const a = 'Saved \\u{2014} reload';")).toEqual(['Saved — reload']);
   });
 
   it('catches a catalogue value, plural forms included, and names its key', () => {

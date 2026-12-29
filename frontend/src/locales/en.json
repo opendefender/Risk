@@ -1622,7 +1622,7 @@
       "sentence": "Investing {cost} in {measure}{forRisk} would cut its expected annual exposure from {before} to {after}{rosi}{payback}.",
       "forRisk": " for the \"{title}\" risk",
       "rosiPart": ", a {rosi} return",
-      "paybackPart": ", paying for itself in ~{months} months",
+      "paybackPart": ", and the investment would pay for itself in ~{months} months",
       "currentAle": "Current ALE",
       "residualAle": "Residual ALE",
       "avoided": "Loss avoided / yr:"
@@ -2662,7 +2662,7 @@
       },
       "markerAria": "{title}, P×I×C score {score}, level {band}",
       "truncated": "Matrix limited to the first {limit} risks of {total}. Narrow the filters to see the others.",
-      "markerTitle": "{title}, P×I×C score {score}"
+      "markerTitle": "{title} · P×I×C score {score}"
     },
     "drawer": {
       "sections": "Risk sections",
@@ -2730,7 +2730,7 @@
       "financialBandLegend": "Annual loss: good year · median · bad year.",
       "financialMethodology": "Methodology",
       "financialBandLocked": "Your plan quantifies this risk with the closed form (ALE = SLE × ARO). The Monte-Carlo loss band and its detailed methodology need the simulation.",
-      "financialBandUnlock": "Available with the {plan} plan"
+      "financialBandUnlock": "Upgrade to {plan}"
     },
     "owner": {
       "none": "Unassigned"

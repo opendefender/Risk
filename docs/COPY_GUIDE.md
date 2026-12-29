@@ -32,11 +32,12 @@ never drops a fact or a warning, and never claims more than the product does.
 | This link is no longer valid — it may have expired or already been used. | This link is no longer valid. It may have expired or already been used. |
 | A rule chains actions — open a risk, alert, start an SLA — the moment an event happens. | A rule chains actions (open a risk, alert, start an SLA) the moment an event happens. |
 | What an auditor asks about — not the file format. | What an auditor asks about, not the file format. |
-| A delegation temporarily hands your rights to a colleague — during leave, for instance. | A delegation temporarily hands your rights to a colleague, during leave for instance. |
+| A delegation temporarily hands your rights to a colleague — during leave, for instance. | A delegation temporarily hands your rights to a colleague, during leave, for instance. |
 
 ### Before and after, French
 
-French is written as French, with its own punctuation and spacing. It is not the
+French is written as French: a space goes before `:` `;` `?` `!` and `%`, and
+inside « ». It is not the
 English sentence with the same mark in the same place. When one language changes,
 review the other in the same pull request.
 
@@ -64,14 +65,16 @@ request.
 ## The guard
 
 `frontend/src/__tests__/emDash.test.ts` runs with `npx vitest run`. It reads the
-syntax tree, so comments are never scanned, and it checks every string literal,
-template literal, JSX text and catalogue value under `frontend/src`. A bare `—`
-and a `— option —` wrapper pass on their own. Everything else needs an entry in
+syntax tree, so comments are never scanned. It checks every string literal,
+template literal and JSX text in the `.ts` and `.tsx` files under `frontend/src`,
+test files excepted, and every value of `en.json` and `fr.json`. A bare `—` that
+stands for a missing value and a `— option —` wrapper pass on their own; a bare
+`—` that joins two pieces of text does not. Everything else needs an entry in
 `emDashAllowlist.ts`:
 
 ```ts
 // A title, label or definition (category C).
-...labels('features/x/Panel.tsx', 'History — ${name}'),
+...labels('features/x/Panel.tsx', 'Audit report — AI'),
 // Anything else, with the reason.
 { where: 'locales/en.json#some.key', text: 'the whole string', reason: 'why' },
 ```
@@ -80,4 +83,5 @@ and a `— option —` wrapper pass on their own. Everything else needs an entry
 whole string, and a template literal is written as in the source, with its
 `${…}`. Occurrences are counted: add `times: 2` when a file holds the same string
 twice. An entry that matches nothing fails, so delete it with its string. The
-guard does not scan for banned words: that is a review step.
+guard does not scan for banned words, nor for an en dash (`–`) used the same way:
+that is a review step.

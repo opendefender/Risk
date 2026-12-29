@@ -139,9 +139,12 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
           {tr('entrée', 'entry')} #{source.sequence} {shortHash(source.hash)}
         </span>
         {!source.hash_valid && (
-          <strong style={{ color: 'var(--critical)' }}>
-            {tr('entrée altérée depuis son scellement', 'entry altered since it was sealed')}
-          </strong>
+          <>
+            <span className="text-ink-muted">·</span>
+            <strong style={{ color: 'var(--critical)' }}>
+              {tr('entrée altérée depuis son scellement', 'entry altered since it was sealed')}
+            </strong>
+          </>
         )}
       </div>
     );

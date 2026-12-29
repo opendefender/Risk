@@ -163,7 +163,7 @@ function ServerToggleRow({
           }}
         >
           {state === 'error'
-            ? tr('Échec, réessayez', 'Failed, retry')
+            ? tr('Échec. Réessayez.', 'Failed. Retry.')
             : tr('Enregistré ✓', 'Saved ✓')}
         </span>
         <button

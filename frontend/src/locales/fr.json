@@ -1622,7 +1622,7 @@
       "sentence": "Investir {cost} dans {measure}{forRisk} ramènerait son exposition annuelle attendue de {before} à {after}{rosi}{payback}.",
       "forRisk": " pour le risque « {title} »",
       "rosiPart": ", soit un retour de {rosi}",
-      "paybackPart": ", avec un investissement amorti en ~{months} mois",
+      "paybackPart": ", et l'investissement serait amorti en ~{months} mois",
       "currentAle": "ALE actuel",
       "residualAle": "ALE résiduel",
       "avoided": "Perte évitée / an :"
@@ -2662,7 +2662,7 @@
       },
       "markerAria": "{title}, score P×I×C {score}, niveau {band}",
       "truncated": "Matrice limitée aux {limit} premiers risques sur {total}. Affinez les filtres pour voir les autres.",
-      "markerTitle": "{title}, score P×I×C {score}"
+      "markerTitle": "{title} · score P×I×C {score}"
     },
     "drawer": {
       "sections": "Sections du risque",
@@ -2730,7 +2730,7 @@
       "financialBandLegend": "Perte annuelle : année favorable · médiane · année défavorable.",
       "financialMethodology": "Méthodologie",
       "financialBandLocked": "Votre plan chiffre ce risque par la formule fermée (ALE = SLE × ARO). La bande de pertes Monte-Carlo et sa méthodologie détaillée demandent la simulation.",
-      "financialBandUnlock": "Disponible avec le plan {plan}"
+      "financialBandUnlock": "Passer au plan {plan}"
     },
     "owner": {
       "none": "Non assigné"

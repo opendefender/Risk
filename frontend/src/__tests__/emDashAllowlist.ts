@@ -67,7 +67,6 @@ export const ALLOWLIST: readonly AllowEntry[] = [
     "${lang === 'fr' ? 'Étape terminée' : 'Step complete'} — ${i18n(step.label_i18n, lang)}",
   ),
   ...labels('features/risks/ComplianceMappingField.tsx', ' — '),
-  ...labels('features/risks/CreateRiskModal.tsx', '— '),
   ...labels('features/risks/LevelPicker.tsx', '${label} ${k} — ${name}'),
   ...labels('features/risks/LifecycleStepper.tsx', ' — '),
   ...labels(
