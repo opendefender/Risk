@@ -567,6 +567,10 @@ export function RiskRegisterPage() {
   /* ------------------------------------------------------------------ header */
   const activeCount = summary.data?.active?.count;
   const ale = summary.data?.active?.ale_xaf;
+  // No active risk carries a loss figure of its own: the server withholds the
+  // reference-only sum and the subtitle says why, in the words the executive
+  // dashboard and the financial page use for the same tenant (#1849).
+  const unquantified = summary.data?.active?.data_status === 'insufficient_data';
   const subtitle = summary.isError ? (
     <span data-testid="risk-subtitle">
       {t('riskRegister.subtitle.error')}{' '}
@@ -592,7 +596,9 @@ export function RiskRegisterPage() {
             ale: millions(money.toDisplay(ale), locale),
             currency: money.currency,
           })
-        : t('riskRegister.subtitle.noAle', { count: activeCount })}
+        : unquantified
+          ? t('riskRegister.subtitle.unquantified', { count: activeCount })
+          : t('riskRegister.subtitle.noAle', { count: activeCount })}
     </span>
   );
 
@@ -772,6 +778,8 @@ export function RiskRegisterPage() {
             // table's, so there is one way to export, in one format.
             exportFilename=""
             minWidth={960}
+            // On a phone the four columns a register is read for, as cards (#1846).
+            cardColumns={['title', 'score', 'band', 'status']}
             estimateRowHeight={52}
             searchClassName="max-w-[320px]"
             noResults={<NoMatch onReset={resetFilters} />}

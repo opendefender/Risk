@@ -50,6 +50,7 @@ export {
   formatPreferredDate,
   formatCompact,
   formatFixed,
+  formatCoverage,
   formatCurrency,
   formatDate,
   formatDateTime,

@@ -41,7 +41,7 @@ We do not tolerate:
 
 ## Scope
 
-This Code of Conduct applies to all OpenRisk spaces, including but not limited to:
+This Code of Conduct applies to all OpenDefender Risk spaces, including but not limited to:
 
 - GitHub repositories (issues, PRs, discussions)
 - Community chat and forums
@@ -51,11 +51,11 @@ This Code of Conduct applies to all OpenRisk spaces, including but not limited t
 - Community events (online or in-person)
 - One-to-one communications between community members regarding project business
 
-This Code of Conduct also applies when representing OpenRisk at conferences, public events, or in other professional contexts.
+This Code of Conduct also applies when representing OpenDefender Risk at conferences, public events, or in other professional contexts.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at [conduct@openrisk.io](mailto:conduct@openrisk.io). All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at [contact@opendefender.app](mailto:contact@opendefender.app). All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 
@@ -85,7 +85,7 @@ Community leaders will follow these Community Impact Guidelines when determining
 
 ## Appeals
 
-Individuals banned from spaces can appeal their ban by contacting the OpenRisk community leaders at [conduct@openrisk.io](mailto:conduct@openrisk.io) with a clear description of why they believe the ban should be reconsidered. Appeals will be reviewed by a different set of community leaders than those who issued the ban.
+Individuals banned from spaces can appeal their ban by contacting the OpenDefender Risk community leaders at [contact@opendefender.app](mailto:contact@opendefender.app) with a clear description of why they believe the ban should be reconsidered. Appeals will be reviewed by a different set of community leaders than those who issued the ban.
 
 ## Attribution
 
@@ -97,9 +97,9 @@ For answers to common questions about this code of conduct, see the FAQ at https
 
 ## Questions?
 
-For questions about this Code of Conduct, please contact [conduct@openrisk.io](mailto:conduct@openrisk.io).
+For questions about this Code of Conduct, please contact [contact@opendefender.app](mailto:contact@opendefender.app).
 
 ---
 
-**Last Updated**: March 2, 2026  
+**Last Updated**: December 28, 2026  
 **Version**: 1.0

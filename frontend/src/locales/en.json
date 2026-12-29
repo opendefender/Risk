@@ -1156,9 +1156,21 @@
     "posture": {
       "title": "Your posture",
       "lead": "Everything below is computed from your own data.",
-      "riskCount": "{count} risks in your register",
+      "riskCount": {
+        "one": "{count} risk in your register",
+        "other": "{count} risks in your register"
+      },
       "coverage": "{percent} coverage",
-      "coverageDetail": "{implemented} controls implemented of {applicable} applicable",
+      "coverageDetail": {
+        "one": "{count} control implemented of {applicable} applicable",
+        "other": "{count} controls implemented of {applicable} applicable"
+      },
+      "level": {
+        "critical": { "one": "{count} critical", "other": "{count} critical" },
+        "high": { "one": "{count} high", "other": "{count} high" },
+        "medium": { "one": "{count} medium", "other": "{count} medium" },
+        "low": { "one": "{count} low", "other": "{count} low" }
+      },
       "topRisks": "Your largest exposures",
       "inherent": "Inherent",
       "residual": "Residual",
@@ -2450,6 +2462,10 @@
         "one": "{count, number} active risk",
         "other": "{count, number} active risks"
       },
+      "unquantified": {
+        "one": "{count, number} active risk · no quantified risk yet",
+        "other": "{count, number} active risks · no quantified risk yet"
+      },
       "error": "The register summary could not be loaded."
     },
     "export": {
@@ -2777,5 +2793,27 @@
       "methodUnknown": "Unknown method"
     },
     "extendValidityDate": "New validity date"
+  },
+  "boardReport": {
+    "generate": {
+      "period": "Report period",
+      "placeholderFr": "Period, in French (e.g. Juillet 2026)",
+      "placeholderEn": "Period (e.g. July 2026)"
+    },
+    "status": { "draft": "Draft", "approved": "Approved" },
+    "approve": {
+      "action": "Approve",
+      "confirmTitle": "Approve this report?",
+      "period": "Period: {period}",
+      "confirmBody": "Once approved, the report can no longer be edited. Your name and the approval date will appear on this page and in the PDF given to the board.",
+      "confirm": "Approve the report",
+      "cancel": "Cancel",
+      "error": "Approval failed. The report is still a draft. Try again."
+    },
+    "approved": {
+      "frozen": "This report is approved and can no longer be edited.",
+      "by": "Approved by {name} on {date}.",
+      "on": "Approved on {date}."
+    }
   }
 }

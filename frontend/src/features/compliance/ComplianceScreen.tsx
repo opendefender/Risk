@@ -46,7 +46,7 @@ import { ImpactDialog } from '../../shared/ImpactDialog';
 import { useI18n } from '../../hooks/useI18n';
 
 export function ComplianceScreen() {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const L = useUIStrings();
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
@@ -62,7 +62,7 @@ export function ComplianceScreen() {
   const [modal, setModal] = useState<null | 'create' | 'import'>(null);
   const [toDelete, setToDelete] = useState<FrameworkWithProgress | null>(null);
 
-  const overall = fws.length ? Math.round(fws.reduce((a, f) => a + f.pct, 0) / fws.length) : 0;
+  const overall = fws.length ? fws.reduce((a, f) => a + f.pct, 0) / fws.length : 0;
   const totalControls = fws.reduce((a, f) => a + f.total, 0);
   const gaps = fws.reduce((a, f) => a + Math.max(0, f.total - f.passed), 0);
   // Compliance COVERAGE (0–100, higher is better) — not a risk score band.
@@ -170,7 +170,9 @@ export function ComplianceScreen() {
           <Card style={{ padding: '22px 24px', marginBottom: 16 }}>
             <div className="flex items-center gap-6 flex-wrap">
               <RingGauge value={overall} size={128} color={overallColor}>
-                <span className="disp mono text-[32px] font-bold text-ink">{overall}%</span>
+                <span className="disp mono text-[32px] font-bold text-ink">
+                  {fmt.coverage(overall)}
+                </span>
                 <span className="text-[11px] text-ink-muted">{tr('conforme', 'compliant')}</span>
               </RingGauge>
               <div className="flex-1 min-w-[280px]">
@@ -233,7 +235,9 @@ export function ComplianceScreen() {
                     className="w-full flex items-center gap-3.5 mb-3.5 text-left group"
                   >
                     <RingGauge value={f.pct} size={56} color={col} thickness={6}>
-                      <span className="mono text-[13px] font-bold text-ink">{f.pct}</span>
+                      <span className="mono text-[13px] font-bold text-ink">
+                        {fmt.coverage(f.pct)}
+                      </span>
                     </RingGauge>
                     <div className="flex-1 min-w-0">
                       <div

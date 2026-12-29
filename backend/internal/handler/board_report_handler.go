@@ -180,7 +180,7 @@ func (h *BoardReportHandler) DownloadPDF(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "failed to render report"})
 	}
 
-	filename := boardReportFilename(br.PeriodLabel)
+	filename := boardReportFilename(br.Locale, br.PeriodLabel)
 	c.Set("Content-Type", "application/pdf")
 	c.Set("Content-Disposition", fileupload.AttachmentHeader(filename))
 	return c.Send(pdf)
@@ -242,7 +242,10 @@ func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardR
 		Recommendations:          []string(br.Recommendations),
 		ApprovedAt:               br.ApprovedAt,
 	}
-	if br.ApprovedBy != nil {
+	// The name frozen at approval (#1876) is the record; a report approved
+	// before that column existed resolves the id, as it always did.
+	data.ApprovedBy = br.ApprovedByName
+	if data.ApprovedBy == "" && br.ApprovedBy != nil {
 		data.ApprovedBy = h.resolveUser(ctx, *br.ApprovedBy)
 	}
 	return data
@@ -264,28 +267,59 @@ func (h *BoardReportHandler) resolveUser(ctx context.Context, id uuid.UUID) stri
 	return u.Email
 }
 
-// boardReportFilename builds a safe PDF filename from the period label.
-func boardReportFilename(period string) string {
-	slug := func(s string) string {
-		var b strings.Builder
-		prevDash := false
-		for _, r := range strings.ToLower(s) {
-			switch {
-			case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
-				b.WriteRune(r)
-				prevDash = false
-			default:
-				if !prevDash && b.Len() > 0 {
-					b.WriteByte('-')
-					prevDash = true
-				}
-			}
-		}
-		return strings.Trim(b.String(), "-")
+// boardReportFilename builds the PDF file name in the report's language from
+// its period (#1876): "décembre 2026" in French gives
+// rapport-conseil-decembre-2026.pdf, "December 2026" in English gives
+// board-report-december-2026.pdf. Accented letters are transliterated, not
+// dropped, so a period never loses a letter in the file a director receives.
+func boardReportFilename(locale, period string) string {
+	base := "rapport-conseil"
+	if report.Locale(locale) == report.LocaleEN {
+		base = "board-report"
 	}
-	base := "board-report"
-	if s := slug(period); s != "" {
+	if s := filenameSlug(period); s != "" {
 		base += "-" + s
 	}
 	return base + ".pdf"
+}
+
+// filenameTranslit maps the Latin letters of French (and the other European
+// languages a period label is written in) to ASCII.
+var filenameTranslit = map[rune]string{
+	'à': "a", 'á': "a", 'â': "a", 'ä': "a", 'ã': "a", 'å': "a",
+	'ç': "c",
+	'è': "e", 'é': "e", 'ê': "e", 'ë': "e",
+	'ì': "i", 'í': "i", 'î': "i", 'ï': "i",
+	'ñ': "n",
+	'ò': "o", 'ó': "o", 'ô': "o", 'ö': "o", 'õ': "o",
+	'ù': "u", 'ú': "u", 'û': "u", 'ü': "u",
+	'ý': "y", 'ÿ': "y",
+	'œ': "oe", 'æ': "ae", 'ß': "ss",
+}
+
+// filenameSlug lowercases s, transliterates accented letters and joins the
+// remaining ASCII letters and digits with single dashes. Anything else is a
+// separator, so the result is always safe in a Content-Disposition header.
+func filenameSlug(s string) string {
+	var b strings.Builder
+	pendingDash := false
+	for _, r := range strings.ToLower(s) {
+		chunk := ""
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			chunk = string(r)
+		default:
+			chunk = filenameTranslit[r]
+		}
+		if chunk == "" {
+			pendingDash = b.Len() > 0
+			continue
+		}
+		if pendingDash {
+			b.WriteByte('-')
+			pendingDash = false
+		}
+		b.WriteString(chunk)
+	}
+	return b.String()
 }

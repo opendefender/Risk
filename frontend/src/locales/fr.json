@@ -1156,9 +1156,21 @@
     "posture": {
       "title": "Votre posture",
       "lead": "Tout ce qui suit est calculé à partir de vos propres données.",
-      "riskCount": "{count} risques dans votre registre",
+      "riskCount": {
+        "one": "{count} risque dans votre registre",
+        "other": "{count} risques dans votre registre"
+      },
       "coverage": "{percent} de couverture",
-      "coverageDetail": "{implemented} contrôles mis en œuvre sur {applicable} applicables",
+      "coverageDetail": {
+        "one": "{count} contrôle mis en œuvre sur {applicable} applicables",
+        "other": "{count} contrôles mis en œuvre sur {applicable} applicables"
+      },
+      "level": {
+        "critical": { "one": "{count} critique", "other": "{count} critiques" },
+        "high": { "one": "{count} élevé", "other": "{count} élevés" },
+        "medium": { "one": "{count} modéré", "other": "{count} modérés" },
+        "low": { "one": "{count} faible", "other": "{count} faibles" }
+      },
       "topRisks": "Vos expositions les plus fortes",
       "inherent": "Inhérent",
       "residual": "Résiduel",
@@ -2450,6 +2462,10 @@
         "one": "{count, number} risque actif",
         "other": "{count, number} risques actifs"
       },
+      "unquantified": {
+        "one": "{count, number} risque actif · aucun risque chiffré",
+        "other": "{count, number} risques actifs · aucun risque chiffré"
+      },
       "error": "Le résumé du registre n’a pas pu être chargé."
     },
     "export": {
@@ -2777,5 +2793,27 @@
       "methodUnknown": "Méthode inconnue"
     },
     "extendValidityDate": "Nouvelle date de validité"
+  },
+  "boardReport": {
+    "generate": {
+      "period": "Période du rapport",
+      "placeholderFr": "Période (ex. Juillet 2026)",
+      "placeholderEn": "Période, en anglais (ex. July 2026)"
+    },
+    "status": { "draft": "Brouillon", "approved": "Approuvé" },
+    "approve": {
+      "action": "Approuver",
+      "confirmTitle": "Approuver ce rapport ?",
+      "period": "Période : {period}",
+      "confirmBody": "Une fois approuvé, le rapport ne pourra plus être modifié. Votre nom et la date d'approbation figureront sur la page et dans le PDF remis au conseil.",
+      "confirm": "Approuver le rapport",
+      "cancel": "Annuler",
+      "error": "L'approbation a échoué. Le rapport est toujours un brouillon. Réessayez."
+    },
+    "approved": {
+      "frozen": "Ce rapport est approuvé et ne peut plus être modifié.",
+      "by": "Approuvé par {name} le {date}.",
+      "on": "Approuvé le {date}."
+    }
   }
 }

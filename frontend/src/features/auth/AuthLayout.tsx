@@ -4,19 +4,19 @@
 // The split-screen shell shared by every auth screen: sign in, register, forgot
 // password, reset password, MFA.
 //
-// Left: a narrative panel — an abstract, generated visualisation plus a rotating
+// Left: a narrative panel — a generated galaxy (GalaxyVisual) plus a rotating
 // attributed quote. Deliberately not a stock photo: a security product whose
 // first screen is a smiling stock model in a server room is telling you what it
 // thinks of your judgement. The visual is drawn from the same brand geometry as
-// the logo.
+// the logo, and fades into the form panel instead of stopping on an edge.
 //
 // Right: the form.
 //
 // MOTION POLICY, applied throughout this file and its children:
-//   - nothing runs longer than 400 ms;
+//   - nothing runs longer than 400 ms, the ambient galaxy aside;
 //   - entry is a cascade at 80 ms per step;
 //   - `prefers-reduced-motion: reduce` disables all of it — not "shortens", not
-//     "keeps a subtle version": the orbit stops, the cascade becomes a plain
+//     "keeps a subtle version": the galaxy is a still image, the cascade becomes a plain
 //     render, and the error shake becomes a static border. That preference is
 //     often set because motion causes real symptoms, so a tasteful compromise is
 //     still the wrong answer.
@@ -27,91 +27,8 @@ import { Languages, Moon, Sun } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { BrandWordmark, OpenRiskLogo } from '../../shared/Logo';
 import { authCopy, quoteAt } from './authStrings';
+import { GalaxyVisual } from './GalaxyVisual';
 import { cascade, usePrefersReducedMotion } from './motion';
-
-/** Nodes on the orbit. Colours are the severity ramp, matching the risk registers. */
-const ORBIT_NODES: { color: string; angle: number; radius: number; period: number }[] = [
-  { color: 'var(--critical)', angle: 20, radius: 118, period: 26 },
-  { color: 'var(--high)', angle: 95, radius: 92, period: 22 },
-  { color: 'var(--medium)', angle: 168, radius: 124, period: 30 },
-  { color: 'var(--low)', angle: 246, radius: 78, period: 18 },
-  { color: 'var(--accent-2)', angle: 310, radius: 110, period: 24 },
-];
-
-/**
- * The abstract visual: concentric rings with nodes on them.
- *
- * Rendered as SVG and animated with CSS rotation on the whole group, so it costs
- * one composited transform rather than five per-node animations. The rotation is
- * slow (18–30 s) and continuous — it reads as ambient rather than as something
- * demanding attention, which is what an animation behind a password field has to
- * be.
- */
-function RiskOrbit({ reduced }: { reduced: boolean }) {
-  return (
-    <svg
-      viewBox="-140 -140 280 280"
-      className="w-full h-full"
-      role="presentation"
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id="orbit-core">
-          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="var(--accent-2)" stopOpacity="0.75" />
-        </radialGradient>
-      </defs>
-
-      {[52, 86, 120].map((r) => (
-        // The hero panel is a fixed dark brand surface in BOTH themes (see the
-        // wrapper in AuthLayout), so a theme-following token would render this
-        // ring invisible in light mode. White at 14% is a hairline on that
-        // surface, not a themed colour.
-        // eslint-disable-next-line openrisk/no-raw-colors -- brand surface, see above
-        <circle key={r} r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="1" />
-      ))}
-
-      {/* Sweep line — the radar reference in the logo, made literal. */}
-      {!reduced && (
-        <g style={{ animation: 'or-orbit 12s linear infinite', transformOrigin: '0 0' }}>
-          <line
-            x1="0"
-            y1="0"
-            x2="126"
-            y2="0"
-            stroke="var(--accent)"
-            strokeWidth="1.5"
-            opacity="0.5"
-          />
-        </g>
-      )}
-
-      {ORBIT_NODES.map((n, i) => {
-        const rad = (n.angle * Math.PI) / 180;
-        const cx = Math.cos(rad) * n.radius;
-        const cy = Math.sin(rad) * n.radius;
-        return (
-          <g
-            key={i}
-            style={
-              reduced
-                ? undefined
-                : {
-                    animation: `or-orbit ${n.period}s linear infinite`,
-                    transformOrigin: '0 0',
-                  }
-            }
-          >
-            <circle cx={cx} cy={cy} r="6" fill={n.color} opacity="0.95" />
-            <circle cx={cx} cy={cy} r="12" fill={n.color} opacity="0.18" />
-          </g>
-        );
-      })}
-
-      <circle r="26" fill="url(#orbit-core)" />
-    </svg>
-  );
-}
 
 // The narrative panel is a fixed dark brand surface in BOTH themes (see the
 // wrapper in AuthLayout). Anything drawn on it must therefore be a FIXED light
@@ -239,6 +156,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   const reduced = usePrefersReducedMotion();
+  const panelRef = useRef<HTMLDivElement>(null);
   const theme = useUIStore((s) => s.theme);
   const toggleTheme = useUIStore((s) => s.toggleTheme);
   const lang = useUIStore((s) => s.lang);
@@ -246,7 +164,10 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const copy = authCopy(lang);
 
   return (
-    <div className="flex w-full relative" style={{ minHeight: '100vh' }}>
+    <div
+      className="flex w-full relative isolate"
+      style={{ minHeight: '100vh', background: 'var(--bg-app)' }}
+    >
       {/* Language + theme, available before sign-in. The language choice is
           persisted by uiStore, so it survives the round trip through an OAuth
           provider and the reset link in the email. */}
@@ -278,16 +199,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
       {/* Narrative panel */}
       <div
-        className="relative overflow-hidden flex-col justify-between p-11 hidden md:flex"
-        // Brand asset: the narrative panel is intentionally dark in BOTH themes,
-        // the way most products' auth split-screens are. Tokenising it would make
-        // it flip to a light surface in light mode and destroy the contrast the
-        // white type on it depends on. Everything layered on top is exempted for
-        // the same reason.
-        // eslint-disable-next-line openrisk/no-raw-colors -- brand surface, see above
-        style={{ flex: '0 0 45%', background: 'linear-gradient(150deg,#0f0f0f,#1c1c1b)' }}
+        ref={panelRef}
+        className="relative flex-col justify-between p-7 lg:p-11 hidden md:flex touch-pan-y touch-pinch-zoom"
+        style={{ flex: '0 0 45%' }}
       >
-        <div className="flex items-center gap-2.5 relative" style={cascade(0, reduced)}>
+        <GalaxyVisual panelRef={panelRef} reduced={reduced} theme={theme} />
+
+        <div className="flex items-center gap-2.5 relative select-none" style={cascade(0, reduced)}>
           <div
             className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center"
             style={{
@@ -300,31 +218,19 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div>
             <BrandWordmark size={19} style={{ color: ON_BRAND_PANEL }} />
             {/* eslint-disable-next-line openrisk/no-raw-colors -- brand surface, see above */}
-            <div className="text-[11.5px]" style={{ color: 'rgba(255,255,255,.45)' }}>
+            <div className="text-[11.5px]" style={{ color: 'rgba(255,255,255,.65)' }}>
               {copy.productTagline}
             </div>
           </div>
         </div>
 
-        <div
-          className="relative flex-1 flex items-center justify-center"
-          style={cascade(1, reduced)}
-        >
-          <div style={{ width: 280, height: 280 }}>
-            <RiskOrbit reduced={reduced} />
-          </div>
-        </div>
-
-        <div className="relative" style={cascade(2, reduced)}>
+        <div className="relative max-w-[72%]" style={cascade(1, reduced)}>
           <RotatingQuote reduced={reduced} />
         </div>
       </div>
 
       {/* Form panel */}
-      <div
-        className="flex-1 flex flex-col items-center justify-center p-8 relative"
-        style={{ background: 'var(--bg-app)' }}
-      >
+      <div className="flex-1 flex flex-col items-center justify-center p-8 relative">
         <div className="w-full max-w-[380px]">{children}</div>
 
         {/* OpenRisk is the product; OpenDefender is the company behind it. The

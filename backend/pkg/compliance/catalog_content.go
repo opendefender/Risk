@@ -137,6 +137,12 @@ var contentRevisions = map[string]contentRevision{
 	"pci-dss-4.0":     ownWordingRewrite("Descriptions rewritten in our own words at requirement-family level (D-145, D-057)", pciDSSOwnWordingRows),
 	"soc2-tsc":        ownWordingRewrite("Descriptions rewritten in our own words (D-145); P4.1 retitled to match its criterion", soc2OwnWordingRows),
 	"sox-2002":        initialContent(),
+	"umoa-cyber-2026": {
+		Version: "1.0.0",
+		Changelog: []ChangelogEntry{
+			{Version: "1.0.0", Date: "2026-12-28", Summary: "Initial content: Circulaire n°011-2026/CB/CS, articles 4 to 46 and 49 (#1891)"},
+		},
+	},
 }
 
 var semverPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)

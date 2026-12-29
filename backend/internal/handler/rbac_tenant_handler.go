@@ -31,6 +31,35 @@ func NewRBACTenantHandler(
 	}
 }
 
+// tenantPathID returns the session tenant after checking that the :tenant_id
+// path parameter names it (#1526, RR-15). The services act on an explicit
+// tenant id, so the only safe id is the session's: any other value, foreign,
+// unknown or not a UUID, gets the same answer as an unknown tenant. A session
+// without a tenant fails closed (status 401, never uuid.Nil). status is 0 when
+// the request may proceed.
+func tenantPathID(c *fiber.Ctx) (tenantID uuid.UUID, status int) {
+	tenantID = safeGetUUID(c, "tenantID")
+	if tenantID == uuid.Nil {
+		return uuid.Nil, fiber.StatusUnauthorized
+	}
+	pathID, err := uuid.Parse(c.Params("tenant_id"))
+	if err != nil || pathID != tenantID {
+		return uuid.Nil, fiber.StatusNotFound
+	}
+	return tenantID, 0
+}
+
+// tenantPathDenied answers a refused tenantPathID. The 404 body is the one the
+// handlers give for an unknown tenant.
+func tenantPathDenied(c *fiber.Ctx, status int) error {
+	if status == fiber.StatusUnauthorized {
+		return c.Status(status).JSON(fiber.Map{"error": "unauthorized"})
+	}
+	return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+		"error": "tenant not found",
+	})
+}
+
 // ListTenantsResponse contains paginated tenant list
 type ListTenantsResponse struct {
 	Tenants    []domain.Tenant `json:"tenants"`
@@ -121,7 +150,10 @@ type GetTenantResponse struct {
 
 // GetTenant retrieves a specific tenant
 func (h *RBACTenantHandler) GetTenant(c *fiber.Ctx) error {
-	tenantID := safeGetUUID(c, "tenantID")
+	tenantID, status := tenantPathID(c)
+	if status != 0 {
+		return tenantPathDenied(c, status)
+	}
 
 	ctx := c.Context()
 
@@ -227,7 +259,10 @@ type UpdateTenantRequest struct {
 
 // UpdateTenant updates an existing tenant
 func (h *RBACTenantHandler) UpdateTenant(c *fiber.Ctx) error {
-	tenantID := safeGetUUID(c, "tenantID")
+	tenantID, status := tenantPathID(c)
+	if status != 0 {
+		return tenantPathDenied(c, status)
+	}
 	userID := safeGetUUID(c, "userID")
 
 	var req UpdateTenantRequest
@@ -279,7 +314,10 @@ func (h *RBACTenantHandler) UpdateTenant(c *fiber.Ctx) error {
 
 // DeleteTenant deletes a tenant (owner only)
 func (h *RBACTenantHandler) DeleteTenant(c *fiber.Ctx) error {
-	tenantID := safeGetUUID(c, "tenantID")
+	tenantID, status := tenantPathID(c)
+	if status != 0 {
+		return tenantPathDenied(c, status)
+	}
 	userID := safeGetUUID(c, "userID")
 
 	ctx := c.Context()
@@ -323,7 +361,10 @@ type GetTenantUsersResponse struct {
 
 // GetTenantUsers retrieves all users in a tenant
 func (h *RBACTenantHandler) GetTenantUsers(c *fiber.Ctx) error {
-	tenantID := safeGetUUID(c, "tenantID")
+	tenantID, status := tenantPathID(c)
+	if status != 0 {
+		return tenantPathDenied(c, status)
+	}
 	userID := safeGetUUID(c, "userID")
 
 	limit := 20
@@ -382,7 +423,10 @@ type GetTenantStatsResponse struct {
 
 // GetTenantStats retrieves statistics for a tenant
 func (h *RBACTenantHandler) GetTenantStats(c *fiber.Ctx) error {
-	tenantID := safeGetUUID(c, "tenantID")
+	tenantID, status := tenantPathID(c)
+	if status != 0 {
+		return tenantPathDenied(c, status)
+	}
 
 	ctx := c.Context()
 

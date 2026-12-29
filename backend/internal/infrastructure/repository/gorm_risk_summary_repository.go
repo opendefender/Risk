@@ -240,13 +240,21 @@ func (r *GormRiskRepository) ActiveExposureInputs(ctx context.Context, tenantID 
 	}
 	var risks []domain.Risk
 	if err := r.activeRisks(ctx, tenantID).
-		Select("SLEXAF", "ARO", "Criticality").
+		// The loss components are read so Quantified is Risk.HasLossFigures
+		// itself, not a second rule that could drift from it (#1849).
+		Select("SLEXAF", "ARO", "Criticality", "FinesXAF", "DataLossCostXAF",
+			"OtherDirectCostXAF", "DowntimeHours", "HourlyDowntimeCostXAF").
 		Find(&risks).Error; err != nil {
 		return nil, fmt.Errorf("read active risk exposure: %w", err)
 	}
 	out := make([]domain.RiskExposureInput, len(risks))
 	for i := range risks {
-		out[i] = domain.RiskExposureInput{SLEXAF: risks[i].SLEXAF, ARO: risks[i].ARO, Criticality: risks[i].Criticality}
+		out[i] = domain.RiskExposureInput{
+			SLEXAF:      risks[i].SLEXAF,
+			ARO:         risks[i].ARO,
+			Criticality: risks[i].Criticality,
+			Quantified:  risks[i].HasLossFigures(),
+		}
 	}
 	return out, nil
 }

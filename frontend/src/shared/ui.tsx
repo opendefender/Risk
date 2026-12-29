@@ -92,16 +92,18 @@ export function PageHeader({
 }) {
   return (
     <div className={`flex items-end justify-between flex-wrap gap-4 mb-[18px] ${className}`}>
-      <div className="min-w-0">
+      <div className="min-w-0 max-w-full">
         {eyebrow != null && (
           <div className="text-[12.5px] text-ink-muted whitespace-nowrap mb-0.5">{eyebrow}</div>
         )}
-        <div className="flex items-center gap-3">
-          <h1 className="disp text-[28px] leading-[1.15] font-semibold tracking-display text-ink m-0">
+        {/* Wraps: on a phone the title takes the full width and the count and
+            badge go under it, instead of squeezing the title (#1846). */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5" data-testid="page-title-row">
+          <h1 className="disp text-[28px] leading-[1.15] font-semibold tracking-display text-ink m-0 min-w-0 break-words">
             {title}
           </h1>
           {count != null && (
-            <span className="text-xs font-semibold text-ink-soft px-2.5 py-1 rounded-full bg-surface-3">
+            <span className="text-xs font-semibold text-ink-soft px-2.5 py-1 rounded-full bg-surface-3 whitespace-nowrap">
               {count}
             </span>
           )}

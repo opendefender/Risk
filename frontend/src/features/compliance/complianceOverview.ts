@@ -66,7 +66,7 @@ export function useComplianceOverview() {
             );
             const passed =
               (p.ByStatus?.implemented ?? 0) + (p.ByStatus?.partially_implemented ?? 0);
-            return { ...f, total: p.Total ?? 0, passed, pct: Math.round(p.PercentComplete ?? 0) };
+            return { ...f, total: p.Total ?? 0, passed, pct: p.PercentComplete ?? 0 };
           } catch {
             return { ...f, total: 0, passed: 0, pct: 0 };
           }
