@@ -361,6 +361,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/oauth2/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the OAuth2 providers this deployment can sign in with
+         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory). The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
+         */
+        get: operations["oauth2Providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oauth2/login/{provider}": {
         parameters: {
             query?: never;
@@ -390,7 +410,7 @@ export interface paths {
         };
         /**
          * Finish an OAuth2 sign-in
-         * @description The provider's redirect back. The state cookie is checked and cleared first, so a flow gets one try. On success the session cookies are set and the browser is sent to the SPA's SSO completion page (with `next` when a safe `return_to` was given). When the account owes a second factor (an enrolled authenticator, or a role whose MFA grace is over) no session is set: the MFA step goes into an HttpOnly cookie for POST /auth/sso/mfa and the completion page gets `mfa=1`. Every failure is a 302 to /login with an `error` code: `access_denied`, `consent_required`, `provider_error`, `state_missing`, `state_invalid`, `code_missing`, `unsupported_provider`, `exchange_failed`, `userinfo_failed`, `email_unverified`, `no_email`, `account_disabled`, `no_account`, `password_account`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that already owns the address.
+         * @description The provider's redirect back. The state cookie is checked and cleared first, so a flow gets one try. On success the session cookies are set and the browser is sent to the SPA's SSO completion page (with `next` when a safe `return_to` was given). When the account owes a second factor (an enrolled authenticator, or a role whose MFA grace is over) no session is set: the MFA step goes into an HttpOnly cookie for POST /auth/sso/mfa and the completion page gets `mfa=1`. Every failure is a 302 to /login with an `error` code: `access_denied`, `consent_required`, `provider_error`, `state_missing`, `state_invalid`, `code_missing`, `unsupported_provider`, `exchange_failed`, `userinfo_failed`, `email_unverified`, `no_email`, `account_disabled`, `no_account`, `password_account`, `identity_changed`, `seat_limit`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that already owns the address. A flow started with `invitation` returns to /invitations/accept instead, with `token` and possibly `invitation_invalid`, `invitation_mismatch`, `invitation_account_exists` or `identity_in_use`.
          */
         get: operations["oauth2Callback"];
         put?: never;
@@ -4900,6 +4920,13 @@ export interface components {
             type: "string" | "text" | "number" | "integer" | "boolean" | "enum" | "multi_enum" | "date" | "ip" | "ip_list" | "hostname" | "cidr" | "url" | "email" | "string_list";
             required?: boolean;
             enum?: string[];
+            /** @description Display labels of the enum values, keyed by stored value. The stored value is an unaccented machine key and never changes; clients show the label for their locale. */
+            enum_labels?: {
+                [key: string]: {
+                    fr: string;
+                    en: string;
+                };
+            };
             group?: string;
             help?: string;
             min?: number;
@@ -7266,11 +7293,36 @@ export interface operations {
             };
         };
     };
+    oauth2Providers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configured providers, possibly none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        providers: ("google" | "github" | "azure")[];
+                    };
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
     oauth2Login: {
         parameters: {
             query?: {
                 /** @description Root-relative path to land on after sign-in */
                 return_to?: string;
+                /** @description Token of an organisation invitation. The callback then accepts that invitation and creates the account, and failures return to /invitations/accept instead of /login */
+                invitation?: string;
                 lang?: "fr" | "en";
             };
             header?: never;
@@ -9411,6 +9463,28 @@ export interface operations {
             };
             /** @description Risk not found in the caller's tenant */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The risk changed while the request was processed (code risk_changed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        /** @enum {string} */
+                        code?: "risk_changed";
+                    };
+                };
+            };
+            /** @description The change was not saved, the risk is unchanged */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

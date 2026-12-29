@@ -28,7 +28,7 @@ func TestTransitionNotice_Success(t *testing.T) {
 	repo.risk.OwnerID = &owner
 	notices := &recordedNotices{}
 
-	_, err := NewTransitionRiskStateUseCase(repo).WithNotices(notices).
+	_, err := newLifecycleUC(repo).WithNotices(notices).
 		Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateAssessed, Actor: uuid.New()})
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestTransitionNotice_EndStateIsRiskResolved(t *testing.T) {
 	repo.risk.OwnerID = &owner
 	notices := &recordedNotices{}
 
-	if _, err := NewTransitionRiskStateUseCase(repo).WithNotices(notices).
+	if _, err := newLifecycleUC(repo).WithNotices(notices).
 		Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateClosed, Actor: uuid.New()}); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestTransitionNotice_NotFound(t *testing.T) {
 	repo.risk.OwnerID = &owner
 	notices := &recordedNotices{}
 
-	_, err := NewTransitionRiskStateUseCase(repo).WithNotices(notices).
+	_, err := newLifecycleUC(repo).WithNotices(notices).
 		Execute(context.Background(), uuid.New(), id, TransitionRiskStateInput{To: domain.StateAssessed, Actor: uuid.New()})
 	if err == nil {
 		t.Fatal("cross-tenant transition must fail")
@@ -90,7 +90,7 @@ func TestTransitionNotice_Unauthorized(t *testing.T) {
 	owner := uuid.New()
 	repo.risk.OwnerID = &owner
 	notices := &recordedNotices{}
-	uc := NewTransitionRiskStateUseCase(repo).WithNotices(notices)
+	uc := newLifecycleUC(repo).WithNotices(notices)
 
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateAssessed, Actor: owner}); err != nil {
 		t.Fatal(err)

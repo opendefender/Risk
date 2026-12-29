@@ -31,6 +31,8 @@ export interface Quote {
   fr: string;
   en: string;
   author: string;
+  /** English rendering of the attribution when it is not a plain name. */
+  authorEn?: string;
 }
 
 export const QUOTES: readonly Quote[] = [
@@ -68,6 +70,7 @@ export const QUOTES: readonly Quote[] = [
     fr: 'Avec assez d’yeux, tous les bugs deviennent évidents.',
     en: 'Given enough eyeballs, all bugs are shallow.',
     author: 'Loi de Linus — Eric S. Raymond',
+    authorEn: 'Linus’s law — Eric S. Raymond',
   },
   {
     fr: 'En Dieu nous croyons. Tous les autres doivent apporter des données.',
@@ -83,11 +86,6 @@ export const QUOTES: readonly Quote[] = [
     fr: 'Mieux vaut prévenir que guérir.',
     en: 'An ounce of prevention is worth a pound of cure.',
     author: 'Benjamin Franklin',
-  },
-  {
-    fr: 'La mesure de l’intelligence, c’est la capacité de changer.',
-    en: 'The measure of intelligence is the ability to change.',
-    author: 'Albert Einstein',
   },
   {
     fr: 'Ce que l’on anticipe arrive rarement ; ce que l’on attend le moins arrive généralement.',
@@ -152,6 +150,7 @@ export interface AuthCopy {
   forgotPassword: string;
   signIn: string;
   signingIn: string;
+  creatingAccount: string;
   orContinueWith: string;
   noAccount: string;
   createAccount: string;
@@ -265,6 +264,12 @@ export type OAuthErrorCode =
   | 'no_account'
   | 'password_account'
   | 'provider_conflict'
+  | 'identity_changed'
+  | 'seat_limit'
+  | 'invitation_invalid'
+  | 'invitation_mismatch'
+  | 'invitation_account_exists'
+  | 'identity_in_use'
   | 'mfa_restart'
   | 'internal';
 
@@ -283,6 +288,7 @@ const fr: AuthCopy = {
   forgotPassword: 'Mot de passe oublié ?',
   signIn: 'Se connecter',
   signingIn: 'Connexion…',
+  creatingAccount: 'Création du compte…',
   orContinueWith: 'ou continuer avec',
   noAccount: 'Pas encore de compte ?',
   createAccount: 'Créer un compte',
@@ -394,6 +400,17 @@ const fr: AuthCopy = {
     password_account:
       'Ce compte se connecte avec un mot de passe. Utilisez votre adresse e-mail et votre mot de passe.',
     provider_conflict: 'Cette adresse est déjà associée à un autre fournisseur.',
+    identity_changed:
+      'Ce compte est lié à une autre identité chez ce fournisseur. Contactez votre administrateur.',
+    seat_limit:
+      "Votre organisation a atteint son nombre maximal d'utilisateurs. Contactez votre administrateur.",
+    invitation_invalid: "Cette invitation n'est plus valable. Demandez-en une nouvelle.",
+    invitation_mismatch:
+      "Le compte choisi chez le fournisseur ne correspond pas à l'adresse invitée. Choisissez le compte de cette adresse, ou définissez un mot de passe.",
+    invitation_account_exists:
+      'Un compte existe déjà pour cette adresse. Connectez-vous, puis rouvrez ce lien.',
+    identity_in_use:
+      'Cette identité ouvre déjà un autre compte OpenDefender Risk. Choisissez-en une autre, ou définissez un mot de passe.',
     mfa_restart:
       'Cette étape de vérification a expiré ou a été refusée. Relancez la connexion depuis cette page.',
     internal: 'Une erreur est survenue pendant la connexion. Réessayez dans un instant.',
@@ -421,6 +438,7 @@ const en: AuthCopy = {
   forgotPassword: 'Forgot password?',
   signIn: 'Sign in',
   signingIn: 'Signing in…',
+  creatingAccount: 'Creating account…',
   orContinueWith: 'or continue with',
   noAccount: 'No account yet?',
   createAccount: 'Create an account',
@@ -526,6 +544,17 @@ const en: AuthCopy = {
       'No OpenDefender Risk account is linked to this address. Ask your administrator for an invitation.',
     password_account: 'This account signs in with a password. Use your email address and password.',
     provider_conflict: 'This address is already linked to a different provider.',
+    identity_changed:
+      'This account is linked to another identity at that provider. Contact your administrator.',
+    seat_limit:
+      'Your organization has reached its maximum number of users. Contact your administrator.',
+    invitation_invalid: 'This invitation is no longer valid. Ask for a new one.',
+    invitation_mismatch:
+      'The account you chose at the provider does not match the invited address. Choose the account for that address, or set a password.',
+    invitation_account_exists:
+      'An account already exists for this address. Sign in, then open this link again.',
+    identity_in_use:
+      'This identity already opens another OpenDefender Risk account. Choose another one, or set a password.',
     mfa_restart:
       'This verification step expired or was refused. Start the sign-in again from this page.',
     internal: 'Something went wrong during sign-in. Please try again shortly.',

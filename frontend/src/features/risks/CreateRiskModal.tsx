@@ -53,15 +53,8 @@ import { useUIStore } from '../../store/uiStore';
 import { useInvalidateActivation, useOnboardingSuggestions } from '../onboarding/useActivation';
 import type { RiskSuggestion } from '../../services/activationService';
 import type { LocaleCode } from '../../i18n/locales';
-import { LevelPicker } from './LevelPicker';
+import { ScoreRangeFields } from './ScoreRangeFields';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
-import {
-  LEVELS,
-  impactForLevel,
-  impactLevel,
-  probabilityForLevel,
-  probabilityLevel,
-} from './riskLevels';
 import { useRegisterMembers } from './useRiskRegisterData';
 import { memberName } from './riskMembers';
 
@@ -143,9 +136,9 @@ export const CreateRiskModal = ({
       description: '',
       category_id: '',
       owner_id: '',
-      // Level 3 of each, as the design starts: the midpoints of their buckets.
-      probability: probabilityForLevel(3),
-      impact: impactForLevel(3),
+      // Same scales as the edit form (engine: P 0-1, I 0-10), starting mid-range.
+      probability: 0.5,
+      impact: 5,
       asset_ids: initialAssetIds ?? [],
       tags: [],
     },
@@ -168,7 +161,12 @@ export const CreateRiskModal = ({
   }, [isOpen, fetchAssets]);
 
   // The live figure comes from the server, debounced at 300 ms.
-  const { data: preview } = useScorePreview({ scope: 'risk', probability, impact }, isOpen);
+  const previewQuery = useScorePreview({ scope: 'risk', probability, impact }, isOpen);
+  // #1863: the last good figure is kept while the next loads, so a preview
+  // that kept failing left the first number on screen whatever the pickers
+  // said. A failure now shows as one, never as a stale score.
+  const preview = previewQuery.isError ? undefined : previewQuery.data;
+  const previewStale = previewQuery.isPlaceholderData || previewQuery.isFetching;
 
   const handleClose = () => {
     reset();
@@ -231,8 +229,6 @@ export const CreateRiskModal = ({
   const pickableAssets: ListboxOption[] = assets
     .filter((a) => !assetIds.includes(a.id))
     .map((a) => ({ value: a.id, label: a.name }));
-  const pNames = LEVELS.map((k) => t(`risks.level.probability.${k}`));
-  const iNames = LEVELS.map((k) => t(`risks.level.impact.${k}`));
 
   // The register's own score and band, from the server (POST /score/preview).
   const band = preview?.risk_criticality;
@@ -324,28 +320,20 @@ export const CreateRiskModal = ({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <LevelPicker
-              label={t('risks.probability')}
-              level={probabilityLevel(probability)}
-              levelNames={pNames}
-              exact={formatProbability(locale, probability)}
-              disabled={isSubmitting}
-              testId="create-risk-p"
-              help={<FieldHelp field="probability" lang={lang} sector={sector} />}
-              onPick={(k) => setValue('probability', probabilityForLevel(k), { shouldDirty: true })}
-            />
-            <LevelPicker
-              label={t('risks.impact')}
-              level={impactLevel(impact)}
-              levelNames={iNames}
-              exact={formatImpact(locale, impact)}
-              disabled={isSubmitting}
-              testId="create-risk-i"
-              help={<FieldHelp field="impact" lang={lang} sector={sector} />}
-              onPick={(k) => setValue('impact', impactForLevel(k), { shouldDirty: true })}
-            />
-          </div>
+          <ScoreRangeFields
+            idPrefix="create-risk"
+            probability={probability}
+            impact={impact}
+            probabilityProps={register('probability', { valueAsNumber: true })}
+            impactProps={register('impact', { valueAsNumber: true })}
+            probabilityLabel={t('risks.probability')}
+            impactLabel={t('risks.impact')}
+            probabilityError={errors.probability?.message}
+            impactError={errors.impact?.message}
+            probabilityHelp={<FieldHelp field="probability" lang={lang} sector={sector} />}
+            impactHelp={<FieldHelp field="impact" lang={lang} sector={sector} />}
+            disabled={isSubmitting}
+          />
 
           <div
             className="flex items-center gap-3.5 px-3.5 py-3 rounded-[10px] bg-surface-1 border border-border-subtle"
@@ -353,15 +341,33 @@ export const CreateRiskModal = ({
           >
             <span
               className="mono text-[26px] font-semibold leading-none"
-              style={{ color: bandTextColor(band) }}
+              style={{ color: bandTextColor(band), opacity: previewStale ? 0.55 : 1 }}
+              aria-busy={previewStale}
             >
               {formatScoreOf30(locale, preview?.risk_score)}
             </span>
             <span className="flex-1 min-w-0 text-[12.5px] text-ink-soft">
               <span className="block">{t('risks.new.liveScore')}</span>
-              <span className="block text-[11.5px] text-ink-muted">
-                {t('risks.new.liveScoreHint')}
-              </span>
+              {previewQuery.isError ? (
+                <span
+                  className="block text-[11.5px] text-danger-text"
+                  role="alert"
+                  data-testid="create-risk-score-error"
+                >
+                  {t('risks.new.liveScoreError')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => void previewQuery.refetch()}
+                    className="font-semibold underline"
+                  >
+                    {t('risks.new.liveScoreRetry')}
+                  </button>
+                </span>
+              ) : (
+                <span className="block text-[11.5px] text-ink-muted">
+                  {t('risks.new.liveScoreHint')}
+                </span>
+              )}
             </span>
             {bandText && (
               <span

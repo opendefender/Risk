@@ -181,7 +181,9 @@
         "titleLong": "L’intitulé ne peut pas dépasser 100 caractères.",
         "descriptionLong": "La description ne peut pas dépasser 5 000 caractères."
       },
-      "assetsLabel": "Actifs concernés"
+      "assetsLabel": "Actifs concernés",
+      "liveScoreError": "Aperçu indisponible : le score sera calculé à l’enregistrement.",
+      "liveScoreRetry": "Réessayer"
     },
     "scoreName": "Score P×I×C"
   },
@@ -465,6 +467,19 @@
     }
   },
   "assets": {
+    "typeLabel": {
+      "Server": "Serveur",
+      "Application": "Application",
+      "Cloud": "Cloud",
+      "Database": "Base de données",
+      "SaaS": "SaaS",
+      "Storage": "Stockage",
+      "Network": "Réseau",
+      "Laptop": "Poste de travail",
+      "Data": "Données",
+      "User": "Utilisateur",
+      "Supplier": "Fournisseur"
+    },
     "title": "Inventaire des actifs",
     "description": "Gérez l'infrastructure et les risques associés.",
     "createAsset": "Ajouter un actif",
@@ -490,7 +505,9 @@
       "name": "Nom de l'actif",
       "type": "Type",
       "criticality": "Criticité",
-      "owner": "Propriétaire"
+      "owner": "Propriétaire",
+      "requiredAttribute": "Champ obligatoire",
+      "missingAttributes": "Renseignez les champs obligatoires signalés ci-dessous."
     },
     "criticality": {
       "LOW": "Faible",
@@ -2540,7 +2557,9 @@
       "tags": "Étiquettes",
       "updated": "Mis à jour",
       "category": "Catégorie",
-      "aleUnit": "ALE (M {currency})"
+      "aleUnit": "ALE (M {currency})",
+      "aleReference": "réf.",
+      "aleReferenceHint": "Valeur de référence de la criticité : ce risque n’a pas encore de quantification propre (perte unitaire × fréquence)."
     },
     "trend": {
       "up": "En hausse",

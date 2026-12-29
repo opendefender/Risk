@@ -195,7 +195,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 
 Ce qui manque ou n'est pas prouvé aujourd'hui :
 
-- **L'authentification unique (SSO) n'est pas encore utilisable.** SAML2 est désactivé ([#1045](https://github.com/opendefender/Risk/issues/1045)) et aucun écran ne crée de compte SSO ([#1165](https://github.com/opendefender/Risk/issues/1165)).
+- **La connexion SAML2 est désactivée** ([#1045](https://github.com/opendefender/Risk/issues/1045)). La connexion par Google, GitHub et Microsoft Entra fonctionne une fois configurée par l'opérateur ; un compte vient d'une invitation ou d'un domaine de messagerie autorisé. Un compte qui a un mot de passe ne peut pas passer à un fournisseur.
 - **Aucun référentiel n'a été relu par un professionnel qualifié** ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - **Les artefacts de version et les images conteneur ne sont pas signés** ([#795](https://github.com/opendefender/Risk/issues/795)).
 - **Les signatures de preuve sont stockées mais jamais vérifiées.** La chaîne de garde est enregistrée, mais aucun écran ne l'affiche et sa ligne de matrice attend une vérification ; le coffre inviolable est prévu ([#380](https://github.com/opendefender/Risk/issues/380)).

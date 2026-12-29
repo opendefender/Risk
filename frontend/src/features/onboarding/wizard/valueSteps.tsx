@@ -18,6 +18,8 @@ import { ShieldCheck } from 'lucide-react';
 
 import { useUIStore } from '../../../store/uiStore';
 import { useAuthStore } from '../../../hooks/useAuthStore';
+import { useI18n } from '../../../hooks/useI18n';
+import { riskLevelLabel } from '../../../shared/labels';
 import { StepShell } from './stepPrimitives';
 import { num, useStepNav, useStoredAnswers } from './stepNav';
 import { useOnboardingState, usePosture, usePrefersReducedMotion } from '../useActivation';
@@ -61,7 +63,9 @@ function bandColor(band: string): string {
 // ---------------------------------------------------------------------------
 
 export function ScoreStep() {
+  const { fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const stored = useStoredAnswers('score');
   const { go, busy, error, retry } = useStepNav('score');
@@ -180,7 +184,7 @@ export function ScoreStep() {
             max={10}
             step={0.5}
             value={impact}
-            display={impact.toFixed(1)}
+            display={nf.fixed(impact, 1)}
             onChange={setImpact}
           />
 
@@ -198,10 +202,10 @@ export function ScoreStep() {
               {tr('Score', 'Score')}
             </div>
             <div className="text-[24px] font-bold tabular-nums" style={{ color: bandColor(band) }}>
-              {score.toFixed(2)}
+              {nf.fixed(score, 2)}
             </div>
             <div className="text-[12px] text-ink-soft mt-0.5">
-              {tr('Niveau', 'Level')} : {band}
+              {tr('Niveau', 'Level')} : {riskLevelLabel(t, band)}
             </div>
           </div>
 
@@ -281,6 +285,7 @@ function Matrix({
   score: number;
   tr: (fr: string, en: string) => string;
 }) {
+  const { fmt: nf } = useI18n();
   const reduced = usePrefersReducedMotion();
 
   return (
@@ -322,7 +327,7 @@ function Matrix({
                         is WHAT they scored. Showing the band's arithmetic put
                         two different figures on screen for one thing — the
                         readout said 6.30 beside a cell saying 5.6. */}
-                    {active ? score.toFixed(1) : ''}
+                    {active ? nf.fixed(score, 1) : ''}
                   </td>
                 );
               })}
@@ -363,13 +368,28 @@ export function CoverStep() {
     return (targetId && top.find((r) => r.id === targetId)) || top[0];
   }, [posture, targetId]);
 
+  // The heading says only what the data shows (#1863). It used to announce
+  // that the framework "already covers part of this risk" and then display
+  // "no control mapped" with the same figure twice, on the screen meant to
+  // convince. With no mapped control it now says what will bring the risk down.
+  const covered = !!risk?.residual.coverage.measured;
+  const title = covered
+    ? tr('Ce que vos contrôles couvrent déjà', 'What your controls already cover')
+    : tr('Ce qui fera baisser ce risque', 'What will bring this risk down');
+  const subtitle = covered
+    ? tr(
+        'Vos contrôles couvrent déjà une partie de ce risque. Voici l’écart entre son score inhérent et son score résiduel, calculé par le serveur à partir de vos propres contrôles.',
+        'Your controls already cover part of this risk. Here is the gap between its inherent score and its residual score, computed by the server from your own controls.',
+      )
+    : tr(
+        'Le score résiduel baisse dès qu’un contrôle de votre référentiel est rattaché à ce risque et mis en œuvre. Il est calculé par le serveur, jamais estimé.',
+        'The residual score falls as soon as a control from your framework is mapped to this risk and implemented. The server computes it; nothing is estimated.',
+      );
+
   return (
     <StepShell
-      title={tr('Ce que vos contrôles couvrent déjà', 'What your controls already cover')}
-      subtitle={tr(
-        'Le référentiel que vous venez d’importer couvre déjà une partie de ce risque. Voici l’écart entre son score inhérent et son score résiduel, calculé par le serveur à partir de vos propres contrôles.',
-        'The framework you just imported already covers part of this risk. Here is the gap between its inherent score and its residual score, computed by the server from your own controls.',
-      )}
+      title={title}
+      subtitle={subtitle}
       onBack={() => go({}, -1)}
       onNext={() => go({ by: user?.id ?? '' }, 1)}
       nextLabel={tr('Voir ma posture', 'See my posture')}
@@ -439,39 +459,46 @@ function ResidualCard({
     >
       <div className="text-[13.5px] font-semibold text-ink mb-3 truncate">{risk.title}</div>
 
-      <div className="flex items-end gap-5">
-        <Figure label={tr('Inhérent', 'Inherent')} value={risk.residual.inherent} muted />
-        <ShieldCheck
-          size={18}
-          aria-hidden="true"
-          style={{
-            color: risk.residual.coverage.measured ? 'var(--low)' : 'var(--fg-muted)',
-            marginBottom: 6,
-          }}
-        />
-        <Figure
-          label={tr('Résiduel', 'Residual')}
-          value={shown}
-          color={bandColor(band)}
-          testId="cover-residual-value"
-          reduced={reduced}
-        />
-      </div>
-
       {risk.residual.coverage.measured ? (
-        <div className="text-[12px] text-ink-soft mt-3" role="status" aria-live="polite">
-          {tr(
-            `${risk.residual.coverage.applicable} contrôle(s) rattaché(s) — réduction de ${risk.residual.reduction}`,
-            `${risk.residual.coverage.applicable} control(s) mapped — down by ${risk.residual.reduction}`,
-          )}
-        </div>
+        <>
+          <div className="flex items-end gap-5">
+            <Figure label={tr('Inhérent', 'Inherent')} value={risk.residual.inherent} muted />
+            <ShieldCheck
+              size={18}
+              aria-hidden="true"
+              style={{ color: 'var(--low)', marginBottom: 6 }}
+            />
+            <Figure
+              label={tr('Résiduel', 'Residual')}
+              value={shown}
+              color={bandColor(band)}
+              testId="cover-residual-value"
+              reduced={reduced}
+            />
+          </div>
+          <div className="text-[12px] text-ink-soft mt-3" role="status" aria-live="polite">
+            {tr(
+              `${risk.residual.coverage.applicable} contrôle(s) rattaché(s) — réduction de ${risk.residual.reduction}`,
+              `${risk.residual.coverage.applicable} control(s) mapped — down by ${risk.residual.reduction}`,
+            )}
+          </div>
+        </>
       ) : (
-        <div className="text-[12px] text-ink-muted mt-3">
-          {tr(
-            'Aucun contrôle rattaché pour l’instant — le résiduel égale l’inhérent.',
-            'No control mapped yet — the residual equals the inherent score.',
-          )}
-        </div>
+        <>
+          {/* One figure, not "1.9 → 1.9": with nothing mapped there is no
+              residual to show, only the score the risk starts from. */}
+          <Figure
+            label={tr('Score actuel', 'Current score')}
+            value={risk.residual.inherent}
+            testId="cover-inherent-value"
+          />
+          <div className="text-[12px] text-ink-soft mt-3" data-testid="cover-next-action">
+            {tr(
+              'Aucun contrôle n’est encore rattaché à ce risque. Après l’onboarding, ouvrez « Risques non mappés » et cliquez sur « Rattacher » : le résiduel baissera dès que le contrôle sera mis en œuvre.',
+              'No control is mapped to this risk yet. After onboarding, open “Unmapped risks” and click “Map”: the residual falls once the control is implemented.',
+            )}
+          </div>
+        </>
       )}
     </div>
   );

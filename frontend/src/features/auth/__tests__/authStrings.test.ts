@@ -127,6 +127,12 @@ describe('auth copy', () => {
       'no_account',
       'password_account',
       'provider_conflict',
+      'identity_changed',
+      'seat_limit',
+      'invitation_invalid',
+      'invitation_mismatch',
+      'invitation_account_exists',
+      'identity_in_use',
       'mfa_restart',
       'internal',
     ];
@@ -181,5 +187,27 @@ describe('providerLabel', () => {
 
   it('passes unknown ids through rather than blanking them', () => {
     expect(providerLabel('okta')).toBe('okta');
+  });
+});
+
+describe('quote attributions (#1868)', () => {
+  it('does not ship the misattributed Einstein line', () => {
+    expect(QUOTES.some((q) => /einstein/i.test(q.author))).toBe(false);
+    expect(QUOTES.some((q) => /measure of intelligence/i.test(q.en))).toBe(false);
+  });
+
+  it('attributes Linus’s law in English on the English screen', () => {
+    const linus = QUOTES.find((q) => /Raymond/.test(q.author));
+    expect(linus?.author).toBe('Loi de Linus — Eric S. Raymond');
+    expect(linus?.authorEn).toBe('Linus’s law — Eric S. Raymond');
+  });
+
+  it('has distinct sign-up and sign-in busy labels in both languages', () => {
+    for (const lang of ['fr', 'en'] as const) {
+      const c = authCopy(lang);
+      expect(c.creatingAccount).not.toBe(c.signingIn);
+      expect(c.creatingAccount.trim()).not.toBe('');
+    }
+    expect(authCopy('fr').creatingAccount).toBe('Création du compte…');
   });
 });

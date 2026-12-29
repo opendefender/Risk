@@ -9,6 +9,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **Accounts that sign in with a provider** (#1165): an invitation can be accepted with
+  Google, GitHub or Microsoft instead of a password, when the provider has verified the
+  invited address. Operators can also set `OAUTH2_ALLOWED_DOMAINS` and
+  `OAUTH2_DEFAULT_ORGANIZATION` so that a verified address on their domain gets an account,
+  with no permission, at first sign-in. This is off by default, and a wrong value stops the
+  boot. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#sso-accounts).
 - **UMOA cybersecurity framework** (#1891): Circulaire n°011-2026/CB/CS of the UMOA Banking
   Commission, in force on 1 January 2027, is importable: 107 controls on articles 4 to 46
   and 49, each citing its article. It is suggested at onboarding to banking and finance
@@ -43,6 +49,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   administrator stays under the address it has and nothing asks for the new variable. A new
   install needs `INITIAL_ADMIN_EMAIL` or the `/setup` page. Scripts that signed in as
   `admin@opendefender.app` on a fresh install must use their own address.
+
+### Security
+- A second identity at the same provider is no longer linked to an account that already has
+  one, and a password reset no longer sets a password on an account that signs in with a
+  provider (#1165).
 
 ### Fixed
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).

@@ -13,6 +13,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog/log"
+
+	"github.com/opendefender/openrisk/internal/clientip"
 )
 
 // OperatorKeyHeader carries the operator key on the routes only the operator of
@@ -69,7 +71,7 @@ func RequireOperatorKey(expectedHash string) fiber.Handler {
 		match := subtle.ConstantTimeCompare(got[:], ref) == 1
 		if want == nil || !match || len(key) < OperatorKeyMinLength {
 			if key != "" {
-				ev := log.Warn().Str("event", "operator_key_refused").Str("ip", c.IP()).Str("path", c.Path())
+				ev := log.Warn().Str("event", "operator_key_refused").Str("ip", clientip.FromFiber(c)).Str("path", c.Path())
 				if rc := GetContext(c); rc != nil {
 					ev = ev.Str("user_id", rc.UserID.String()).Str("tenant_id", rc.OrganizationID.String())
 				}

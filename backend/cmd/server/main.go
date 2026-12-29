@@ -68,6 +68,7 @@ import (
 	tprmapp "github.com/opendefender/openrisk/internal/application/tprm"
 	vulnapp "github.com/opendefender/openrisk/internal/application/vulnerability"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/config"
 	"github.com/opendefender/openrisk/internal/domain"
 	handlers "github.com/opendefender/openrisk/internal/handler"
@@ -509,23 +510,16 @@ func main() {
 	// Ils respectent les interfaces définies dans core/ports
 	theHiveAdapter := thehive.NewTheHiveAdapter(cfg.Integrations.TheHive)
 
-	// Get organization ID for SyncEngine (multi-tenant scoping - Rule 1)
-	// In a multi-tenant setup, there would be one SyncEngine per organization
-	// For now, we use the default organization from environment or placeholder
-	organizationID := os.Getenv("SYNC_ORGANIZATION_ID")
-	if organizationID == "" {
-		// Fall back to first organization in DB or placeholder
-		// TODO: In production, each organization should have its own SyncEngine instance
-		organizationID = "550e8400-e29b-41d4-a716-446655440000" // Default placeholder
-		log.Println("Warning: SYNC_ORGANIZATION_ID not set, using default placeholder. Set this env var for proper multi-tenant operation.")
+	// The incident sync runs for one configured organization, and only when the
+	// incident source is enabled (#1863). Without both it stays off instead of
+	// polling every minute for a placeholder organization that does not exist.
+	if syncOrgID, reason := workers.IncidentSyncOrganization(cfg.Integrations.TheHive.Enabled, os.Getenv("SYNC_ORGANIZATION_ID")); reason != "" {
+		zeroLogger.Info().Str("reason", reason).Msg("incident sync disabled")
+	} else {
+		syncEngine := workers.NewSyncEngine(theHiveAdapter, syncOrgID)
+		syncEngine.Start(context.Background())
+		zeroLogger.Info().Str("organization_id", syncOrgID).Msg("incident sync started")
 	}
-
-	// Initialisation du Moteur de Synchro (Background Worker)
-	// Il tourne indépendamment de l'API HTTP
-	syncEngine := workers.NewSyncEngine(theHiveAdapter, organizationID)
-	syncEngine.Start(context.Background())
-
-	log.Println("OpenDefender SyncEngine started in background")
 
 	// =========================================================================
 	// 4. WEB SERVER SETUP (Fiber)
@@ -545,12 +539,19 @@ func main() {
 		// scoring-config store. Copying every value costs a few allocations per
 		// request and closes the whole class instead of one call site at a time.
 		Immutable: true,
-		// Trusted proxies (audit finding F-04). Fiber only resolves ProxyHeader
-		// into c.IP() when the peer socket address is in TrustedProxies. With an
-		// empty TRUSTED_PROXIES the check trusts nobody, so a client-supplied
-		// X-Forwarded-For is ignored and c.IP() falls back to the real socket IP
-		// — the safe posture for a directly exposed service. Deployments behind a
-		// load balancer must set TRUSTED_PROXIES to the balancer's addresses.
+		// Trusted proxies (audit finding F-04). The client address is resolved by
+		// clientip.FromFiber from THIS TrustedProxies list: with an empty
+		// TRUSTED_PROXIES nobody is trusted, a client-supplied X-Forwarded-For is
+		// ignored and the real socket IP is used — the safe posture for a directly
+		// exposed service. Deployments behind a load balancer must set
+		// TRUSTED_PROXIES to the balancer's addresses.
+		//
+		// Never call c.IP() in backend code (guarded by clientip's
+		// TestNoRawClientAddressReadsInBackend). Behind a trusted proxy it returns the raw
+		// X-Forwarded-For, whose first entry the client chooses, and
+		// EnableIPValidation (kept false) would only pick that leftmost entry, so
+		// neither fixes it (GHSA-85r4-9cw2-62cx). clientip.FromFiber reads the
+		// header from the right and skips the trusted proxies.
 		EnableTrustedProxyCheck: true,
 		TrustedProxies:          middleware.TrustedProxies(),
 		ProxyHeader:             fiber.HeaderXForwardedFor,
@@ -981,10 +982,12 @@ func main() {
 	patHandler := authhandler.NewPATHandler(patService, authAudit)
 
 	// Password reset use cases + handler.
-	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer)
+	// Neither half sets a password on an account that signs in through a provider.
+	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer).
+		WithProviderLinks(oauthLinkRepo)
 	confirmResetUseCase := auth.NewConfirmPasswordResetUseCase(
 		userRepo, passwordResetRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	).WithLoginLockClearer(loginAttemptStore)
+	).WithLoginLockClearer(loginAttemptStore).WithProviderLinks(oauthLinkRepo)
 	passwordHandler := authhandler.NewPasswordHandler(
 		requestResetUseCase, confirmResetUseCase, passwordPolicy, appBaseURL, authAudit,
 	).WithChangePassword(auth.NewChangePasswordUseCase(
@@ -1032,9 +1035,9 @@ func main() {
 		WithTrustedDevices(deviceCookies)
 
 	// OAuth identity resolution: known link → verified-email link → provision.
-	// No provisioner is wired, so an identity with no OpenRisk account is refused
-	// rather than silently admitted — SSO here signs EXISTING members in, it does
-	// not create tenants. See internal/application/auth/oauth_link.go.
+	// An identity with no account is refused unless the operator allowed its
+	// domain: the provisioner is wired with the membership service (§5.10). SSO
+	// never creates a tenant. See internal/application/auth/oauth_link.go.
 	oauthResolveUseCase := auth.NewResolveOAuthIdentityUseCase(userRepo, oauthLinkRepo)
 	handlers.ConfigureOAuth2Resolver(oauthResolveUseCase, appBaseURL)
 
@@ -1131,6 +1134,7 @@ func main() {
 	api.Post("/setup/admin", authLimits.Reset, setupHandler.CompleteSetup)
 
 	// --- OAuth2 Routes ---
+	api.Get("/auth/oauth2/providers", handlers.OAuth2Providers)
 	api.Get("/auth/oauth2/login/:provider", handlers.OAuth2Login)
 	api.Get("/auth/oauth2/callback/:provider", handlers.OAuth2Callback)
 
@@ -1256,9 +1260,9 @@ func main() {
 			c.SetUserContext(audittrailinfra.WithActor(c.UserContext(), audittrailinfra.Actor{
 				ID:        actorID,
 				TenantID:  mw.OrganizationID,
-				IPAddress: c.IP(),
+				IPAddress: clientip.FromFiber(c),
 				UserAgent: c.Get("User-Agent"),
-				RequestID: c.Get("X-Request-ID"),
+				RequestID: middleware.RequestIDHeader(c),
 			}))
 		}
 		return c.Next()
@@ -1609,17 +1613,16 @@ func main() {
 	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
 	// every sub-action done" and "RESIDUAL_ACCEPTED needs a validated Governance
 	// approval" are answered from real data rather than trusted from the client.
-	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo).
+	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
 		WithMitigations(newMitigationInspector(
 			repository.NewGormMitigationRepository(database.DB),
 			repository.NewGormMitigationSubActionRepository(database.DB),
 		)).
 		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
 		WithNotices(requestNoticeDispatcher).
-		// #811 — an acceptance is dated: the tenant caps its length, and the
-		// approver, date and expiry go into the hash-chained trail.
-		WithAcceptancePolicy(orgRepo).
-		WithJournal(auditChainRepo)
+		// #811 — an acceptance is dated: the tenant caps its length. The approver,
+		// date and expiry go into the hash-chained trail with the change.
+		WithAcceptancePolicy(orgRepo)
 	riskHandler := handlers.NewRiskHandler(createRiskUseCase, getRiskUseCase, listRisksUseCase, updateRiskUseCase, deleteRiskUseCase, markReviewedUseCase, transitionStateUseCase, redisClientInstance, riskQuantifier).
 		WithFinancialPresenters(financialPresenters).
 		// #913 — register header, view tabs and band pills. ale_xaf is null unless
@@ -1713,11 +1716,6 @@ func main() {
 	//
 	// Registered BEFORE the parameterised risk routes so "bulk" can never be
 	// parsed as a risk id, the same Fiber trap as /assets/statistics.
-	//
-	// Until now this endpoint existed only inside the RegisterRoutes method of
-	// internal/api/http/handlers, which nothing calls — the package is not wired
-	// into main.go (see gorm_risk_repository.go:638). So the use case was
-	// unreachable, and #581's fixes would have landed in dead code.
 	protected.Post("/risks/bulk", riskUpdate, riskHandler.BulkAction)
 
 	// Governed bulk operations on the risk register (#599), the same engine and
@@ -3124,7 +3122,21 @@ func main() {
 		// ask them. Without this the route guard would hold a newly joined
 		// colleague in front of a form about a tenant they cannot edit.
 		WithOnboarding(activationRepo).
+		WithSSOAccounts(oauthLinkRepo).
 		WithBaseURL(appBaseURL)
+	// #1165 — the two ways to get an account that signs in through a provider:
+	// accept an invitation with it, or hold an address on a domain the operator
+	// allowed. The second is off unless OAUTH2_ALLOWED_DOMAINS is set, and a
+	// half-made configuration stops the boot.
+	handlers.ConfigureOAuth2Invitations(membershipSvc)
+	domainProvisioner, err := membership.NewDomainProvisioner(context.Background(), membershipSvc, orgRepo,
+		os.Getenv("OAUTH2_ALLOWED_DOMAINS"), os.Getenv("OAUTH2_DEFAULT_ORGANIZATION"))
+	if err != nil {
+		log.Fatalf("FATAL: SSO account creation is misconfigured: %v", err)
+	}
+	if domainProvisioner != nil {
+		oauthResolveUseCase.WithProvisioner(domainProvisioner)
+	}
 	memberHandler := handlers.NewOrganizationMemberHandler(membershipSvc)
 
 	// Reading the organization and its member roster needs membership-read;

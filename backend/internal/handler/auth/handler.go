@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 	authpkg "github.com/opendefender/openrisk/pkg/auth"
@@ -215,7 +216,7 @@ func (h *Handler) Login(c *fiber.Ctx) error {
 		Email:             req.Email,
 		Password:          req.Password,
 		DeviceFingerprint: req.DeviceFingerprint,
-		IP:                c.IP(),
+		IP:                clientip.FromFiber(c),
 		UserAgent:         c.Get("User-Agent"),
 		TrustedDevice:     h.trustedDevice(c),
 	})
@@ -291,7 +292,7 @@ func (h *Handler) Login(c *fiber.Ctx) error {
 	// after the session is confirmed and best-effort throughout: a mail problem
 	// must never fail a legitimate login.
 	if h.newDeviceNotifier != nil {
-		h.newDeviceNotifier.Execute(c.UserContext(), result.User, req.DeviceFingerprint, c.IP(), c.Get("User-Agent"), resolveRequestLocale(c))
+		h.newDeviceNotifier.Execute(c.UserContext(), result.User, req.DeviceFingerprint, clientip.FromFiber(c), c.Get("User-Agent"), resolveRequestLocale(c))
 	}
 
 	csrfToken, err := h.issueSessionCookies(c, result.TokenPair)

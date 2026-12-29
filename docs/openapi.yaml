@@ -1022,6 +1022,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SetupError'
+  /auth/oauth2/providers:
+    get:
+      tags:
+        - Authentication
+      summary: List the OAuth2 providers this deployment can sign in with
+      description: >-
+        The providers that have a client ID and secret configured (Microsoft only once it is
+        pinned to one directory). The login screen shows a button for each and no other. Names
+        providers only, never a client ID or secret.
+      operationId: oauth2Providers
+      security: []
+      responses:
+        '200':
+          description: Configured providers, possibly none
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - providers
+                properties:
+                  providers:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - google
+                        - github
+                        - azure
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
   /auth/oauth2/login/{provider}:
     get:
       tags:
@@ -1051,6 +1082,15 @@ paths:
           schema:
             type: string
           description: Root-relative path to land on after sign-in
+        - name: invitation
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+          description: >-
+            Token of an organisation invitation. The callback then accepts that invitation and
+            creates the account, and failures return to /invitations/accept instead of /login
         - name: lang
           in: query
           required: false
@@ -1083,8 +1123,11 @@ paths:
         is a 302 to /login with an `error` code: `access_denied`, `consent_required`, `provider_error`,
         `state_missing`, `state_invalid`, `code_missing`, `unsupported_provider`, `exchange_failed`,
         `userinfo_failed`, `email_unverified`, `no_email`, `account_disabled`, `no_account`,
-        `password_account`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that
+        `password_account`, `identity_changed`, `seat_limit`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that
         already owns the address.
+        A flow started with `invitation` returns to /invitations/accept instead, with `token` and
+        possibly `invitation_invalid`, `invitation_mismatch`, `invitation_account_exists` or
+        `identity_in_use`.
       operationId: oauth2Callback
       security: []
       parameters:
@@ -3066,6 +3109,25 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The risk changed while the request was processed (code risk_changed)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    enum: [risk_changed]
+        '500':
+          description: The change was not saved, the risk is unchanged
           content:
             application/json:
               schema:
@@ -9453,6 +9515,20 @@ components:
           type: array
           items:
             type: string
+        enum_labels:
+          type: object
+          description: >-
+            Display labels of the enum values, keyed by stored value. The stored
+            value is an unaccented machine key and never changes; clients show
+            the label for their locale.
+          additionalProperties:
+            type: object
+            required: [fr, en]
+            properties:
+              fr:
+                type: string
+              en:
+                type: string
         group:
           type: string
         help:

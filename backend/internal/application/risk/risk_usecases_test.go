@@ -17,7 +17,7 @@ import (
 // Uses MockRiskRepository (test_utils_test.go) — the mockRiskRepo previously
 // defined here did not implement the full domain.RiskRepository interface
 // (missing BulkCreate, BulkUpdate, BulkDelete, UpdateScore, GetRiskScore,
-// GetRisksByAssetID, GetHistory, CreateAuditEntry, GetBySource, GetByCVE),
+// GetRisksByAssetID, GetBySource, GetByCVE),
 // so this file never compiled under `go vet`/`go test`, independent of the
 // Impact/Probability/Source type alignment. Consolidated onto the one
 // complete mock instead of maintaining two parallel, drifting mocks.

@@ -150,7 +150,7 @@ func DefaultAttributes(cat AssetCategory) []AttributeDef {
 	case CategoryNetwork:
 		return []AttributeDef{
 			{Key: "device_type", Label: "Type d'équipement", LabelEN: "Device type", Type: AttrEnum, Required: true, Group: "Identité",
-				Enum: []string{"pare-feu", "routeur", "commutateur", "vpn", "repartiteur-de-charge", "point-acces-wifi", "proxy"}},
+				Enum: []string{"pare-feu", "routeur", "commutateur", "vpn", "repartiteur-de-charge", "point-acces-wifi", "proxy", "lien-operateur", "autre"}},
 			{Key: "management_ip", Label: "IP d'administration", LabelEN: "Management IP", Type: AttrIP, Required: true,
 				Group: "Identité", Fingerprint: FingerprintIP},
 			{Key: "hostname", Label: "Nom d'hôte", LabelEN: "Hostname", Type: AttrHostname, Group: "Identité", Fingerprint: FingerprintHostname},

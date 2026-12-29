@@ -108,6 +108,45 @@ ships, every new install depends on a mailbox of the project, which cannot be de
 
 **Overturn by** — Re-open #1917. Option 2 is the fallback: remove `/setup` and make `INITIAL_ADMIN_EMAIL`
 required in the compose file and the chart.
+### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
+
+Decided (agent, 2026-12-28).
+
+**Question.** A transition, an acceptance and a renewal wrote their lifecycle
+detail into `audit_logs` after the risk was saved, and that write failed on
+Postgres. The chained trail held the request's entry, without the lifecycle state
+or the comment; an acceptance and a renewal added a second entry. How should they
+be recorded?
+
+**Options.** (a) Repair the `audit_logs` write. (b) Write the hash-chained entry
+after the save. (c) Write the hash-chained entry in the risk's transaction.
+
+**Choice.** (c), the pattern of the control exceptions (#1428).
+
+- One entry per action, in the transaction of the risk update. It fails closed:
+  no entry, no change, no owner notice.
+- A risk whose lifecycle or acceptance fields changed between the decision and the
+  write answers 409 (`risk_changed`) instead of being overwritten.
+- The sealed entry is handed to the realtime observers.
+- The entry is sealed before the response exists, so it carries no status code.
+
+**Reason.** An acceptance an auditor cannot read back did not happen as far as
+the trail is concerned. No migration, dependency or chain format change, so no
+ADR.
+
+### D-166 — password reset on an account that signs in with a provider, until #1151 · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — refuse it: no email is sent, and a link mailed earlier stops working.
+
+**Question** — #1165 creates the first accounts without a password. The reset flow would set one and leave the
+provider link, so the account would have two ways in, which #1150 forbids. The owner decided on 2026-10-29
+(#1151, decision 4) that a reset converts the account.
+
+**Options** — A, ship the conversion here: it also has to revoke MFA factors, tokens and devices in one
+transaction, and it is criterion 4 of #1151. B, refuse the reset until #1151 ships it. C, leave it open.
+
+**Reason** — B keeps #1150 true from the first such account and leaves the conversion to the issue that
+specifies it. The cost: someone who loses their provider account cannot get back in alone until then.
+The public answer stays the same for every address.
 
 ### D-165 — Catalogue corrections of 2026-12-28: ISO 27005 codes, SOX IT controls, corrigenda (#1893) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — under D-089.

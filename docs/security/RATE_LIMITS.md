@@ -55,6 +55,7 @@ Budgets read `requests/window`.
 | `POST /api/v1/auth/password/check` | secret | `ipQuota` 300/1m; `authLimits.Check` 120/5m | |
 | `GET /api/v1/setup/status` | public | `ipQuota` 300/1m; `authLimits.Check` 120/5m | Answers only `needs_setup` (#1917) |
 | `POST /api/v1/setup/admin` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | 256-bit one-time token, constant-time compare; closed once a user exists (#1917) |
+| `GET /api/v1/auth/oauth2/providers` | public | `ipQuota` 300/1m | Names configured providers only (#1863) |
 | `GET /api/v1/auth/oauth2/login/:provider` | public | `ipQuota` 300/1m | |
 | `GET /api/v1/auth/oauth2/callback/:provider` | token | `ipQuota` 300/1m | |
 | `GET /api/v1/auth/saml2/login` | public | `ipQuota` 300/1m | |

@@ -8,9 +8,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
+// The sign-in screen also asks for the configured OAuth2 providers (#1863).
+// Only the setup status call is under test: route the others to an empty answer.
 const get = vi.fn();
+const statusCalls = () => get.mock.calls.filter(([url]) => url === '/setup/status');
 vi.mock('../../../lib/api', () => ({
-  api: { get: (...a: unknown[]) => get(...a), post: vi.fn(), defaults: { baseURL: '' } },
+  api: {
+    get: (url: string, ...rest: unknown[]) =>
+      url === '/setup/status' ? get(url, ...rest) : Promise.resolve({ data: { providers: [] } }),
+    post: vi.fn(),
+    defaults: { baseURL: '' },
+  },
 }));
 vi.mock('../../auth/authService', () => ({
   challengeMFA: vi.fn(),
@@ -49,8 +57,7 @@ describe('sign-in and register redirect while setup is open', () => {
     get.mockResolvedValue({ data: { needs_setup: true } });
     renderAt('/login');
     expect(await screen.findByTestId('setup-page')).toBeTruthy();
-    expect(get).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith('/setup/status');
+    expect(statusCalls()).toHaveLength(1);
   });
 
   it('goes to /setup from /register when needs_setup is true', async () => {
@@ -62,7 +69,7 @@ describe('sign-in and register redirect while setup is open', () => {
   it('stays on /login when needs_setup is false', async () => {
     get.mockResolvedValue({ data: { needs_setup: false } });
     renderAt('/login');
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(statusCalls()).toHaveLength(1));
     expect(screen.getByTestId('login-submit')).toBeTruthy();
     expect(screen.queryByTestId('setup-page')).toBeNull();
   });
@@ -70,7 +77,7 @@ describe('sign-in and register redirect while setup is open', () => {
   it('fails open: stays on /login when the status call fails', async () => {
     get.mockRejectedValue(new Error('network down'));
     renderAt('/login');
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(statusCalls()).toHaveLength(1));
     expect(screen.getByTestId('login-submit')).toBeTruthy();
     expect(screen.queryByTestId('setup-page')).toBeNull();
   });
@@ -78,7 +85,7 @@ describe('sign-in and register redirect while setup is open', () => {
   it('fails open on a malformed answer', async () => {
     get.mockResolvedValue({ data: {} });
     renderAt('/login');
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(statusCalls()).toHaveLength(1));
     expect(screen.getByTestId('login-submit')).toBeTruthy();
   });
 });

@@ -5,6 +5,7 @@
 
 import { useMemo } from 'react';
 import { Fingerprint } from 'lucide-react';
+import { useUIStore } from '../../store/uiStore';
 import type { AttributeBag, AttributeDef, AttributeValue } from './schemaTypes';
 import { isListType } from './schemaTypes';
 
@@ -27,6 +28,16 @@ interface AttributeFormProps {
   disabled?: boolean;
   /** Field-level errors keyed by attribute key, if the caller can map them. */
   errors?: Record<string, string>;
+}
+
+/**
+ * The text shown for an enum value. The stored value is an unaccented machine
+ * key ("developpement"); the server ships its display labels in `enum_labels`.
+ * A value without a label (a tenant-defined one) falls back to the key.
+ */
+function enumOptionLabel(def: AttributeDef, value: string, lang: string): string {
+  const l = def.enum_labels?.[value];
+  return (lang === 'fr' ? l?.fr : l?.en) || value;
 }
 
 export function AttributeForm({ defs, values, onChange, disabled, errors }: AttributeFormProps) {
@@ -146,6 +157,7 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
 }
 
 function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: string }) {
+  const lang = useUIStore((s) => s.lang);
   switch (def.type) {
     case 'boolean':
       return (
@@ -174,7 +186,7 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
           <option value="">—</option>
           {(def.enum ?? []).map((opt) => (
             <option key={opt} value={opt}>
-              {opt}
+              {enumOptionLabel(def, opt, lang)}
             </option>
           ))}
         </select>
@@ -201,7 +213,7 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
                   color: on ? 'var(--accent)' : 'var(--fg-secondary)',
                 }}
               >
-                {opt}
+                {enumOptionLabel(def, opt, lang)}
               </button>
             );
           })}

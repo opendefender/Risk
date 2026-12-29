@@ -24,16 +24,11 @@ import { useSetupRedirect } from '../setup/useSetupRedirect';
 import { AuthLayout } from './AuthLayout';
 import { cascade, usePrefersReducedMotion } from './motion';
 import { PasswordStrength } from './PasswordStrength';
+import { OAUTH_PROVIDER_LABELS, useOAuthProviders } from './oauthProviders';
 import { ErrorBanner, Label, Shake } from './fields';
 import { inputCls, inputStyle, primaryBtn, primaryStyle } from './formStyles';
 
 type View = 'login' | 'register';
-
-const OAUTH_PROVIDERS: { id: 'google' | 'github' | 'azure'; label: string }[] = [
-  { id: 'google', label: 'Google' },
-  { id: 'github', label: 'GitHub' },
-  { id: 'azure', label: 'Microsoft' },
-];
 
 export function AuthScreen({ initialView = 'login' }: { initialView?: View }) {
   // While the install has no administrator there is nobody to sign in as (#1917).
@@ -204,6 +199,8 @@ function LoginForm({
 
   // Full-page navigation: the OAuth flow is a browser redirect, and the backend
   // now answers /login/:provider with a 302 straight to the provider.
+  // Only the providers this deployment configured get a button (#1863).
+  const oauthProviders = useOAuthProviders();
   const startOAuth = (provider: string) => {
     const base = api.defaults.baseURL ?? '';
     window.location.href = `${base}/auth/oauth2/login/${provider}?lang=${lang}`;
@@ -318,26 +315,39 @@ function LoginForm({
         </button>
       </div>
 
-      <div className="flex items-center gap-3 my-[18px]" style={cascade(5, reduced)}>
-        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-        <span className="text-[12px] text-ink-muted">{copy.orContinueWith}</span>
-        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-      </div>
+      {oauthProviders.length > 0 && (
+        <>
+          <div className="flex items-center gap-3 my-[18px]" style={cascade(5, reduced)}>
+            <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+            <span className="text-[12px] text-ink-muted">{copy.orContinueWith}</span>
+            <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+          </div>
 
-      <div className="grid grid-cols-3 gap-2.5 mb-2" style={cascade(6, reduced)}>
-        {OAUTH_PROVIDERS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            data-testid={`oauth-${p.id}`}
-            onClick={() => startOAuth(p.id)}
-            className="h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
-            style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
+          <div
+            className="grid gap-2.5 mb-2"
+            style={{
+              ...cascade(6, reduced),
+              gridTemplateColumns: `repeat(${oauthProviders.length}, minmax(0, 1fr))`,
+            }}
           >
-            {p.label}
-          </button>
-        ))}
-      </div>
+            {oauthProviders.map((id) => (
+              <button
+                key={id}
+                type="button"
+                data-testid={`oauth-${id}`}
+                onClick={() => startOAuth(id)}
+                className="h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
+                style={{
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-elevated)',
+                }}
+              >
+                {OAUTH_PROVIDER_LABELS[id]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="text-center text-[13px] text-ink-soft mt-[18px]" style={cascade(7, reduced)}>
         {copy.noAccount}{' '}
@@ -982,7 +992,7 @@ function RegisterForm({
           className={primaryBtn}
           style={{ ...primaryStyle, opacity: canSubmit ? 1 : 0.6 }}
         >
-          {busy ? copy.signingIn : copy.createAccount}
+          {busy ? copy.creatingAccount : copy.createAccount}
         </button>
       </div>
 

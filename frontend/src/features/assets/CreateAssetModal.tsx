@@ -17,14 +17,12 @@ import { useAssets } from './useAssets';
 import { ASSET_CRITICALITIES, ASSET_TYPES } from '../../types/asset';
 import { useEscapeToClose } from '../../shared/useBackTo';
 import { apiErrorMessage } from '../../lib/apiError';
+import { attributeForServerError, missingRequiredAttributes } from './createAssetErrors';
 import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
-import {
-  ASSET_CATEGORIES,
-  CATEGORY_LABELS,
-  type AssetCategory,
-  type AttributeBag,
-} from '../attackSurface/schemaTypes';
+import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
+import { CATEGORY_FOR_TYPE } from './categoryForType';
+import { assetTypeLabel } from '../../shared/labels';
 
 const schema = z.object({
   name: z.string().min(2),
@@ -33,25 +31,6 @@ const schema = z.object({
   owner: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
-
-/**
- * Free-text type → typed category. Picking the category for the user (rather
- * than asking twice) is what stops the two vocabularies from disagreeing on the
- * very first screen; they can still override it below.
- */
-const CATEGORY_FOR_TYPE: Partial<Record<(typeof ASSET_TYPES)[number], AssetCategory>> = {
-  Server: 'server',
-  Laptop: 'workstation',
-  Application: 'application',
-  SaaS: 'application',
-  Database: 'database',
-  Network: 'network',
-  Cloud: 'cloud',
-  Storage: 'cloud',
-  Supplier: 'vendor',
-  Data: 'data_processing',
-  User: 'workstation',
-};
 
 interface CreateAssetModalProps {
   isOpen: boolean;
@@ -86,22 +65,40 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
   });
 
   const selectedType = watch('type');
-  // The category defaults from the chosen type but stays overridable: the two
-  // vocabularies serve different purposes (display vs. schema selection).
-  const [categoryOverride, setCategoryOverride] = useState<AssetCategory | ''>('');
-  const category: AssetCategory | '' = categoryOverride || CATEGORY_FOR_TYPE[selectedType] || '';
+  // One type field: the typed-attribute category is derived from it.
+  const category: AssetCategory | '' = CATEGORY_FOR_TYPE[selectedType] || '';
   const defs = defsFor(category);
 
   const [attributes, setAttributes] = useState<AttributeBag>({});
+  // Shown inside the dialog (#1863). A failure reported only as a toast was
+  // hidden behind the dialog, so a refused creation looked like a dead button.
+  const [formError, setFormError] = useState('');
+  const [attributeErrors, setAttributeErrors] = useState<Record<string, string>>({});
+
+  const clearErrors = () => {
+    setFormError('');
+    setAttributeErrors({});
+  };
 
   const handleClose = () => {
     reset();
     setAttributes({});
-    setCategoryOverride('');
+    clearErrors();
     onClose();
   };
 
   const onSubmit = async (values: FormValues) => {
+    clearErrors();
+    // Required attributes are checked here first, so the person sees which
+    // field is missing in their own language before any round trip.
+    const missing = category ? missingRequiredAttributes(defs, attributes) : [];
+    if (missing.length > 0) {
+      setAttributeErrors(
+        Object.fromEntries(missing.map((k) => [k, t('assets.form.requiredAttribute')])),
+      );
+      setFormError(t('assets.form.missingAttributes'));
+      return;
+    }
     try {
       await createAsset.mutateAsync({
         ...values,
@@ -112,8 +109,11 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
     } catch (err) {
       // The server owns attribute validation, so its message is the specific
       // one ("Nom d'hôte is required") — showing a generic failure instead
-      // would hide the only useful part.
-      toast.error(apiErrorMessage(err) || t('errors.failedToCreateAsset'));
+      // would hide the only useful part. The dialog stays open with the input.
+      const message = apiErrorMessage(err) || t('errors.failedToCreateAsset');
+      const key = attributeForServerError(defs, message);
+      if (key) setAttributeErrors({ [key]: message });
+      setFormError(message);
     }
   };
 
@@ -167,6 +167,15 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
 
               <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
                 <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6 scrollbar-thin">
+                  {formError ? (
+                    <div
+                      role="alert"
+                      data-testid="create-asset-error"
+                      className="rounded-2xl bg-danger-surface px-4 py-3 text-sm text-danger-text"
+                    >
+                      {formError}
+                    </div>
+                  ) : null}
                   <Field
                     label={t('assets.form.name')}
                     message={errors.name?.message}
@@ -190,13 +199,17 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                       </label>
                       <select
                         id="create-asset-type"
-                        {...register('type')}
+                        {...register('type', {
+                          // The old bag belongs to the old schema; carrying it over
+                          // would submit attributes the new type never declared.
+                          onChange: () => setAttributes({}),
+                        })}
                         disabled={isSubmitting}
                         className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
                       >
                         {ASSET_TYPES.map((type) => (
                           <option key={type} value={type}>
-                            {type}
+                            {assetTypeLabel(t, type)}
                           </option>
                         ))}
                       </select>
@@ -227,43 +240,17 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                     <Input {...register('owner')} disabled={isSubmitting} placeholder="IT Dept" />
                   </Field>
 
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="create-asset-category"
-                      className="text-xs font-medium text-ink-muted uppercase tracking-wider"
-                    >
-                      {t('assets.form.category', 'Catégorie typée')}
-                    </label>
-                    <select
-                      id="create-asset-category"
-                      value={category}
-                      disabled={isSubmitting}
-                      onChange={(e) => {
-                        setCategoryOverride(e.target.value as AssetCategory | '');
-                        // The old bag belongs to the old schema; carrying it over
-                        // would submit attributes the new category never declared.
-                        setAttributes({});
-                      }}
-                      className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                    >
-                      <option value="">
-                        {t('assets.form.noCategory', 'Aucune (sans attributs typés)')}
-                      </option>
-                      {ASSET_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {CATEGORY_LABELS[cat]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
                   {category && defs.length > 0 ? (
                     <div className="rounded-2xl border border-border p-4">
                       <AttributeForm
                         defs={defs}
                         values={attributes}
-                        onChange={setAttributes}
+                        onChange={(next) => {
+                          setAttributes(next);
+                          setAttributeErrors({});
+                        }}
                         disabled={isSubmitting}
+                        errors={attributeErrors}
                       />
                     </div>
                   ) : null}

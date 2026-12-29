@@ -81,8 +81,18 @@ test.describe('OAuth providers', () => {
       page,
       request,
     }) => {
+      // The screen shows a button only for a provider the backend lists as
+      // configured (#1863); an unconfigured one has no button at all.
+      const listed = await request.get(`${API}/auth/oauth2/providers`);
+      expect(listed.status()).toBe(200);
+      const { providers } = (await listed.json()) as { providers: string[] };
       await page.goto('/login');
-      await expect(page.getByTestId(`oauth-${provider.id}`)).toBeVisible();
+      if (providers.includes(provider.id)) {
+        await expect(page.getByTestId(`oauth-${provider.id}`)).toBeVisible();
+      } else {
+        await expect(page.getByTestId('login-submit')).toBeVisible();
+        await expect(page.getByTestId(`oauth-${provider.id}`)).toHaveCount(0);
+      }
 
       // Ask the backend directly and inspect the redirect it issues, rather than
       // clicking through to a third party we cannot reach from CI.

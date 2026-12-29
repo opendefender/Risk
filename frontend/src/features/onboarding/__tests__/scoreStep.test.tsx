@@ -103,7 +103,7 @@ describe('ScoreStep', () => {
     renderStep();
 
     // 0.9 × 8 = 7.20. The old defaults (0.5 × 6) would read 3.00.
-    await waitFor(() => expect(screen.getByTestId('score-readout')).toHaveTextContent('7.20'));
+    await waitFor(() => expect(screen.getByTestId('score-readout')).toHaveTextContent('7,20'));
   });
 
   it('prefers a stored answer over the risk’s values, so a resume shows what was set', async () => {
@@ -117,7 +117,7 @@ describe('ScoreStep', () => {
     renderStep();
 
     // The number the bug report quotes: scored 6.30, register showed 2.
-    await waitFor(() => expect(screen.getByTestId('score-readout')).toHaveTextContent('6.30'));
+    await waitFor(() => expect(screen.getByTestId('score-readout')).toHaveTextContent('6,30'));
   });
 
   it('stays passable when the tenant adopted no risk, and says why', async () => {

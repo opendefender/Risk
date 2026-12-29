@@ -181,7 +181,9 @@
         "titleLong": "The title cannot exceed 100 characters.",
         "descriptionLong": "The description cannot exceed 5,000 characters."
       },
-      "assetsLabel": "Affected assets"
+      "assetsLabel": "Affected assets",
+      "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
+      "liveScoreRetry": "Try again"
     },
     "scoreName": "P×I×C score"
   },
@@ -465,6 +467,19 @@
     }
   },
   "assets": {
+    "typeLabel": {
+      "Server": "Server",
+      "Application": "Application",
+      "Cloud": "Cloud",
+      "Database": "Database",
+      "SaaS": "SaaS",
+      "Storage": "Storage",
+      "Network": "Network",
+      "Laptop": "Laptop",
+      "Data": "Data",
+      "User": "User",
+      "Supplier": "Supplier"
+    },
     "title": "Assets Inventory",
     "description": "Manage infrastructure and linked risks.",
     "createAsset": "Add asset",
@@ -490,7 +505,9 @@
       "name": "Asset name",
       "type": "Type",
       "criticality": "Criticality",
-      "owner": "Owner"
+      "owner": "Owner",
+      "requiredAttribute": "Required field",
+      "missingAttributes": "Fill in the required fields marked below."
     },
     "criticality": {
       "LOW": "Low",
@@ -2540,7 +2557,9 @@
       "tags": "Tags",
       "updated": "Updated",
       "category": "Category",
-      "aleUnit": "ALE (M {currency})"
+      "aleUnit": "ALE (M {currency})",
+      "aleReference": "ref.",
+      "aleReferenceHint": "Reference value for the criticality: this risk has no quantification of its own yet (loss per event × frequency)."
     },
     "trend": {
       "up": "Rising",
