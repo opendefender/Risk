@@ -156,6 +156,20 @@ describe('IncidentDrawer — post-mortem entry points (#1937, #1941)', () => {
     expect(await screen.findByText('page post-mortem')).toBeInTheDocument();
   });
 
+  it('TestPostMortemTyping_Success — a review field keeps its element (and focus) while typing', async () => {
+    renderDrawer(vi.fn());
+    fireEvent.click(screen.getAllByRole('button', { name: /Post-mortem/ })[0]);
+    const summary = await screen.findByRole('textbox', { name: /^Résumé/ });
+
+    fireEvent.change(summary, { target: { value: 'Un rançongiciel' } });
+
+    // A component declared inside render remounted the textarea on every
+    // keystroke, so the node typed into was gone after the first character.
+    expect(summary.isConnected).toBe(true);
+    expect(screen.getByRole('textbox', { name: /^Résumé/ })).toBe(summary);
+    expect(summary).toHaveValue('Un rançongiciel');
+  });
+
   it('TestIncidentDrawerSave_Unauthorized — a refused save shows the server reason', async () => {
     putIncidentRefusal = 'a CRITICAL incident cannot be closed without a published post-mortem';
     renderDrawer(vi.fn());
