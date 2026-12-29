@@ -3094,5 +3094,54 @@
       "one": "Afficher {count} colonne de plus",
       "other": "Afficher {count} colonnes de plus"
     }
+  },
+  "incidents": {
+    "declare": {
+      "assets": "Actifs concernés",
+      "risks": "Risques réalisés",
+      "risksHint": "Les actions correctives du post-mortem viendront s’y rattacher.",
+      "searchAssets": "Rechercher un actif",
+      "searchRisks": "Rechercher un risque",
+      "loadingAssets": "Chargement de l’inventaire…",
+      "loadingRisks": "Chargement du registre…",
+      "errorAssets": "L’inventaire n’a pas pu être chargé. Vous pouvez déclarer l’incident sans actif et le relier plus tard.",
+      "errorRisks": "Le registre n’a pas pu être chargé. Vous pouvez déclarer l’incident sans risque et le relier plus tard.",
+      "retry": "Réessayer",
+      "emptyAssets": "Aucun actif dans l’inventaire.",
+      "emptyRisks": "Aucun risque au registre.",
+      "noMatch": "Aucun résultat pour cette recherche.",
+      "moreRisks": "{shown} risques affichés sur {total}. Affinez la recherche pour trouver les autres.",
+      "selected": "{count} sélectionné(s)",
+      "descriptionRequired": "Décrivez ce que l’on sait, même en une phrase.",
+      "titleRequired": "Donnez un titre d’au moins 3 caractères."
+    },
+    "reporterDeleted": "Utilisateur supprimé",
+    "timeline": {
+      "created": "Incident déclaré",
+      "openedAutomatically": "Incident ouvert automatiquement",
+      "byRule": " par la règle « {rule} »"
+    },
+    "type": {
+      "breach": "Violation de données",
+      "attack": "Attaque",
+      "vulnerability": "Vulnérabilité",
+      "data_loss": "Perte de données",
+      "phishing": "Hameçonnage",
+      "malware": "Logiciel malveillant",
+      "unspecified": "Autre"
+    },
+    "role": {
+      "admin": "Administrateur",
+      "rssi": "RSSI",
+      "dsi": "DSI",
+      "security_analyst": "Analyste sécurité"
+    },
+    "channel": {
+      "in_app": "Dans l’application",
+      "email": "E-mail",
+      "slack": "Slack",
+      "teams": "Teams",
+      "sms": "SMS"
+    }
   }
 }

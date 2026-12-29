@@ -3094,5 +3094,54 @@
       "one": "Show {count} more column",
       "other": "Show {count} more columns"
     }
+  },
+  "incidents": {
+    "declare": {
+      "assets": "Assets affected",
+      "risks": "Risks this realises",
+      "risksHint": "The post-mortem’s corrective actions will attach to it.",
+      "searchAssets": "Search assets",
+      "searchRisks": "Search risks",
+      "loadingAssets": "Loading the inventory…",
+      "loadingRisks": "Loading the register…",
+      "errorAssets": "The inventory could not be loaded. You can declare the incident without an asset and link it later.",
+      "errorRisks": "The register could not be loaded. You can declare the incident without a risk and link it later.",
+      "retry": "Retry",
+      "emptyAssets": "No assets in the inventory.",
+      "emptyRisks": "No risks in the register.",
+      "noMatch": "Nothing matches this search.",
+      "moreRisks": "Showing {shown} of {total} risks. Refine the search to find the others.",
+      "selected": "{count} selected",
+      "descriptionRequired": "Say what is known, even in one sentence.",
+      "titleRequired": "Give a title of at least 3 characters."
+    },
+    "reporterDeleted": "Deleted user",
+    "timeline": {
+      "created": "Incident declared",
+      "openedAutomatically": "Incident opened automatically",
+      "byRule": " by rule \"{rule}\""
+    },
+    "type": {
+      "breach": "Data breach",
+      "attack": "Attack",
+      "vulnerability": "Vulnerability",
+      "data_loss": "Data loss",
+      "phishing": "Phishing",
+      "malware": "Malware",
+      "unspecified": "Other"
+    },
+    "role": {
+      "admin": "Administrator",
+      "rssi": "CISO",
+      "dsi": "CIO",
+      "security_analyst": "Security analyst"
+    },
+    "channel": {
+      "in_app": "In-app",
+      "email": "Email",
+      "slack": "Slack",
+      "teams": "Teams",
+      "sms": "SMS"
+    }
   }
 }

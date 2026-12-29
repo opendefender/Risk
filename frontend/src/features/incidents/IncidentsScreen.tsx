@@ -28,7 +28,18 @@ import { relTime } from '../risks/riskMap';
 import { useSoftDelete } from '../../shared/useSoftDelete';
 import { useIncidents, useIncidentStats } from './useIncidents';
 import { IncidentDrawer } from './IncidentDrawer';
-import { SEV, STATUS, STATUSES, SEVERITIES, TYPES, sevMeta, statusMeta } from './incidentMeta';
+import {
+  SEV,
+  STATUS,
+  STATUSES,
+  SEVERITIES,
+  TYPES,
+  sevMeta,
+  statusMeta,
+  typeLabel,
+  reporterLabel,
+} from './incidentMeta';
+import { useI18n } from '../../hooks/useI18n';
 import { exportIncidentsCsv } from './incidentService';
 import type { Incident, IncidentStatus } from './incidentService';
 import { DeclareIncidentModal } from './DeclareIncidentModal';
@@ -38,6 +49,7 @@ export function IncidentsScreen() {
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
 
   // Gate on the permission the SERVER actually enforces, not on a role name.
   //
@@ -175,11 +187,11 @@ export function IncidentsScreen() {
       {
         key: 'type',
         label: tr('Type', 'Type'),
-        options: TYPES.map((ty) => ({ value: ty, label: ty.replace('_', ' ') })),
+        options: TYPES.map((ty) => ({ value: ty, label: typeLabel(t, ty) })),
         matches: (inc, selectedValues) => selectedValues.includes(inc.incident_type ?? ''),
       },
     ],
-    [lang],
+    [lang, t],
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* -------------------------------------------------------------- columns */
@@ -210,11 +222,11 @@ export function IncidentsScreen() {
       {
         key: 'type',
         header: tr('Type', 'Type'),
-        sortValue: (inc) => inc.incident_type ?? '',
+        sortValue: (inc) => typeLabel(t, inc.incident_type ?? ''),
         exportValue: (inc) => inc.incident_type ?? '',
         render: (inc) => (
-          <span className="text-[12px] text-ink-soft capitalize">
-            {inc.incident_type?.replace('_', ' ') || '—'}
+          <span className="text-[12px] text-ink-soft">
+            {inc.incident_type ? typeLabel(t, inc.incident_type) : '—'}
           </span>
         ),
       },
@@ -284,8 +296,8 @@ export function IncidentsScreen() {
         render: (inc) => (
           <>
             <div className="text-[12.5px] text-ink-soft">{relTime(inc.created_at, lang)}</div>
-            {inc.reported_by && (
-              <div className="text-[11.5px] text-ink-muted">{inc.reported_by}</div>
+            {reporterLabel(inc, t) && (
+              <div className="text-[11.5px] text-ink-muted">{reporterLabel(inc, t)}</div>
             )}
           </>
         ),
@@ -426,7 +438,7 @@ export function IncidentsScreen() {
         onRetry={() => void refetch()}
         facets={facets}
         clientSearch={(inc, q) =>
-          `${inc.title} ${inc.description ?? ''} ${inc.reported_by ?? ''}`.toLowerCase().includes(q)
+          `${inc.title} ${inc.description ?? ''} ${reporterLabel(inc, t)}`.toLowerCase().includes(q)
         }
         searchPlaceholder={tr(
           'Titre, description ou déclarant…',
