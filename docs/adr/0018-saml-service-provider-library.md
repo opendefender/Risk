@@ -1,7 +1,7 @@
 # 0018 — SAML comes back on crewjam/saml, started from the product only
 
 Status: **accepted**
-Proposed and accepted: 2026-12-29 under D-089, recorded as D-167 (#1045)
+Proposed and accepted: 2026-12-29 under D-089, recorded as D-168 (#1045)
 Related: #866 (SAML turned off), #1165 (SSO accounts), #1150 (one way in per account)
 
 ## Context
