@@ -864,8 +864,8 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
     <div className="px-[22px] py-5">
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Quantification financière (FAIR/CRQ) — ALE = SLE × ARO ; ROSI = (ALE − ALE résiduel − remédiation) / remédiation.',
-          'Financial quantification (FAIR/CRQ) — ALE = SLE × ARO; ROSI = (ALE − residual ALE − remediation) / remediation.',
+          'Quantification financière (FAIR/CRQ) : ALE = SLE × ARO ; ROSI = (ALE − ALE résiduel − remédiation) / remédiation.',
+          'Financial quantification (FAIR/CRQ): ALE = SLE × ARO; ROSI = (ALE − residual ALE − remediation) / remediation.',
         )}
       </div>
 
@@ -1013,7 +1013,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           )}
           <div className="grid grid-cols-2 gap-3 mb-3">
             {field(tr(`SLE explicite (${unit})`, `Explicit SLE (${unit})`), sle, setSle)}
-            {field(tr('ARO — Fréquence / an', 'ARO — Frequency / yr'), aro, setAro, '0.1')}
+            {field(tr('ARO (fréquence / an)', 'ARO (frequency / yr)'), aro, setAro, '0.1')}
             {field(tr('Heures d’interruption', 'Downtime hours'), dh, setDh, '0.5')}
             {field(tr(`Coût horaire (${unit})`, `Hourly cost (${unit})`), hc, setHc)}
             {field(tr(`Perte de données (${unit})`, `Data loss (${unit})`), dl, setDl)}

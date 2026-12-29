@@ -335,7 +335,7 @@ export function DeclareIncidentModal({
                         )
                       }
                     >
-                      <option value="">{tr('— par rôle —', '— by role —')}</option>
+                      <option value="">{tr('Par rôle', 'By role')}</option>
                       {users.map((u) => (
                         <option key={u.user_id} value={u.user_id}>
                           {u.email}
@@ -358,7 +358,7 @@ export function DeclareIncidentModal({
                         )
                       }
                     >
-                      <option value="">{tr('— aucun rôle —', '— no role —')}</option>
+                      <option value="">{tr('Aucun rôle', 'No role')}</option>
                       <option value="admin">admin</option>
                       <option value="rssi">rssi</option>
                       <option value="dsi">dsi</option>

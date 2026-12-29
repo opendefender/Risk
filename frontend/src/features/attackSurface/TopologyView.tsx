@@ -494,7 +494,7 @@ export default function TopologyView() {
       highlightedEdges: highlight?.edges,
       background: resolveColor('var(--surface-1)', root),
       ink: resolveColor('var(--fg-primary)', root),
-      title: `${t('topology.title')} — ${st.nodes.length}`,
+      title: `${t('topology.title')} (${st.nodes.length})`,
     };
     setExporting(true);
     try {

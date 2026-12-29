@@ -90,7 +90,7 @@ export function AiAuditReportButton({ auditId, title }: { auditId: string; title
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] font-semibold text-ink truncate">
-                  {tr('Rapport d’audit — IA', 'Audit report — AI')}
+                  {tr('Rapport d’audit (IA)', 'Audit report (AI)')}
                 </div>
                 <div className="text-[11.5px] text-ink-muted truncate">{title}</div>
               </div>

@@ -173,7 +173,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           <option value="">{tr('Tout le référentiel', 'Whole framework')}</option>
           {(controls ?? []).map((c) => (
             <option key={c.id} value={c.id}>
-              {c.reference_code} — {c.name}
+              {c.reference_code} · {c.name}
             </option>
           ))}
         </select>

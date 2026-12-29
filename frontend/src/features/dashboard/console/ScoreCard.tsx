@@ -176,7 +176,7 @@ function FactorRow({ factor, model }: { factor: ScoreFactor; model?: ScoreModel 
         aria-label={
           factor.available
             ? `${label} ${Math.round(factor.raw)}/100`
-            : `${label} — ${t('dashboard.score.notMeasured')}`
+            : `${label}: ${t('dashboard.score.notMeasured')}`
         }
       >
         <span

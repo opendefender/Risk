@@ -174,7 +174,7 @@ describe('FrameworkDetail header progress', () => {
     const fallback = await screen.findByTestId('framework-progress-error');
     expect(fallback).toHaveTextContent('Progress unavailable');
     expect(screen.queryByText(/%$/)).toBeNull();
-    expect(screen.getByText('— (progress unavailable)')).toBeInTheDocument();
+    expect(screen.getAllByText('Progress unavailable').length).toBeGreaterThan(1);
   });
 
   it('patches the progress cache optimistically on a status change, then settles on the server', async () => {

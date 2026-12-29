@@ -54,7 +54,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
       <Link
         to={href}
         data-testid="action-center-open"
-        aria-label={`${cta} — ${item.title}`}
+        aria-label={`${cta}: ${item.title}`}
         className="h-8 px-3 rounded-[9px] border border-border-control bg-surface-2 text-ink text-[12.5px] font-semibold flex items-center whitespace-nowrap hover:bg-surface-3 transition-colors"
       >
         {cta}
@@ -65,7 +65,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
           type="button"
           onClick={onDone}
           data-testid="action-center-done"
-          aria-label={`${t('actionCenter.done')} — ${item.title}`}
+          aria-label={`${t('actionCenter.done')}: ${item.title}`}
           title={t('actionCenter.done')}
           className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-muted hover:bg-success-surface hover:text-success-text transition-colors shrink-0"
         >

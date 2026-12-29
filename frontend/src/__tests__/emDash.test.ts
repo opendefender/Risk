@@ -22,7 +22,7 @@ const violationsOf = (code: string, file = 'features/x/X.tsx') =>
 describe('em dashes in visible text', () => {
   const { violations, stale } = audit(scanTree(join(process.cwd(), 'src')), ALLOWLIST);
 
-  it('are all placeholders, option wrappers or allowlisted', () => {
+  it('are all missing-value placeholders or allowlisted', () => {
     expect(
       violations.map((f) => `${f.where}: ${JSON.stringify(f.text)}`),
       'Rewrite these strings, or add them to emDashAllowlist.ts (see docs/COPY_GUIDE.md)',
@@ -36,8 +36,8 @@ describe('em dashes in visible text', () => {
     ).toEqual([]);
   });
 
-  it('are allowlisted with category C or a written reason, once each', () => {
-    expect(ALLOWLIST.filter((a) => a.category !== 'C' && !a.reason?.trim())).toEqual([]);
+  it('are allowlisted with a written reason, once each', () => {
+    expect(ALLOWLIST.filter((a) => !a.reason.trim())).toEqual([]);
     const ids = ALLOWLIST.map((a) => `${a.where}: ${a.text}`);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
@@ -110,20 +110,21 @@ describe('the em-dash scanner', () => {
     expect(scanSource('features/x/X.tsx', code)).toEqual([]);
   });
 
-  it('exempts a bare placeholder and an option wrapper', () => {
-    const code = "const a = ['—', '— Select —']; const b = <td>—</td>; const c = `${x ?? '—'}`;";
+  it('exempts a bare placeholder only', () => {
+    const code = "const a = ['—', x]; const b = <td>—</td>; const c = `${x ?? '—'}`;";
     expect(violationsOf(code)).toEqual([]);
+    expect(violationsOf("const a = '— Select —';")).toEqual(['— Select —']);
   });
 
   it('flags a stale entry and an entry whose text is only close', () => {
     const found = scanSource('features/x/X.tsx', "const a = 'History — {name}';");
-    const entry: AllowEntry = { where: 'features/x/X.tsx', text: 'History — {n}', category: 'C' };
+    const entry: AllowEntry = { where: 'features/x/X.tsx', text: 'History — {n}', reason: 'why' };
     expect(audit(found, [entry]).stale).toEqual([entry]);
     expect(audit(found, [entry]).violations).toEqual(found);
   });
 
   it('counts occurrences: a second identical dash fails, a missing one is stale', () => {
-    const entry: AllowEntry = { where: 'features/x/X.tsx', text: ' — ', category: 'C' };
+    const entry: AllowEntry = { where: 'features/x/X.tsx', text: ' — ', reason: 'why' };
     const once = scanSource(entry.where, 'const a = <p>{x} — {y}</p>;');
     const twice = [...once, ...once];
     expect(audit(twice, [entry]).violations).toEqual(once);

@@ -846,7 +846,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
               </span>{' '}
               · {tr('étape', 'step')} {d.step_order + 1} ·{' '}
               {d.approver_email || d.approver_id.slice(0, 8)} · {fmt(d.decided_at)}
-              {d.comment ? ` — “${d.comment}”` : ''}
+              {d.comment ? ` · “${d.comment}”` : ''}
             </div>
           ))}
         </Collapse>
@@ -1369,10 +1369,10 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
             style={{ border: '1px solid var(--border-strong)' }}
           >
             <option value="sequential">
-              {tr('Séquentiel — une étape après l’autre', 'Sequential — one step after another')}
+              {tr('Séquentiel (une étape après l’autre)', 'Sequential (one step after another)')}
             </option>
             <option value="parallel">
-              {tr('Parallèle — toutes les étapes en même temps', 'Parallel — every step at once')}
+              {tr('Parallèle (toutes les étapes en même temps)', 'Parallel (every step at once)')}
             </option>
           </select>
         </div>

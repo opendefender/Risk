@@ -321,7 +321,7 @@ export function RuleEditorModal({
                 >
                   {SEVERITIES.map((s) => (
                     <option key={s} value={s}>
-                      {s || tr('— toutes —', '— any —')}
+                      {s || tr('Toutes', 'Any')}
                     </option>
                   ))}
                 </select>
@@ -349,7 +349,7 @@ export function RuleEditorModal({
                 >
                   {['', 'P1', 'P2', 'P3', 'P4'].map((t) => (
                     <option key={t} value={t}>
-                      {t || tr('— tous —', '— any —')}
+                      {t || tr('Tous', 'Any')}
                     </option>
                   ))}
                 </select>

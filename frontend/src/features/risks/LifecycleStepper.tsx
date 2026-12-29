@@ -149,7 +149,7 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
           <AlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--high)' }} />
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-ink">
-              {tr('Étape suivante bloquée', 'Next step blocked')} — {data.next_label}
+              {tr('Étape suivante bloquée :', 'Next step blocked:')} {data.next_label}
             </p>
             <p className="mt-0.5 text-[13px] text-ink-soft">{data.blocked_reason}</p>
           </div>

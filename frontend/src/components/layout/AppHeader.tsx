@@ -70,7 +70,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
   const nextLocaleLabel = (() => {
     const offered = ENABLED_LOCALES;
     const next = offered[(offered.indexOf(lang) + 1) % offered.length];
-    return `${localeDefinition(next).nativeName} — ${localeDefinition(lang).nativeName}`;
+    return `${localeDefinition(next).nativeName} / ${localeDefinition(lang).nativeName}`;
   })();
 
   const densityMeta = {

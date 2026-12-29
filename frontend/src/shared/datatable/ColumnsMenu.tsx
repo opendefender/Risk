@@ -143,7 +143,7 @@ export function ColumnsMenu<T>({
                       disabled={lockable}
                       onClick={() => onToggle(col.key)}
                       aria-pressed={!isHidden}
-                      aria-label={`${isHidden ? labels.show : labels.hide} — ${name}`}
+                      aria-label={`${isHidden ? labels.show : labels.hide}: ${name}`}
                       data-testid={`column-toggle-${col.key}`}
                       className="flex-1 flex items-center gap-2 h-8 px-2 rounded-[8px] text-[12.5px] font-medium text-left hover:bg-hover disabled:opacity-45 disabled:pointer-events-none"
                       style={{ color: isHidden ? 'var(--fg-muted)' : 'var(--fg-primary)' }}
@@ -155,7 +155,7 @@ export function ColumnsMenu<T>({
                       type="button"
                       onClick={() => onMove(col.key, -1)}
                       disabled={i === 0}
-                      aria-label={`${labels.up} — ${name}`}
+                      aria-label={`${labels.up}: ${name}`}
                       className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <ArrowUp size={13} />
@@ -164,7 +164,7 @@ export function ColumnsMenu<T>({
                       type="button"
                       onClick={() => onMove(col.key, 1)}
                       disabled={i === ordered.length - 1}
-                      aria-label={`${labels.down} — ${name}`}
+                      aria-label={`${labels.down}: ${name}`}
                       className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <ArrowDown size={13} />

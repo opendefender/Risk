@@ -304,7 +304,7 @@ export function GapAnalysisPage() {
         <CreateRemediationDialog
           onClose={() => setRemediate(null)}
           controlId={remediate.control_id}
-          controlLabel={`${remediate.reference_code} — ${remediate.name}`}
+          controlLabel={`${remediate.reference_code} · ${remediate.name}`}
         />
       )}
     </PageFrame>

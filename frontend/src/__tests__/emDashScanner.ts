@@ -20,18 +20,19 @@ export interface Finding {
 }
 
 /**
- * Why one exact string keeps its dash: category C, or a sentence saying why.
+ * One exact string that needs its dash, and a sentence saying why.
  * `times` is how often the string occurs in that file, 1 when left out.
  */
-export type AllowEntry = { where: string; text: string; times?: number } & (
-  { category: 'C'; reason?: never } | { reason: string; category?: never }
-);
+export interface AllowEntry {
+  where: string;
+  text: string;
+  reason: string;
+  times?: number;
+}
 
-/** Categories A (empty-value placeholder) and B (`— Select —` option wrapper). */
+/** A bare dash that stands for a missing value, not one that glues two texts. */
 export function isExempt({ text, joins }: Finding): boolean {
-  if (joins) return false;
-  // Exact match on purpose: `' \u2014 '` glues two pieces of a sentence together.
-  return text === EM_DASH || /^\u2014\s[^\u2014]+\s\u2014$/.test(text);
+  return text === EM_DASH && !joins;
 }
 
 /** JSX whitespace as React renders it: indentation goes, same-line spaces stay. */

@@ -59,7 +59,7 @@ function IncidentBannerInner() {
         {incidentRef(inc.id)} · {PRIORITY_CODE[inc.severity]}
       </b>
       <span className="flex-1 min-w-0 truncate text-ink">
-        {inc.title} — {t('dashboard.incident.running', { elapsed })}
+        {inc.title} · {t('dashboard.incident.running', { elapsed })}
       </span>
       <span className="font-semibold flex items-center gap-1.5 whitespace-nowrap">
         {t('dashboard.incident.join')} <ArrowRight size={14} aria-hidden="true" />

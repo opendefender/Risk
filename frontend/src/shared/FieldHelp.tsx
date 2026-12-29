@@ -47,32 +47,32 @@ const COPY: Record<HelpField, FieldHelpCopy> = {
     scale: [
       {
         level: 1,
-        fr: 'Très improbable — jamais vu dans le secteur',
-        en: 'Very unlikely — never seen in the sector',
+        fr: 'Très improbable : jamais vu dans le secteur',
+        en: 'Very unlikely: never seen in the sector',
         value: '0.1',
       },
       {
         level: 2,
-        fr: 'Improbable — arrivé ailleurs, jamais chez vous',
-        en: 'Unlikely — happened elsewhere, never here',
+        fr: 'Improbable : arrivé ailleurs, jamais chez vous',
+        en: 'Unlikely: happened elsewhere, never here',
         value: '0.3',
       },
       {
         level: 3,
-        fr: 'Possible — une fois tous les deux ou trois ans',
-        en: 'Possible — once every two or three years',
+        fr: 'Possible : une fois tous les deux ou trois ans',
+        en: 'Possible: once every two or three years',
         value: '0.5',
       },
       {
         level: 4,
-        fr: 'Probable — au moins une fois par an',
-        en: 'Likely — at least once a year',
+        fr: 'Probable : au moins une fois par an',
+        en: 'Likely: at least once a year',
         value: '0.7',
       },
       {
         level: 5,
-        fr: 'Quasi certain — plusieurs fois par an',
-        en: 'Almost certain — several times a year',
+        fr: 'Quasi certain : plusieurs fois par an',
+        en: 'Almost certain: several times a year',
         value: '0.9',
       },
     ],
@@ -107,32 +107,32 @@ const COPY: Record<HelpField, FieldHelpCopy> = {
     scale: [
       {
         level: 1,
-        fr: 'Négligeable — géré dans la journée, sans coût notable',
-        en: 'Negligible — handled same day, no notable cost',
+        fr: 'Négligeable : géré dans la journée, sans coût notable',
+        en: 'Negligible: handled same day, no notable cost',
         value: '2',
       },
       {
         level: 2,
-        fr: 'Mineur — gêne interne, quelques heures perdues',
-        en: 'Minor — internal disruption, a few hours lost',
+        fr: 'Mineur : gêne interne, quelques heures perdues',
+        en: 'Minor: internal disruption, a few hours lost',
         value: '4',
       },
       {
         level: 3,
-        fr: 'Modéré — clients affectés, coût mesurable',
-        en: 'Moderate — customers affected, measurable cost',
+        fr: 'Modéré : clients affectés, coût mesurable',
+        en: 'Moderate: customers affected, measurable cost',
         value: '6',
       },
       {
         level: 4,
-        fr: 'Majeur — service interrompu, régulateur à informer',
-        en: 'Major — service down, regulator to notify',
+        fr: 'Majeur : service interrompu, régulateur à informer',
+        en: 'Major: service down, regulator to notify',
         value: '8',
       },
       {
         level: 5,
-        fr: 'Critique — survie de l’activité, sanction lourde',
-        en: 'Critical — business survival, heavy sanction',
+        fr: 'Critique : survie de l’activité, sanction lourde',
+        en: 'Critical: business survival, heavy sanction',
         value: '10',
       },
     ],
@@ -167,32 +167,32 @@ const COPY: Record<HelpField, FieldHelpCopy> = {
     scale: [
       {
         level: 1,
-        fr: 'Faible — bac à sable, aucune donnée réelle',
-        en: 'Low — sandbox, no real data',
+        fr: 'Faible : bac à sable, aucune donnée réelle',
+        en: 'Low: sandbox, no real data',
         value: '0.5',
       },
       {
         level: 2,
-        fr: 'Moyenne — outil interne, contournable',
-        en: 'Medium — internal tool, workaround exists',
+        fr: 'Moyenne : outil interne, contournable',
+        en: 'Medium: internal tool, workaround exists',
         value: '1.0',
       },
       {
         level: 3,
-        fr: 'Élevée — utilisé quotidiennement par une équipe',
-        en: 'High — used daily by a team',
+        fr: 'Élevée : utilisé quotidiennement par une équipe',
+        en: 'High: used daily by a team',
         value: '1.5',
       },
       {
         level: 4,
-        fr: 'Très élevée — expose des données clients',
-        en: 'Very high — exposes customer data',
+        fr: 'Très élevée : expose des données clients',
+        en: 'Very high: exposes customer data',
         value: '2.0',
       },
       {
         level: 5,
-        fr: 'Critique — l’activité s’arrête sans lui',
-        en: 'Critical — the business stops without it',
+        fr: 'Critique : l’activité s’arrête sans lui',
+        en: 'Critical: the business stops without it',
         value: '3.0',
       },
     ],
@@ -315,7 +315,7 @@ export function FieldHelp({
             className="block rounded-[8px] p-2 text-[11.5px] text-ink-soft leading-snug mb-2"
             style={{ background: 'var(--bg-hover)' }}
           >
-            <span className="font-semibold text-ink">{tr('Exemple', 'Example')} — </span>
+            <span className="font-semibold text-ink">{tr('Exemple :', 'Example:')} </span>
             {tr(example.fr, example.en)}
           </span>
 

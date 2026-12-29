@@ -256,7 +256,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                 className="text-[15px] font-bold truncate"
                 style={{ color: 'var(--fg-primary)' }}
               >
-                {tr('Tester', 'Test')} — {rule.name}
+                {tr('Tester :', 'Test:')} {rule.name}
               </h2>
             </div>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
@@ -343,8 +343,8 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                 <Database size={14} className="shrink-0 mt-0.5" />
                 <span>
                   {report.real_subject
-                    ? tr('Données réelles — ', 'Real data — ')
-                    : tr('⚠ Données simulées — ', '⚠ Simulated data — ')}
+                    ? tr('Données réelles : ', 'Real data: ')
+                    : tr('⚠ Données simulées : ', '⚠ Simulated data: ')}
                   {report.subject_source}
                 </span>
               </div>
@@ -424,7 +424,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                       <p className="text-[13px] font-bold" style={{ color: 'var(--critical)' }}>
                         {tr('Point d’échec : étape ', 'Failure point: step ')}
                         {(report.failed_at_index ?? 0) + 1}
-                        {report.failed_action ? ` — ${report.failed_action}` : ''}
+                        {report.failed_action ? ` (${report.failed_action})` : ''}
                       </p>
                       <p className="text-[12.5px] mt-1" style={{ color: 'var(--fg-primary)' }}>
                         {report.failure_reason}

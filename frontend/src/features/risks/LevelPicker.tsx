@@ -51,7 +51,7 @@ export function LevelPicker({
               key={k}
               type="button"
               aria-pressed={on}
-              aria-label={`${label} ${k} — ${name}`}
+              aria-label={`${label} ${k} (${name})`}
               title={name}
               disabled={disabled}
               onClick={() => {

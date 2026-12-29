@@ -453,7 +453,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                               },
                               {
                                 value: '',
-                                label: tr('— Aucun rôle métier —', '— No business role —'),
+                                label: tr('Aucun rôle métier', 'No business role'),
                               },
                               ...(catalog?.business_roles ?? []).map((r) => ({
                                 value: r.key,

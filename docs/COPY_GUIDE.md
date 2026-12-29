@@ -1,29 +1,50 @@
 # Copy guide
 
 How OpenRisk writes the text the web application shows, in French and in English.
-The voice rules live in `.claude/agents/marketing/copywriter.md`; this page adds
-the em dash rule and the banned words.
+The voice rules live in `.claude/agents/marketing/copywriter.md`. This page adds
+plain wording, error messages, dashes and the banned words.
 
-## The em dash
+## Plain wording
 
-This is **not a blanket ban on the em dash**. It is a habit to break: sentences
-stitched together with a long dash read as machine-written.
+- Write for someone who is good at their job and has never opened OpenRisk.
+- One idea per sentence, in the words people use. Name the thing and the action.
+- Explain an acronym the first time a screen shows it, or use the full words.
+- Cut slogans, abstractions and sentences that comment on the product.
+- Regulatory wording, frozen formulas and the glossary terms keep their wording.
+- Never drop a fact, a warning or a limit, and never promise more than the code does.
 
-**The default is to rewrite.** A dash that joins parts of a sentence becomes a
-full stop, a colon, a comma, parentheses or different wording. Choose per
-sentence: replacing every dash with a colon only creates another tic.
+## Error messages
 
-The dash is **kept** in three cases:
+Say, in this order and only when the code knows it:
 
-| | Case | Examples |
-|---|---|---|
-| A | Placeholder for an empty value | `—`, `— (progress unavailable)` |
-| B | Wrapper around a list option | `— Select —`, `— Choisir —` |
-| C | Separator in a title, label or definition | `Audit report — AI`, `Low — sandbox, no real data`, a glossary term and its definition |
+1. what did not work, in the user's terms;
+2. what happened to their data ("Nothing was saved.", "Your text is still here.");
+3. what to do next.
 
-**Exception.** Anywhere else, a dash may stay only with a written reason why it
-reads better than a full stop, a colon, a comma or different wording. A rewrite
-never drops a fact or a warning, and never claims more than the product does.
+No function name, no HTTP term, no blame, no bare "Failed". Do not invent a cause:
+when it is unknown, say what did not work and what to try.
+
+| Before | After |
+|---|---|
+| Update failed | The control could not be updated. Try again. |
+| Erreur réseau | Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez. |
+| exportRisks failed | The risks could not be exported. Try again. |
+
+## Dashes and hyphens
+
+**Remove a dash that is not necessary.** A dash that joins parts of a sentence, a
+title and its detail, or a term and its definition becomes a full stop, a colon, a
+comma, parentheses, a `·` or different wording. Choose per string: replacing every
+dash with a colon only creates another tic. An en dash (`–`) stays in a number
+range (`0–10`) and nowhere else.
+
+This is not a blanket ban on the em dash. It stays where it is necessary: a bare
+`—` for a missing value, the dash before a quotation's author, and a string the
+code parses. Anything else needs a written reason in the allowlist.
+
+Hyphens follow the dictionary. French ones are spelling (`peut-être`,
+`connectez-vous`) and stay. In English, write the closed form when it exists
+(`resend`, `reanalyse`) and drop the hyphen when the phrase is as clear without it.
 
 ### Before and after, English
 
@@ -37,9 +58,8 @@ never drops a fact or a warning, and never claims more than the product does.
 ### Before and after, French
 
 French is written as French: a space goes before `:` `;` `?` `!` and `%`, and
-inside « ». It is not the
-English sentence with the same mark in the same place. When one language changes,
-review the other in the same pull request.
+inside « ». It is not the English sentence with the same mark in the same place.
+When one language changes, review the other in the same pull request.
 
 | Before | After |
 |---|---|
@@ -67,21 +87,17 @@ request.
 `frontend/src/__tests__/emDash.test.ts` runs with `npx vitest run`. It reads the
 syntax tree, so comments are never scanned. It checks every string literal,
 template literal and JSX text in the `.ts` and `.tsx` files under `frontend/src`,
-test files excepted, and every value of `en.json` and `fr.json`. A bare `—` that
-stands for a missing value and a `— option —` wrapper pass on their own; a bare
-`—` that joins two pieces of text does not. Everything else needs an entry in
-`emDashAllowlist.ts`:
+test files excepted, and every value of `en.json` and `fr.json`. A bare `—` passes,
+unless it sits between other JSX children, is added with `+` or is an item of a
+joined array. Other ways of gluing text with a bare dash are left to review.
+Everything else needs an entry in `emDashAllowlist.ts`:
 
 ```ts
-// A title, label or definition (category C).
-...labels('features/x/Panel.tsx', 'Audit report — AI'),
-// Anything else, with the reason.
 { where: 'locales/en.json#some.key', text: 'the whole string', reason: 'why' },
 ```
 
 `where` is the file under `src/`, or the catalogue file and key. `text` is the
 whole string, and a template literal is written as in the source, with its
 `${…}`. Occurrences are counted: add `times: 2` when a file holds the same string
-twice. An entry that matches nothing fails, so delete it with its string. The
-guard does not scan for banned words, nor for an en dash (`–`) used the same way:
-that is a review step.
+twice. An entry that matches nothing fails, so delete it with its string. Banned
+words, en dashes and hyphens are left to review.

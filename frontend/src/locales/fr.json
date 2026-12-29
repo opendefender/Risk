@@ -462,7 +462,7 @@
     },
     "progressState": {
       "unavailable": "Progression indisponible",
-      "unavailableShort": "— (progression indisponible)",
+      "unavailableShort": "Progression indisponible",
       "controlStatus": "Statut du contrôle {code}"
     }
   },

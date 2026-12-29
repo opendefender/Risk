@@ -123,7 +123,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
               <option value="">{tr('Choisir un contrôle…', 'Choose a control…')}</option>
               {targetControls.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.reference_code} — {c.name}
+                  {c.reference_code} · {c.name}
                 </option>
               ))}
             </select>

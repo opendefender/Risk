@@ -215,7 +215,7 @@ export function AuditIntegrityPanel({
                 <span className="mono font-bold" style={{ color: 'var(--critical)' }}>
                   #{b.sequence}
                 </span>{' '}
-                <span className="font-semibold">{b.kind}</span> — {b.detail}
+                <span className="font-semibold">{b.kind}</span> · {b.detail}
               </div>
             ))}
             {breaks.length > 8 && (

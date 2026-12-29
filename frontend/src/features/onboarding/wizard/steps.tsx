@@ -161,7 +161,7 @@ export function OrganizationStep() {
             value={industry}
             onChange={(e) => setIndustry(e.target.value)}
           >
-            <option value="">{tr('— Choisir —', '— Select —')}</option>
+            <option value="">{tr('Choisir', 'Select')}</option>
             {(suggestions?.sectors ?? []).map((s) => (
               <option key={s.key} value={s.key}>
                 {i18n(s.label_i18n, lang)}
@@ -178,7 +178,7 @@ export function OrganizationStep() {
             value={size}
             onChange={(e) => setSize(e.target.value)}
           >
-            <option value="">{tr('— Choisir —', '— Select —')}</option>
+            <option value="">{tr('Choisir', 'Select')}</option>
             {SIZES.map((s) => (
               <option key={s} value={s}>
                 {s} {tr('salariés', 'employees')}
@@ -205,7 +205,7 @@ export function OrganizationStep() {
               }
             }}
           >
-            <option value="">{tr('— Choisir —', '— Select —')}</option>
+            <option value="">{tr('Choisir', 'Select')}</option>
             {COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>
                 {lang === 'fr' ? c.fr : c.en}
@@ -222,7 +222,7 @@ export function OrganizationStep() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            <option value="">{tr('— Choisir —', '— Select —')}</option>
+            <option value="">{tr('Choisir', 'Select')}</option>
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}

@@ -262,7 +262,7 @@ export default function RiskRulePage() {
                     className="text-[12px]"
                     style={{ color: 'var(--fg-muted)' }}
                   >
-                    • {s.cve_id ? `${s.cve_id} — ` : ''}
+                    • {s.cve_id ? `${s.cve_id} · ` : ''}
                     {s.title}
                     {s.asset_name ? ` (${s.asset_name})` : ''}
                   </li>

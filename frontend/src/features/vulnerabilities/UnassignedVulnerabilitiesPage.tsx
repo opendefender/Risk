@@ -237,7 +237,7 @@ function VulnRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13.5px]" style={{ color: 'var(--fg-primary)' }}>
-            {vuln.cve_id ? `${vuln.cve_id} — ` : ''}
+            {vuln.cve_id ? `${vuln.cve_id} · ` : ''}
             {vuln.title}
           </span>
           <span className="mono block text-[11px]" style={{ color: 'var(--fg-muted)' }}>

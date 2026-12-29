@@ -351,7 +351,7 @@ export function ExposureDigest({
         <p className="m-0 mt-2 text-[12.5px] text-ink-soft">
           {t('assetAnalysis.next')} :{' '}
           <span className="text-ink font-medium">
-            {next.cve_id ? `${next.cve_id} — ` : ''}
+            {next.cve_id ? `${next.cve_id} · ` : ''}
             {next.title}
           </span>
         </p>

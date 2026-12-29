@@ -175,7 +175,7 @@ export function PostMortemPanel({
               style={{ color: 'var(--fg-primary)' }}
             >
               <ClipboardList size={16} style={{ color: 'var(--accent-500)' }} />
-              {tr('Post-mortem', 'Post-mortem')} — INC-{incidentId}
+              {tr('Post-mortem', 'Post-mortem')} · INC-{incidentId}
             </h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
               {published
