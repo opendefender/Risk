@@ -887,6 +887,14 @@ func main() {
 		RequireMFAForRoles(mfaRequiredRoles, mfaRequiredBusinessRoles).
 		WithMFAPolicies(mfaPolicyRepo).
 		WithAttemptLimits(loginAttemptStore)
+	// The setup use case also gates sign-up: while the install waits for its
+	// administrator, /auth/register answers 403 setup_pending, or a stranger could
+	// take the first tenant and close /setup (#1917).
+	completeSetupUseCase := setupapp.NewCompleteSetupUseCase(
+		setuptoken.New(os.Getenv("SETUP_TOKEN_FILE")),
+		repository.NewGormSetupRepository(database.DB),
+		passwordHasher, passwordPolicy,
+	)
 	registerUseCase := auth.NewRegisterUseCase(userRepo, orgRepo, notificationService, passwordHasher).
 		// Anchors t0 for the time-to-Aha histogram.
 		WithActivation(activationRecorder).
@@ -895,7 +903,8 @@ func main() {
 		// #686 — a sign-up for a registered address: five per address per
 		// hour, then an hour's pause; the owner is mailed at most once a day.
 		// Same Redis store as the sign-in lock, under its own keys.
-		WithDuplicateGuard(loginAttemptStore, securityMailer, appBaseURL)
+		WithDuplicateGuard(loginAttemptStore, securityMailer, appBaseURL).
+		WithSetupGate(completeSetupUseCase)
 	refreshUseCase := auth.NewRefreshTokenUseCase(tokenManager)
 	// #689 — logout also blacklists the access token it was called with, so the
 	// session ends now instead of at the end of the access TTL.
@@ -985,13 +994,7 @@ func main() {
 	// First-administrator setup (#1917, D-172). The token is read from the file
 	// the boot seed wrote (SETUP_TOKEN_FILE), so a restarted process or another
 	// replica on the same volume accepts the same one.
-	setupHandler := authhandler.NewSetupHandler(
-		setupapp.NewCompleteSetupUseCase(
-			setuptoken.New(os.Getenv("SETUP_TOKEN_FILE")),
-			repository.NewGormSetupRepository(database.DB),
-			passwordHasher, passwordPolicy,
-		), authAudit,
-	)
+	setupHandler := authhandler.NewSetupHandler(completeSetupUseCase, authAudit)
 
 	// Session (device) management use cases + handler.
 	listSessionsUseCase := auth.NewListSessionsUseCase(sessionRepo)

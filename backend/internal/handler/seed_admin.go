@@ -92,7 +92,7 @@ func SeedAdminUser() {
 	if seeded != nil {
 		switch {
 		case seeded.SetupTokenFile != "":
-			verb := "written"
+			verb := "written (if several replicas booted at once, the file is authoritative)"
 			if seeded.SetupTokenReused {
 				verb = "kept from an earlier boot"
 			}

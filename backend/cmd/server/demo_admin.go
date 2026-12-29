@@ -27,6 +27,12 @@ func findDemoAdmin(db *gorm.DB, initialAdminEmail string) (*domain.User, error) 
 		}
 		return &admin, nil
 	}
+	// Fallback, and a heuristic: with no INITIAL_ADMIN_EMAIL the administrator is
+	// the owner of the oldest organisation. That is the setup page's account on
+	// an install that started empty, since sign-up is closed while the setup is
+	// pending (auth.ReasonSetupPending), so no one can register before it. On an
+	// install that already held other organisations it may name another owner:
+	// set INITIAL_ADMIN_EMAIL to choose the tenant that receives the fixtures.
 	err := db.Joins("JOIN organizations ON organizations.owner_id = users.id").
 		Order("organizations.created_at ASC, organizations.id ASC").
 		First(&admin).Error

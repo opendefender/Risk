@@ -595,6 +595,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthError'
+        '403':
+          description: >-
+            `setup_pending`: the install has no administrator yet (no `INITIAL_ADMIN_EMAIL`, no
+            user), so sign-up is closed until /setup/admin has created it. Otherwise a stranger
+            could take the first tenant and close the setup (#1917). The message follows `locale`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
         '409':
           description: '`EMAIL_ALREADY_REGISTERED` or `USERNAME_TAKEN`'
           content:

@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	"github.com/opendefender/openrisk/internal/application/setup"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
 	"github.com/opendefender/openrisk/internal/domain"
@@ -200,4 +201,33 @@ func TestSetupAdmin_LostRaceIsConflict(t *testing.T) {
 	status, body, _ := r.post(t, r.body(r.token))
 	assert.Equal(t, 409, status)
 	assert.Equal(t, "setup_already_done", body["code"])
+}
+
+// #1917: while the setup is pending, sign-up answers 403 setup_pending, in the
+// caller's language, and creates nothing.
+func TestRegister_SetupPending_Returns403(t *testing.T) {
+	r := newSetupRig(t)
+	hasher := coreauth.NewArgon2idPasswordHasherWithParams(coreauth.Argon2idParams{Time: 1, Memory: 1024, Threads: 1})
+	store := setuptoken.New(r.tokenFile)
+	gate := setup.NewCompleteSetupUseCase(store, repository.NewGormSetupRepository(r.db), hasher, pwpolicy.New())
+	registerUC := appauth.NewRegisterUseCase(repository.NewGormUserRepository(r.db),
+		repository.NewGormOrganizationRepository(r.db), nil, hasher).
+		WithAccounts(repository.NewGormRegistrationRepository(r.db)).
+		WithSetupGate(gate)
+	app := fiber.New()
+	app.Post("/api/v1/auth/register", NewHandler(nil, registerUC, nil, nil, hasher, nil).Register)
+	r.app = app
+
+	for locale, want := range map[string]string{"en": "Finish the administrator setup first.", "fr": "Terminez d'abord la création du compte administrateur."} {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(
+			`{"email":"x@acme.test","password":"Ancre-Vitrail7-Cobalt","full_name":"X","company_name":"Acme","locale":"`+locale+`"}`))
+		req.Header.Set("Content-Type", "application/json")
+		status, body, _ := r.do(t, req)
+		assert.Equal(t, 403, status)
+		assert.Equal(t, "setup_pending", body["code"])
+		assert.Equal(t, want, body["error"])
+	}
+	var n int64
+	require.NoError(t, r.db.Model(&domain.User{}).Count(&n).Error)
+	assert.Zero(t, n)
 }

@@ -425,6 +425,14 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 			})
 		}
 		if domainErr, ok := err.(*domain.AppError); ok {
+			if domainErr.Reason == auth.ReasonSetupPending {
+				loc := resolveLocale(c, req.Locale)
+				msg := "Terminez d'abord la création du compte administrateur."
+				if loc == "en" {
+					msg = "Finish the administrator setup first."
+				}
+				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": msg, "code": auth.ReasonSetupPending})
+			}
 			switch domainErr.Err {
 			case domain.ErrValidation:
 				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{

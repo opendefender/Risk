@@ -85,6 +85,27 @@ type RegisterUseCase struct {
 	accounts       AccountCreator
 	// duplicates limits and reports sign-ups for a registered address (#686).
 	duplicates *duplicateGuard
+	// setup closes registration while the first administrator is still to be
+	// created (#1917). Nil means no gate.
+	setup SetupGate
+}
+
+// ReasonSetupPending is the stable code of a sign-up refused because the install
+// still waits for its administrator (#1917).
+const ReasonSetupPending = "setup_pending"
+
+// SetupGate says whether the first-administrator setup is still pending.
+// Satisfied by *setup.CompleteSetupUseCase.
+type SetupGate interface {
+	NeedsSetup(ctx context.Context) (bool, error)
+}
+
+// WithSetupGate refuses self-registration while the setup is pending. Without
+// it, anyone could register on an unclaimed install: users would no longer be
+// empty, /setup would close, and the stranger would own the first tenant.
+func (uc *RegisterUseCase) WithSetupGate(g SetupGate) *RegisterUseCase {
+	uc.setup = g
+	return uc
 }
 
 // WithActivation attaches the optional activation recorder.
@@ -124,6 +145,17 @@ func NewRegisterUseCase(
 // was printed and ignored — leaving an account that could sign in but belonged
 // to nothing, with no permissions and no way to repair itself.
 func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*RegisterOutput, error) {
+	if uc.setup != nil {
+		pending, err := uc.setup.NeedsSetup(ctx)
+		if err != nil {
+			// Fail closed: not knowing is not a reason to open the install.
+			return nil, fmt.Errorf("check pending setup: %w", err)
+		}
+		if pending {
+			return nil, &domain.AppError{Err: domain.ErrForbidden, Code: 403, Reason: ReasonSetupPending,
+				Message: "finish the administrator setup first"}
+		}
+	}
 	if err := uc.validateInput(input); err != nil {
 		return nil, err
 	}

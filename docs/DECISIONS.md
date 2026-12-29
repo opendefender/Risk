@@ -88,6 +88,11 @@ administrator created?
   whatever the token says. Wrong token: 403, not 401, because the SPA reads a 401 as an expired session.
   Rate limited with the existing `authLimits.Reset` (15 per 5 minutes per IP). No session is issued: the
   operator signs in like anyone, so every sign-in rule stays in one path.
+- While the setup is pending, `POST /auth/register` answers 403 `setup_pending`. Without it a stranger
+  could register on an unclaimed install, users would stop being empty and `/setup` would close for good.
+  Fail closed: if the check errors, registration fails. No other path creates a user before setup
+  (OAuth2 only links existing accounts, SAML2 is off, invitations and `POST /users` need a signed-in
+  administrator, the demo seed writes no user).
 - Installs that already have an administrator are untouched. The boot warning about the retired default
   password now checks `admin@opendefender.io`, `admin@opendefender.app` and `INITIAL_ADMIN_EMAIL`.
 - CI, E2E, DAST and the dev setup set `INITIAL_ADMIN_EMAIL=admin@openrisk.test` (`.test` is reserved by

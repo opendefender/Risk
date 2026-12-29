@@ -49,9 +49,15 @@ while [ $# -gt 0 ]; do
 done
 
 # A bare address with a dotted domain; the backend applies the same rule and
-# refuses to boot on anything else. Lower-cased and trimmed, as the backend does.
+# refuses to boot on anything else. Judged on the whole value, newline and CR
+# refused outright (a second line would otherwise become a line of .env), after
+# trimming and lower-casing as the backend does.
 normalise_email() { printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]'; }
-valid_email() { printf '%s' "$1" | grep -Eq '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$'; }
+valid_email() {
+  case "$1" in *$'\n'*|*$'\r'*) return 1 ;; esac
+  local e; e="$(normalise_email "$1")"
+  [[ "$e" =~ ^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]
+}
 
 # Can the operator be asked? stdin is the script itself under the curl
 # one-liner, so the question goes to the terminal directly, when there is one.
@@ -100,6 +106,44 @@ else
   log "RSA keypair already present — keeping it."
 fi
 
+# --- 5a. The administrator's address, settled BEFORE anything is written ------
+# An aborted run (no terminal and no flag, or five bad answers) must leave no
+# half-written .env: the next run would take it for a finished install and never
+# ask. INITIAL_ADMIN_EMAIL: kept when .env already holds one; else the flag or
+# the environment; else asked, when this install has no administrator password
+# yet (a new .env, or one that never got that far). An .env that predates #1917
+# has its administrator already, so it is not asked: the backend only reads the
+# address when the users table is empty.
+EXISTING_EMAIL=""
+NEEDS_ADMIN=1
+if [ -f .env ]; then
+  EXISTING_EMAIL="$(grep -E '^INITIAL_ADMIN_EMAIL=.+' .env | head -1 | cut -d= -f2- || true)"
+  if grep -qE '^INITIAL_ADMIN_PASSWORD=.+' .env; then NEEDS_ADMIN=0; fi
+fi
+ADMIN_EMAIL="$EXISTING_EMAIL"
+if [ -n "$ADMIN_EMAIL" ]; then
+  if [ -n "$ADMIN_EMAIL_ARG" ] && [ "$(normalise_email "$ADMIN_EMAIL_ARG")" != "$ADMIN_EMAIL" ]; then
+    warn "INITIAL_ADMIN_EMAIL is already set in .env (${ADMIN_EMAIL}); keeping it."
+  fi
+elif [ -n "$ADMIN_EMAIL_ARG" ]; then
+  valid_email "$ADMIN_EMAIL_ARG" || die "The administrator email is not a valid single-line address."
+  ADMIN_EMAIL="$(normalise_email "$ADMIN_EMAIL_ARG")"
+elif [ "$NEEDS_ADMIN" -eq 1 ]; then
+  if can_prompt; then
+    log "Which email address should the administrator sign in with? It is also where"
+    log "password-reset links are sent, so use a mailbox you read."
+    for _ in 1 2 3 4 5; do
+      printf '\033[1;36m[openrisk]\033[0m Administrator email: ' >/dev/tty
+      IFS= read -r answer </dev/tty || answer=""
+      if valid_email "$answer"; then ADMIN_EMAIL="$(normalise_email "$answer")"; break; fi
+      warn "That is not a valid email address."
+    done
+    [ -n "$ADMIN_EMAIL" ] || die "No valid administrator email given. Nothing was written."
+  else
+    die "No administrator email. Run: ./install.sh --admin-email you@example.com (or set INITIAL_ADMIN_EMAIL)."
+  fi
+fi
+
 # --- 5. .env with strong random secrets -------------------------------------
 # set_kv is defined outside the block below so it can also fill a key that an
 # older install predates, without rewriting that install's other settings.
@@ -121,9 +165,7 @@ gen_password() {
   printf '%s' "${raw:0:32}"
 }
 
-NEW_ENV=0
 if [ ! -f .env ]; then
-  NEW_ENV=1
   log "Creating .env with generated secrets ..."
   cp .env.example .env
   set_kv DB_PASSWORD "$(rand_hex 24)"
@@ -182,35 +224,9 @@ else
   ADMIN_IS_NEW=0
 fi
 
-# INITIAL_ADMIN_EMAIL: kept when .env already holds one; else the flag or the
-# environment; else asked, on a new install. An .env that predates #1917 has its
-# administrator already, so it is not asked: the backend only reads the address
-# when the users table is empty.
-ADMIN_EMAIL="$(grep -E '^INITIAL_ADMIN_EMAIL=.+' .env | head -1 | cut -d= -f2- || true)"
-if [ -n "$ADMIN_EMAIL" ]; then
-  if [ -n "$ADMIN_EMAIL_ARG" ] && [ "$(normalise_email "$ADMIN_EMAIL_ARG")" != "$ADMIN_EMAIL" ]; then
-    warn "INITIAL_ADMIN_EMAIL is already set in .env (${ADMIN_EMAIL}); keeping it."
-  fi
-elif [ -n "$ADMIN_EMAIL_ARG" ]; then
-  ADMIN_EMAIL="$(normalise_email "$ADMIN_EMAIL_ARG")"
-  valid_email "$ADMIN_EMAIL" || die "'${ADMIN_EMAIL_ARG}' is not a valid email address."
+# Persist the address resolved above (step 5, before anything was written).
+if [ -n "$ADMIN_EMAIL" ] && [ -z "$EXISTING_EMAIL" ]; then
   set_kv INITIAL_ADMIN_EMAIL "$ADMIN_EMAIL"
-elif [ "$ADMIN_IS_NEW" -eq 1 ] || [ "$NEW_ENV" -eq 1 ]; then
-  if can_prompt; then
-    log "Which email address should the administrator sign in with? It is also where"
-    log "password-reset links are sent, so use a mailbox you read."
-    for _ in 1 2 3 4 5; do
-      printf '\033[1;36m[openrisk]\033[0m Administrator email: ' >/dev/tty
-      IFS= read -r answer </dev/tty || answer=""
-      candidate="$(normalise_email "$answer")"
-      if valid_email "$candidate"; then ADMIN_EMAIL="$candidate"; break; fi
-      warn "That is not a valid email address."
-    done
-    [ -n "$ADMIN_EMAIL" ] || die "No valid administrator email given."
-    set_kv INITIAL_ADMIN_EMAIL "$ADMIN_EMAIL"
-  else
-    die "No administrator email. Run: ./install.sh --admin-email you@example.com (or set INITIAL_ADMIN_EMAIL)."
-  fi
 fi
 chmod 600 .env
 

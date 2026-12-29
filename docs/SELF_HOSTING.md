@@ -91,7 +91,12 @@ Open `/setup` (the web app sends you there while no user exists), paste the
 token, and give your name, email, password (the same policy as everywhere) and
 organisation name. The account is created in one transaction, the token file is
 deleted, and `/setup` closes for good: it answers 404 as soon as any user exists.
-You then sign in as usual. If two people submit at once, one wins and the other is
+While the setup is pending, **self-registration is closed**: `POST /auth/register`
+answers 403 `setup_pending`. Otherwise a stranger could register first, users would no
+longer be empty, and `/setup` would close with the stranger owning the first tenant. No
+other path creates a user before the setup: sign-in through OAuth2 only links an existing
+account, SAML2 is off, invitations need a signed-in inviter, and `POST /users` needs an
+administrator. You then sign in as usual. If two people submit at once, one wins and the other is
 told the account already exists. A wrong token is refused (403) and the route is
 rate limited (15 requests per 5 minutes per IP).
 
