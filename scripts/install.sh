@@ -173,7 +173,7 @@ log "Backend is healthy."
 # --- 8. Tell the operator what they have ------------------------------------
 # An install that stops at "the stack is up" is not finished: the operator still
 # has to work out how to get in.
-ADMIN_EMAIL="admin@opendefender.io"   # fixed by handler.SeedAdminUser
+ADMIN_EMAIL="admin@opendefender.app"   # fixed by handler.SeedAdminUser
 ADMIN_PASSWORD="$(grep -E '^INITIAL_ADMIN_PASSWORD=' .env | cut -d= -f2-)"
 
 log "✅ OpenRisk is up."

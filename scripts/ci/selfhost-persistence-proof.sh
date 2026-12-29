@@ -40,7 +40,7 @@ uploads_init
 command -v jq >/dev/null || { echo "jq is required"; exit 2; }
 PORT="$(grep -E '^BACKEND_PORT=' .env | cut -d= -f2)"; PORT="${PORT:-8080}"
 API="http://localhost:${PORT}/api/v1"
-ADMIN_EMAIL="admin@opendefender.io" # fixed by handler.SeedAdminUser
+ADMIN_EMAIL="admin@opendefender.app" # fixed by handler.SeedAdminUser
 ADMIN_PASSWORD="$(grep -E '^INITIAL_ADMIN_PASSWORD=' .env | cut -d= -f2-)"
 WORK="$(mktemp -d)"
 LEGACY_COMPOSE="docker-compose.legacy-proof.yml"

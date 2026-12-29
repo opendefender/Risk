@@ -176,7 +176,7 @@ func TestOAuthCallback_ExpiredStateIsRefusedEvenWithItsCookie(t *testing.T) {
 func TestOAuthCallback_BoundStateCompletesTheExchange(t *testing.T) {
 	p := newStubProvider(t)
 	p.userInfo = map[string]any{
-		"id": "google-sub-1", "email": "member@opendefender.io", "verified_email": true,
+		"id": "google-sub-1", "email": "member@opendefender.app", "verified_email": true,
 	}
 	app := newOAuthTestApp(t, "google", p)
 

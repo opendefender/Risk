@@ -127,7 +127,7 @@ The Enterprise Edition is free for your own internal self-hosting, in a business
 You need a commercial license to resell it or to provide it to third parties as a
 service, and if you cannot accept the AGPL's source-disclosure obligations for the core.
 
-For alternative licensing arrangements: **licensing@opendefender.io**
+For alternative licensing arrangements: **licensing@opendefender.app**
 
 ---
 
@@ -135,7 +135,7 @@ For alternative licensing arrangements: **licensing@opendefender.io**
 
 For licensing questions or permissions:
 
-- **Licensing**: licensing@opendefender.io
+- **Licensing**: licensing@opendefender.app
 - **Repository**: https://github.com/opendefender/OpenRisk
 - **Issues**: https://github.com/opendefender/OpenRisk/issues
 
