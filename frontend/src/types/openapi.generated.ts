@@ -370,7 +370,7 @@ export interface paths {
         };
         /**
          * Finish an OAuth2 sign-in
-         * @description The provider's redirect back. The state cookie is checked and cleared first, so a flow gets one try. On success the session cookies are set and the browser is sent to the SPA's SSO completion page (with `next` when a safe `return_to` was given). When the account owes a second factor (an enrolled authenticator, or a role whose MFA grace is over) no session is set: the MFA step goes into an HttpOnly cookie for POST /auth/sso/mfa and the completion page gets `mfa=1`. Every failure is a 302 to /login with an `error` code: `access_denied`, `consent_required`, `provider_error`, `state_missing`, `state_invalid`, `code_missing`, `unsupported_provider`, `exchange_failed`, `userinfo_failed`, `email_unverified`, `no_email`, `account_disabled`, `no_account`, `password_account`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that already owns the address.
+         * @description The provider's redirect back. The state cookie is checked and cleared first, so a flow gets one try. On success the session cookies are set and the browser is sent to the SPA's SSO completion page (with `next` when a safe `return_to` was given). When the account owes a second factor (an enrolled authenticator, or a role whose MFA grace is over) no session is set: the MFA step goes into an HttpOnly cookie for POST /auth/sso/mfa and the completion page gets `mfa=1`. Every failure is a 302 to /login with an `error` code: `access_denied`, `consent_required`, `provider_error`, `state_missing`, `state_invalid`, `code_missing`, `unsupported_provider`, `exchange_failed`, `userinfo_failed`, `email_unverified`, `no_email`, `account_disabled`, `no_account`, `password_account`, `identity_changed`, `seat_limit`, `internal`, or `provider_conflict` with `existing_provider` naming the provider that already owns the address. A flow started with `invitation` returns to /invitations/accept instead, with `token` and possibly `invitation_invalid`, `invitation_mismatch`, `invitation_account_exists` or `identity_in_use`.
          */
         get: operations["oauth2Callback"];
         put?: never;
@@ -7110,6 +7110,7 @@ export interface operations {
                     };
                 };
             };
+            429: components["responses"]["QuotaExceeded"];
         };
     };
     oauth2Login: {
@@ -7117,6 +7118,8 @@ export interface operations {
             query?: {
                 /** @description Root-relative path to land on after sign-in */
                 return_to?: string;
+                /** @description Token of an organisation invitation. The callback then accepts that invitation and creates the account, and failures return to /invitations/accept instead of /login */
+                invitation?: string;
                 lang?: "fr" | "en";
             };
             header?: never;

@@ -20,6 +20,8 @@ import { Building2, CheckCircle2, AlertTriangle, Loader2, ArrowRight } from 'luc
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { BrandWordmark, OpenRiskLogo } from '../../shared/Logo';
+import { authCopy, providerLabel, type OAuthErrorCode } from '../auth/authStrings';
+import { configuredOAuthProviders, oauthInvitationUrl } from '../auth/authService';
 import { organizationService, type InvitationPreview } from './organizationService';
 
 type Tr = (fr: string, en: string) => string;
@@ -40,7 +42,7 @@ export function AcceptInvitationPage() {
   const lang = useUIStore((s) => s.lang);
   const tr: Tr = (fr, en) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const token = params.get('token') ?? '';
   const login = useAuthStore((s) => s.login);
   const signedInEmail = useAuthStore((s) => s.user?.email);
@@ -54,6 +56,9 @@ export function AcceptInvitationPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // A provider round trip that failed comes back here as ?error= (#1165).
+  const [providerError, setProviderError] = useState<OAuthErrorCode | null>(null);
+  const [providers, setProviders] = useState<string[]>([]);
   const [done, setDone] = useState<{ organization: string; createdAccount: boolean } | null>(null);
 
   useEffect(() => {
@@ -105,9 +110,40 @@ export function AcceptInvitationPage() {
     // and keeps the error copy in the right language.
   }, [token, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    const code = params.get('error');
+    if (!code) return;
+    setProviderError(code as OAuthErrorCode);
+    // Dropped from the URL so a reload does not bring a stale failure back.
+    const next = new URLSearchParams(params);
+    ['error', 'provider', 'lang'].forEach((k) => next.delete(k));
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
+  // Only a new account can choose a provider: an existing one signs in first.
+  const requiresSignup = preview?.requires_signup ?? false;
+  useEffect(() => {
+    if (!requiresSignup) return;
+    let cancelled = false;
+    configuredOAuthProviders()
+      .then((p) => {
+        if (!cancelled) setProviders(p);
+      })
+      // The password form still works, so no provider is offered and nothing is said.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [requiresSignup]);
+
+  const oauthCopy = authCopy(lang).oauth;
+  const formError =
+    submitError ?? (providerError ? (oauthCopy[providerError] ?? oauthCopy.internal) : null);
+
   const accept = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!preview) return;
+    setProviderError(null);
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -342,7 +378,7 @@ export function AcceptInvitationPage() {
                   </>
                 )}
 
-                {submitError && (
+                {formError && (
                   <div
                     role="alert"
                     className="mb-3 px-3 py-2.5 rounded-[10px] text-[12.5px] flex items-start gap-2"
@@ -351,8 +387,7 @@ export function AcceptInvitationPage() {
                       color: 'var(--critical)',
                     }}
                   >
-                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />{' '}
-                    <span>{submitError}</span>
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5" /> <span>{formError}</span>
                   </div>
                 )}
 
@@ -370,6 +405,40 @@ export function AcceptInvitationPage() {
                       : tr("Rejoindre l'organisation", 'Join the organization')}
                 </button>
               </form>
+
+              {providers.length > 0 && (
+                <div role="group" aria-labelledby="acc-providers">
+                  <div className="flex items-center gap-3 my-4">
+                    <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+                    <span id="acc-providers" className="text-[12px] text-ink-muted">
+                      {tr('ou accepter avec', 'or accept with')}
+                    </span>
+                    <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+                  </div>
+                  <div className="flex gap-2.5">
+                    {providers.map((p) => (
+                      <a
+                        key={p}
+                        href={oauthInvitationUrl(p, lang, token)}
+                        data-testid={`accept-with-${p}`}
+                        className="flex-1 h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center hover:bg-hover transition-colors"
+                        style={{
+                          border: '1px solid var(--border-strong)',
+                          background: 'var(--bg-elevated)',
+                        }}
+                      >
+                        {providerLabel(p)}
+                      </a>
+                    ))}
+                  </div>
+                  <p className="text-[11.5px] text-ink-muted mt-2.5 leading-snug">
+                    {tr(
+                      `Choisissez le compte de ${preview.email}. Vous vous connecterez ensuite toujours ainsi, sans mot de passe.`,
+                      `Choose the account for ${preview.email}. You will then always sign in this way, without a password.`,
+                    )}
+                  </p>
+                </div>
+              )}
 
               <p className="text-[11.5px] text-ink-muted mt-4 text-center leading-snug">
                 {tr('Ce lien expire le ', 'This link expires on ')}
