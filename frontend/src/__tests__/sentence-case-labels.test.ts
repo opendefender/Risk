@@ -148,6 +148,15 @@ describe('hierarchy comes from size and colour, not from weight', () => {
     expect(heavy.sort()).toEqual([...ALLOWED].sort());
   });
 
+  it('keeps the bold of page titles on page titles', () => {
+    const stray = SCANNED_DIRS.flatMap(sources).filter((f) =>
+      blank(readFileSync(join(SRC, f), 'utf8'))
+        .replace(/<h1[^>]*>/g, '')
+        .includes('font-title'),
+    );
+    expect(stray).toEqual([]);
+  });
+
   it('draws no Sparkles icon in onboarding', () => {
     const files = sources('features/onboarding');
     expect(files.length).toBeGreaterThan(0);

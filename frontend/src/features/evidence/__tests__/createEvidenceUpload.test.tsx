@@ -69,10 +69,10 @@ describe('record evidence: files', () => {
   });
 
   it('adds chosen files to dropped ones, once each, and lets one be removed', () => {
-    const { container } = show();
+    show();
     const a = pdf('a.pdf');
     drop([a]);
-    fireEvent.change(container.querySelector('input[type="file"]')!, {
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
       target: { files: [a, pdf('b.pdf')] },
     });
     expect(rows()).toHaveLength(2);

@@ -254,7 +254,7 @@ export function NodePanel({
   const [editing, setEditing] = useState(startEditing);
   const crit = ((node.criticality ?? 'LOW') as string).toLowerCase() as Criticality;
 
-  const heading = 'text-[10.5px] font-medium text-ink-muted';
+  const heading = 'text-[11px] font-medium text-ink-muted';
 
   return (
     <section className={panel} data-testid="topo-node">

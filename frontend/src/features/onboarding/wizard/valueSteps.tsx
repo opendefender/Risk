@@ -309,7 +309,7 @@ function Matrix({
                     key={impact}
                     data-testid={active ? 'matrix-cell-active' : undefined}
                     aria-current={active ? 'true' : undefined}
-                    className="h-9 rounded text-center align-middle text-[10.5px] font-medium"
+                    className="h-9 rounded text-center align-middle text-[11px] font-medium"
                     style={{
                       background: active
                         ? bandColor(band)

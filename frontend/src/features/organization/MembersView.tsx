@@ -31,13 +31,12 @@ import {
   Search,
 } from 'lucide-react';
 import { Card, Chip, SkeletonRows, ErrorState } from '../../shared/ui';
-import { DeleteButton, Listbox, TabPanel, Tabs } from '../../shared/ds';
+import { DeleteButton, Listbox, TabPanel, Tabs, Modal, Button } from '../../shared/ds';
 import { EmptyState } from '../../shared/EmptyState';
 import { DangerConfirm } from '../../shared/DangerConfirm';
 import { useUIStore } from '../../store/uiStore';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { useEscapeToClose } from '../../shared/useBackTo';
 import { useRbacCatalog } from '../rbac/useRbac';
 import type { LocaleCode } from '../../i18n/locales';
 import {
@@ -396,7 +395,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                               {m.full_name || m.email}
                               {m.is_owner && (
                                 <span
-                                  className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                                  className="text-[11px] px-1.5 py-0.5 rounded font-medium"
                                   style={{
                                     background: 'var(--accent-soft)',
                                     color: 'var(--accent-500)',
@@ -909,7 +908,6 @@ function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
 }
 
 function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
-  useEscapeToClose(true, onClose);
   const lang = useUIStore((s) => s.lang);
   const { data: catalog } = useRbacCatalog();
   const invite = useInviteMember();
@@ -940,24 +938,33 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
   }
 
   return (
-    <Overlay onClose={onClose}>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-[16px] font-medium text-ink">
-          {tr('Inviter un membre', 'Invite a member')}
-        </h2>
-        <button
-          onClick={onClose}
-          className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-hover"
-          aria-label={tr('Fermer', 'Close')}
-        >
-          <X size={17} />
-        </button>
-      </div>
+    <Modal
+      open
+      onClose={onClose}
+      title={tr('Inviter un membre', 'Invite a member')}
+      closeLabel={tr('Fermer', 'Close')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {tr('Annuler', 'Cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="invite-member"
+            disabled={!email || !role}
+            loading={invite.isPending}
+          >
+            {tr("Envoyer l'invitation", 'Send invitation')}
+          </Button>
+        </>
+      }
+    >
       {/* D-078: the plan caps active members; say so before the send fails. */}
       <div className="mb-3">
         <PlanCapNotice limitKey="users" showUsage />
       </div>
-      <form onSubmit={submit}>
+      <form id="invite-member" onSubmit={submit}>
         <label className="block text-[12px] font-medium text-ink-soft mb-1.5" htmlFor="inv-email">
           {tr('Adresse email', 'Email address')}
         </label>
@@ -1012,19 +1019,8 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
             <AlertTriangle size={14} className="shrink-0 mt-0.5" /> <span>{error}</span>
           </div>
         )}
-
-        <button
-          type="submit"
-          disabled={invite.isPending || !email || !role}
-          className="w-full h-[42px] rounded-full text-[14px] font-medium disabled:opacity-60"
-          style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-        >
-          {invite.isPending
-            ? tr('Envoi…', 'Sending…')
-            : tr("Envoyer l'invitation", 'Send invitation')}
-        </button>
       </form>
-    </Overlay>
+    </Modal>
   );
 }
 
@@ -1043,7 +1039,6 @@ function ManualLinkDialog({
   onClose: () => void;
   created?: boolean;
 }) {
-  useEscapeToClose(true, onClose);
   const sent = result.delivery === 'sent';
   const copy = () => {
     if (!result.accept_url) return;
@@ -1054,33 +1049,32 @@ function ManualLinkDialog({
   };
 
   return (
-    <Overlay onClose={onClose}>
-      <div className="flex items-start gap-3 mb-4">
-        <span
-          aria-hidden
-          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-          style={{
-            background: sent
-              ? 'color-mix(in srgb, var(--low) 14%, transparent)'
-              : 'color-mix(in srgb, var(--high) 14%, transparent)',
-            color: sent ? 'var(--low)' : 'var(--high)',
-          }}
-        >
-          {sent ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
-        </span>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-[15px] font-medium text-ink">
-            {sent
-              ? tr('Invitation envoyée', 'Invitation sent')
-              : tr(
-                  'Invitation créée — à transmettre vous-même',
-                  'Invitation created — deliver it yourself',
-                )}
-          </h2>
-          <div className="text-[13px] text-ink-soft mt-0.5 truncate">{result.invitation.email}</div>
-        </div>
-      </div>
-
+    <Modal
+      open
+      onClose={onClose}
+      title={
+        sent
+          ? tr('Invitation envoyée', 'Invitation sent')
+          : tr(
+              'Invitation créée — à transmettre vous-même',
+              'Invitation created — deliver it yourself',
+            )
+      }
+      subtitle={result.invitation.email}
+      closeLabel={tr('Fermer', 'Close')}
+      leading={
+        sent ? (
+          <CheckCircle2 size={18} className="mt-0.5 text-success-text" aria-hidden="true" />
+        ) : (
+          <AlertTriangle size={18} className="mt-0.5 text-warning-text" aria-hidden="true" />
+        )
+      }
+      footer={
+        <Button variant="primary" onClick={onClose}>
+          {tr('Terminé', 'Done')}
+        </Button>
+      }
+    >
       {sent ? (
         <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
           {created
@@ -1118,40 +1112,7 @@ function ManualLinkDialog({
           )}
         </>
       )}
-
-      <button
-        onClick={onClose}
-        className="w-full h-[42px] rounded-full text-[14px] font-medium"
-        style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-      >
-        {tr('Terminé', 'Done')}
-      </button>
-    </Overlay>
-  );
-}
-
-function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div
-      className="fixed inset-0 z-90 flex items-center justify-center p-4"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(6px)' }}
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] rounded-[16px] p-5"
-        style={{
-          background: 'var(--bg-elevated)',
-          border: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-overlay)',
-          animation: 'or-scalein var(--motion-enter)',
-        }}
-      >
-        {children}
-      </div>
-    </div>
+    </Modal>
   );
 }
 

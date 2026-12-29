@@ -219,7 +219,7 @@ function LoginForm({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.signInTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.signInTitle}</h1>
         <div className="text-[14px] text-ink-soft mb-[26px]">{copy.signInSubtitle}</div>
       </div>
 
@@ -472,7 +472,7 @@ export function MFAChallenge({
         >
           <ShieldCheck size={22} />
         </div>
-        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.mfaTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.mfaTitle}</h1>
         <p className="text-[14px] text-ink-soft mb-[26px] leading-relaxed">{copy.mfaSubtitle}</p>
       </div>
 
@@ -646,7 +646,7 @@ export function MFAEnrollment({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.mfaEnrolTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.mfaEnrolTitle}</h1>
         <p className="text-[14px] text-ink-soft mb-5 leading-relaxed">{copy.mfaEnrolSubtitle}</p>
       </div>
 
@@ -869,7 +869,7 @@ function RegisterForm({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.registerTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.registerTitle}</h1>
         <div className="text-[14px] text-ink-soft mb-[26px]">{copy.registerSubtitle}</div>
       </div>
 

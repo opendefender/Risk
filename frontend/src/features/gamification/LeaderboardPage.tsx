@@ -13,10 +13,9 @@
 // card, on every tenant. Blurring invented people behind an upsell does not
 // make them less invented, so the fixtures are gone rather than obscured.
 
-import { Bell, Trophy } from 'lucide-react';
-import { toast } from 'sonner';
+import { Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { PageFrame, PageHeader, Card, Btn, PreviewBadge } from '../../shared/ui';
+import { PageFrame, PageHeader, Card, PreviewBadge } from '../../shared/ui';
 import { EmptyState } from '../../shared/EmptyState';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
@@ -73,21 +72,6 @@ export function LeaderboardPage() {
             'Le classement des Champions du risque récompensera les membres qui réduisent réellement l’exposition de l’organisation. Il s’activera dès que le calcul des points sera déployé — aucun classement n’est affiché tant qu’il n’est pas réel.',
             'The Risk Champions leaderboard will reward the members who genuinely reduce the organisation’s exposure. It switches on once point scoring ships — no standing is shown until it is a real one.',
           )}
-          primaryAction={
-            <Btn
-              label={tr('M’avertir au lancement', 'Notify me at launch')}
-              icon={Bell}
-              primary
-              onClick={() =>
-                toast(
-                  tr(
-                    'Nous vous préviendrons dès que le classement sera actif.',
-                    'We will let you know as soon as rankings go live.',
-                  ),
-                )
-              }
-            />
-          }
         />
 
         <div className="px-6">

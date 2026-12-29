@@ -35,6 +35,7 @@ import {
   type ListboxOption,
   type TabItem,
   type MatrixBucket,
+  useExitGhost,
 } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
 import { ownershipPatch, type Assignee } from '../../services/ownershipService';
@@ -109,6 +110,8 @@ export function RiskDrawer({
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
   useDismissableLayer(panelRef, { open: true, onClose });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useExitGhost(rootRef, true);
 
   const mitiCount = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
   const tabsId = `risk-drawer-${r.id}`;
@@ -146,7 +149,9 @@ export function RiskDrawer({
   // this `position: fixed` panel and anchor it to the page instead of the screen.
   return createPortal(
     <div
-      className="fixed inset-0 z-70 flex justify-end"
+      ref={rootRef}
+      data-state="open"
+      className="or-scrim fixed inset-0 z-70 flex justify-end"
       style={{
         background: 'var(--surface-overlay)',
         backdropFilter: 'blur(var(--overlay-blur))',
@@ -163,7 +168,8 @@ export function RiskDrawer({
         aria-labelledby="risk-drawer-title"
         tabIndex={-1}
         data-testid="risk-drawer"
-        className="h-full flex flex-col bg-surface-1 border-l border-border-default outline-none"
+        data-state="open"
+        className="or-drawer-panel h-full flex flex-col bg-surface-1 border-l border-border-default outline-none"
         style={{
           width: 'min(100vw, 560px)',
           boxShadow: 'var(--shadow-lg)',

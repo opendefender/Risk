@@ -57,7 +57,9 @@ export function RecognitionPage() {
 
   return (
     <div className="w-full max-w-[720px] mx-auto px-5 py-10" data-testid="recognition">
-      <h1 className="text-[24px] font-medium text-ink m-0">{t('onboarding.recognition.title')}</h1>
+      <h1 className="disp text-[24px] font-title text-ink m-0">
+        {t('onboarding.recognition.title')}
+      </h1>
       <p className="text-[13.5px] text-ink-soft mt-2 mb-7 m-0">
         {t('onboarding.recognition.lead')}
       </p>

@@ -239,7 +239,7 @@ function KpiStrip() {
           className="p-5 shadow-[1px_1px_0_0_var(--border-subtle)]"
           data-testid={`exec-kpi-${k.key}`}
         >
-          <div className="text-[10.5px] font-medium text-ink-muted">{k.label}</div>
+          <div className="text-[11px] font-medium text-ink-muted">{k.label}</div>
           {k.loading ? (
             <div className="or-skeleton h-[38px] w-28 rounded-[8px] mt-2" aria-busy="true" />
           ) : (

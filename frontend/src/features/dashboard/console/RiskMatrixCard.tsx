@@ -56,7 +56,7 @@ export function RiskMatrixCard({ className = '' }: { className?: string }) {
             ))}
             <span />
             {FIVE.map((n) => (
-              <span key={n} className="mono text-[10.5px] text-ink-muted text-center pt-0.5">
+              <span key={n} className="mono text-[11px] text-ink-muted text-center pt-0.5">
                 {n}
               </span>
             ))}
@@ -76,9 +76,7 @@ function Row({ p, counts }: { p: number; counts: Map<string, number> }) {
   const { t } = useI18n();
   return (
     <>
-      <span className="mono text-[10.5px] text-ink-muted flex items-center justify-center">
-        {p}
-      </span>
+      <span className="mono text-[11px] text-ink-muted flex items-center justify-center">{p}</span>
       {FIVE.map((i) => {
         const n = counts.get(`${p}-${i}`) ?? 0;
         const band = gridBand(p * i);
@@ -94,7 +92,7 @@ function Row({ p, counts }: { p: number; counts: Map<string, number> }) {
             to="/risks?view=matrix"
             title={title}
             aria-label={title}
-            className="h-[38px] rounded-sm flex items-center justify-center mono text-[13px] font-medium text-ink transition-transform hover:scale-[1.04]"
+            className="h-[38px] rounded-sm flex items-center justify-center mono text-[13px] font-medium text-ink transition-[filter] hover:brightness-95"
             style={{ background: tint(band.color, n ? 26 : 9) }}
           >
             {n || ''}

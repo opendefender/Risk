@@ -213,7 +213,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             />
           ) : (
             <span
-              className="tabular-nums text-[10.5px] font-medium min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
+              className="tabular-nums text-[11px] font-medium min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
               style={{
                 background: BADGE_TONE[item.badge.tone].bg,
                 color: BADGE_TONE[item.badge.tone].fg,
@@ -239,7 +239,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
       )}
 
       <aside
-        style={{ transition: 'width 260ms var(--ease-out)' }}
+        style={{ transition: 'width var(--dur-slow) var(--ease-out)' }}
         className={cn(
           // Above the sticky header (z-50) when it slides in as a drawer on mobile.
           'h-screen bg-surface-1 border-r border-border-subtle flex flex-col z-60 overflow-hidden',
@@ -405,7 +405,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   style={{
                     width: `${score ?? 0}%`,
                     background: scoreColor,
-                    transition: 'width .8s cubic-bezier(.2,.8,.2,1)',
+                    transition: 'width var(--motion-panel)',
                   }}
                 />
               </div>

@@ -321,7 +321,7 @@ export function UserPicker({
                           question to a support ticket. */}
                       {permission && !u.can_act ? (
                         <span
-                          className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                          className="rounded-full px-1.5 py-0.5 text-[11px] font-medium"
                           style={{
                             background: 'color-mix(in srgb, var(--medium) 16%, transparent)',
                             color: 'var(--medium)',

@@ -69,9 +69,7 @@ export function AiEvidenceAnalysis({ evidenceId }: { evidenceId: string }) {
             <span className="text-ink-muted text-[11px]">
               {tr('Confiance', 'Confidence')} {(res.confidence * 100).toFixed(0)}%
             </span>
-            <span className="text-ink-muted text-[10.5px] ml-auto">
-              {analyze.data?.generated_by}
-            </span>
+            <span className="text-ink-muted text-[11px] ml-auto">{analyze.data?.generated_by}</span>
           </div>
           <div className="text-ink-soft leading-relaxed">{res.rationale}</div>
           {res.gaps.length > 0 && (

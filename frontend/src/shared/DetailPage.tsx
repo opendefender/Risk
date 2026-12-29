@@ -106,7 +106,7 @@ export function DetailPage({
         <>
           <div className="flex items-start justify-between flex-wrap gap-3 mb-5">
             <div className="min-w-0">
-              <h1 className="disp text-[22px] font-medium tracking-tight text-ink truncate">
+              <h1 className="disp text-[22px] font-title tracking-tight text-ink truncate">
                 {title}
               </h1>
               {subtitle && (

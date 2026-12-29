@@ -702,7 +702,7 @@ function DisplaySettings({
   setCritFilter: (f: Set<string>) => void;
 }) {
   const { t } = useI18n();
-  const group = 'text-[10.5px] font-medium text-ink-muted mb-1.5';
+  const group = 'text-[11px] font-medium text-ink-muted mb-1.5';
   return (
     <div className="grid gap-3 p-3 w-[300px]" data-testid="topo-display">
       <div>

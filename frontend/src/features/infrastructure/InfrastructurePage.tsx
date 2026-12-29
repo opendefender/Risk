@@ -629,7 +629,7 @@ function ScanRow({
             />
           ) : (
             <span
-              className="block h-full transition-[width] duration-[400ms]"
+              className="block h-full transition-[width] duration-panel"
               style={{ width: `${pct}%`, background: color }}
             />
           )}
