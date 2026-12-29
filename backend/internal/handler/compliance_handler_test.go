@@ -148,6 +148,8 @@ func buildComplianceApp(t *testing.T, db *gorm.DB, store storage.Storage, tenant
 	userID := uuid.New()
 	app.Use(func(c *fiber.Ctx) error {
 		middleware.SetContext(c, &middleware.RequestContext{UserID: userID, OrganizationID: tenantID})
+		// Same per-request limits as cmd/server (#1925).
+		app.Server().HeaderReceived = middleware.RequestLimits
 		c.Locals("user", &domain.UserClaims{ID: userID, RoleName: role})
 		return c.Next()
 	})
