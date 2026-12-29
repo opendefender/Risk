@@ -37,9 +37,16 @@ import {
   useIncidentActions,
   usePostMortem,
 } from './useIncidents';
-import { sevMeta, statusMeta, postMortemFieldLabel } from './incidentMeta';
+import {
+  sevMeta,
+  statusMeta,
+  postMortemFieldLabel,
+  reporterLabel,
+  timelineMessage,
+} from './incidentMeta';
 import { PostMortemPanel } from './PostMortemPanel';
 import { apiErrorMessage } from '../../lib/apiError';
+import { useI18n } from '../../hooks/useI18n';
 
 function elapsedParts(fromISO?: string, toMs?: number): string {
   if (!fromISO) return '00:00:00';
@@ -58,6 +65,7 @@ export function WarRoom() {
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
 
   const { data: incident, isLoading } = useIncident(incidentId);
   const { data: timeline = [] } = useIncidentTimeline(incidentId);
@@ -194,11 +202,11 @@ export function WarRoom() {
           init: initialsOf(incident.assigned_to),
         }
       : null,
-    incident.reported_by
+    reporterLabel(incident, t)
       ? {
-          name: incident.reported_by,
+          name: reporterLabel(incident, t),
           role: tr('Déclarant', 'Reporter'),
-          init: initialsOf(incident.reported_by),
+          init: initialsOf(reporterLabel(incident, t)),
         }
       : null,
   ].filter((x): x is { name: string; role: string; init: string } => x !== null);
@@ -318,7 +326,7 @@ export function WarRoom() {
                 className="self-center inline-flex items-center gap-2 text-[11.5px] text-ink-muted px-3 py-1.5 rounded-full"
                 style={{ background: 'var(--bg-hover)' }}
               >
-                <AlertTriangle size={13} /> {e.message}{' '}
+                <AlertTriangle size={13} /> {timelineMessage(e.message, t)}{' '}
                 <span className="opacity-70">· {relTime(e.created_at, lang)}</span>
               </div>
             ))}

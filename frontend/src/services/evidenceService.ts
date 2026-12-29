@@ -14,6 +14,13 @@ import type {
   FrameworkEvidenceCoverage,
 } from '../types/evidence';
 
+/** How the caller follows, or stops, a file on its way to the server. */
+export interface EvidenceUploadOptions {
+  /** Whole percent of the request sent, 0 to 100. */
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
 export const evidenceService = {
   async list(filter: EvidenceFilter = {}): Promise<EvidenceListResult> {
     const params = new URLSearchParams();
@@ -41,7 +48,7 @@ export const evidenceService = {
    * a link to a system of record or a written statement, and forcing an upload
    * would make people attach a screenshot of a page instead of pointing at it.
    */
-  async create(input: CreateEvidenceInput): Promise<Evidence> {
+  async create(input: CreateEvidenceInput, options: EvidenceUploadOptions = {}): Promise<Evidence> {
     if (input.file) {
       const form = new FormData();
       form.append('file', input.file);
@@ -52,18 +59,27 @@ export const evidenceService = {
       if (input.collected_at) form.append('collected_at', input.collected_at);
       if (input.valid_until) form.append('valid_until', input.valid_until);
       if (input.control_ids?.length) form.append('control_ids', input.control_ids.join(','));
-      const { data } = await api.post<Evidence>('/evidence', form);
+      const { data } = await api.post<Evidence>('/evidence', form, {
+        signal: options.signal,
+        onUploadProgress: ({ loaded, total }) => {
+          if (total) options.onProgress?.(Math.min(100, Math.round((loaded / total) * 100)));
+        },
+      });
       return data;
     }
-    const { data } = await api.post<Evidence>('/evidence', {
-      title: input.title,
-      type: input.type,
-      description: input.description,
-      external_url: input.external_url,
-      collected_at: input.collected_at,
-      valid_until: input.valid_until,
-      control_ids: input.control_ids ?? [],
-    });
+    const { data } = await api.post<Evidence>(
+      '/evidence',
+      {
+        title: input.title,
+        type: input.type,
+        description: input.description,
+        external_url: input.external_url,
+        collected_at: input.collected_at,
+        valid_until: input.valid_until,
+        control_ids: input.control_ids ?? [],
+      },
+      { signal: options.signal },
+    );
     return data;
   },
 

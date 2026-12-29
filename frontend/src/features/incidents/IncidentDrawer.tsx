@@ -15,7 +15,17 @@ import { relTime } from '../risks/riskMap';
 import { useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
 import { IncidentProvenance } from './IncidentProvenance';
 import { PostMortemPanel } from './PostMortemPanel';
-import { SEV, STATUS, STATUSES, SEVERITIES, sevMeta, statusMeta } from './incidentMeta';
+import {
+  SEV,
+  STATUS,
+  STATUSES,
+  SEVERITIES,
+  sevMeta,
+  statusMeta,
+  reporterLabel,
+  timelineMessage,
+} from './incidentMeta';
+import { useI18n } from '../../hooks/useI18n';
 import type {
   Incident,
   IncidentSeverity,
@@ -39,6 +49,7 @@ export function IncidentDrawer({
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
   const { updateIncident, deleteIncident } = useIncidents();
   const { data: timeline = [], isLoading: tlLoading } = useIncidentTimeline(incident.id);
 
@@ -181,7 +192,7 @@ export function IncidentDrawer({
                   {incident.title}
                 </h2>
                 <div className="text-[11.5px] text-ink-muted mt-1">
-                  {tr('Signalé par', 'Reported by')} {incident.reported_by || '—'} ·{' '}
+                  {tr('Signalé par', 'Reported by')} {reporterLabel(incident, t) || '—'} ·{' '}
                   {relTime(incident.created_at, lang)}
                 </div>
               </div>
@@ -351,7 +362,9 @@ export function IncidentDrawer({
                         )}
                       </div>
                       <div className="pb-3.5 flex-1 min-w-0">
-                        <div className="text-[12.5px] text-ink">{e.message}</div>
+                        <div className="text-[12.5px] text-ink">
+                          {timelineMessage(e.message, t)}
+                        </div>
                         <div className="text-[11px] text-ink-muted mt-0.5">
                           {e.created_by || 'system'} · {relTime(e.created_at, lang)}
                         </div>

@@ -9,6 +9,7 @@ import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api, refreshSessionOutcome } from '../api';
+import * as connection from '../connection';
 import { getAccessToken, setAccessToken } from '../session';
 
 type MockCall = (config: unknown) => Promise<unknown>;
@@ -273,5 +274,86 @@ describe('refreshSessionOutcome', () => {
     } as never);
     await expect(refreshSessionOutcome()).resolves.toBe('renewed');
     expect(getAccessToken()).toBe('renewed-token');
+  });
+});
+
+// #1924: the instance defaults to application/json, and axios serialises a
+// FormData sent under that type to JSON, where a File is `{}`. The evidence
+// library lost every file that way.
+describe('api interceptor: FormData bodies (issue 1924)', () => {
+  interface Sent {
+    data: unknown;
+    contentType: string;
+  }
+
+  function capture(failFirst = false): Sent[] {
+    const sent: Sent[] = [];
+    const adapter = async (config: { data: unknown; headers: { getContentType(): unknown } }) => {
+      sent.push({ data: config.data, contentType: String(config.headers.getContentType() ?? '') });
+      if (failFirst && sent.length === 1) throw expired(config);
+      return ok(config, {});
+    };
+    api.defaults.adapter = adapter as never;
+    return sent;
+  }
+
+  function formWithFile(): { form: FormData; file: File } {
+    const file = new File(['%PDF-1.4'], 'proof.pdf', { type: 'application/pdf' });
+    const form = new FormData();
+    form.append('file', file);
+    return { form, file };
+  }
+
+  it('sends the form itself, file included, when the caller sets no header', async () => {
+    const sent = capture();
+    const { form, file } = formWithFile();
+
+    await api.post('/evidence', form);
+
+    expect(sent[0].data).toBeInstanceOf(FormData);
+    expect((sent[0].data as FormData).get('file')).toBe(file);
+    expect(sent[0].contentType).not.toContain('application/json');
+  });
+
+  it('keeps the file on the replay that follows a session refresh', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({
+      status: 200,
+      data: { token_pair: { access_token: 't' } },
+    } as never);
+    const sent = capture(true);
+    const { form, file } = formWithFile();
+
+    await api.post('/evidence', form);
+
+    expect(sent).toHaveLength(2);
+    expect((sent[1].data as FormData).get('file')).toBe(file);
+    expect(sent[1].contentType).not.toContain('application/json');
+  });
+
+  it('still sends a plain object as JSON', async () => {
+    const sent = capture();
+
+    await api.post('/evidence', { title: 'A link' });
+
+    expect(sent[0].data).toBe('{"title":"A link"}');
+    expect(sent[0].contentType).toContain('application/json');
+  });
+});
+
+describe('api interceptor: connection state (issue 1924)', () => {
+  it('ignores a request we cancelled, and reports one that got no answer', async () => {
+    const failed = vi.spyOn(connection, 'markApiFailure');
+
+    api.defaults.adapter = (async () => {
+      throw new axios.CanceledError();
+    }) as never;
+    await expect(api.get('/evidence')).rejects.toBeTruthy();
+    expect(failed).not.toHaveBeenCalled();
+
+    api.defaults.adapter = (async () => {
+      throw new axios.AxiosError('Network Error');
+    }) as never;
+    await expect(api.get('/evidence')).rejects.toBeTruthy();
+    expect(failed).toHaveBeenCalledTimes(1);
   });
 });
