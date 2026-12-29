@@ -11,9 +11,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/opendefender/openrisk/internal/application/compliance"
 	"github.com/opendefender/openrisk/internal/domain"
@@ -399,11 +401,27 @@ func reportFilename(name, version string) string {
 	return base + ".pdf"
 }
 
-// fileSlug lower-cases s to [a-z0-9] runs joined by single dashes.
+// foldAccents transliterates accented Latin letters to their base letter
+// ("Contrôle" -> "Controle") by decomposing to NFD and dropping the combining
+// marks, so a French framework name keeps its letters in the file name.
+func foldAccents(s string) string {
+	d := norm.NFD.String(s)
+	var b strings.Builder
+	for _, r := range d {
+		if unicode.Is(unicode.Mn, r) {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// fileSlug lower-cases s to [a-z0-9] runs joined by single dashes, after
+// transliterating accents.
 func fileSlug(s string) string {
 	var b strings.Builder
 	prevDash := false
-	for _, r := range strings.ToLower(s) {
+	for _, r := range strings.ToLower(foldAccents(s)) {
 		switch {
 		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
 			b.WriteRune(r)

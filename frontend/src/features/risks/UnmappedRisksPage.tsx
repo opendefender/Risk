@@ -23,8 +23,10 @@ import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
 import { useCreateMapping, useUnmappedRisks } from './useTaxonomy';
+import { useI18n } from '../../hooks/useI18n';
 
 export function UnmappedRisksPage() {
+  const { fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
@@ -90,7 +92,7 @@ export function UnmappedRisksPage() {
                       color: critColor[(r.criticality?.toLowerCase() as Criticality) ?? 'low'],
                     }}
                   >
-                    {r.score.toFixed(1)}
+                    {nf.fixed(r.score, 1)}
                   </span>
                   <CritBadge crit={(r.criticality?.toLowerCase() as Criticality) ?? 'low'} />
                   <button

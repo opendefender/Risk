@@ -6,7 +6,7 @@
 /** @vitest-environment jsdom */
 // #1863: the live score in "Nouveau risque" stayed at 2,5/30 whatever the
 // pickers said. This drives the real preview hook against a stubbed endpoint.
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -84,6 +84,10 @@ vi.mock('sonner', () => ({
 
 import { CreateRiskModal } from '../CreateRiskModal';
 
+function setRange(id: string, value: string) {
+  fireEvent.change(document.getElementById(id) as HTMLInputElement, { target: { value } });
+}
+
 describe('CreateRiskModal live score', () => {
   beforeEach(() => {
     post.mockClear();
@@ -102,11 +106,11 @@ describe('CreateRiskModal live score', () => {
     const card = screen.getByTestId('create-risk-score');
     await waitFor(() => expect(card).toHaveTextContent('2,5/30'), { timeout: 3000 });
 
-    const user = userEvent.setup();
-    await user.click(screen.getByTestId('create-risk-p-5'));
+    // Continuous scales since #1868: P 0-1, I 0-10, the Score Engine's ranges.
+    setRange('create-risk-probability', '0.9');
     await waitFor(() => expect(card).toHaveTextContent('4,5/30'), { timeout: 3000 });
 
-    await user.click(screen.getByTestId('create-risk-i-5'));
+    setRange('create-risk-impact', '9');
     await waitFor(() => expect(card).toHaveTextContent('8,1/30'), { timeout: 3000 });
     expect(post).toHaveBeenLastCalledWith(
       '/score/preview',
@@ -127,7 +131,7 @@ describe('CreateRiskModal live score', () => {
 
     post.mockImplementationOnce(() => Promise.reject(new Error('HTTP 500')));
     const user = userEvent.setup();
-    await user.click(screen.getByTestId('create-risk-p-5'));
+    setRange('create-risk-probability', '0.9');
 
     expect(
       await screen.findByTestId('create-risk-score-error', {}, { timeout: 3000 }),

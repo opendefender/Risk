@@ -196,6 +196,7 @@ function Metric({
   band: Parameters<typeof bandColor>[0];
   lang: LocaleCode;
 }) {
+  const { fmt: nf } = useI18n();
   const color = bandColor(band);
   return (
     <div
@@ -205,7 +206,7 @@ function Metric({
       <div className="text-[12px] text-ink-muted">{label}</div>
       <div className="flex items-baseline gap-1.5 mt-0.5">
         <span className="mono text-[26px] font-bold" style={{ color }}>
-          {value.toFixed(1)}
+          {nf.fixed(value, 1)}
         </span>
         <span className="text-[11px] text-ink-muted">/ 100</span>
       </div>

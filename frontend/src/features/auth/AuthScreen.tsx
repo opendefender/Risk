@@ -973,7 +973,7 @@ function RegisterForm({
           className={primaryBtn}
           style={{ ...primaryStyle, opacity: canSubmit ? 1 : 0.6 }}
         >
-          {busy ? copy.signingIn : copy.createAccount}
+          {busy ? copy.creatingAccount : copy.createAccount}
         </button>
       </div>
 

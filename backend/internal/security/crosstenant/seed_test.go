@@ -284,7 +284,7 @@ func seederTable() map[Kind]seeder {
 		},
 		KindInvitation: func(h *harness, p *principal) map[Kind]string {
 			return one(KindInvitation, h.create(p, "/api/v1/organization/invitations", jb(map[string]any{
-				"email": "xt-" + h.run + "-" + p.name + "-i" + randHex(3) + "@xt.example.com", "role": "user",
+				"email": "xt-" + h.run + "-" + p.name + "-i" + randHex(3) + "@xt.example.com", "role": "user", "business_role": "viewer",
 			})))
 		},
 		KindUser: func(h *harness, p *principal) map[Kind]string {
