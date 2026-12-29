@@ -268,7 +268,7 @@ export function InventoryPage() {
               </span>
               {(e?.kev_open ?? 0) > 0 && (
                 <span
-                  className="ml-1.5 text-[10px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
+                  className="ml-1.5 text-[11px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
                   title={t('inventory.kevTitle')}
                 >
                   {t('inventory.kev')}
@@ -407,7 +407,6 @@ export function InventoryPage() {
   const moreItems: MenuItem[] = [
     ...(canCreate
       ? [
-          { label: t('inventory.newAsset'), icon: Plus, onSelect: () => setCreating(true) },
           {
             label: t('inventory.import'),
             icon: Upload,
@@ -456,6 +455,11 @@ export function InventoryPage() {
               items={moreItems}
             />
             <DiscoverButton />
+            {canCreate && (
+              <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
+                {t('inventory.newAsset')}
+              </Button>
+            )}
           </>
         }
       />
@@ -562,7 +566,7 @@ export function InventoryPage() {
       />
       <AssetHistoryDrawer assetId={historyAssetId} onClose={() => setHistoryAssetId(null)} />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('inventory.delete.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="assets" />
 
       <ImpactDialog
         open={!!toDelete}
