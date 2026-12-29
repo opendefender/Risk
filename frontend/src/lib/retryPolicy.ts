@@ -26,6 +26,5 @@ export function isDefinitiveRefusal(err: unknown): boolean {
 
 /** Retry up to `max` times, never on a refusal the server will repeat (4xx but 408/429). */
 export function retryUnlessPlanRefusal(max: number) {
-  return (failures: number, err: unknown): boolean =>
-    !isDefinitiveRefusal(err) && failures < max;
+  return (failures: number, err: unknown): boolean => !isDefinitiveRefusal(err) && failures < max;
 }

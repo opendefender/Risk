@@ -28,7 +28,6 @@ import { postMortemFieldLabel } from './incidentMeta';
 import { useEscapeToClose } from '../../shared/useBackTo';
 import type { CorrectiveAction, PostMortemTimelineEntry, PostMortemInput } from './incidentService';
 
-
 export function PostMortemPanel({
   incidentId,
   onClose,
@@ -507,9 +506,7 @@ export function PostMortemPanel({
                     'Still to fill in before publishing: ',
                   )}
                   <strong style={{ color: 'var(--fg-primary)' }}>
-                    {missing
-                      .map((m) => postMortemFieldLabel(m, lang))
-                      .join(' · ')}
+                    {missing.map((m) => postMortemFieldLabel(m, lang)).join(' · ')}
                   </strong>
                 </div>
               )}
