@@ -26,12 +26,23 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - `POST /onboarding/starter-risks` skips the risks the register already has and lists them
   in `skipped`; it no longer answers 409. `GET` returns `already_added` on each risk in
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
-- The project domain is now `opendefender.app` (#1913). A fresh install seeds its first
-  administrator as `admin@opendefender.app`. **Upgrading:** an existing install keeps its
-  `admin@opendefender.io` account, and that account still signs in. The product has no way
-  yet to change an account's email, so leave it as it is. A development database seeded
-  before this change does not get the demo data again: reseed it. The boot warning about
-  the retired default password still checks the old address.
+- The project domain is now `opendefender.app` (#1913). **Upgrading:** an existing install
+  keeps its `admin@opendefender.io` account, and that account still signs in. A development
+  database seeded before this change does not get the demo data again: reseed it. The boot
+  warning about the retired default password still checks the old addresses.
+- **The first administrator is yours** (#1917, D-172). No account is created under an address
+  the project owns any more: `admin@opendefender.app` is gone. A new install either sets
+  `INITIAL_ADMIN_EMAIL` (with optional `INITIAL_ADMIN_NAME` and `INITIAL_ADMIN_ORG`), or sets
+  nothing, in which case the first boot creates no account and writes a one-time setup token
+  to `SETUP_TOKEN_FILE` (mode 0600, path logged, token never). The `/setup` page then creates
+  the administrator from that token and closes for good; `GET /setup/status` and
+  `POST /setup/admin` are the two public routes behind it. `scripts/install.sh` asks for the
+  address, or takes `--admin-email` / `INITIAL_ADMIN_EMAIL`, and stops without one when it has
+  no terminal; the Helm chart documents the variable in `values.yaml`. CI, E2E and the dev
+  setup use `admin@openrisk.test`. **Upgrading:** an existing install is unchanged, its
+  administrator stays under the address it has and nothing asks for the new variable. A new
+  install needs `INITIAL_ADMIN_EMAIL` or the `/setup` page. Scripts that signed in as
+  `admin@opendefender.app` on a fresh install must use their own address.
 
 ### Fixed
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).

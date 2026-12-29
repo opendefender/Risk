@@ -22,7 +22,7 @@ docker compose up -d
 
 # Accéder à l'interface
 # → http://localhost:5173
-# Email : admin@opendefender.app | Mot de passe : voir docs/QUICK_ONBOARDING.md (aucun mot de passe par défaut)
+# Email : votre INITIAL_ADMIN_EMAIL | Mot de passe : voir docs/QUICK_ONBOARDING.md (aucun mot de passe par défaut)
 ```
 
 #### 2️⃣ Créer les Catégories de Risques

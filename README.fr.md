@@ -52,7 +52,7 @@ cd Risk
 ./install.sh
 ```
 
-L'installeur génère les clés et les secrets, démarre tout, et affiche l'e-mail et le mot de passe de votre compte administrateur. Ouvrez ensuite `http://localhost:3000`. Le relancer conserve votre configuration et votre compte.
+L'installeur vous demande l'adresse e-mail de votre compte administrateur (ou la prend dans `./install.sh --admin-email vous@exemple.fr`), génère les clés et les secrets, démarre tout, et affiche cette adresse avec un mot de passe généré. Ouvrez ensuite `http://localhost:3000` et connectez-vous. Aucun compte n'est jamais créé sous une adresse que vous n'avez pas donnée. Si vous démarrez la pile autrement sans définir `INITIAL_ADMIN_EMAIL`, le serveur ne crée aucun compte : ouvrez `/setup` et créez-le avec le jeton d'installation à usage unique que le serveur a écrit dans un fichier ([comment](docs/SELF_HOSTING.md)). Relancer l'installeur conserve votre configuration et votre compte.
 
 Pour aller plus loin : [mises à jour et sauvegardes](docs/SELF_HOSTING.md) · [Kubernetes](docs/KUBERNETES_DEPLOYMENT.md) · [environnement de développement](docs/LOCAL_DEVELOPMENT.md). Vous préférez ne pas l'héberger ? La [bêta hébergée](https://risk.opendefender.app/?utm_source=github&utm_medium=readme_fr) ouvre le 18 janvier 2027.
 

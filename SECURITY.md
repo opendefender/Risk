@@ -178,9 +178,11 @@ We would rather tell you than let you assume:
   no dynamic (DAST) scan yet.
 - Release files and images are not signed yet (tracked in
   [#795](https://github.com/opendefender/OpenRisk/issues/795)).
-- OpenRisk ships no default password. The first administrator gets the
-  password you set in `INITIAL_ADMIN_PASSWORD`, or one generated on first boot
-  and written to a `0600` file (see
+- OpenRisk ships no default password and no default administrator address. The
+  first administrator is created under the `INITIAL_ADMIN_EMAIL` you set, or, if
+  you set none, through the `/setup` page with a one-time token written to a
+  `0600` file. Its password is the one you set in `INITIAL_ADMIN_PASSWORD`, or
+  one generated on first boot and written to a `0600` file (see
   [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#the-first-administrator)). An
   instance first started before this change may still use `admin123`, and the
   backend logs a warning at every boot until that password is changed.
