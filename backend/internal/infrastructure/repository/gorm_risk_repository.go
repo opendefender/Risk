@@ -461,7 +461,7 @@ func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUI
 	return risks, err
 }
 
-// CountFinancialCoverage returns, for a tenant, the total active risk count and
+// CountFinancialCoverage returns, for a tenant, the not-closed risk count and
 // how many are "quantified" — carrying an explicit SLE or at least one loss
 // component (downtime pair, fines, data-loss or other direct cost). This is a
 // single SQL aggregate so the "N/M risks quantified" counter is a server fact,
@@ -473,14 +473,20 @@ func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUI
 // financial summary silently fell back to its in-memory count. The FILTER is
 // the SQL twin of domain.Risk.HasLossFigures (an amount counts when above
 // zero, as in the dashboard aggregate); a Postgres test keeps them equal.
+//
+// It counts not-closed risks only, through activeRisks: the scope of
+// GET /risks/summary, so the register and the quantification page give the
+// same data status for the same tenant (#1864).
 func (r *GormRiskRepository) CountFinancialCoverage(ctx context.Context, tenantID uuid.UUID) (total, quantified int, err error) {
+	if tenantID == uuid.Nil {
+		return 0, 0, domain.NewUnauthorizedError("tenant required")
+	}
 	type row struct {
 		Total      int64
 		Quantified int64
 	}
 	var res row
-	err = r.db.WithContext(ctx).
-		Model(&domain.Risk{}).
+	err = r.activeRisks(ctx, tenantID).
 		Select(`COUNT(*) AS total,
 			COUNT(*) FILTER (WHERE
 				COALESCE(slexaf, 0) > 0
@@ -489,7 +495,6 @@ func (r *GormRiskRepository) CountFinancialCoverage(ctx context.Context, tenantI
 				OR COALESCE(other_direct_cost_xaf, 0) > 0
 				OR (COALESCE(downtime_hours, 0) > 0 AND COALESCE(hourly_downtime_cost_xaf, 0) > 0)
 			) AS quantified`).
-		Where("tenant_id = ?", tenantID).
 		Scan(&res).Error
 	return int(res.Total), int(res.Quantified), err
 }
@@ -511,18 +516,39 @@ func (r *GormRiskRepository) ListRisksForFinancial(ctx context.Context, tenantID
 	return risks, nil
 }
 
+// ListActiveRisksForFinancial is ListRisksForFinancial without the closed
+// risks: the portfolio the exposure is computed on. A closed risk is resolved or
+// no longer relevant and carries no expected annual loss, so the financial
+// summary and the reports' portfolio figures read this, with the same closed
+// predicate as GET /risks/summary (activeRisks, #1864). The full register report
+// keeps ListRisksForFinancial: it lists closed risks too.
+func (r *GormRiskRepository) ListActiveRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error) {
+	if tenantID == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("tenant required")
+	}
+	var risks []domain.Risk
+	if err := r.activeRisks(ctx, tenantID).Find(&risks).Error; err != nil {
+		return nil, err
+	}
+	return risks, nil
+}
+
 // TopRisksByScore returns the tenant's highest-scoring active risks, capped at
 // limit, for the executive "top 10 risks" widget. It loads the full model (no
 // hand-written SELECT) so the executive use case can quantify each one's ALE from
 // the stored monetary drivers. Concrete method (off the domain.RiskRepository
 // port) so existing mocks stay valid — same rationale as ListRisksForFinancial.
+// Closed risks are left out (activeRisks): the widget prints each one's ALE
+// beside the summary's total_ale, which excludes them too (#1864).
 func (r *GormRiskRepository) TopRisksByScore(ctx context.Context, tenantID uuid.UUID, limit int) ([]domain.Risk, error) {
+	if tenantID == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("tenant required")
+	}
 	if limit <= 0 {
 		limit = 10
 	}
 	var risks []domain.Risk
-	err := r.db.WithContext(ctx).
-		Where("tenant_id = ?", tenantID).
+	err := r.activeRisks(ctx, tenantID).
 		Order("score DESC").
 		Limit(limit).
 		Find(&risks).Error

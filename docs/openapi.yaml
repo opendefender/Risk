@@ -7766,14 +7766,19 @@ components:
       properties:
         currency: { type: string }
         xaf_per_usd: { type: number }
-        total_risks: { type: integer }
-        quantified_risks: { type: integer }
+        total_risks:
+          type: integer
+          description: Not-closed risks. Closed risks carry no expected loss and are out of every figure here.
+        quantified_risks:
+          type: integer
+          description: Not-closed risks that carry their own loss figures.
         data_status:
           type: string
           enum: [ok, insufficient_data]
           description: >-
-            insufficient_data until min_quantified_risks risks carry their own
-            loss figures; the amounts then come from the reference model only.
+            insufficient_data until min_quantified_risks not-closed risks carry
+            their own loss figures; the amounts then come from the reference
+            model only. GET /risks/summary decides active.data_status the same way.
         min_quantified_risks: { type: integer }
         total_ale: { $ref: '#/components/schemas/Money' }
         total_ale_worst: { $ref: '#/components/schemas/Money' }

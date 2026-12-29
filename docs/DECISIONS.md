@@ -49,6 +49,29 @@ let a tenant paste text from its own licensed copy into its own controls.
 **Overturn** — the suggestion is one line in `backend/pkg/onboarding/templates.go`. Merging the rows into
 `bceao` would need new codes there and the retirement of this catalogue.
 
+### D-163 — Closed risks are out of the exposure on every screen (#1864) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — under D-089, because it lowers a figure customers see.
+
+*Question.* `GET /risks/summary` sums the exposure and decides the data status over not-closed
+risks. `GET /financial/summary` (quantification page, executive view) and the reports' portfolio
+figures counted every risk, closed ones included. A tenant whose only quantified risks were closed
+read "insufficient data" on the register and an amount on the quantification page.
+
+*Options.* (a) Count closed risks on every screen; (b) leave them out on every screen.
+
+*Choice.* **(b).** A closed risk is resolved or no longer relevant (`domain.RiskClosed`): it carries
+no expected annual loss, and counting it would overstate the exposure the CFO reads. One predicate
+decides "closed" everywhere (`activeRisks`: status lower-cased, NULL read as open, `closed` and
+`done`). The executive top-risks widget leaves them out too, since it prints each risk's ALE beside
+the total. Out of scope and unchanged: the full register report (it lists closed risks), the risk
+counts by criticality (`CountRisksByCriticality`, behind the executive distribution, the score and
+the board report), and the tenant score's inputs (mitigation average, an asset's linked risks).
+They are counts or scores, not exposure figures.
+
+*Effect.* For a tenant with closed risks that carry loss figures, `total_ale`, `total_risks` and
+`quantified_risks` on the quantification page and the executive view go down, and may turn to
+`insufficient_data`.
+
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones
 that follow a clear order, and the move of #1585 to Phase 2.

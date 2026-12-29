@@ -3605,10 +3605,12 @@ export interface components {
         FinancialSummary: {
             currency: string;
             xaf_per_usd: number;
+            /** @description Not-closed risks. Closed risks carry no expected loss and are out of every figure here. */
             total_risks: number;
+            /** @description Not-closed risks that carry their own loss figures. */
             quantified_risks: number;
             /**
-             * @description insufficient_data until min_quantified_risks risks carry their own loss figures; the amounts then come from the reference model only.
+             * @description insufficient_data until min_quantified_risks not-closed risks carry their own loss figures; the amounts then come from the reference model only. GET /risks/summary decides active.data_status the same way.
              * @enum {string}
              */
             data_status?: "ok" | "insufficient_data";
