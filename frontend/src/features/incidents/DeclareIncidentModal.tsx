@@ -8,7 +8,7 @@
 // needs to hear about it in the next five minutes. The form asks for exactly
 // those, and nothing that could be derived later.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Siren, X, Plus, Trash2, AlertTriangle } from 'lucide-react';
@@ -28,48 +28,16 @@ import {
   roleLabel,
   channelLabel,
 } from './incidentMeta';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { api } from '../../lib/api';
-import type { Asset } from '../../hooks/useAssetStore';
-import type { Risk } from '../../hooks/useRiskStore';
+import { useQuery } from '@tanstack/react-query';
 import { ownershipService, type Assignee } from '../../services/ownershipService';
 import type { IncidentSeverity, IncidentStakeholder } from './incidentService';
 import { LinkChecklist, type LinkOption } from './LinkChecklist';
-
-/** How many risks one search asks for. The register can be far larger; the
- *  search is how the rest are reached (#1878). */
-export const RISK_PAGE = 50;
+import { useAssetsForLinks, useRisksForLinks, withKept } from './linkSources';
 
 const declareSchema = z.object({
   title: z.string().trim().min(3, 'title'),
   description: z.string().trim().min(3, 'description'),
 });
-
-/** The form loads its own lists (#1878). It used to read the risk and asset
- *  stores, which only a visit to those pages fills: opened straight from
- *  /incidents it claimed the tenant had no assets and no risks. */
-async function fetchAssets(): Promise<Asset[]> {
-  const { data } = await api.get<Asset[] | { items?: Asset[] }>('/assets');
-  return Array.isArray(data) ? data : (data.items ?? []);
-}
-
-async function fetchRisks(q: string): Promise<{ items: Risk[]; total: number }> {
-  const { data } = await api.get<Risk[] | { items?: Risk[]; total?: number }>('/risks', {
-    params: { q: q || undefined, page: 1, limit: RISK_PAGE },
-  });
-  if (Array.isArray(data)) return { items: data, total: data.length };
-  const items = data.items ?? [];
-  return { items, total: data.total ?? items.length };
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return v;
-}
 
 export function DeclareIncidentModal({
   onClose,
@@ -85,19 +53,10 @@ export function DeclareIncidentModal({
 
   const [assetSearch, setAssetSearch] = useState('');
   const [riskSearch, setRiskSearch] = useState('');
-  const riskQuery = useDebounced(riskSearch.trim(), 250);
-
-  const assetsQ = useQuery({
-    queryKey: ['incidents', 'declare', 'assets'],
-    queryFn: fetchAssets,
-    staleTime: 30_000,
-  });
-  const risksQ = useQuery({
-    queryKey: ['incidents', 'declare', 'risks', riskQuery],
-    queryFn: () => fetchRisks(riskQuery),
-    staleTime: 30_000,
-    placeholderData: keepPreviousData,
-  });
+  // The form loads its own lists (#1878): opened straight from /incidents it
+  // used to claim the tenant had no assets and no risks.
+  const assetsQ = useAssetsForLinks();
+  const risksQ = useRisksForLinks(riskSearch);
   // The same list the API validates against — the picker cannot offer somebody
   // the server would then refuse.
   const { data: assignable } = useQuery({
@@ -200,10 +159,10 @@ export function DeclareIncidentModal({
   const riskResults = risksQ.data?.items;
   const riskTotal = risksQ.data?.total ?? 0;
   const riskOptions = useMemo<LinkOption[]>(() => {
-    const found = (riskResults ?? []).map((r) => ({ id: r.id, label: r.title }));
-    const inResults = new Set(found.map((o) => o.id));
-    const kept = Object.values(pickedRisks).filter((o) => !inResults.has(o.id));
-    return [...kept, ...found];
+    return withKept(
+      (riskResults ?? []).map((r) => ({ id: r.id, label: r.title })),
+      pickedRisks,
+    );
   }, [riskResults, pickedRisks]);
   const riskShown = riskResults?.length ?? 0;
 

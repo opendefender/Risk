@@ -209,6 +209,7 @@ var mutatingRouteDefences = map[string]csrfDefence{
 	"DELETE /incidents/:id":                                                       viaProtected,
 	"PUT /incidents/:id":                                                          viaProtected,
 	"POST /incidents/:id/actions":                                                 viaProtected,
+	"PUT /incidents/:id/links":                                                    viaProtected,
 	"PUT /incidents/:id/actions/:actionId":                                        viaProtected,
 	"PUT /incidents/:id/post-mortem":                                              viaProtected,
 	"POST /incidents/:id/post-mortem/publish":                                     viaProtected,
