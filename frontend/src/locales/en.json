@@ -2802,7 +2802,25 @@
     }
   },
   "dangerZone": {
-    "deleteNotice": "Irreversible once the grace period ends. An export is made automatically, every administrator is notified, and you have {days} days to cancel."
+    "deleteNotice": "Irreversible once the grace period ends. An export is made automatically, every administrator is notified, and you have {days} days to cancel.",
+    "exportTitle": "Export your data",
+    "exportAbout": "A complete JSON archive of your organization: risks, assets, compliance, incidents.",
+    "export": "Export my organization",
+    "title": "Delete the organization",
+    "confirmName": "Type “{name}” to confirm",
+    "mfa": "MFA code",
+    "mfaHint": "If MFA is on for your account.",
+    "reason": "Reason (optional)",
+    "submit": "Schedule the deletion",
+    "scheduled": "Deletion scheduled. You have 30 days to cancel it.",
+    "mfaBad": "Invalid or missing MFA code.",
+    "nameBad": "The name does not match the organization.",
+    "failed": "Could not delete.",
+    "cancelled": "Deletion cancelled.",
+    "cancelFailed": "Could not cancel.",
+    "pendingTitle": "Deletion scheduled",
+    "pendingBody": "{name} will be permanently deleted on {date}. A full export was made beforehand.",
+    "cancel": "Cancel the deletion"
   },
   "evidence": {
     "provenance": {
@@ -2922,6 +2940,159 @@
       "frozen": "This report is approved and can no longer be edited.",
       "by": "Approved by {name} on {date}.",
       "on": "Approved on {date}."
+    }
+  },
+  "settings": {
+    "menu": "Settings menu",
+    "group": {
+      "account": "My account",
+      "organization": "Organization",
+      "connections": "Connections and data",
+      "danger": "Deletion"
+    },
+    "tab": {
+      "profile": {
+        "label": "My profile",
+        "about": "Your identity, language and display."
+      },
+      "security": {
+        "label": "Sign-in and security",
+        "about": "What protects your account: MFA, password and signed-in devices."
+      },
+      "notif": {
+        "label": "Notifications",
+        "about": "What you receive, in the app and by email."
+      },
+      "general": {
+        "label": "General",
+        "about": "The organization’s identity and regional settings."
+      },
+      "members": {
+        "label": "Members and access",
+        "about": "Who is in the organization, with which role, and who changed what."
+      },
+      "policies": {
+        "label": "Policies",
+        "about": "What the organization requires of every member."
+      },
+      "billing": {
+        "label": "Billing",
+        "about": "The organization’s plan and its limits."
+      },
+      "integrations": {
+        "label": "Integrations",
+        "about": "The tools connected to the organization. Each is set up on the screen that uses it."
+      },
+      "tokens": {
+        "label": "API tokens",
+        "about": "The keys that open the API in your name."
+      },
+      "fields": {
+        "label": "Custom fields",
+        "about": "The fields your organization adds to its records."
+      },
+      "danger": {
+        "label": "Danger zone",
+        "about": "Take your data out, or delete the organization."
+      }
+    },
+    "back": "Back to the app"
+  },
+  "views": {
+    "dashboard": {
+      "label": "Dashboard views",
+      "overview": "Daily",
+      "executive": "Committee"
+    },
+    "assets": {
+      "label": "Asset views",
+      "list": "List",
+      "topology": "Topology"
+    },
+    "assistant": {
+      "label": "Assistant",
+      "questions": "Questions",
+      "emerging": "Emerging risks"
+    }
+  },
+  "accent": {
+    "title": "Accent color",
+    "about": "Buttons, links and markers. The change is immediate and only affects this device.",
+    "azure": "OpenDefender",
+    "sky": "Ocean",
+    "teal": "Lagoon",
+    "iris": "Violet",
+    "plum": "Plum",
+    "graphite": "Graphite"
+  },
+  "accessDenied": {
+    "title": "You do not have access to this page",
+    "role": "Your current role cannot open it.",
+    "adminOnly": "It is reserved for administrators of the organization.",
+    "roles": "Roles that can open it: {roles}.",
+    "ask": "If you need it, ask an administrator to change your role.",
+    "back": "Go back"
+  },
+  "delegation": {
+    "who": "Hand over to",
+    "scope": "Rights handed over",
+    "all": "All my rights",
+    "some": "Only some rights",
+    "pick": "Choose the rights to hand over",
+    "other": "Other right",
+    "more": "{count} rights",
+    "required": "Choose a person, at least one right and an end date."
+  },
+  "telemetry": {
+    "title": "Anonymous telemetry",
+    "about": "Help improve OpenDefender Risk by sharing usage statistics, never your risks, assets or identity.",
+    "forced": "Turned off on this instance by the OPENRISK_TELEMETRY environment variable.",
+    "schema": "See what is sent"
+  },
+  "frameworkPicker": {
+    "title": "Import frameworks",
+    "subtitle": "Tick the ones that apply to you. Their controls are ready to track once imported.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "search": "Search a standard, a law, a country…",
+    "region": "Region",
+    "regions": {
+      "all": "All",
+      "africa": "Africa",
+      "europe": "Europe",
+      "northAmerica": "North America",
+      "international": "International"
+    },
+    "selected": {
+      "one": "{count} framework chosen · {controls} controls",
+      "other": "{count} frameworks chosen · {controls} controls"
+    },
+    "submit": {
+      "one": "Import",
+      "other": "Import all {count}"
+    },
+    "progress": "Importing {done} of {total}…",
+    "controls": {
+      "one": "{count} control",
+      "other": "{count} controls"
+    },
+    "owned": "Already imported",
+    "done": {
+      "one": "{count} framework imported, {controls} controls added.",
+      "other": "{count} frameworks imported, {controls} controls added."
+    },
+    "renumbered": "“{name}” updated: {count} control(s) renumbered, {added} added. Statuses and evidence kept. Please check: {codes}.",
+    "failed": "Import failed.",
+    "error": "Could not load the frameworks.",
+    "retry": "Retry",
+    "none": "No framework available.",
+    "noMatch": "No framework matches."
+  },
+  "table": {
+    "fit": "Fit to screen",
+    "folded": {
+      "one": "Show {count} more column",
+      "other": "Show {count} more columns"
     }
   }
 }

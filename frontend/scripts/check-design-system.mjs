@@ -52,6 +52,11 @@ const PRODUCT = [
  * drift with a sentence in front of it.
  */
 const ALLOWED = {
+  ':root': {
+    '--content-max':
+      'One width for every console page, wide enough for a nine-column table (#1333).',
+    '--content-max-wide': 'See --content-max.',
+  },
   ":root, :root[data-theme='dark']": {
     '--border-control':
       'Canonical #6b6a66 measures 2.87:1 against --surface-3, and --surface-3 is ' +
@@ -93,6 +98,12 @@ const ALLOWED = {
  * vendored copy, and the second is how the last split started.
  */
 const RENAMED = {
+  '--content-max-wide': {
+    to: '--content-max',
+    why:
+      'The console has one page width (#1333): nine centred widths moved the left ' +
+      'edge from page to page. The site keeps its two.',
+  },
   '--text-primary': {
     to: '--fg-primary',
     why:

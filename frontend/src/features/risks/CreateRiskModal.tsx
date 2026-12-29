@@ -32,7 +32,7 @@ import { riskService, type Risk } from '../../services/riskService';
 import { taxonomyService } from '../../services/taxonomyService';
 import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
 import { useRiskCategories, IMPORTED_FRAMEWORKS_KEY } from './useTaxonomy';
-import { ImportFrameworkDialog } from '../compliance/ComplianceModals';
+import { ImportFrameworkDialog } from '../compliance/ImportFrameworkDialog';
 import {
   Button,
   Collapse,

@@ -56,7 +56,7 @@ function ThreatsPageScreen() {
   );
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('threats.title')}

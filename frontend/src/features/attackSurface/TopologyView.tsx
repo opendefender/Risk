@@ -70,6 +70,7 @@ import {
 import { DependencyEditor, NodePanel, PathsPanel } from './TopologyPanel';
 import { TopologyList } from './TopologyList';
 import { ExposureDeclareDialog } from './ExposureDeclareDialog';
+import { AssetViews } from '../../shared/pageViews';
 
 const EXPOSED_COLOR = 'var(--risk-critical)';
 const INTERNAL_COLOR = 'var(--risk-low)';
@@ -525,13 +526,14 @@ export default function TopologyView() {
         }));
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-4"
         title={t('topology.title')}
         subtitle={t('topology.subtitle')}
         actions={
           <>
+            <AssetViews active="topology" />
             <Menu
               label={t('topology.export')}
               trigger={

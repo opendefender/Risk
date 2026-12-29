@@ -6,6 +6,8 @@
 import axios from 'axios';
 import { CSRF_HEADER, getAccessToken, getCsrfToken, setAccessToken } from './session';
 import { markApiFailure, markApiSuccess } from './connection';
+import { hidePermissionCode } from './permissionMessage';
+import { useUIStore } from '../store/uiStore';
 
 /**
  * API base URL.
@@ -194,6 +196,8 @@ api.interceptors.response.use(
       // A request we cancelled ourselves says nothing about the connection.
       markApiFailure();
     }
+
+    hidePermissionCode(error.response, useUIStore.getState().lang);
 
     const status = error.response?.status;
     const code = error.response?.data?.code;

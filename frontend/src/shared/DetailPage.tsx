@@ -19,7 +19,7 @@ import { useLocation } from 'react-router';
 import { useBackTo } from './useBackTo';
 import { useRegisterCrumb } from './crumbLabels';
 import { EmptyState } from './EmptyState';
-import { SkeletonRows, Btn } from './ui';
+import { SkeletonRows, Btn, PageFrame } from './ui';
 import { useUIStore } from '../store/uiStore';
 
 interface DetailPageProps {
@@ -75,57 +75,52 @@ export function DetailPage({
   );
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div
-        className="mx-auto px-5 sm:px-7 pt-6 pb-10 max-w-[1100px]"
-        style={{ animation: 'or-fadeup var(--dur-slow) var(--ease-out)' }}
-      >
-        {back}
+    <PageFrame>
+      {back}
 
-        {loading ? (
-          <SkeletonRows rows={5} height={56} />
-        ) : error ? (
-          <EmptyState
-            variant="error"
-            title={tr('Chargement impossible', 'Could not load')}
-            description={tr(
-              'Réessayez, ou contactez un administrateur si le problème persiste.',
-              'Retry, or contact an administrator if the problem persists.',
-            )}
-            primaryAction={
-              <Btn label={tr('Réessayer', 'Retry')} onClick={() => window.location.reload()} />
-            }
-          />
-        ) : notFound ? (
-          <EmptyState
-            variant="no-results"
-            title={tr('Introuvable', 'Not found')}
-            description={tr(
-              'Cet élément n’existe plus ou ne vous est pas accessible.',
-              'This item no longer exists or is not accessible to you.',
-            )}
-            primaryAction={<Btn label={backLabel ?? tr('Retour', 'Back')} onClick={goBack} />}
-          />
-        ) : (
-          <>
-            <div className="flex items-start justify-between flex-wrap gap-3 mb-5">
-              <div className="min-w-0">
-                <h1 className="disp text-[22px] font-medium tracking-tight text-ink truncate">
-                  {title}
-                </h1>
-                {subtitle && (
-                  <div className="text-[13px] text-ink-soft mt-1.5 flex items-center gap-2 flex-wrap">
-                    {subtitle}
-                  </div>
-                )}
-              </div>
-              {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {loading ? (
+        <SkeletonRows rows={5} height={56} />
+      ) : error ? (
+        <EmptyState
+          variant="error"
+          title={tr('Chargement impossible', 'Could not load')}
+          description={tr(
+            'Réessayez, ou contactez un administrateur si le problème persiste.',
+            'Retry, or contact an administrator if the problem persists.',
+          )}
+          primaryAction={
+            <Btn label={tr('Réessayer', 'Retry')} onClick={() => window.location.reload()} />
+          }
+        />
+      ) : notFound ? (
+        <EmptyState
+          variant="no-results"
+          title={tr('Introuvable', 'Not found')}
+          description={tr(
+            'Cet élément n’existe plus ou ne vous est pas accessible.',
+            'This item no longer exists or is not accessible to you.',
+          )}
+          primaryAction={<Btn label={backLabel ?? tr('Retour', 'Back')} onClick={goBack} />}
+        />
+      ) : (
+        <>
+          <div className="flex items-start justify-between flex-wrap gap-3 mb-5">
+            <div className="min-w-0">
+              <h1 className="disp text-[22px] font-medium tracking-tight text-ink truncate">
+                {title}
+              </h1>
+              {subtitle && (
+                <div className="text-[13px] text-ink-soft mt-1.5 flex items-center gap-2 flex-wrap">
+                  {subtitle}
+                </div>
+              )}
             </div>
-            {children}
-          </>
-        )}
-      </div>
-    </div>
+            {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+          </div>
+          {children}
+        </>
+      )}
+    </PageFrame>
   );
 }
 

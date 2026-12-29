@@ -110,7 +110,7 @@ export function MitigationsBoard() {
   ];
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={L.mitiTitle}
         actions={

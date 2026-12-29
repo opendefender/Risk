@@ -63,9 +63,8 @@ test.describe('row menu (the clipping bug)', () => {
     await stubRisks(page, 200);
     await gotoRegister(page, '?size=100');
 
-    // Scroll the virtualised body to the very bottom and take the last rendered row.
-    const scroller = page.getByTestId('table-scroll');
-    await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    // Scroll the page to its very bottom and take the last row.
+    await page.getByTestId('table-row').last().scrollIntoViewIfNeeded();
     await expect(page.getByTestId('table-row').last()).toBeVisible();
 
     const lastRow = page.getByTestId('table-row').last();

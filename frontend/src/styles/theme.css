@@ -209,7 +209,6 @@
   /* ------------------------------------------------------- named line lengths */
   /* --container-* backs max-w-*. A measure, not a box width. */
   --container-content: var(--content-max);
-  --container-content-wide: var(--content-max-wide);
   --container-prose: var(--prose-max);
   --container-shell: var(--shell-max);
 }

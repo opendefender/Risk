@@ -98,7 +98,7 @@ export function RemediationPage() {
     });
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <button
         onClick={() => navigate('/compliance')}
         className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3 transition-colors"

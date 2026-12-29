@@ -196,8 +196,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       {!canUpdate ? (
         <p className="text-[11px] text-ink-muted">
           {tr(
-            'Lecture seule : la permission risks:update est requise pour faire évoluer un risque.',
-            'Read-only: the risks:update permission is required to move a risk along.',
+            'Lecture seule : votre rôle ne permet pas de faire évoluer un risque.',
+            'Read-only: your role cannot move a risk along.',
           )}
         </p>
       ) : null}

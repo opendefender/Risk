@@ -9,7 +9,14 @@
 
 import type { Variant } from '../store/uiStore';
 
-export const ACCENT_PRESETS = ['azure', 'iris'] as const satisfies readonly Variant[];
+export const ACCENT_PRESETS = [
+  'azure',
+  'sky',
+  'teal',
+  'iris',
+  'plum',
+  'graphite',
+] as const satisfies readonly Variant[];
 
 export type AccentPreset = (typeof ACCENT_PRESETS)[number];
 
@@ -18,9 +25,15 @@ type Missing = Exclude<Variant, AccentPreset>;
 const exhaustive: Missing extends never ? true : never = true;
 void exhaustive;
 
-export const ACCENT_LABELS: Record<AccentPreset, string> = {
-  azure: 'Azure',
-  iris: 'Iris',
+/** The preview colour of each accent (styles/tokens.css), legible while another
+ *  accent is active. */
+export const ACCENT_SWATCH: Record<AccentPreset, string> = {
+  azure: 'var(--swatch-azure)',
+  sky: 'var(--swatch-sky)',
+  teal: 'var(--swatch-teal)',
+  iris: 'var(--swatch-iris)',
+  plum: 'var(--swatch-plum)',
+  graphite: 'var(--swatch-graphite)',
 };
 
 export function isAccentPreset(value: unknown): value is AccentPreset {

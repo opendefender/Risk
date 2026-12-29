@@ -26,6 +26,7 @@ import {
   type T,
 } from './customImportSchema';
 import type { FrameworkExportDocument } from '../../types/compliance';
+import { PageFrame } from '../../shared/ui';
 
 type Failure =
   | { kind: 'rejected'; message: string; problems: Problem[] }
@@ -157,7 +158,7 @@ export const CustomFrameworkImportPage = () => {
   const showError = !submitting && (showTable || (failure !== null && failure.kind !== 'rejected'));
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <PageFrame>
       <div className="mb-6">
         <Link
           to="/compliance"
@@ -392,6 +393,6 @@ export const CustomFrameworkImportPage = () => {
           </div>
         )}
       </div>
-    </div>
+    </PageFrame>
   );
 };

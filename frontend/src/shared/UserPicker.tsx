@@ -327,8 +327,8 @@ export function UserPicker({
                             color: 'var(--medium)',
                           }}
                           title={tr(
-                            `Ce membre n'a pas la permission ${permission}.`,
-                            `This member lacks the ${permission} permission.`,
+                            'Le rôle de ce membre ne permet pas cette action.',
+                            'This member’s role does not allow this action.',
                           )}
                         >
                           {tr('sans droit', 'no access')}

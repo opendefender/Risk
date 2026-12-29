@@ -15,7 +15,6 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
-  Atom,
   Boxes,
   History,
   MoreHorizontal,
@@ -62,6 +61,7 @@ import { AttributeSearchBar } from '../attackSurface/AttributeSearchBar';
 import { CATEGORY_LABELS, type AssetCategory } from '../attackSurface/schemaTypes';
 import type { Asset } from '../../types/asset';
 import { BulkPreviewDialog, useGovernedBulk, type BulkChangeInput } from '../../shared/bulk';
+import { AssetViews } from '../../shared/pageViews';
 
 const CRIT_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 };
 const critOf = (a: Asset) => (a.criticality ?? 'LOW').toLowerCase() as Criticality;
@@ -428,7 +428,7 @@ export function InventoryPage() {
   ].join(' · ');
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('inventory.title')}
@@ -447,6 +447,7 @@ export function InventoryPage() {
         }
         actions={
           <>
+            <AssetViews active="list" />
             <Menu
               label={t('inventory.more')}
               trigger={
@@ -454,9 +455,6 @@ export function InventoryPage() {
               }
               items={moreItems}
             />
-            <Button variant="secondary" icon={Atom} onClick={() => navigate('/assets/topology')}>
-              {t('inventory.topology')}
-            </Button>
             <DiscoverButton />
           </>
         }

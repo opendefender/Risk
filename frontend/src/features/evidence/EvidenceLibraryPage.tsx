@@ -107,7 +107,7 @@ export function EvidenceLibraryPage() {
   }
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Bibliothèque de preuves', 'Evidence library')}
         count={data ? `${data.total}` : null}
@@ -198,7 +198,7 @@ export function EvidenceLibraryPage() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px] min-w-[980px]">
+            <table className="w-full text-[13px] min-w-[860px]">
               <thead>
                 <tr className="text-left text-ink-muted border-b border-line">
                   <th className="px-4 py-2.5 font-medium">{tr('Preuve', 'Evidence')}</th>

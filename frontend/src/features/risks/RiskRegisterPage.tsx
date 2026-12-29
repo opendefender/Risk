@@ -674,7 +674,7 @@ export function RiskRegisterPage() {
   const matrixTruncated = layout === 'matrix' && total > MATRIX_LIMIT;
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={t('riskRegister.title')}
         // The V2 count is quiet muted text beside the title, not a pill.

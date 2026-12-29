@@ -41,7 +41,7 @@ func OnlineVulnLookupEnabled(settings map[string]interface{}) bool {
 // `:root[data-variant=…]`, verified by scripts/check-contrast.mjs). A tenant
 // picks one of these, never a free colour: a free colour would bypass the
 // WCAG AA check. TestAccentPresets_MatchDesignTokens keeps the two in step.
-var accentPresets = []string{"azure", "iris"}
+var accentPresets = []string{"azure", "sky", "teal", "iris", "plum", "graphite"}
 
 // AccentPresets returns the accepted accent keys, in display order.
 func AccentPresets() []string { return append([]string(nil), accentPresets...) }

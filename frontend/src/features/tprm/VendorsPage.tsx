@@ -112,7 +112,7 @@ export function VendorsPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <FeatureGate feature="vendor_risk">
         <PageHeader
           className="!mb-[18px]"

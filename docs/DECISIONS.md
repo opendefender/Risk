@@ -64,6 +64,19 @@ table, then through the screens that drew their own.
 - Sign-in keeps the galaxy (#1887), which replaces criterion 9's "drop orbit", and
   loses the tagline beside the logo.
 - Switching theme uses the circle reveal of opendefender.app.
+- Every page has the same width, 1600 px at most (`--content-max`). There were nine
+  widths, each centred, so the left edge moved from page to page. The assistant's
+  conversation keeps a reading column.
+- A table never scrolls inside its own box. The page scrolls, the header and the
+  pager stay in view, and the columns that do not fit fold away: the pager says how
+  many and shows them on request.
+- Views of the same thing share one menu entry and a switch in the page: Daily and
+  Committee dashboards, asset list and topology, assistant and emerging risks.
+  "Members and access" is a page of Settings, whose menu replaces the main one while
+  the reader is there.
+- Six accent colours, the brand blue first. A person's choice wins over their
+  organisation's. The logo keeps the brand blue.
+- A page the reader cannot open names the roles that can, not the permission code.
 
 **Reason.** Two styles in one product read as unfinished, and a shared layer costs
 less to keep than two.

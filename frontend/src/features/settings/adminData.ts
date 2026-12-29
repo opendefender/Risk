@@ -175,21 +175,3 @@ export function useAuditLogs() {
   });
   return { logs: query.data ?? [], isLoading: query.isLoading, isError: query.isError };
 }
-
-export interface Org {
-  id?: string;
-  name?: string;
-  slug?: string;
-  created_at?: string;
-}
-export function useTenants() {
-  const query = useQuery({
-    queryKey: ['admin', 'tenants'],
-    queryFn: async () => {
-      const d = (await api.get<Org[] | { items?: Org[]; tenants?: Org[] }>('/rbac/tenants')).data;
-      return Array.isArray(d) ? d : (d.items ?? d.tenants ?? []);
-    },
-    retry: false,
-  });
-  return { tenants: query.data ?? [], isLoading: query.isLoading, isError: query.isError };
-}

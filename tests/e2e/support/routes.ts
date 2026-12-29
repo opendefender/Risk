@@ -39,7 +39,7 @@ export function readSeedIds(): SeedIds {
 /** Protected, non-parameterised screens — the backbone of the smoke run. */
 export const STATIC_ROUTES: RouteDef[] = [
   { path: '/', name: 'Dashboard', nav: 'dashboard', kind: 'static' },
-  { path: '/analytics', name: 'Executive dashboard', nav: 'analytics', kind: 'static' },
+  { path: '/analytics', name: 'Executive dashboard', nav: 'dashboard', kind: 'static' },
   { path: '/analytics/financial', name: 'Financial quantification', nav: 'financial', kind: 'static' },
   { path: '/leaderboard', name: 'Leaderboard', nav: 'leaderboard', soon: true, kind: 'static' },
   { path: '/risks', name: 'Risk register', nav: 'risks', kind: 'static' },
@@ -57,14 +57,14 @@ export const STATIC_ROUTES: RouteDef[] = [
   { path: '/threat-map', name: 'Threat intel (CTI)', nav: 'cti', kind: 'static' },
   { path: '/simulations', name: 'Simulations', nav: 'simulations', soon: true, kind: 'static' },
   { path: '/assets', name: 'Asset inventory', nav: 'assets', kind: 'static' },
-  { path: '/assets/universe', name: 'Asset universe', nav: 'universe', soon: true, kind: 'static' },
+  { path: '/assets/universe', name: 'Asset universe', nav: 'assets', soon: true, kind: 'static' },
   { path: '/reports', name: 'Reports', nav: 'reports', kind: 'static' },
   { path: '/reports/board', name: 'Board report', kind: 'static' },
   { path: '/recommendations', name: 'AI advisor', nav: 'ai', kind: 'static' },
-  { path: '/ai/emerging-risks', name: 'Emerging risks (AI)', nav: 'emerging', kind: 'static' },
+  { path: '/ai/emerging-risks', name: 'Emerging risks (AI)', nav: 'ai', kind: 'static' },
   { path: '/governance', name: 'Governance', nav: 'governance', kind: 'static' },
   { path: '/settings', name: 'Settings', nav: 'settings', kind: 'static' },
-  { path: '/settings/roles', name: 'Roles & access', nav: 'roles', kind: 'static' },
+  { path: '/settings/roles', name: 'Roles & access', nav: 'settings', kind: 'static' },
 ];
 
 /** Parameterised screens, resolved from seeded IDs. */

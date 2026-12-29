@@ -10,7 +10,6 @@ import {
   Download,
   CheckCircle2,
   Trash2,
-  Loader2,
   AlertTriangle,
   ShieldAlert,
   ScrollText,
@@ -126,7 +125,12 @@ export const BoardReportPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* List */}
-        <div className="lg:col-span-4 space-y-3">
+        <div
+          className={cn(
+            'space-y-3',
+            !isLoading && !error && reports.length === 0 ? 'lg:col-span-12' : 'lg:col-span-4',
+          )}
+        >
           {isLoading ? (
             <ListSkeleton />
           ) : error ? (

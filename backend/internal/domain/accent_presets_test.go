@@ -49,7 +49,7 @@ func TestAccentPresets_MatchDesignTokens(t *testing.T) {
 }
 
 func TestOrganizationProfilePatch_Accent(t *testing.T) {
-	for _, ok := range []string{"azure", "iris", ""} {
+	for _, ok := range append(AccentPresets(), "") {
 		v := ok
 		if err := (&OrganizationProfilePatch{Accent: &v}).Normalize(); err != nil {
 			t.Errorf("%q: %v", ok, err)

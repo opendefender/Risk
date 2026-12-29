@@ -12,7 +12,7 @@
 // refreshing.
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, RefreshCw, FileWarning, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { RefreshCw, FileWarning, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   PageFrame,
@@ -77,7 +77,7 @@ export function MissingEvidencePage() {
   const overall = totals.controls > 0 ? (totals.covered / totals.controls) * 100 : 0;
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Preuves manquantes', 'Missing evidence')}
         actions={

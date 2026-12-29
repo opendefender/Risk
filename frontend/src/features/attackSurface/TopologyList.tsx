@@ -43,7 +43,7 @@ export function TopologyList({
   const names = (ids: string[]) => (ids.length ? ids.map(nameOf).join(', ') : '—');
 
   return (
-    <div className="overflow-auto max-h-[68vh]" data-testid="topo-list">
+    <div className="overflow-x-auto" data-testid="topo-list">
       <table className="w-full border-collapse text-[13px] min-w-[720px]">
         <caption className="sr-only">{t('topology.listCaption')}</caption>
         <thead className="sticky top-0 bg-surface-1">

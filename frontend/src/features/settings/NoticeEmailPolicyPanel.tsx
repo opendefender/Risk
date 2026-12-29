@@ -103,10 +103,7 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
         <legend className="text-[11px] font-medium text-ink-muted mb-2">
           {tr('Regrouper les changements sur', 'Group changes over')}
         </legend>
-        <div
-          className="inline-flex flex-wrap rounded-[10px] p-1 gap-1"
-          style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-        >
+        <div className="inline-flex flex-wrap rounded-[10px] p-1 gap-1 bg-surface-3">
           {policy.options.map((minutes) => {
             const selected = minutes === policy.window_minutes;
             return (
@@ -117,7 +114,11 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
                 }`}
                 style={
                   selected
-                    ? { background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }
+                    ? {
+                        background: 'var(--surface-2)',
+                        color: 'var(--fg-primary)',
+                        boxShadow: 'var(--shadow-sm)',
+                      }
                     : { color: 'var(--fg-secondary)' }
                 }
               >

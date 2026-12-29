@@ -178,7 +178,7 @@ export function FrameworkDetail() {
   const meta = (s?: string) => STATUS_META[s ?? 'not_implemented'] ?? STATUS_META.not_implemented;
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <button
         onClick={() => navigate('/compliance')}
         className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft hover:text-ink transition-colors mb-3"

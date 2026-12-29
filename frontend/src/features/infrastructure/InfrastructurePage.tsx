@@ -194,7 +194,7 @@ export function InfrastructurePage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('infra.title')}

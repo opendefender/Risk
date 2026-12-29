@@ -2,23 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // Compliance dialogs in the dc.html design language (co-located with the
-// EvidenceDrawer they sit next to): create a blank framework, import a
-// regulatory framework from the catalog, or add an ad-hoc control. Kept out of
+// EvidenceDrawer they sit next to): create a blank framework or add an
+// ad-hoc control (the regulatory import is ImportFrameworkDialog). Kept out of
 // the old zinc-styled modals so the redesigned Compliance screens stay visually
 // consistent.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { X, Library, Clock, Loader2, Plus, ClipboardPlus } from 'lucide-react';
+import { X, Loader2, Plus, ClipboardPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
-import {
-  useCatalogs,
-  useFrameworks,
-  useControls,
-  useImportCatalogAsFramework,
-} from './useCompliance';
-import type { ComplianceCatalogSummary } from '../../types/compliance';
+import { useFrameworks, useControls } from './useCompliance';
 import { planCapErrorMessage, useLimit } from '../billing/useEntitlements';
 import { PlanCapNotice } from '../billing/PlanCapNotice';
 import { planCapMessage } from '../billing/planCap';
@@ -106,8 +100,8 @@ export function ModalShell({
         }}
         className="w-full max-w-[480px] max-h-[90vh] flex flex-col rounded-[16px] overflow-hidden outline-none"
         style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border)',
+          background: 'var(--surface-2)',
+          border: '1px solid var(--border-subtle)',
           boxShadow: 'var(--shadow-lg)',
           animation: 'or-scalein var(--motion-enter)',
         }}
@@ -380,149 +374,6 @@ export function CreateFrameworkDialog({
         onChange={setDescription}
         placeholder={tr('À quoi sert ce référentiel ?', 'What is this framework for?')}
       />
-    </ModalShell>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Import a framework from the regulatory catalog                      */
-/* ------------------------------------------------------------------ */
-
-export function ImportFrameworkDialog({
-  onClose,
-  onImported,
-}: {
-  onClose: () => void;
-  onImported?: (id: string) => void;
-}) {
-  const tr = useTr();
-  const lang = useUIStore((s) => s.lang);
-  const { data, isLoading, error } = useCatalogs();
-  // Only surface importable catalogs — hide "coming soon" placeholders (e.g. the
-  // Cameroon personal-data framework, whose source text isn't available yet).
-  const catalogs = (data ?? []).filter((c) => c.available);
-  const importCatalog = useImportCatalogAsFramework();
-
-  const handleImport = (catalog: ComplianceCatalogSummary) => {
-    importCatalog.mutate(catalog, {
-      onSuccess: ({ framework, result }) => {
-        const moved = (result.renumbered ?? []).map((r) => r.to);
-        toast.success(
-          moved.length > 0
-            ? tr(
-                `« ${framework.name} » mis à jour : ${moved.length} contrôle(s) renuméroté(s), ${result.imported} ajouté(s). Statuts et preuves conservés. À vérifier : ${moved.join(', ')}.`,
-                `“${framework.name}” updated: ${moved.length} control(s) renumbered, ${result.imported} added. Statuses and evidence kept. Please check: ${moved.join(', ')}.`,
-              )
-            : tr(
-                `${result.imported} contrôle(s) importé(s)`,
-                `${result.imported} control(s) imported`,
-              ),
-        );
-        onImported?.(framework.id);
-        onClose();
-      },
-      onError: (err) => toast.error(createErrMsg(err, tr('Import échoué', 'Import failed'), lang)),
-    });
-  };
-
-  return (
-    <ModalShell
-      title={tr('Importer un référentiel', 'Import a framework')}
-      icon={<Library size={18} />}
-      onClose={onClose}
-      footer={
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
-          style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-        >
-          {tr('Fermer', 'Close')}
-        </button>
-      }
-    >
-      <p className="text-[12.5px] text-ink-soft leading-relaxed -mt-1">
-        {tr(
-          'Choisissez un référentiel réglementaire : ses contrôles sont importés dans un nouveau référentiel prêt à suivre.',
-          'Pick a regulatory framework: its controls are imported into a new, ready-to-track framework.',
-        )}
-      </p>
-      <PlanCapNotice limitKey="frameworks" />
-      {isLoading ? (
-        <div className="flex flex-col gap-2">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-16 rounded-[11px] animate-pulse"
-              style={{ background: 'var(--bg-hover)' }}
-            />
-          ))}
-        </div>
-      ) : error ? (
-        <p className="text-[13px]" style={{ color: 'var(--critical)' }}>
-          {tr('Erreur réseau', 'Network error')}
-        </p>
-      ) : !catalogs || catalogs.length === 0 ? (
-        <p className="text-[13px] text-ink-muted">
-          {tr('Aucun catalogue disponible.', 'No catalog available.')}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {catalogs.map((catalog) => {
-            const pending = importCatalog.isPending && importCatalog.variables?.key === catalog.key;
-            return (
-              <div
-                key={catalog.key}
-                className="flex items-center gap-3 px-3.5 py-3 rounded-[11px]"
-                style={{ border: '1px solid var(--border)', opacity: catalog.available ? 1 : 0.6 }}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[13.5px] font-medium text-ink truncate">
-                      {catalog.name}
-                      {catalog.version ? ` ${catalog.version}` : ''}
-                    </span>
-                    {!catalog.available && (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-ink-muted"
-                        style={{ background: 'var(--bg-hover)' }}
-                      >
-                        <Clock size={10} />
-                        {tr('Bientôt', 'Soon')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11.5px] text-ink-muted mt-0.5 truncate">
-                    {catalog.available
-                      ? tr(
-                          `${catalog.control_count} contrôles`,
-                          `${catalog.control_count} controls`,
-                        )
-                      : tr('Contenu à venir', 'Content coming soon')}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={!catalog.available || importCatalog.isPending}
-                  onClick={() => handleImport(catalog)}
-                  className="h-8 px-3 rounded-full text-[12.5px] font-medium shrink-0 inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
-                  style={{
-                    border: '1px solid var(--border-strong)',
-                    background: 'var(--bg-elevated)',
-                    color: 'var(--fg-primary)',
-                  }}
-                >
-                  {pending ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    tr('Importer', 'Import')
-                  )}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </ModalShell>
   );
 }

@@ -23,11 +23,13 @@ import { MFAEnrollmentDialog } from '../auth/MFAEnrollmentDialog';
 import { MFADisableDialog } from '../auth/MFADisableDialog';
 import { MFABackupCodesDialog } from '../auth/MFABackupCodesDialog';
 import { useI18n } from '../../hooks/useI18n';
+import { useRbacCatalog } from '../rbac/useRbac';
 
 export function MFAPolicyPanel() {
+  const { data: catalog } = useRbacCatalog();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dayCount = (n: number) => t('common.days', { count: n });
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canEdit = hasPermission('*');
@@ -75,8 +77,11 @@ export function MFAPolicyPanel() {
     parsed <= policy.max_days;
   const dirty = touched && String(policy.grace_days) !== days.trim();
   const roles = [
-    ...(policy.privileged_org_roles ?? []),
-    ...(policy.privileged_business_roles ?? []),
+    ...(policy.privileged_org_roles ?? []).map((r) => t(`common.orgRole.${r}`)),
+    ...(policy.privileged_business_roles ?? []).map((key) => {
+      const role = catalog?.business_roles.find((r) => r.key === key);
+      return role ? (locale === 'fr' ? role.label_fr : role.label_en) : key;
+    }),
   ];
 
   const submit = (e: React.FormEvent) => {
@@ -104,8 +109,8 @@ export function MFAPolicyPanel() {
       </div>
       <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
         {tr(
-          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, l'accès est bloqué côté serveur jusqu'à l'activation — sur l'interface comme sur l'API.",
-          'Privileged accounts get a window to enable two-factor authentication. After it expires, access is blocked server-side until they enroll — in the UI and on the API alike.',
+          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, l'accès est bloqué jusqu'à l'activation, dans l'application comme par l'API.",
+          'Privileged accounts get a window to enable two-factor authentication. After it expires, access is blocked until they enroll, in the app and through the API alike.',
         )}
       </p>
 

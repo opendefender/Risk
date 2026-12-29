@@ -211,7 +211,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center"
             style={{
               color: ON_BRAND_PANEL,
-              background: 'var(--accent-solid)',
+              background: 'var(--brand-solid)',
             }}
           >
             <OpenRiskLogo size={20} />

@@ -2802,7 +2802,25 @@
     }
   },
   "dangerZone": {
-    "deleteNotice": "Action irréversible après le délai de grâce. Un export est effectué automatiquement, tous les administrateurs sont notifiés, et vous disposez de {days} jours pour annuler."
+    "deleteNotice": "Action irréversible après le délai de grâce. Un export est effectué automatiquement, tous les administrateurs sont notifiés, et vous disposez de {days} jours pour annuler.",
+    "exportTitle": "Exporter vos données",
+    "exportAbout": "Une archive JSON complète de votre organisation : risques, actifs, conformité, incidents.",
+    "export": "Exporter mon organisation",
+    "title": "Supprimer l’organisation",
+    "confirmName": "Tapez « {name} » pour confirmer",
+    "mfa": "Code MFA",
+    "mfaHint": "Si le MFA est activé sur votre compte.",
+    "reason": "Motif (facultatif)",
+    "submit": "Programmer la suppression",
+    "scheduled": "Suppression programmée. Vous avez 30 jours pour l’annuler.",
+    "mfaBad": "Code MFA invalide ou manquant.",
+    "nameBad": "Le nom saisi ne correspond pas à l’organisation.",
+    "failed": "Suppression impossible.",
+    "cancelled": "Suppression annulée.",
+    "cancelFailed": "Annulation impossible.",
+    "pendingTitle": "Suppression programmée",
+    "pendingBody": "{name} sera définitivement supprimée le {date}. Un export complet a été généré avant la programmation.",
+    "cancel": "Annuler la suppression"
   },
   "evidence": {
     "provenance": {
@@ -2922,6 +2940,159 @@
       "frozen": "Ce rapport est approuvé et ne peut plus être modifié.",
       "by": "Approuvé par {name} le {date}.",
       "on": "Approuvé le {date}."
+    }
+  },
+  "settings": {
+    "menu": "Menu des paramètres",
+    "group": {
+      "account": "Mon compte",
+      "organization": "Organisation",
+      "connections": "Connexions et données",
+      "danger": "Suppression"
+    },
+    "tab": {
+      "profile": {
+        "label": "Mon profil",
+        "about": "Votre identité, votre langue et votre affichage."
+      },
+      "security": {
+        "label": "Connexion et sécurité",
+        "about": "La protection de votre compte : MFA, mot de passe et appareils connectés."
+      },
+      "notif": {
+        "label": "Notifications",
+        "about": "Ce que vous recevez, dans l’application et par e-mail."
+      },
+      "general": {
+        "label": "Général",
+        "about": "L’identité et les réglages régionaux de l’organisation."
+      },
+      "members": {
+        "label": "Membres et accès",
+        "about": "Qui entre dans l’organisation, avec quel rôle, et qui a changé quoi."
+      },
+      "policies": {
+        "label": "Règles",
+        "about": "Ce que l’organisation impose à tous ses membres."
+      },
+      "billing": {
+        "label": "Facturation",
+        "about": "L’offre de l’organisation et ses limites."
+      },
+      "integrations": {
+        "label": "Intégrations",
+        "about": "Les outils reliés à l’organisation. Chacun se configure sur l’écran qui l’utilise."
+      },
+      "tokens": {
+        "label": "Jetons API",
+        "about": "Les clés qui donnent accès à l’API en votre nom."
+      },
+      "fields": {
+        "label": "Champs personnalisés",
+        "about": "Les champs que votre organisation ajoute aux fiches."
+      },
+      "danger": {
+        "label": "Zone de danger",
+        "about": "Récupérer vos données ou supprimer l’organisation."
+      }
+    },
+    "back": "Retour à l’application"
+  },
+  "views": {
+    "dashboard": {
+      "label": "Vues du tableau de bord",
+      "overview": "Quotidien",
+      "executive": "Comité"
+    },
+    "assets": {
+      "label": "Vues des actifs",
+      "list": "Liste",
+      "topology": "Topologie"
+    },
+    "assistant": {
+      "label": "Assistant",
+      "questions": "Questions",
+      "emerging": "Risques émergents"
+    }
+  },
+  "accent": {
+    "title": "Couleur d’accent",
+    "about": "Boutons, liens et repères. Le changement est immédiat et ne concerne que cet appareil.",
+    "azure": "OpenDefender",
+    "sky": "Océan",
+    "teal": "Lagon",
+    "iris": "Violet",
+    "plum": "Prune",
+    "graphite": "Graphite"
+  },
+  "accessDenied": {
+    "title": "Vous n’avez pas accès à cette page",
+    "role": "Votre rôle actuel ne permet pas de l’ouvrir.",
+    "adminOnly": "Elle est réservée aux administrateurs de l’organisation.",
+    "roles": "Rôles qui y donnent accès : {roles}.",
+    "ask": "Si vous en avez besoin, demandez à un administrateur de changer votre rôle.",
+    "back": "Retour"
+  },
+  "delegation": {
+    "who": "Confier à",
+    "scope": "Droits confiés",
+    "all": "Tous mes droits",
+    "some": "Certains droits seulement",
+    "pick": "Choisissez les droits à confier",
+    "other": "Autre droit",
+    "more": "{count} droits",
+    "required": "Choisissez une personne, au moins un droit et une date de fin."
+  },
+  "telemetry": {
+    "title": "Télémétrie anonyme",
+    "about": "Aidez-nous à améliorer OpenDefender Risk en partageant des statistiques d’usage, jamais vos risques, vos actifs ni votre identité.",
+    "forced": "Désactivée sur cette instance par la variable d’environnement OPENRISK_TELEMETRY.",
+    "schema": "Voir ce qui est envoyé"
+  },
+  "frameworkPicker": {
+    "title": "Importer des référentiels",
+    "subtitle": "Cochez ceux qui s’appliquent à vous. Leurs contrôles sont prêts à suivre dès l’import.",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "search": "Rechercher une norme, une loi, un pays…",
+    "region": "Région",
+    "regions": {
+      "all": "Tous",
+      "africa": "Afrique",
+      "europe": "Europe",
+      "northAmerica": "Amérique du Nord",
+      "international": "International"
+    },
+    "selected": {
+      "one": "{count} référentiel choisi · {controls} contrôles",
+      "other": "{count} référentiels choisis · {controls} contrôles"
+    },
+    "submit": {
+      "one": "Importer",
+      "other": "Importer les {count}"
+    },
+    "progress": "Import {done} sur {total}…",
+    "controls": {
+      "one": "{count} contrôle",
+      "other": "{count} contrôles"
+    },
+    "owned": "Déjà importé",
+    "done": {
+      "one": "{count} référentiel importé, {controls} contrôles ajoutés.",
+      "other": "{count} référentiels importés, {controls} contrôles ajoutés."
+    },
+    "renumbered": "« {name} » mis à jour : {count} contrôle(s) renuméroté(s), {added} ajouté(s). Statuts et preuves conservés. À vérifier : {codes}.",
+    "failed": "Import échoué.",
+    "error": "Impossible de charger les référentiels.",
+    "retry": "Réessayer",
+    "none": "Aucun référentiel disponible.",
+    "noMatch": "Aucun référentiel ne correspond."
+  },
+  "table": {
+    "fit": "Ajuster à l’écran",
+    "folded": {
+      "one": "Afficher {count} colonne de plus",
+      "other": "Afficher {count} colonnes de plus"
     }
   }
 }

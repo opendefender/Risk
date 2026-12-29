@@ -31,6 +31,7 @@ import { ScoreTrendCard } from './console/ScoreTrendCard';
 import { RiskMatrixCard } from './console/RiskMatrixCard';
 import { PriorityList } from './console/PriorityList';
 import { RecentActivity } from './console/RecentActivity';
+import { DashboardViews } from '../../shared/pageViews';
 
 const ALL_TIME = { kind: 'preset', preset: 'all' } as const;
 
@@ -55,19 +56,22 @@ export function ConsoleDashboard() {
           })}
           title={t('dashboard.title')}
           actions={
-            // Same gate and same action as the sidebar entry; this is the page's
-            // one accent-filled button.
-            can('risks:create') ? (
-              <Button
-                variant="primary"
-                icon={Plus}
+            <>
+              <DashboardViews active="overview" />
+              {/* Same gate and same action as the sidebar entry; this is the page's
+                  one accent-filled button. */}
+              {can('risks:create') ? (
+                <Button
+                  variant="primary"
+                  icon={Plus}
 
-                data-testid="dash-new-risk"
-                onClick={() => window.dispatchEvent(new CustomEvent('openrisk:new-risk'))}
-              >
-                {t('dashboard.newRisk')}
-              </Button>
-            ) : undefined
+                  data-testid="dash-new-risk"
+                  onClick={() => window.dispatchEvent(new CustomEvent('openrisk:new-risk'))}
+                >
+                  {t('dashboard.newRisk')}
+                </Button>
+              ) : undefined}
+            </>
           }
         />
 

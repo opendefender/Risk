@@ -13,6 +13,8 @@ import { useUIStore } from '../../store/uiStore';
 import { useDetectEmergingRisks } from './useAi';
 import type { EmergingRisk } from './aiService';
 import { useI18n } from '../../hooks/useI18n';
+import { PageFrame, PageHeader } from '../../shared/ui';
+import { AssistantViews } from '../../shared/pageViews';
 
 const SEV_COLOR: Record<string, string> = {
   critical: 'var(--critical)',
@@ -22,7 +24,7 @@ const SEV_COLOR: Record<string, string> = {
 };
 
 export function EmergingRisksPage() {
-  const { fmt: nf } = useI18n();
+  const { t, fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const locale = lang === 'fr' ? 'fr' : 'en';
@@ -44,25 +46,15 @@ export function EmergingRisksPage() {
   };
 
   return (
-    <div className="max-w-[900px] mx-auto px-6 py-7">
-      <div className="flex items-center gap-3 mb-1.5">
-        <div
-          className="w-9 h-9 rounded-[11px] flex items-center justify-center text-accent-strong"
-          style={{ background: 'var(--accent-soft)' }}
-        >
-          <Radar size={19} />
-        </div>
-        <h1 className="disp text-[22px] font-medium text-ink">
-          {tr('Détection de risques émergents', 'Emerging risk detection')}
-        </h1>
-      </div>
-      <p className="text-[13px] text-ink-soft mb-6 leading-relaxed">
-        {tr(
+    <PageFrame>
+      <PageHeader
+        title={t('views.assistant.emerging')}
+        subtitle={tr(
           "Collez un rapport de threat intelligence, une actualité ou des logs. L'IA identifie les risques émergents et propose de nouveaux risques à ajouter à votre registre (les risques déjà suivis sont ignorés).",
           'Paste a threat-intelligence report, a news item or logs. The AI identifies emerging risks and proposes new risks to add to your register (already-tracked risks are skipped).',
         )}
-      </p>
-
+        actions={<AssistantViews active="emerging" />}
+      />
       <div className="p-4 or-card mb-5">
         <div className="flex gap-2 mb-3 flex-wrap">
           {sources.map(([k, lbl]) => (
@@ -187,7 +179,7 @@ export function EmergingRisksPage() {
           )}
         </div>
       )}
-    </div>
+    </PageFrame>
   );
 }
 

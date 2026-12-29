@@ -384,32 +384,36 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                       }}
                     >
                       <td className="px-4 py-3">
-                        <div className="font-medium text-ink flex items-center gap-2">
+                        <div className="flex items-center gap-3">
                           <UserAvatar
                             userId={m.user_id}
                             name={m.full_name || m.email}
                             hasAvatar={m.has_avatar}
-                            size={26}
+                            size={32}
                           />
-                          {m.full_name || m.email}
-                          {m.is_owner && (
-                            <span
-                              className="text-[10px] px-1.5 py-0.5 rounded font-medium"
-                              style={{
-                                background: 'var(--accent-soft)',
-                                color: 'var(--accent-500)',
-                              }}
-                            >
-                              {tr('Propriétaire', 'Owner')}
-                            </span>
-                          )}
-                          {isSelf && (
-                            <span className="text-[11px] text-ink-muted">
-                              ({tr('vous', 'you')})
-                            </span>
-                          )}
+                          <div className="min-w-0">
+                            <div className="font-medium text-ink flex items-center gap-2 whitespace-nowrap">
+                              {m.full_name || m.email}
+                              {m.is_owner && (
+                                <span
+                                  className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                                  style={{
+                                    background: 'var(--accent-soft)',
+                                    color: 'var(--accent-500)',
+                                  }}
+                                >
+                                  {tr('Propriétaire', 'Owner')}
+                                </span>
+                              )}
+                              {isSelf && (
+                                <span className="text-[11px] text-ink-muted">
+                                  ({tr('vous', 'you')})
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11.5px] text-ink-muted">{m.email}</div>
+                          </div>
                         </div>
-                        <div className="text-[11.5px] text-ink-muted">{m.email}</div>
                       </td>
                       <td className="px-4 py-3">
                         {/* Colour AND words: a status must not depend on hue alone. */}

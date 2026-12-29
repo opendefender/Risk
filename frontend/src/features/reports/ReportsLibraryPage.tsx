@@ -102,7 +102,7 @@ export function ReportsLibraryPage() {
   }
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Rapports', 'Reports')}
         count={data ? `${data.total}` : null}

@@ -43,25 +43,15 @@ export const Card = ({
 );
 
 /**
- * Standard scrollable page frame (October 2026 redesign, #900): 24 px top,
- * 32 px sides, 64 px bottom, centred at 1320 px. `narrow` is the 1180 px
- * column the admin screens use; `wide` the 1400 px one of the treatment board.
+ * The scrolling body every page sits in. One width for all of them (#1333): there
+ * were nine, each centred, so the left edge moved from page to page. A page that
+ * holds little lays it out in columns or caps its prose; it does not narrow itself.
  */
-export const PageFrame = ({
-  children,
-  wide,
-  narrow,
-}: {
-  children: React.ReactNode;
-  wide?: boolean;
-  narrow?: boolean;
-}) => (
+export const PageFrame = ({ children }: { children: React.ReactNode }) => (
   <div className="flex-1 overflow-y-auto">
     <div
-      className="mx-auto px-5 sm:px-8 pt-6 pb-16 motion-safe:animate-or-fadeup"
-      style={{
-        maxWidth: wide ? 1400 : narrow ? 'var(--content-max)' : 'var(--content-max-wide)',
-      }}
+      className="mx-auto px-5 sm:px-8 pt-6 pb-8 motion-safe:animate-or-fadeup"
+      style={{ maxWidth: 'var(--content-max)' }}
     >
       {children}
     </div>

@@ -7,7 +7,8 @@
 // entitlements/billing endpoints; the backend enforces every gate.
 
 import { type BoundFormatters } from '../../i18n';
-import { useFormat } from '../../hooks/useI18n';
+import { useFormat, useI18n } from '../../hooks/useI18n';
+import { Switch } from '../../shared/ds';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Check, BadgeCheck } from 'lucide-react';
@@ -340,44 +341,29 @@ export function BillingPanel() {
 // Exported for the General tab: a self-hosted instance has no billing tab, and
 // the telemetry consent must stay reachable there (#612).
 export function TelemetryCard() {
+  const { t } = useI18n();
   const { data } = useTelemetry();
   const setTelemetry = useSetTelemetry();
   if (!data) return null;
   return (
-    <div className="or-card p-5">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="max-w-[62ch]">
-          <div className="text-[13px] font-medium text-ink mb-1">Télémétrie anonyme (opt-in)</div>
-          <div className="text-[12.5px] text-ink-soft leading-relaxed">
-            Aide-nous à améliorer OpenDefender Risk en partageant des statistiques d'usage{' '}
-            <strong>anonymes</strong> (jamais vos risques, actifs ou identités).
-            {data.env_forced_off &&
-              ' Désactivée sur cette instance par la variable d’environnement OPENRISK_TELEMETRY.'}{' '}
-            {data.schema_url && (
-              <a
-                href={data.schema_url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-accent font-medium"
-              >
-                Schéma publié
-              </a>
-            )}
-          </div>
-        </div>
-        <button
-          disabled={data.env_forced_off || setTelemetry.isPending}
-          onClick={() => setTelemetry.mutate(!data.consent)}
-          className="h-9 px-4 rounded-full text-[13px] font-medium disabled:opacity-50 disabled:pointer-events-none"
-          style={
-            data.enabled
-              ? { background: 'var(--accent)', color: 'var(--fg-primary)' }
-              : { border: '1px solid var(--border)', color: 'var(--ink-soft)' }
-          }
+    <div className="or-card px-[22px] py-5 mt-4">
+      <Switch
+        checked={data.enabled}
+        disabled={data.env_forced_off || setTelemetry.isPending}
+        onChange={() => setTelemetry.mutate(!data.consent)}
+        label={t('telemetry.title')}
+        description={data.env_forced_off ? t('telemetry.forced') : t('telemetry.about')}
+      />
+      {data.schema_url && (
+        <a
+          href={data.schema_url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center min-h-6 mt-1 text-[12.5px] text-accent font-medium"
         >
-          {data.enabled ? 'Activée' : 'Désactivée'}
-        </button>
-      </div>
+          {t('telemetry.schema')}
+        </a>
+      )}
     </div>
   );
 }

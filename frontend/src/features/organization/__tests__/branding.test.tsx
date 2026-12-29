@@ -49,6 +49,7 @@ beforeEach(() => {
   uploadLogo.mockReset();
   toastError.mockReset();
   useUIStore.getState().setVariant('azure');
+  useUIStore.getState().setOrgAccent(undefined);
 });
 
 describe('accent presets', () => {
@@ -63,11 +64,46 @@ describe('accent presets', () => {
   });
 });
 
+describe('accent variants', () => {
+  const css = readFileSync(resolve(__dirname, '../../../styles/tokens.css'), 'utf8');
+
+  // #1333: without --accent-solid the filled buttons ignored the choice.
+  it('each recolour the filled button, and change nothing but colour', () => {
+    const blocks = [...css.matchAll(/^:root[^{]*\[data-variant='([a-z]+)'\] \{([^}]*)\}/gm)];
+    expect(blocks).toHaveLength(ACCENT_PRESETS.length * 2);
+    for (const [, key, body] of blocks) {
+      expect(body, key).toMatch(/--accent-solid:/);
+      expect(body, key).not.toMatch(/--font/);
+    }
+  });
+
+  it('offer the brand blue first', () => {
+    expect(ACCENT_PRESETS[0]).toBe('azure');
+    expect(css).toMatch(
+      /:root\[data-theme='light'\]\[data-variant='azure'\] \{\s*--accent: #1b3ae0;/,
+    );
+  });
+});
+
 describe('BrandingSync', () => {
   it('applies the organization accent to the interface', async () => {
     getBranding.mockResolvedValue({ name: 'Org', has_logo: false, accent: 'iris' });
     wrap(<BrandingSync />);
     await waitFor(() => expect(useUIStore.getState().variant).toBe('iris'));
+  });
+
+  // #1333: the organization's colour came back over the member's choice at every load.
+  it('keeps the colour a member chose after the organization accent was applied', async () => {
+    getBranding.mockResolvedValue({ name: 'Org', has_logo: false, accent: 'iris' });
+    const first = wrap(<BrandingSync />);
+    await waitFor(() => expect(useUIStore.getState().variant).toBe('iris'));
+    first.unmount();
+    useUIStore.getState().setVariant('teal');
+    getBranding.mockClear();
+    wrap(<BrandingSync />);
+    await waitFor(() => expect(getBranding).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(useUIStore.getState().variant).toBe('teal');
   });
 
   it('leaves the device accent alone when the organization set none', async () => {

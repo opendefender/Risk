@@ -41,7 +41,8 @@ import {
 } from './complianceOverview';
 import { useFrameworks } from './useCompliance';
 import { useGenerateReport } from '../reports/useReportJobs';
-import { CreateFrameworkDialog, ImportFrameworkDialog } from './ComplianceModals';
+import { CreateFrameworkDialog } from './ComplianceModals';
+import { ImportFrameworkDialog } from './ImportFrameworkDialog';
 import { ImpactDialog } from '../../shared/ImpactDialog';
 import { useI18n } from '../../hooks/useI18n';
 
@@ -303,7 +304,8 @@ export function ComplianceScreen() {
       {modal === 'import' && (
         <ImportFrameworkDialog
           onClose={() => setModal(null)}
-          onImported={(id) => navigate(`/compliance/frameworks/${id}`)}
+          // One: open it. Several: stay on the list that now shows them all.
+          onImported={(ids) => ids.length === 1 && navigate(`/compliance/frameworks/${ids[0]}`)}
         />
       )}
 

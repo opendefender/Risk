@@ -60,7 +60,7 @@ export function LeaderboardPage() {
   ];
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader title={L.lbTitle} badge={<PreviewBadge label={tr('Bientôt', 'Coming soon')} />} />
       <div className="text-[13.5px] text-ink-soft -mt-2 mb-5">{L.lbSub}</div>
 

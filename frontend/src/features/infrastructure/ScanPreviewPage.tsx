@@ -7,7 +7,7 @@
 // with an editable criticality, then "Import selection" promotes them to the
 // real inventory.
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import {
   ArrowLeft,
@@ -167,7 +167,7 @@ export function ScanPreviewPage() {
   ];
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <button
         onClick={() => navigate('/infrastructure')}
         className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3"

@@ -69,7 +69,7 @@ export default function UnassignedVulnerabilitiesPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title="Vulnérabilités non rattachées"
         count={data ? `${data.total} à traiter` : null}

@@ -432,8 +432,13 @@
    accent-coloured LABEL in the product ultramarine while its rules and fills
    turned violet.
 
-   Both variants already clear 4.5:1 on every warm surface at their existing
-   values, so --accent-500 equals --accent in both. Verified per variant, per
+   Each variant also declares --accent-solid, the fill of the primary button.
+   Without it, picking a colour changed the links and left every filled button on
+   the brand's blue (#1333). A variant changes colour only: the title face and
+   the product's mark (--brand-solid) stay the same.
+
+   azure is the brand's own blue and the default. None of the six is a red, an
+   orange or an amber: those say how severe a risk is. Verified per variant, per
    theme, by scripts/check-contrast.mjs.
 
    --accent-soft and --accent-line are tints, not text colours; they carry no
@@ -444,51 +449,129 @@
    while a DIFFERENT variant is active, so they cannot read --accent; they mirror
    the values below, per theme. */
 :root {
-  --swatch-azure: #4f9bff;
+  /* The product's mark, the same under every accent. */
+  --brand-solid: #1b3ae0;
+  --swatch-azure: #5b7cff;
+  --swatch-sky: #4f9bff;
+  --swatch-teal: #43c2b6;
   --swatch-iris: #9d90ff;
+  --swatch-plum: #ec8fc6;
+  --swatch-graphite: #c9c7c0;
 }
 
 :root[data-theme='light'] {
-  --swatch-azure: #0b60b9;
+  --swatch-azure: #1b3ae0;
+  --swatch-sky: #0b60b9;
+  --swatch-teal: #0a665f;
   --swatch-iris: #5b46c9;
+  --swatch-plum: #952a76;
+  --swatch-graphite: #43423e;
 }
 
 :root[data-variant='azure'] {
-  --accent: #4f9bff;
-  --accent-500: #4f9bff;
-  --accent-hover: #7ab4ff;
-  --accent-soft: rgba(79, 155, 255, 0.14);
-  --accent-line: rgba(79, 155, 255, 0.32);
-  --font-display: 'Inter';
+  --accent: #5b7cff;
+  --accent-500: #6e8bff;
+  --accent-hover: #7a94ff;
+  --accent-solid: #2547f0;
+  --accent-soft: rgba(91, 124, 255, 0.14);
+  --accent-line: rgba(91, 124, 255, 0.32);
 }
 
 :root[data-theme='light'][data-variant='azure'] {
-  /* #0b62bd measured 4.42:1 as small bold text on this variant's own
-     --accent-soft tint (the sidebar's org and account badges) — caught by axe
-     on the live dashboard, not by the token check, which only compared the
-     accent against page backgrounds. Two percent darker clears 4.5:1 there
-     (4.56) and improves every other accent-on-light pairing. Same class of fix
-     as --risk-moderate above. */
+  --accent: #1b3ae0;
+  --accent-500: #1b3ae0;
+  --accent-hover: #142ec0;
+  --accent-solid: #1b3ae0;
+  --accent-soft: rgba(27, 58, 224, 0.09);
+  --accent-line: rgba(27, 58, 224, 0.28);
+}
+
+:root[data-variant='sky'] {
+  --accent: #4f9bff;
+  --accent-500: #4f9bff;
+  --accent-hover: #7ab4ff;
+  --accent-solid: #1a68c4;
+  --accent-soft: rgba(79, 155, 255, 0.14);
+  --accent-line: rgba(79, 155, 255, 0.32);
+}
+
+:root[data-theme='light'][data-variant='sky'] {
   --accent: #0b60b9;
   --accent-500: #0b60b9;
   --accent-hover: #094e97;
-  --accent-soft: rgba(11, 98, 189, 0.1);
-  --accent-line: rgba(11, 98, 189, 0.3);
+  --accent-solid: #0b60b9;
+  --accent-soft: rgba(11, 96, 185, 0.09);
+  --accent-line: rgba(11, 96, 185, 0.28);
+}
+
+:root[data-variant='teal'] {
+  --accent: #43c2b6;
+  --accent-500: #43c2b6;
+  --accent-hover: #6bd3c9;
+  --accent-solid: #0f7068;
+  --accent-soft: rgba(67, 194, 182, 0.14);
+  --accent-line: rgba(67, 194, 182, 0.32);
+}
+
+:root[data-theme='light'][data-variant='teal'] {
+  --accent: #0a665f;
+  --accent-500: #0a665f;
+  --accent-hover: #08524c;
+  --accent-solid: #0a665f;
+  --accent-soft: rgba(10, 102, 95, 0.09);
+  --accent-line: rgba(10, 102, 95, 0.28);
 }
 
 :root[data-variant='iris'] {
   --accent: #9d90ff;
   --accent-500: #9d90ff;
   --accent-hover: #b6acff;
-  --accent-soft: rgba(157, 144, 255, 0.16);
-  --accent-line: rgba(157, 144, 255, 0.34);
-  --font-display: 'DM Sans';
+  --accent-solid: #6550d6;
+  --accent-soft: rgba(157, 144, 255, 0.14);
+  --accent-line: rgba(157, 144, 255, 0.32);
 }
 
 :root[data-theme='light'][data-variant='iris'] {
   --accent: #5b46c9;
   --accent-500: #5b46c9;
   --accent-hover: #48369f;
-  --accent-soft: rgba(91, 70, 201, 0.1);
-  --accent-line: rgba(91, 70, 201, 0.3);
+  --accent-solid: #5b46c9;
+  --accent-soft: rgba(91, 70, 201, 0.09);
+  --accent-line: rgba(91, 70, 201, 0.28);
+}
+
+:root[data-variant='plum'] {
+  --accent: #ec8fc6;
+  --accent-500: #ec8fc6;
+  --accent-hover: #f3aed6;
+  --accent-solid: #a83585;
+  --accent-soft: rgba(236, 143, 198, 0.14);
+  --accent-line: rgba(236, 143, 198, 0.32);
+}
+
+:root[data-theme='light'][data-variant='plum'] {
+  --accent: #952a76;
+  --accent-500: #952a76;
+  --accent-hover: #7a215f;
+  --accent-solid: #952a76;
+  --accent-soft: rgba(149, 42, 118, 0.09);
+  --accent-line: rgba(149, 42, 118, 0.28);
+}
+
+:root[data-variant='graphite'] {
+  --accent: #c9c7c0;
+  --accent-500: #c9c7c0;
+  --accent-hover: #dddbd5;
+  --accent-solid: #5c5b56;
+  --accent-soft: rgba(201, 199, 192, 0.14);
+  --accent-line: rgba(201, 199, 192, 0.32);
+}
+
+:root[data-theme='light'][data-variant='graphite'] {
+  --accent: #43423e;
+  --accent-500: #43423e;
+  --accent-hover: #2f2e2b;
+  --accent-solid: #43423e;
+  --accent-soft: rgba(67, 66, 62, 0.09);
+  --accent-line: rgba(67, 66, 62, 0.28);
 }

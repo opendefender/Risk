@@ -66,84 +66,82 @@ export function ActivityPage() {
 
   return (
     <PageFrame>
-      <div className="mx-auto max-w-[900px]">
-        <PageHeader
-          className="!mb-[18px]"
-          title={t('activity.title')}
-          subtitle={t('activity.subtitle')}
-        />
+      <PageHeader
+        className="!mb-[18px]"
+        title={t('activity.title')}
+        subtitle={t('activity.subtitle')}
+      />
 
-        <div
-          className="flex gap-1.5 flex-wrap mb-[22px]"
-          role="group"
-          aria-label={t('activity.filterLabel')}
-        >
-          {JOURNAL_FILTERS.map((f) => {
-            const on = f === filter;
-            return (
-              <button
-                key={f || 'all'}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setFilter(f)}
-                data-testid={`act-filter-${f || 'all'}`}
-                className={`h-[30px] px-3 rounded-full border text-[12.5px] font-medium transition-colors ${
-                  on
-                    ? 'bg-surface-3 border-border-strong text-ink'
-                    : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
-                }`}
-              >
-                {t(`activity.filters.${f || 'all'}`)}
-              </button>
-            );
-          })}
+      <div
+        className="flex gap-1.5 flex-wrap mb-[22px]"
+        role="group"
+        aria-label={t('activity.filterLabel')}
+      >
+        {JOURNAL_FILTERS.map((f) => {
+          const on = f === filter;
+          return (
+            <button
+              key={f || 'all'}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setFilter(f)}
+              data-testid={`act-filter-${f || 'all'}`}
+              className={`h-[30px] px-3 rounded-full border text-[12.5px] font-medium transition-colors ${
+                on
+                  ? 'bg-surface-3 border-border-strong text-ink'
+                  : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
+              }`}
+            >
+              {t(`activity.filters.${f || 'all'}`)}
+            </button>
+          );
+        })}
+      </div>
+
+      {feed.isLoading ? (
+        <BlockSkeleton lines={8} height={28} />
+      ) : feed.isError ? (
+        <BlockError onRetry={() => void feed.refetch()} />
+      ) : events.length === 0 ? (
+        <div className="grid justify-items-start gap-2">
+          <BlockEmpty>{filter ? t('activity.emptyFiltered') : t('activity.empty')}</BlockEmpty>
+          {filter && (
+            <Button variant="secondary" size="sm" onClick={() => setFilter('')}>
+              {t('activity.showAll')}
+            </Button>
+          )}
         </div>
-
-        {feed.isLoading ? (
-          <BlockSkeleton lines={8} height={28} />
-        ) : feed.isError ? (
-          <BlockError onRetry={() => void feed.refetch()} />
-        ) : events.length === 0 ? (
-          <div className="grid justify-items-start gap-2">
-            <BlockEmpty>{filter ? t('activity.emptyFiltered') : t('activity.empty')}</BlockEmpty>
-            {filter && (
-              <Button variant="secondary" size="sm" onClick={() => setFilter('')}>
-                {t('activity.showAll')}
+      ) : (
+        <>
+          {days.map((d) => (
+            <section key={d.day} className="mb-6" data-testid="act-day">
+              <h2 className="m-0 mb-1.5 text-[10.5px] font-medium text-ink-muted">
+                {dayLabel(d.day, d.events[0].occurred_at)}
+              </h2>
+              <ol className="list-none m-0 p-0 border-l border-border-default ml-[15px]">
+                {d.events.map((e) => (
+                  <JournalEntry key={e.id} e={e} />
+                ))}
+              </ol>
+            </section>
+          ))}
+          <div ref={sentinel} className="flex justify-center py-2">
+            {feed.hasNextPage ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={feed.isFetchingNextPage}
+                onClick={() => void feed.fetchNextPage()}
+                data-testid="act-more"
+              >
+                {feed.isFetchingNextPage ? t('activity.loadingMore') : t('activity.loadMore')}
               </Button>
+            ) : (
+              <span className="text-[11.5px] text-ink-muted">{t('activity.end')}</span>
             )}
           </div>
-        ) : (
-          <>
-            {days.map((d) => (
-              <section key={d.day} className="mb-6" data-testid="act-day">
-                <h2 className="m-0 mb-1.5 text-[10.5px] font-medium text-ink-muted">
-                  {dayLabel(d.day, d.events[0].occurred_at)}
-                </h2>
-                <ol className="list-none m-0 p-0 border-l border-border-default ml-[15px]">
-                  {d.events.map((e) => (
-                    <JournalEntry key={e.id} e={e} />
-                  ))}
-                </ol>
-              </section>
-            ))}
-            <div ref={sentinel} className="flex justify-center py-2">
-              {feed.hasNextPage ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={feed.isFetchingNextPage}
-                  onClick={() => void feed.fetchNextPage()}
-                  data-testid="act-more"
-                >
-                  {feed.isFetchingNextPage ? t('activity.loadingMore') : t('activity.loadMore')}
-                </Button>
-              ) : (
-                <span className="text-[11.5px] text-ink-muted">{t('activity.end')}</span>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+        </>
+      )}
     </PageFrame>
   );
 }

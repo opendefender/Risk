@@ -6,6 +6,11 @@
 > Contrainte directrice : la navigation doit refléter le **chemin naturel de
 > l'utilisateur** — *identifier → évaluer → traiter → prouver* — pas l'arborescence
 > technique du code. Cible : ≤ 5 intentions de premier niveau (UX-16).
+>
+> **Mise à jour du 2026-12-29 (#1333, D-173).** Quatre entrées ont quitté la barre
+> latérale et sont devenues des vues de leur page : Vue comité (Tableau de bord),
+> Topologie (Inventaire), Risques émergents (Assistant), Membres et accès (Paramètres).
+> Leurs adresses ne changent pas et la palette de commandes les trouve toujours.
 
 ---
 

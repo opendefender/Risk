@@ -41,6 +41,7 @@ import {
   Panel,
   PanelTitle,
 } from '../dashboard/console/Panel';
+import { DashboardViews } from '../../shared/pageViews';
 
 const ALL_TIME = { kind: 'preset', preset: 'all' } as const;
 const BAND_FILL: Record<string, string> = {
@@ -89,6 +90,7 @@ export function ExecutiveDashboard() {
         title={t('executive.title')}
         actions={
           <>
+            <DashboardViews active="executive" />
             <Button variant="secondary" icon={Link2} onClick={() => void copyLink()}>
               {t('executive.copyLink')}
             </Button>

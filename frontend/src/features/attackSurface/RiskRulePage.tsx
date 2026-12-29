@@ -118,7 +118,7 @@ export default function RiskRulePage() {
     setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title="Vulnérabilité → risque"
         count={drafts ? `${drafts.total} brouillon(s) à valider` : null}

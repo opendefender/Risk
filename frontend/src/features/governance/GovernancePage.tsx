@@ -58,6 +58,11 @@ import type {
   ApprovalWorkflow,
   WorkflowStep,
 } from './governanceService';
+import { useI18n } from '../../hooks/useI18n';
+import { usePermissions } from '../../hooks/usePermissions';
+import { UserPicker } from '../../shared/UserPicker';
+import { permissionLabel } from '../rbac/access';
+import { useRbacCatalog } from '../rbac/useRbac';
 
 type Tab = 'audit' | 'approvals' | 'delegations' | 'workflows';
 
@@ -149,7 +154,7 @@ export function GovernancePage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Gouvernance', 'Governance')}
         count={tr(
@@ -193,7 +198,7 @@ export function GovernancePage() {
           Those two call for different actions from whoever is reading, so they
           must not look the same (W0-05 / D14). */}
         {tab === 'audit' && !isAdmin && (
-          <AccessDenied permission="governance:audit:read" pathname={pathname} />
+          <AccessDenied adminOnly permission="governance:audit:read" pathname={pathname} />
         )}
       </TabPanel>
     </PageFrame>
@@ -949,6 +954,16 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
 // Delegations
 // ---------------------------------------------------------------------------
 function DelegationsView() {
+  const { t, locale } = useI18n();
+  const { data: catalog } = useRbacCatalog();
+  /** What was lent, in the catalogue's words; a long list is counted. */
+  const delegatedRights = (perms: string[]) => {
+    if (perms.includes('*')) return t('delegation.all');
+    if (perms.length > 3) return t('delegation.more', { count: perms.length });
+    return perms
+      .map((p) => permissionLabel(catalog, p, locale) ?? t('delegation.other'))
+      .join(', ');
+  };
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { data: delegations = [], isLoading } = useDelegations();
@@ -1028,7 +1043,7 @@ function DelegationsView() {
                   </span>
                 </div>
                 <div className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-                  {d.permissions.join(', ')} · {fmt(d.starts_at)} → {fmt(d.ends_at)}
+                  {delegatedRights(d.permissions)} · {fmt(d.starts_at)} → {fmt(d.ends_at)}
                   {d.reason ? ` · ${d.reason}` : ''}
                 </div>
               </div>
@@ -1048,24 +1063,23 @@ function DelegationsView() {
 function CreateDelegationModal({ onClose }: { onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t, locale } = useI18n();
+  const { can } = usePermissions();
+  const { data: catalog } = useRbacCatalog();
   const { createDelegation } = useGovernanceMutations();
-  const [delegateId, setDelegateId] = useState('');
-  const [permissions, setPermissions] = useState('risks:read, risks:update');
+  const [delegateId, setDelegateId] = useState<string | null>(null);
+  // Everything by default: the usual case is a leave. '*' is what the API calls it.
+  const [everything, setEverything] = useState(true);
+  const [picked, setPicked] = useState<string[]>([]);
+  // One can only lend what one holds.
+  const lendable = (catalog?.permissions ?? []).filter((p) => can(p.key));
   const [reason, setReason] = useState('');
   const [endsAt, setEndsAt] = useState('');
 
   const submit = async () => {
-    const perms = permissions
-      .split(',')
-      .map((p) => p.trim())
-      .filter(Boolean);
+    const perms = everything ? ['*'] : picked;
     if (!delegateId || perms.length === 0 || !endsAt) {
-      toast.error(
-        tr(
-          'Délégataire, permissions et date de fin requis',
-          'Delegate, permissions and end date required',
-        ),
-      );
+      toast.error(t('delegation.required'));
       return;
     }
     try {
@@ -1090,20 +1104,48 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       submitLabel={tr('Créer', 'Create')}
     >
-      <Field
-        label={tr('ID de l’utilisateur délégataire', 'Delegate user ID')}
-        value={delegateId}
-        onChange={setDelegateId}
-        placeholder="user-uuid"
-      />
-      <Field
-        label={tr(
-          'Permissions (séparées par des virgules, ou *)',
-          'Permissions (comma-separated, or *)',
+      <div>
+        <div className="text-[12px] font-medium mb-1">{t('delegation.who')}</div>
+        <UserPicker value={delegateId} onChange={setDelegateId} className="w-full" />
+      </div>
+      <fieldset className="m-0 p-0 border-0">
+        <legend className="text-[12px] font-medium p-0 mb-1.5">{t('delegation.scope')}</legend>
+        {[true, false].map((all) => (
+          <label key={String(all)} className="flex items-center gap-2 h-8 text-[13px]">
+            <input
+              type="radio"
+              name="delegation-scope"
+              checked={everything === all}
+              onChange={() => setEverything(all)}
+              className="accent-(--accent)"
+            />
+            {t(all ? 'delegation.all' : 'delegation.some')}
+          </label>
+        ))}
+        {!everything && (
+          <div
+            role="group"
+            aria-label={t('delegation.pick')}
+            className="mt-1.5 max-h-[220px] overflow-y-auto rounded-lg bg-surface-0 px-3 py-1.5"
+          >
+            {lendable.map((p) => (
+              <label key={p.key} className="flex items-center gap-2 min-h-8 text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(p.key)}
+                  onChange={(e) =>
+                    setPicked((cur) =>
+                      e.target.checked ? [...cur, p.key] : cur.filter((k) => k !== p.key),
+                    )
+                  }
+                  className="accent-(--accent)"
+                />
+                {locale === 'fr' ? p.label_fr : p.label_en}
+              </label>
+            ))}
+          </div>
         )}
-        value={permissions}
-        onChange={setPermissions}
-      />
+      </fieldset>
       <Field
         label={tr('Raison', 'Reason')}
         value={reason}

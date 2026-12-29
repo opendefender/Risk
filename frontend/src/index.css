@@ -510,8 +510,11 @@ layer(base);
     font-weight: 500;
     color: var(--fg-muted);
     background: var(--surface-2);
+    height: var(--den-row);
     padding: var(--den-cell-y) 12px;
-    border-bottom: 1px solid var(--border);
+    /* A shadow, not a border: in a collapsed table the border stays behind when
+       the header sticks, and the rows slid under it with nothing between them. */
+    box-shadow: inset 0 -1px 0 var(--border);
     white-space: nowrap;
     user-select: none;
   }
@@ -527,6 +530,8 @@ layer(base);
     height: var(--den-row);
   }
   .or-table tbody tr {
+    /* Keyboard focus must not stop under the sticky header or the pager. */
+    scroll-margin-block: 56px;
     transition: background var(--dur-fast) var(--ease-out);
   }
   .or-table tbody tr:hover {
@@ -545,6 +550,10 @@ layer(base);
   .or-table tbody tr.or-row-detail > td {
     height: auto;
     padding: 16px 20px 18px 48px;
+  }
+  /* One line per row: a chip, an icon and plain text used to sit 2-3px apart. */
+  .or-table tbody td > * {
+    vertical-align: middle;
   }
   .or-table .num {
     text-align: right;

@@ -32,7 +32,6 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
-  HelpCircle,
   LayoutTemplate,
 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
@@ -130,7 +129,7 @@ export function AutomationPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Automatisation', 'Automation')}
         count={`${rules.length} ${tr('règles', 'rules')}`}

@@ -12,18 +12,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import {
-  Siren,
-  Plus,
-  Trash2,
-  Radio,
-  ShieldAlert,
-  CheckCircle2,
-  Activity,
-  X,
-  Loader2,
-  Download,
-} from 'lucide-react';
+import { Siren, Trash2, Radio, ShieldAlert, CheckCircle2, Activity, Download } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, EmptyState, softFill } from '../../shared/ui';
 import {
   DataTable,
@@ -368,7 +357,7 @@ export function IncidentsScreen() {
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Incidents', 'Incidents')}
         count={stats ? `${stats.open_incidents} ${tr('ouverts', 'open')}` : undefined}

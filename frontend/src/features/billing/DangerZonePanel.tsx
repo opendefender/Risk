@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, Download } from 'lucide-react';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { orgDeletionService } from '../../services/entitlementService';
+import { Button, Field, Input } from '../../shared/ds';
 import { useOrgDeletion, useRequestOrgDeletion, useCancelOrgDeletion } from './useEntitlements';
 
 export function DangerZonePanel() {
@@ -32,7 +33,7 @@ export function DangerZonePanel() {
   const submit = async () => {
     try {
       await request.mutateAsync({ confirmName, mfaCode, reason });
-      toast.success('Suppression programmée — délai de grâce de 30 jours, annulable.');
+      toast.success(t('dangerZone.scheduled'));
       setConfirmName('');
       setMfaCode('');
     } catch (e: unknown) {
@@ -40,10 +41,10 @@ export function DangerZonePanel() {
       const code = err.response?.data?.code;
       toast.error(
         code === 'mfa_required'
-          ? 'Code MFA invalide ou manquant.'
+          ? t('dangerZone.mfaBad')
           : code === 'name_mismatch'
-            ? "Le nom saisi ne correspond pas à l'organisation."
-            : (err.response?.data?.error ?? 'Suppression impossible.'),
+            ? t('dangerZone.nameBad')
+            : (err.response?.data?.error ?? t('dangerZone.failed')),
       );
     }
   };
@@ -51,126 +52,83 @@ export function DangerZonePanel() {
   const cancel = async () => {
     try {
       await cancelDeletion.mutateAsync();
-      toast.success('Suppression annulée.');
+      toast.success(t('dangerZone.cancelled'));
     } catch {
-      toast.error('Annulation impossible.');
+      toast.error(t('dangerZone.cancelFailed'));
     }
   };
 
-  // Pending state — show the countdown + cancel.
   if (state?.pending) {
     return (
-      <div
-        className="rounded-[16px] p-[22px]"
-        style={{
-          border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)',
-          background: 'color-mix(in srgb,var(--critical) 6%,transparent)',
-        }}
-      >
-        <div
-          className="flex items-center gap-2 text-[15px] font-medium mb-2"
-          style={{ color: 'var(--critical)' }}
-        >
-          <AlertTriangle size={18} /> Suppression programmée
-        </div>
-        <div className="text-[13px] text-ink-soft mb-1">
-          L'organisation <strong>{orgName}</strong> sera définitivement supprimée le{' '}
-          <strong>{state.scheduled_purge_at ? fmt.date(state.scheduled_purge_at) : ''}</strong>.
-        </div>
-        <div className="text-[13px] text-ink-soft mb-4">
-          Il reste <strong>{state.days_remaining ?? 0} jour(s)</strong> pour annuler. Un export
-          complet a été généré avant la programmation.
-        </div>
-        <button
-          onClick={cancel}
-          disabled={cancelDeletion.isPending}
-          className="h-[38px] px-4 rounded-full text-[13px] font-medium text-fg-primary disabled:opacity-50"
-          style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-        >
-          Annuler la suppression
-        </button>
+      <div className="or-card px-[22px] py-5">
+        <h2 className="flex items-center gap-2 text-[14px] font-medium text-danger-text mb-2">
+          <AlertTriangle size={17} aria-hidden="true" /> {t('dangerZone.pendingTitle')}
+        </h2>
+        <p className="text-[13px] text-ink-soft leading-relaxed mb-4 max-w-[62ch]">
+          {t('dangerZone.pendingBody', {
+            name: orgName,
+            date: state.scheduled_purge_at ? fmt.date(state.scheduled_purge_at) : '',
+          })}
+        </p>
+        <Button variant="primary" onClick={cancel} disabled={cancelDeletion.isPending}>
+          {t('dangerZone.cancel')}
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Export */}
-      <div className="or-card p-5">
-        <div className="text-[13px] font-medium text-ink mb-1">Exporter vos données</div>
-        <div className="text-[12.5px] text-ink-soft mb-3 max-w-[60ch]">
-          Téléchargez une archive JSON complète de votre organisation (risques, actifs, conformité,
-          incidents…). Un export est aussi généré automatiquement avant toute suppression.
+    <div className="grid gap-4 items-start xl:grid-cols-2">
+      <div className="or-card px-[22px] py-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex-1 min-w-[240px]">
+          <h2 className="text-[14px] font-medium text-ink mb-1">{t('dangerZone.exportTitle')}</h2>
+          <p className="text-[12.5px] text-ink-soft max-w-[60ch]">{t('dangerZone.exportAbout')}</p>
         </div>
+        {/* A link: it downloads. Drawn like the secondary button. */}
         <a
           href={orgDeletionService.exportUrl}
-          className="inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-medium"
-          style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-full border border-border-control text-[13px] font-medium text-ink hover:bg-surface-3 transition-colors"
         >
-          <Download size={15} /> Exporter mon organisation
+          <Download size={15} aria-hidden="true" /> {t('dangerZone.export')}
         </a>
       </div>
 
-      {/* Delete */}
-      <div
-        data-testid="delete-org"
-        className="rounded-[16px] p-[22px]"
-        style={{
-          border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)',
-          background: 'color-mix(in srgb,var(--critical) 5%,transparent)',
-        }}
-      >
-        <div className="text-[15px] font-medium mb-1.5" style={{ color: 'var(--critical)' }}>
-          Supprimer l'organisation
-        </div>
-        <div className="text-[13px] text-ink-soft mb-4 max-w-[60ch]">
+      <div data-testid="delete-org" className="or-card px-[22px] py-5">
+        <h2 className="text-[14px] font-medium text-danger-text mb-1">{t('dangerZone.title')}</h2>
+        <p className="text-[12.5px] text-ink-soft leading-relaxed mb-5 max-w-[62ch]">
           {t('dangerZone.deleteNotice', { days: 30 })}
+        </p>
+        <div className="grid gap-4 max-w-[440px]">
+          <Field label={t('dangerZone.confirmName', { name: orgName })}>
+            <Input
+              data-testid="delete-org-confirm-name"
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label={t('dangerZone.mfa')} description={t('dangerZone.mfaHint')}>
+            <Input
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value)}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+            />
+          </Field>
+          <Field label={t('dangerZone.reason')}>
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <div>
+            <Button
+              data-testid="delete-org-submit"
+              variant="destructive"
+              onClick={submit}
+              disabled={!nameOk || request.isPending}
+            >
+              {t('dangerZone.submit')}
+            </Button>
+          </div>
         </div>
-
-        <label className="block text-[12px] text-ink-soft mb-1">
-          Tapez le nom exact de l'organisation pour confirmer :{' '}
-          <strong className="text-ink">{orgName}</strong>
-        </label>
-        <input
-          data-testid="delete-org-confirm-name"
-          value={confirmName}
-          onChange={(e) => setConfirmName(e.target.value)}
-          placeholder={orgName}
-          className="w-full h-10 px-3 rounded-[10px] text-[13px] mb-3 bg-transparent"
-          style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
-        />
-        <label className="block text-[12px] text-ink-soft mb-1">
-          Code MFA (si activé sur votre compte)
-        </label>
-        <input
-          value={mfaCode}
-          onChange={(e) => setMfaCode(e.target.value)}
-          placeholder="123456"
-          inputMode="numeric"
-          className="w-full h-10 px-3 rounded-[10px] text-[13px] mb-3 bg-transparent"
-          style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
-        />
-        <label className="block text-[12px] text-ink-soft mb-1">Motif (optionnel)</label>
-        <input
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          className="w-full h-10 px-3 rounded-[10px] text-[13px] mb-4 bg-transparent"
-          style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
-        />
-
-        <button
-          data-testid="delete-org-submit"
-          onClick={submit}
-          disabled={!nameOk || request.isPending}
-          className="h-[38px] px-4 rounded-full text-[13px] font-medium disabled:opacity-50 disabled:pointer-events-none"
-          style={{
-            border: '1px solid color-mix(in srgb, var(--danger) 50%, transparent)',
-            color: 'var(--critical)',
-            background: 'color-mix(in srgb,var(--critical) 8%,transparent)',
-          }}
-        >
-          Programmer la suppression (30 j de grâce)
-        </button>
       </div>
     </div>
   );

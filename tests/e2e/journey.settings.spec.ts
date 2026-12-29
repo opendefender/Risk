@@ -11,8 +11,8 @@ import { authFileFor } from './support/env';
 test.use({ storageState: authFileFor('admin') });
 
 const TABS = [
-  'general', 'members', 'rbac', 'tokens', 'orgs', 'audit',
-  'fields', 'integrations', 'notif', 'security', 'billing', 'danger',
+  'profile', 'security', 'notif', 'general', 'members', 'policies',
+  'billing', 'integrations', 'tokens', 'fields', 'danger',
 ] as const;
 
 test('the 12 settings tabs each open and render content', async ({ page }, info) => {
