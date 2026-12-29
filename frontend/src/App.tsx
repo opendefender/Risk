@@ -229,6 +229,9 @@ const LeaderboardPage = lazyScreen(() =>
 const WarRoom = lazyScreen(() =>
   import('./features/incidents/WarRoom').then((m) => ({ default: m.WarRoom })),
 );
+const PostMortemPage = lazyScreen(() =>
+  import('./features/incidents/PostMortemPage').then((m) => ({ default: m.PostMortemPage })),
+);
 const IncidentsScreen = lazyScreen(() =>
   import('./features/incidents/IncidentsScreen').then((m) => ({ default: m.IncidentsScreen })),
 );
@@ -773,6 +776,7 @@ function App() {
             <Route path="incidents" element={<IncidentsScreen />} />
             <Route path="incidents/sources" element={<IncidentSourcesPage />} />
             <Route path="incidents/:id/war-room" element={<WarRoom />} />
+            <Route path="incidents/:id/post-mortem" element={<PostMortemPage />} />
 
             {/* ---------------- Compliance ----------------
               Every sub-view is a route. They were reachable but had no rendered

@@ -14,7 +14,6 @@ import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
 import { useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
 import { IncidentProvenance } from './IncidentProvenance';
-import { PostMortemPanel } from './PostMortemPanel';
 import { SEV, STATUS, STATUSES, SEVERITIES, sevMeta, statusMeta } from './incidentMeta';
 import type {
   Incident,
@@ -42,9 +41,10 @@ export function IncidentDrawer({
   const { updateIncident, deleteIncident } = useIncidents();
   const { data: timeline = [], isLoading: tlLoading } = useIncidentTimeline(incident.id);
 
-  const [showPostMortem, setShowPostMortem] = useState(false);
   // Loaded eagerly so the drawer can say up-front that a review is required.
   const { data: pmView } = usePostMortem(incident.id);
+  // The review is a page of its own (#1941), so it never stacks with the drawer.
+  const openPostMortem = () => navigate(`/incidents/${incident.id}/post-mortem`);
   const [title, setTitle] = useState(incident.title);
   const [description, setDescription] = useState(incident.description ?? '');
   const [severity, setSeverity] = useState<IncidentSeverity>(incident.severity);
@@ -108,13 +108,6 @@ export function IncidentDrawer({
   } as const;
   const inputCls =
     'w-full h-10 px-3.5 rounded-[10px] text-[13px] text-ink outline-none focus:border-accent transition-colors disabled:opacity-70';
-
-  // The post-mortem replaces the drawer on screen instead of stacking under it
-  // (#1937: it rendered at z-50 behind the drawer's z-70 and could not be used).
-  // The drawer stays mounted, so its unsaved edits survive the round trip.
-  if (showPostMortem) {
-    return <PostMortemPanel incidentId={incident.id} onClose={() => setShowPostMortem(false)} />;
-  }
 
   return (
     <>
@@ -205,7 +198,7 @@ export function IncidentDrawer({
             {/* The review, and whether it is the reason this cannot be closed. */}
             {pmView?.required && (
               <button
-                onClick={() => setShowPostMortem(true)}
+                onClick={openPostMortem}
                 className="rounded-[10px] p-3 flex items-start gap-2.5 text-left"
                 style={{
                   background:
@@ -376,7 +369,7 @@ export function IncidentDrawer({
               <Activity size={15} /> {tr('War Room', 'War Room')}
             </button>
             <button
-              onClick={() => setShowPostMortem(true)}
+              onClick={openPostMortem}
               className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             >

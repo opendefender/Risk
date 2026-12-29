@@ -4,6 +4,9 @@
 // #1937 — the post-mortem opened behind the incident drawer, Esc closed both,
 // and the War Room's « Clore » ended on a bare « Clôture échouée ». A CRITICAL
 // incident therefore could not be closed through the interface at all.
+//
+// #1941 — the review is now a page of its own; both entry points navigate to
+// /incidents/:id/post-mortem instead of opening an overlay.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
@@ -96,8 +99,14 @@ function client() {
 function renderDrawer(onClose: () => void) {
   return render(
     <QueryClientProvider client={client()}>
-      <MemoryRouter>
-        <IncidentDrawer incident={incident} canWrite onClose={onClose} />
+      <MemoryRouter initialEntries={['/incidents']}>
+        <Routes>
+          <Route
+            path="/incidents"
+            element={<IncidentDrawer incident={incident} canWrite onClose={onClose} />}
+          />
+          <Route path="/incidents/:id/post-mortem" element={<p>page post-mortem</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -110,6 +119,7 @@ function renderWarRoom() {
         <Routes>
           <Route path="/incidents/:id/war-room" element={<WarRoom />} />
           <Route path="/incidents" element={<p>registre</p>} />
+          <Route path="/incidents/:id/post-mortem" element={<p>page post-mortem</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -124,43 +134,26 @@ beforeEach(() => {
   useUIStore.setState({ lang: 'fr' });
 });
 
-describe('IncidentDrawer — post-mortem in front (#1937)', () => {
-  it('TestPostMortemDrawer_Success — shows the post-mortem alone, then Esc returns to the drawer with its edits', async () => {
+describe('IncidentDrawer — post-mortem entry points (#1937, #1941)', () => {
+  it('TestPostMortemDrawer_Success — the footer button opens the post-mortem page', async () => {
     const onClose = vi.fn();
     renderDrawer(onClose);
+    const buttons = screen.getAllByRole('button', { name: /Post-mortem/ });
+    fireEvent.click(buttons[buttons.length - 1]);
 
-    const title = screen.getByDisplayValue(incident.title);
-    fireEvent.change(title, { target: { value: 'Titre en cours de saisie' } });
-
-    fireEvent.click(screen.getAllByRole('button', { name: /Post-mortem/ })[0]);
-
-    // Only the review is on screen: no drawer dialog left to sit in front of it.
-    const dialogs = await screen.findAllByRole('dialog');
-    expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toHaveAttribute('aria-labelledby', 'post-mortem-title');
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-
-    // Back to the drawer, not out of it — and the unsaved edit survived.
-    expect(onClose).not.toHaveBeenCalled();
-    await waitFor(() =>
-      expect(screen.getByDisplayValue('Titre en cours de saisie')).toBeInTheDocument(),
-    );
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('page post-mortem')).toBeInTheDocument();
+    // No overlay is left behind: the drawer is gone with the route.
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('TestPostMortemDrawer_CloseButton — the review close button returns to the drawer only', async () => {
-    const onClose = vi.fn();
-    renderDrawer(onClose);
+  it('TestPostMortemDrawer_Banner — the « review required » banner opens the page too', async () => {
+    renderDrawer(vi.fn());
+    // The banner only exists once the review is known to be required.
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: /Post-mortem/ }).length).toBeGreaterThan(1),
+    );
     fireEvent.click(screen.getAllByRole('button', { name: /Post-mortem/ })[0]);
-    await screen.findByText(/INC-42/);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
-
-    expect(onClose).not.toHaveBeenCalled();
-    expect(await screen.findByRole('dialog', { name: /Rançongiciel/ })).toBeInTheDocument();
+    expect(await screen.findByText('page post-mortem')).toBeInTheDocument();
   });
 
   it('TestIncidentDrawerSave_Unauthorized — a refused save shows the server reason', async () => {
@@ -193,7 +186,7 @@ describe('WarRoom — closing a critical incident (#1937)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Compléter le post-mortem/ }));
 
     expect(dialog).not.toBeInTheDocument();
-    expect(await screen.findByRole('dialog', { name: /Post-mortem/ })).toBeInTheDocument();
+    expect(await screen.findByText('page post-mortem')).toBeInTheDocument();
     // Nothing was sent that the server was bound to refuse.
     expect(puts).not.toHaveBeenCalledWith('/incidents/42', expect.anything());
   });

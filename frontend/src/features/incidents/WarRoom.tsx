@@ -38,7 +38,6 @@ import {
   usePostMortem,
 } from './useIncidents';
 import { sevMeta, statusMeta, postMortemFieldLabel } from './incidentMeta';
-import { PostMortemPanel } from './PostMortemPanel';
 import { apiErrorMessage } from '../../lib/apiError';
 
 function elapsedParts(fromISO?: string, toMs?: number): string {
@@ -65,7 +64,6 @@ export function WarRoom() {
   // Read up-front so « Clore » can say what still blocks closure instead of
   // sending a request the server is bound to refuse (#1937).
   const { data: pmView } = usePostMortem(incidentId ?? null);
-  const [showPostMortem, setShowPostMortem] = useState(false);
 
   const [tick, setTick] = useState(0);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -170,10 +168,8 @@ export function WarRoom() {
   const reviewBlocksClosure =
     pmView?.required === true && pmView.post_mortem.status !== 'published';
   const reviewMissing = (pmView?.missing ?? []).map((m) => postMortemFieldLabel(m, lang));
-  const openPostMortem = () => {
-    setConfirmClose(false);
-    setShowPostMortem(true);
-  };
+  // The review is a page of its own (#1941).
+  const openPostMortem = () => navigate(`/incidents/${incident.id}/post-mortem`);
 
   // Responders are the two people the incident record actually names. There is no
   // participants table yet (see docs/ENDPOINTS.md "Planned"), so the roster shows
@@ -566,10 +562,6 @@ export function WarRoom() {
             </div>
           </div>
         </div>
-      )}
-
-      {showPostMortem && incidentId != null && (
-        <PostMortemPanel incidentId={incidentId} onClose={() => setShowPostMortem(false)} />
       )}
     </div>
   );

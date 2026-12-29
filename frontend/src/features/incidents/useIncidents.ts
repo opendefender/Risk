@@ -4,14 +4,22 @@
 // React Query hooks for the incident register. Mutations invalidate both the
 // list and the stats so the KPI header and the table stay in sync.
 
-import { useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useQuery,
+  useQueries,
+  useMutation,
+  useQueryClient,
+  keepPreviousData,
+} from '@tanstack/react-query';
+import { riskService } from '../../services/riskService';
 import {
   incidentService,
   type CreateIncidentInput,
   type IncidentListParams,
   type UpdateIncidentInput,
   type PostMortemInput,
+  type PostMortemView,
   type CreateIncidentActionInput,
   type IncidentActionStatus,
 } from './incidentService';
@@ -178,4 +186,167 @@ export function usePostMortemMutations(id: number | null) {
     onSettled: invalidate,
   });
   return { save, publish };
+}
+
+/**
+ * The risks an incident is linked to, with their titles — the only risks a
+ * corrective action may name (#1941). A risk that cannot be read (deleted,
+ * or the request failed) keeps its id so the choice stays visible.
+ */
+export function useLinkedRisks(riskIds: readonly string[]) {
+  const results = useQueries({
+    queries: riskIds.map((rid) => ({
+      queryKey: ['risks', 'detail', rid],
+      queryFn: () => riskService.getRisk(rid),
+      staleTime: 5 * 60 * 1000,
+    })),
+  });
+  return riskIds.map((rid, i) => ({ id: rid, title: results[i]?.data?.title ?? null }));
+}
+
+export type AutosaveState =
+  | { kind: 'idle' }
+  | { kind: 'saving' }
+  | { kind: 'saved'; at: Date }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'error'; message: string };
+
+export const POST_MORTEM_AUTOSAVE_MS = 1200;
+
+function serverReason(e: unknown): string | null {
+  return (e as { response?: { data?: { error?: string } } } | null)?.response?.data?.error ?? null;
+}
+
+/**
+ * Autosaves a post-mortem draft (#1941).
+ *
+ * An edit marks the draft dirty and (re)starts a debounce; when it fires the
+ * draft is validated, then sent with PUT /incidents/:id/post-mortem. One
+ * request at a time: an edit made while a save is in flight is sent once it
+ * returns. A failed save is not retried in a loop — the next edit, or
+ * `saveNow`, tries again. Leaving the page with a dirty draft flushes it.
+ *
+ * The answer only refreshes the review's own cache entry (the closure
+ * checklist reads it); the incident register is not refetched on every save.
+ */
+export function usePostMortemAutosave(
+  id: number,
+  form: PostMortemInput | null,
+  enabled: boolean,
+  validate: (f: PostMortemInput) => string | null,
+) {
+  const qc = useQueryClient();
+  const [state, setState] = useState<AutosaveState>({ kind: 'idle' });
+  const latest = useRef<PostMortemInput | null>(form);
+  const lastSent = useRef<string | null>(null);
+  const dirty = useRef(false);
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const validateRef = useRef(validate);
+  const enabledRef = useRef(enabled);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    validateRef.current = validate;
+    enabledRef.current = enabled;
+  }, [validate, enabled]);
+
+  const store = useCallback(
+    (view: PostMortemView) => qc.setQueryData(['incidents', 'post-mortem', id], view),
+    [qc, id],
+  );
+
+  // Sends the latest draft. Resolves true when the server holds it.
+  const send = useCallback(async (): Promise<boolean> => {
+    if (inFlight.current) {
+      await inFlight.current;
+    }
+    const draft = latest.current;
+    if (!draft || !enabledRef.current) return false;
+    const invalid = validateRef.current(draft);
+    if (invalid) {
+      if (mounted.current) setState({ kind: 'invalid', message: invalid });
+      return false;
+    }
+    const snapshot = JSON.stringify(draft);
+    dirty.current = false;
+    if (mounted.current) setState({ kind: 'saving' });
+    const run = (async () => {
+      try {
+        const view = await incidentService.savePostMortem(id, draft);
+        lastSent.current = snapshot;
+        store(view);
+        if (mounted.current) setState({ kind: 'saved', at: new Date() });
+        return true;
+      } catch (e) {
+        dirty.current = true;
+        if (mounted.current) setState({ kind: 'error', message: serverReason(e) ?? '' });
+        return false;
+      }
+    })();
+    inFlight.current = run;
+    const ok = await run;
+    inFlight.current = null;
+    return ok;
+  }, [id, store]);
+
+  const schedule = useCallback(() => {
+    const arm = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        void send().then((ok) => {
+          // An edit landed while the request was out: send it too.
+          if (ok && dirty.current) arm();
+        });
+      }, POST_MORTEM_AUTOSAVE_MS);
+    };
+    arm();
+  }, [send]);
+
+  useEffect(() => {
+    latest.current = form;
+    if (!form || !enabled) return;
+    const snapshot = JSON.stringify(form);
+    // The first form is what the server already holds: nothing to save.
+    if (lastSent.current === null) {
+      lastSent.current = snapshot;
+      return;
+    }
+    if (snapshot === lastSent.current) return;
+    dirty.current = true;
+    schedule();
+  }, [form, enabled, schedule]);
+
+  // Warn before a reload or a closed tab drops an unsent edit.
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!dirty.current) return;
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  // Leaving the page (in-app navigation) flushes a dirty draft.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (timer.current) clearTimeout(timer.current);
+      if (dirty.current) void send();
+    };
+  }, [send]);
+
+  /** Cancels the debounce and saves now — before publishing, or on retry. */
+  const saveNow = useCallback(async () => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    dirty.current = true;
+    return send();
+  }, [send]);
+
+  return { state, saveNow };
 }
