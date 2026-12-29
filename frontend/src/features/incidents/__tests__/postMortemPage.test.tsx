@@ -173,6 +173,20 @@ beforeEach(() => {
 });
 
 describe('PostMortemPage (#1941)', () => {
+  it('TestPostMortemPage_Typing — a review field keeps its element (and focus) while typing (#1937)', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /INC-42/ });
+    const summary = summaryField();
+
+    fireEvent.change(summary, { target: { value: 'Un rançongiciel' } });
+
+    // A component declared inside render remounted the textarea on every
+    // keystroke, so the node typed into was gone after the first character.
+    expect(summary.isConnected).toBe(true);
+    expect(summaryField()).toBe(summary);
+    expect(summary).toHaveValue('Un rançongiciel');
+  });
+
   it('TestPostMortemPage_Success — autosaves once, debounced, after a burst of edits', async () => {
     renderPage();
     await screen.findByRole('heading', { name: /INC-42/ });
