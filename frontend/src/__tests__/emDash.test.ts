@@ -25,7 +25,7 @@ describe('em dashes in visible text', () => {
   it('have no allowlist entry that matches nothing', () => {
     expect(
       stale.map((a) => `${a.where}: ${JSON.stringify(a.text)}`),
-      'These entries of emDashAllowlist.ts match no string: remove or update them',
+      'These entries of emDashAllowlist.ts match no string, or fewer than `times`: update them',
     ).toEqual([]);
   });
 
@@ -87,5 +87,14 @@ describe('the em-dash scanner', () => {
     const entry: AllowEntry = { where: 'features/x/X.tsx', text: 'History — {n}', category: 'C' };
     expect(audit(found, [entry]).stale).toEqual([entry]);
     expect(audit(found, [entry]).violations).toEqual(found);
+  });
+
+  it('counts occurrences: a second identical dash fails, a missing one is stale', () => {
+    const entry: AllowEntry = { where: 'features/x/X.tsx', text: ' — ', category: 'C' };
+    const once = scanSource(entry.where, 'const a = <p>{x} — {y}</p>;');
+    const twice = [...once, ...once];
+    expect(audit(twice, [entry]).violations).toEqual(once);
+    expect(audit(twice, [{ ...entry, times: 2 }])).toEqual({ violations: [], stale: [] });
+    expect(audit(once, [{ ...entry, times: 2 }]).stale).toHaveLength(1);
   });
 });

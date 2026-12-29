@@ -78,5 +78,6 @@ and a `— option —` wrapper pass on their own. Everything else needs an entry
 
 `where` is the file under `src/`, or the catalogue file and key. `text` is the
 whole string, and a template literal is written as in the source, with its
-`${…}`. An entry that matches nothing fails, so delete it with its string. The
+`${…}`. Occurrences are counted: add `times: 2` when a file holds the same string
+twice. An entry that matches nothing fails, so delete it with its string. The
 guard does not scan for banned words: that is a review step.

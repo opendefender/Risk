@@ -130,7 +130,7 @@ export function GapAnalysisPage() {
         <Card>
           <EmptyState
             icon={ShieldCheck}
-            title={tr('Aucun écart — 100 % couvert', 'No gaps — 100% covered')}
+            title={tr('Aucun écart, 100 % couvert', 'No gaps, 100% covered')}
             description={tr(
               'Tous les contrôles applicables sont implémentés sur vos référentiels.',
               'Every applicable control is implemented across your frameworks.',

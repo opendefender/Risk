@@ -17,10 +17,13 @@ export interface Finding {
   text: string;
 }
 
-/** Why one exact string keeps its dash: category C, or a sentence saying why. */
-export type AllowEntry =
-  | { where: string; text: string; category: 'C'; reason?: never }
-  | { where: string; text: string; reason: string; category?: never };
+/**
+ * Why one exact string keeps its dash: category C, or a sentence saying why.
+ * `times` is how often the string occurs in that file, 1 when left out.
+ */
+export type AllowEntry = { where: string; text: string; times?: number } & (
+  { category: 'C'; reason?: never } | { reason: string; category?: never }
+);
 
 /** Categories A (empty-value placeholder) and B (`— Select —` option wrapper). */
 export function isExempt(text: string): boolean {
@@ -114,10 +117,17 @@ export function scanTree(src: string): Finding[] {
   return [...catalogues, ...inline];
 }
 
+/** Occurrences are counted, so an entry never covers a second, new dash. */
 export function audit(findings: Finding[], allowlist: readonly AllowEntry[]) {
-  const matches = (f: Finding, a: AllowEntry) => f.where === a.where && f.text === a.text;
-  return {
-    violations: findings.filter((f) => !isExempt(f.text) && !allowlist.some((a) => matches(f, a))),
-    stale: allowlist.filter((a) => !findings.some((f) => matches(f, a) && !isExempt(f.text))),
-  };
+  const id = (x: { where: string; text: string }) => JSON.stringify([x.where, x.text]);
+  const allowed = new Map(allowlist.map((a) => [id(a), a.times ?? 1]));
+  const seen = new Map<string, number>();
+  const violations = findings.filter((f) => {
+    if (isExempt(f.text)) return false;
+    const count = (seen.get(id(f)) ?? 0) + 1;
+    seen.set(id(f), count);
+    return count > (allowed.get(id(f)) ?? 0);
+  });
+  const stale = allowlist.filter((a) => (seen.get(id(a)) ?? 0) < (a.times ?? 1));
+  return { violations, stale };
 }

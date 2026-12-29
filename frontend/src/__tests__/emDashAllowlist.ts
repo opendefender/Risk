@@ -5,6 +5,7 @@
 // `src/` (or `locales/xx.json#key`), `text` is the whole string. Category C is a
 // separator in a title, label or definition; anything else needs a `reason`.
 // A template literal is written as in the source, `${...}` included.
+// Occurrences are counted: `times` is for a string its file holds more than once.
 // An entry that matches nothing fails the guard, so remove it with its string.
 // See docs/COPY_GUIDE.md.
 
@@ -43,8 +44,6 @@ export const ALLOWLIST: readonly AllowEntry[] = [
   ...labels('features/compliance/ControlMappingsSection.tsx', ' — '),
   ...labels(
     'features/compliance/GapAnalysisPage.tsx',
-    'Aucun écart — 100 % couvert',
-    'No gaps — 100% covered',
     '${remediate.reference_code} — ${remediate.name}',
   ),
   ...labels('features/dashboard/console/IncidentBanner.tsx', ' — '),
@@ -78,7 +77,7 @@ export const ALLOWLIST: readonly AllowEntry[] = [
     'ARO — Fréquence / an',
     'ARO — Frequency / yr',
   ),
-  ...labels('features/risks/RiskMatrixPanel.tsx', ' — '),
+  { where: 'features/risks/RiskMatrixPanel.tsx', text: ' — ', times: 2, category: 'C' },
   ...labels('features/vulnerabilities/UnassignedVulnerabilitiesPage.tsx', '${vuln.cve_id} — '),
   ...labels(
     'shared/FieldHelp.tsx',
@@ -114,7 +113,7 @@ export const ALLOWLIST: readonly AllowEntry[] = [
     'Critical — the business stops without it',
     ' — ',
   ),
-  ...labels('shared/OfflineBanner.tsx', ' — '),
+  { where: 'shared/OfflineBanner.tsx', text: ' — ', times: 2, category: 'C' },
   ...labels(
     'shared/datatable/ColumnsMenu.tsx',
     '${isHidden ? labels.show : labels.hide} — ${name}',
@@ -140,7 +139,12 @@ export const ALLOWLIST: readonly AllowEntry[] = [
     'Key Risk Indicator — un indicateur clé qui suit l’évolution du risque.',
     'Key Risk Indicator — a headline metric that tracks how risk is trending.',
   ),
-  ...labels('shared/uiStrings.ts', 'Simulations — Risk Digital Twin'),
+  {
+    where: 'shared/uiStrings.ts',
+    text: 'Simulations — Risk Digital Twin',
+    times: 2,
+    category: 'C',
+  },
   {
     where: 'locales/en.json#compliance.progressState.unavailableShort',
     text: '— (progress unavailable)',
