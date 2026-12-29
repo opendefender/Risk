@@ -1,0 +1,80 @@
+// #1924: a file added from the evidence library must come back byte for byte.
+//
+// The library posted its FormData under the API client's JSON content type, so
+// axios turned the form into JSON and the file into `{}`. The API answered 400
+// and no file could be saved. Handler tests send correct multipart themselves,
+// so only a browser driving the real screen sees this.
+
+import { createHash, randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
+import { authFileFor } from './support/env';
+
+test.use({ storageState: authFileFor('admin') });
+
+const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+
+async function openRecordDialog(page: Page) {
+  await page.goto('/compliance/evidence', { waitUntil: 'domcontentloaded' });
+  await page
+    .getByRole('button', { name: /^(Enregistrer une preuve|Record evidence)$/ })
+    .first()
+    .click({ timeout: 20_000 });
+  const dialog = page.getByRole('dialog', { name: /Enregistrer une preuve|Record evidence/ });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+const createResponse = (page: Page) =>
+  page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/api/v1/evidence' && r.request().method() === 'POST',
+  );
+
+test('a PDF added from the library downloads back identical', async ({ page }) => {
+  // Random bytes after the PDF header: a text-only body would survive an
+  // encoding mistake that corrupts a real file.
+  const pdf = Buffer.concat([
+    Buffer.from('%PDF-1.4\n'),
+    randomBytes(64 * 1024),
+    Buffer.from('\n%%EOF\n'),
+  ]);
+  const title = `E2E evidence ${Date.now()}-${randomBytes(3).toString('hex')}`;
+
+  const dialog = await openRecordDialog(page);
+  await dialog.getByPlaceholder(/Rapport de test|Penetration test/).fill(title);
+  await dialog
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'proof.pdf', mimeType: 'application/pdf', buffer: pdf });
+
+  const created = createResponse(page);
+  await dialog.getByRole('button', { name: /^(Enregistrer|Save)$/ }).click();
+  const response = await created;
+  expect(response.status(), await response.text()).toBe(201);
+  expect(response.request().headers()['content-type']).toMatch(/^multipart\/form-data; ?boundary=/);
+  await expect(dialog).toBeHidden();
+
+  const row = page.getByRole('row').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  const downloading = page.waitForEvent('download');
+  await row.getByTitle(/^(Télécharger|Download)$/).click();
+  const download = await downloading;
+
+  expect(download.suggestedFilename()).toBe('proof.pdf');
+  expect(sha256(fs.readFileSync(await download.path()))).toBe(sha256(pdf));
+});
+
+test('evidence without a file is still recorded', async ({ page }) => {
+  const title = `E2E evidence link ${Date.now()}-${randomBytes(3).toString('hex')}`;
+
+  const dialog = await openRecordDialog(page);
+  await dialog.getByPlaceholder(/Rapport de test|Penetration test/).fill(title);
+  await dialog.getByPlaceholder('https://…').fill('https://example.org/policy');
+
+  const created = createResponse(page);
+  await dialog.getByRole('button', { name: /^(Enregistrer|Save)$/ }).click();
+  const response = await created;
+  expect(response.status(), await response.text()).toBe(201);
+  expect(response.request().headers()['content-type']).toContain('application/json');
+
+  await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();
+});

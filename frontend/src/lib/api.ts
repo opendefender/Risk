@@ -65,6 +65,14 @@ api.interceptors.request.use((config) => {
     }
   }
 
+  // A FormData body must not carry the instance's JSON content type: axios
+  // would then serialise the form to JSON, where a File becomes `{}` and its
+  // bytes are lost (#1924). Without the header the browser writes
+  // multipart/form-data itself, boundary included.
+  if (config.data instanceof FormData) {
+    config.headers.delete('Content-Type');
+  }
+
   return config;
 });
 
