@@ -514,8 +514,10 @@ func TestPostMortemConversionError_Success(t *testing.T) {
 	secret := "pq: duplicate key value violates unique constraint \"mitigations_pkey\""
 	res, logs := publishWithStoreError(t, errors.New(secret))
 	assertNoLeak(t, res, secret, "internal error")
-	if !strings.Contains(logs, "mitigations_pkey") || !strings.Contains(logs, "incident_id") {
-		t.Fatalf("an unexpected error must be logged server-side with its context, got %q", logs)
+	for _, want := range []string{"mitigations_pkey", "tenant_id", "incident_id", "corrective_action_id"} {
+		if !strings.Contains(logs, want) {
+			t.Fatalf("an unexpected error must be logged server-side with its context (%s), got %q", want, logs)
+		}
 	}
 }
 

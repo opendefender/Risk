@@ -316,13 +316,13 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 func conversionFailure(err error) string {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
-		return "the risk or the owner this action names no longer exists — fix the action and create the plan by hand"
+		return "the risk or the owner this action names no longer exists — create the plan by hand from the Mitigations page"
 	case errors.Is(err, domain.ErrForbidden):
-		return "you are not allowed to create a mitigation plan on this risk — ask someone who can to create it"
+		return "you are not allowed to create a mitigation plan on this risk — ask someone who can to create it from the Mitigations page"
 	case errors.Is(err, domain.ErrValidation):
-		return "the mitigation plan was refused as invalid — check the action's title, owner and due date, then create the plan by hand"
+		return "the mitigation plan was refused as invalid — check the action's title, owner and due date, and create the plan by hand from the Mitigations page"
 	default:
-		return "the mitigation plan could not be created because of an internal error — create it by hand or try again later"
+		return "the mitigation plan could not be created because of an internal error — create it by hand from the Mitigations page"
 	}
 }
 
