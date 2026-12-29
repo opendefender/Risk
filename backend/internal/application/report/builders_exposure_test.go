@@ -31,6 +31,19 @@ func (f *fakeRisks) ListRisksForFinancial(_ context.Context, tenantID uuid.UUID)
 	return f.byTenant[tenantID], nil
 }
 
+// ListActiveRisksForFinancial leaves the closed risks out, as the repository's
+// activeRisks predicate does (#1864).
+func (f *fakeRisks) ListActiveRisksForFinancial(_ context.Context, tenantID uuid.UUID) ([]domain.Risk, error) {
+	f.asked = append(f.asked, tenantID)
+	var out []domain.Risk
+	for _, r := range f.byTenant[tenantID] {
+		if st := strings.ToLower(string(r.Status)); st != "closed" && st != "done" {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
 func ptr(v float64) *float64 { return &v }
 
 // The issue's case: one risk with its own loss figures (SLE 20 M × ARO 0.5 =
@@ -103,6 +116,45 @@ func TestBuildExecutive_Success(t *testing.T) {
 	assert.Contains(t, body, "exposition annuelle attendue 13.0 M FCFA")
 	assert.Contains(t, body, "dont 3.0 M FCFA estimés par le modèle de référence pour 1 risque(s)")
 	assert.NotContains(t, body, "0 FCFA.")
+}
+
+// A closed risk carries no expected loss: the report's exposure leaves it out,
+// as the financial screen does, and both still agree (#1864).
+func TestBuildExecutive_ClosedRisksOutOfExposure(t *testing.T) {
+	tenantID := uuid.New()
+	closed := domain.Risk{ID: uuid.New(), TenantID: tenantID, Name: "Old breach", Criticality: "critical",
+		Score: 9, SLEXAF: ptr(500_000_000), ARO: ptr(1), Status: domain.RiskClosed}
+	legacy := domain.Risk{ID: uuid.New(), TenantID: tenantID, Name: "Legacy done", Criticality: "high",
+		Score: 7, SLEXAF: ptr(100_000_000), ARO: ptr(1), Status: "DONE"}
+	risks := append(issueRisks(tenantID), closed, legacy)
+	q := crq.NewQuantifier(crq.DefaultXAFPerUSD, crq.DefaultReference())
+	src := Sources{Risks: &fakeRisks{byTenant: map[uuid.UUID][]domain.Risk{tenantID: risks}}, Quantifier: q}
+
+	c, err := Build(context.Background(), src, execRequest(tenantID, domain.ReportTypeExecutiveSummary), nil)
+	require.NoError(t, err)
+
+	assert.InDelta(t, 13_000_000, screenTotalALE(t, q, risks), 0.01)
+	assert.Equal(t, "13.0 M FCFA", summaryValue(c, "Exposition annuelle"))
+}
+
+// The only quantified risk is closed: the report says the exposure is not
+// quantified, the screen says insufficient_data (#1864).
+func TestBuildExecutive_ClosedOnlyQuantified(t *testing.T) {
+	tenantID := uuid.New()
+	closed := domain.Risk{ID: uuid.New(), TenantID: tenantID, Name: "Old breach", Criticality: "critical",
+		Score: 9, SLEXAF: ptr(500_000_000), ARO: ptr(1), Status: domain.RiskClosed}
+	risks := append(referenceOnlyRisks(tenantID), closed)
+	q := crq.NewQuantifier(crq.DefaultXAFPerUSD, crq.DefaultReference())
+	src := Sources{Risks: &fakeRisks{byTenant: map[uuid.UUID][]domain.Risk{tenantID: risks}}, Quantifier: q}
+
+	c, err := Build(context.Background(), src, execRequest(tenantID, domain.ReportTypeExecutiveSummary), nil)
+	require.NoError(t, err)
+	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle"))
+
+	sum, err := risk.NewFinancialSummaryUseCase(&fakeRisks{byTenant: map[uuid.UUID][]domain.Risk{tenantID: risks}}, q).
+		Execute(context.Background(), tenantID)
+	require.NoError(t, err)
+	assert.Equal(t, risk.FinancialDataInsufficient, sum.DataStatus)
 }
 
 func TestBuildExecutive_NotFound(t *testing.T) {

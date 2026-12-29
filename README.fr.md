@@ -220,7 +220,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 | UMOA — cybersécurité | Circulaire n°011-2026/CB/CS | 107 | Articles 4 à 46 et 49. Banques, établissements de crédit, de paiement et de monnaie électronique, compagnies financières ; pas la microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroun) — cybersécurité | Loi 2010/012 | 25 | Obligations des opérateurs et des autorités de certification | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Contrôles de l'annexe A | `iso27001-2022` |
-| ISO/IEC 27005 | 2022 | 19 | Activités du processus, clauses 5 à 10 | `iso27005-2022` |
+| ISO/IEC 27005 | 2022 | 28 | Activités du processus, clauses 5 à 10 | `iso27005-2022` |
 | ISO 22301 | 2019 | 32 | Clauses 4 à 10, avec les sous-clauses de 8.2 et 8.4 | `iso22301-2019` |
 | ISO 31000 | 2018 | 22 | Principes, composantes du cadre, activités du processus | `iso31000-2018` |
 | NIST Cybersecurity Framework | 2.0 | 22 | Catégories (6 fonctions) | `nist-csf-2.0` |
@@ -232,7 +232,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 | RGPD (UE 2016/679) | 2016 | 22 | Articles opérationnels clés seulement | `gdpr-2016-679` |
 | NIS2 (UE 2022/2555) | 2022 | 77 | Art. 20, 21, 23 et l'annexe du règlement d'exécution (UE) 2024/2690 | `nis2-2022-2555` |
 | DORA (UE 2022/2554) | 2022 | 105 | Paragraphes visant les entités, art. 5 à 30, et art. 45 | `dora-2022-2554` |
-| SOX (Sarbanes-Oxley) | 2002 | 10 | Six sections de la loi et quatre domaines ITGC | `sox-2002` |
+| SOX (Sarbanes-Oxley) | 2002 | 11 | Sept sections de la loi et quatre domaines de contrôles généraux informatiques (SEC Release 33-8810) | `sox-2002` |
 
 </details>
 

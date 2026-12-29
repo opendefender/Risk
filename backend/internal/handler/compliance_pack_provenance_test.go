@@ -460,9 +460,10 @@ func TestDomainEntitiesDoNotSerialisePackFields(t *testing.T) {
 	}
 }
 
-// D-123: one tenant, two frameworks of the same catalogue — each gets its own
-// links, no unique-index conflict.
-func TestImportCatalog_TwoFrameworksSameCatalogueEachGetLinks(t *testing.T) {
+// One framework per catalogue and tenant (D-165, owner): the second import is
+// refused and writes nothing. A tenant that already held two keeps both working,
+// each with its own links (D-123).
+func TestImportCatalog_Conflict_SecondFrameworkOfTheSameCatalogue(t *testing.T) {
 	db := packSchema(t)
 	tenant := uuid.New()
 	app := buildPackApp(db, tenant, packPerms)
@@ -477,8 +478,21 @@ func TestImportCatalog_TwoFrameworksSameCatalogueEachGetLinks(t *testing.T) {
 	n := r1.Crosswalks.Created
 	require.Positive(t, n)
 
+	code, _ = importCatalog(t, app, iso2, "iso27001-2022")
+	require.Equal(t, 409, code)
+	assert.Zero(t, countRows(t, db, &domain.ComplianceControl{}, "tenant_id = ? AND framework_id = ?", tenant, iso2))
+	assert.EqualValues(t, n, countRows(t, db, &domain.ControlCrosswalk{}, "tenant_id = ?", tenant))
+
+	otherTenant := uuid.New()
+	other := buildPackApp(db, otherTenant, packPerms)
+	code, _ = importCatalog(t, other, newFramework(t, other, "ISO"), "iso27001-2022")
+	require.Equal(t, 200, code, "another tenant is not concerned")
+
+	// A pair created before the rule.
+	require.NoError(t, db.Model(&domain.ComplianceFramework{}).Where("id = ? AND tenant_id = ?", iso2, tenant).
+		Update("catalog_key", "iso27001-2022").Error)
 	code, r2 := importCatalog(t, app, iso2, "iso27001-2022")
-	require.Equal(t, 200, code, "the second framework of the same catalogue must not conflict")
+	require.Equal(t, 200, code)
 	require.NotNil(t, r2.Crosswalks)
 	assert.Equal(t, n, r2.Crosswalks.Created, "each framework gets its own links")
 	assert.EqualValues(t, 2*n, countRows(t, db, &domain.ControlCrosswalk{}, "tenant_id = ?", tenant))

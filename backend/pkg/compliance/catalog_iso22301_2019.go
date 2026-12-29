@@ -108,7 +108,7 @@ var iso223012019Controls = []CatalogControl{
 	{"8.4", "Plans et procédures de continuité d'activité",
 		"Établir et documenter des plans et procédures de continuité qui définissent la structure de réponse, les rôles, les critères d'activation, les procédures d'alerte et de communication et les modalités de reprise.",
 		iso22301Source + "8.4"},
-	{"8.4.2", "Structure de réponse aux incidents",
+	{"8.4.2", "Structure de réponse",
 		"Mettre en place une structure identifiant les équipes et les personnes ayant l'autorité et la compétence pour répondre à un incident perturbateur, avec des critères d'activation documentés.",
 		iso22301Source + "8.4.2"},
 	{"8.4.3", "Alerte et communication",

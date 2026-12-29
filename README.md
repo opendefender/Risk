@@ -220,7 +220,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 | UMOA — cybersecurity | Circulaire n°011-2026/CB/CS | 107 | Articles 4 to 46 and 49. Banks, credit, payment and e-money institutions, financial companies; not microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroon) — cybersecurity | Loi 2010/012 | 25 | Obligations of operators and certification authorities | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Annex A controls | `iso27001-2022` |
-| ISO/IEC 27005 | 2022 | 19 | Process activities, clauses 5–10 | `iso27005-2022` |
+| ISO/IEC 27005 | 2022 | 28 | Process activities, clauses 5–10 | `iso27005-2022` |
 | ISO 22301 | 2019 | 32 | Clauses 4–10, with sub-clauses of 8.2 and 8.4 | `iso22301-2019` |
 | ISO 31000 | 2018 | 22 | Principles, framework components, process activities | `iso31000-2018` |
 | NIST Cybersecurity Framework | 2.0 | 22 | Categories (6 functions) | `nist-csf-2.0` |
@@ -232,7 +232,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 | GDPR (EU 2016/679) | 2016 | 22 | Key operational articles only | `gdpr-2016-679` |
 | NIS2 (EU 2022/2555) | 2022 | 77 | Art. 20, 21, 23 and the annex of Implementing Regulation (EU) 2024/2690 | `nis2-2022-2555` |
 | DORA (EU 2022/2554) | 2022 | 105 | Entity-facing paragraphs of art. 5–30, and art. 45 | `dora-2022-2554` |
-| SOX (Sarbanes-Oxley) | 2002 | 10 | Six statutory sections and four ITGC domains | `sox-2002` |
+| SOX (Sarbanes-Oxley) | 2002 | 11 | Seven statutory sections and four IT general control areas (SEC Release 33-8810) | `sox-2002` |
 
 </details>
 

@@ -32,6 +32,9 @@ type ImportCatalogResult struct {
 	// Always present, empty when nothing was skipped, so a re-import says
 	// exactly what it did not touch instead of only how many (#1181).
 	SkippedCodes []string `json:"skipped_codes"`
+	// Renumbered names the controls already held that took the number the standard
+	// gives them today. They keep their status and evidence. Always present (#1893).
+	Renumbered []RenumberedControl `json:"renumbered"`
 
 	// Crosswalks reports the curated correspondences materialised against the
 	// frameworks the tenant already held.
@@ -59,6 +62,13 @@ type ImportCatalogUseCase struct {
 	// import must still succeed on a deployment where crosswalks are not wired.
 	materialiser *CrosswalkMaterialiser
 	coverage     *GetInheritedCoverageUseCase
+	audit        AuditRecorder
+}
+
+// AuditRecorder journals an action with its meaning. Narrow port, satisfied by
+// application/governance; nil-safe.
+type AuditRecorder interface {
+	Record(ctx context.Context, ev domain.AuditEvent)
 }
 
 func NewImportCatalogUseCase(repo domain.ComplianceRepository) *ImportCatalogUseCase {
@@ -75,6 +85,12 @@ func (uc *ImportCatalogUseCase) WithActivation(rec ActivationRecorder) *ImportCa
 // the head start they produce. Optional; absent, an import behaves as before.
 func (uc *ImportCatalogUseCase) WithCrosswalks(m *CrosswalkMaterialiser, cov *GetInheritedCoverageUseCase) *ImportCatalogUseCase {
 	uc.materialiser, uc.coverage = m, cov
+	return uc
+}
+
+// WithAudit journals which controls an import renumbered, and from what (#1893).
+func (uc *ImportCatalogUseCase) WithAudit(rec AuditRecorder) *ImportCatalogUseCase {
+	uc.audit = rec
 	return uc
 }
 
@@ -133,6 +149,15 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
+	moves, err := planRenumbering(all, catalog, fw.Name)
+	if err != nil {
+		return nil, err
+	}
+	// From here on, a moved row counts under its new code.
+	movedTo := make(map[uuid.UUID]domain.ComplianceControl, len(moves))
+	for _, m := range moves {
+		movedTo[m.Before.ID] = m.After
+	}
 	existingCodes := make(map[string]bool, len(all))
 	packItems := make(map[string]bool, len(all))
 	for _, c := range all {
@@ -143,6 +168,9 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		if c.PackKey != "" && c.PackKey != catalog.Key && !c.DeletedAt.Valid {
 			return nil, catalogMismatchError(fw.Name, c.PackKey, catalog)
 		}
+		if after, ok := movedTo[c.ID]; ok {
+			c = after
+		}
 		if c.PackKey == catalog.Key && c.PackItemKey != "" {
 			packItems[c.PackItemKey] = true
 		}
@@ -151,7 +179,7 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		}
 	}
 
-	result := &ImportCatalogResult{Total: len(catalog.Controls), SkippedCodes: []string{}}
+	result := &ImportCatalogResult{Total: len(catalog.Controls), SkippedCodes: []string{}, Renumbered: []RenumberedControl{}}
 	var created []*domain.ComplianceControl
 	for _, cc := range catalog.Controls {
 		if existingCodes[cc.ReferenceCode] || packItems[cc.ReferenceCode] {
@@ -178,7 +206,12 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		result.Imported++
 	}
 
-	plan := &domain.CatalogImportPlan{TenantID: tenantID, FrameworkID: input.FrameworkID, Controls: created}
+	plan := &domain.CatalogImportPlan{TenantID: tenantID, FrameworkID: input.FrameworkID, Controls: created, Moves: moves}
+	for _, m := range moves {
+		if !m.Before.DeletedAt.Valid {
+			result.Renumbered = append(result.Renumbered, RenumberedControl{From: m.Before.ReferenceCode, To: m.After.ReferenceCode})
+		}
+	}
 	// Stamp what this framework IS, so crosswalks keep working after a rename.
 	// Key, edition and revision are stamped together, and only when the
 	// catalogue changes (first import, or a different one) (#1478). A re-import
@@ -224,6 +257,10 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	// A re-import with nothing to create writes nothing at all (criterion 14).
 	if err := uc.repo.ApplyCatalogImport(ctx, plan); err != nil {
 		return nil, err
+	}
+
+	if uc.audit != nil && len(moves) > 0 {
+		uc.audit.Record(ctx, renumberingAudit(tenantID, fw, moves))
 	}
 
 	// The head start is best-effort: a tenant who just imported 93 controls must

@@ -408,8 +408,17 @@ export function ImportFrameworkDialog({
   const handleImport = (catalog: ComplianceCatalogSummary) => {
     importCatalog.mutate(catalog, {
       onSuccess: ({ framework, result }) => {
+        const moved = (result.renumbered ?? []).map((r) => r.to);
         toast.success(
-          tr(`${result.imported} contrôle(s) importé(s)`, `${result.imported} control(s) imported`),
+          moved.length > 0
+            ? tr(
+                `« ${framework.name} » mis à jour : ${moved.length} contrôle(s) renuméroté(s), ${result.imported} ajouté(s). Statuts et preuves conservés. À vérifier : ${moved.join(', ')}.`,
+                `“${framework.name}” updated: ${moved.length} control(s) renumbered, ${result.imported} added. Statuses and evidence kept. Please check: ${moved.join(', ')}.`,
+              )
+            : tr(
+                `${result.imported} contrôle(s) importé(s)`,
+                `${result.imported} control(s) imported`,
+              ),
         );
         onImported?.(framework.id);
         onClose();

@@ -7,6 +7,7 @@ package compliance
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -20,6 +21,50 @@ type ChangelogEntry struct {
 	Added   []string
 	Changed []string
 	Retired []string
+	// Renumbered lists the items that kept their meaning under another code. A row
+	// held from before follows its item to the new code; matching it by its old
+	// code would give it another item's meaning (#1893, #1484).
+	Renumbered []Renumbering
+}
+
+// Renumbering is one item that moved from a code to another. OldName is the name
+// it was shipped under: it identifies a row imported before provenance existed.
+type Renumbering struct {
+	From, To, OldName string
+}
+
+// RenumberedSince returns the renumberings after the given content version, by old
+// code. An empty version is an import older than content versions, so all apply.
+func (c Catalog) RenumberedSince(version string) map[string]Renumbering {
+	out := map[string]Renumbering{}
+	for _, e := range c.Changelog {
+		if version != "" && !versionLess(version, e.Version) {
+			continue
+		}
+		for _, r := range e.Renumbered {
+			out[r.From] = r
+		}
+	}
+	return out
+}
+
+// versionLess compares two MAJOR.MINOR.PATCH versions number by number. A part
+// that is not a number counts as 0, so an unreadable version reads as old.
+func versionLess(a, b string) bool {
+	pa, pb := strings.SplitN(a, ".", 3), strings.SplitN(b, ".", 3)
+	for i := 0; i < 3; i++ {
+		var na, nb int
+		if i < len(pa) {
+			na, _ = strconv.Atoi(pa[i])
+		}
+		if i < len(pb) {
+			nb, _ = strconv.Atoi(pb[i])
+		}
+		if na != nb {
+			return na < nb
+		}
+	}
+	return false
 }
 
 // contentRevision is the version and changelog of one catalogue.
@@ -121,6 +166,15 @@ func cobac2024Revision() contentRevision {
 	}
 }
 
+// checkedAgainstSource is the revision a catalogue got from the check of all
+// catalogues against their official texts (#1893, 2026-12-28).
+func checkedAgainstSource(base contentRevision, e ChangelogEntry) contentRevision {
+	e.Date = "2026-12-28"
+	base.Version = e.Version
+	base.Changelog = append(base.Changelog, e)
+	return base
+}
+
 // contentRevisions holds the content version of every registered catalogue.
 //
 // It lives in this hand-written file, not in the catalog_*.go files, because
@@ -130,25 +184,75 @@ func cobac2024Revision() contentRevision {
 // same change that edits its content (ADR 0013 D3: PATCH wording, MINOR items
 // added, MAJOR item retired).
 var contentRevisions = map[string]contentRevision{
-	"antic-cm":        initialContent(),
+	"antic-cm": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Rows brought back to what their article says, and to whom it applies; ACC-2 is a condition of liability, not a duty",
+		Changed: []string{"ANTIC-AUDIT-2", "ANTIC-RES-1", "ANTIC-RES-2", "ANTIC-RES-3", "ANTIC-SI-1", "ANTIC-SI-2", "ANTIC-SI-3", "ANTIC-SI-4", "ANTIC-SI-5", "ANTIC-SI-6", "ANTIC-CONT-1", "ANTIC-ACC-1", "ANTIC-ACC-2", "ANTIC-ACC-3", "ANTIC-ACC-4", "ANTIC-VP-2", "ANTIC-CERT-1", "ANTIC-SIG-1"},
+	}),
 	"bceao":           bceaoRevision(),
 	"cis-v8":          initialContent(),
 	"cm-loi-2024-017": initialContent(),
-	"cobac":           initialContent(),
+	"cobac": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Ten rows corrected or re-cited; the internal control charter is examined every year, not only every three years",
+		Changed: []string{"COBAC-GOV-1", "COBAC-GOV-2", "COBAC-AUDIT-1", "COBAC-PERM-1", "COBAC-AI-1", "COBAC-GR-1", "COBAC-EXT-1", "COBAC-SI-1", "COBAC-LIM-1", "COBAC-REP-3"},
+	}),
 	"cobac-r-2024-01": cobac2024Revision(),
-	"dora-2022-2554":  initialContent(),
-	"gdpr-2016-679":   initialContent(),
-	"hipaa-security":  initialContent(),
-	"iso22301-2019":   initialContent(),
-	"iso27001-2022":   ownWordingRewrite("Descriptions rewritten in our own words (D-145); seven rows now describe the 2022 control, not the 2013 one", iso27001OwnWordingRows),
-	"iso27005-2022":   initialContent(),
-	"iso31000-2018":   initialContent(),
-	"nis2-2022-2555":  initialContent(),
-	"nist-800-53-r5":  initialContent(),
-	"nist-csf-2.0":    initialContent(),
-	"pci-dss-4.0":     ownWordingRewrite("Descriptions rewritten in our own words at requirement-family level (D-145, D-057)", pciDSSOwnWordingRows),
-	"soc2-tsc":        ownWordingRewrite("Descriptions rewritten in our own words (D-145); P4.1 retitled to match its criterion", soc2OwnWordingRows),
-	"sox-2002":        initialContent(),
+	"dora-2022-2554": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "French text corrected by the Official Journal corrigenda of 25.10.2024 and 30.7.2025",
+		Changed: []string{"Art.25(1)", "Art.26(1)", "Art.26(2)", "Art.26(3)", "Art.26(4)", "Art.26(6)", "Art.26(7)", "Art.26(8)", "Art.27(1)", "Art.27(3)", "Art.30(3)", "Art.45"},
+	}),
+	"gdpr-2016-679": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Five rows brought back to what their article says",
+		Changed: []string{"Art.9", "Art.17", "Art.20", "Art.22", "Art.33"},
+	}),
+	"hipaa-security": initialContent(),
+	"iso22301-2019": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Title of clause 8.4.2 aligned with the 2019 edition",
+		Changed: []string{"8.4.2"},
+	}),
+	"iso27001-2022": ownWordingRewrite("Descriptions rewritten in our own words (D-145); seven rows now describe the 2022 control, not the 2013 one", iso27001OwnWordingRows),
+	"iso27005-2022": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "2.0.0",
+		Summary: "Clause numbers aligned with the published table of contents: 6.3, 8.4, 8.5 and 10.2 change meaning, 8.6 becomes 8.6.1 to 8.6.3, missing clauses added",
+		Added:   []string{"6.4", "6.5", "8.6.1", "8.6.2", "8.6.3", "10.4", "10.5", "10.6", "10.7", "10.8"},
+		Changed: []string{"5", "6.3", "8.3", "8.4", "8.5", "10.2"},
+		Retired: []string{"8.6"},
+		Renumbered: []Renumbering{
+			{From: "6.3", To: "6.4", OldName: "Applying Risk Assessment"},
+			{From: "8.4", To: "8.5", OldName: "Producing a Statement of Applicability"},
+			{From: "8.5", To: "8.6.1", OldName: "Risk Treatment Plan"},
+			{From: "8.6", To: "8.6.3", OldName: "Residual Risk Acceptance"},
+			{From: "10.2", To: "10.5", OldName: "Monitoring and Review"},
+		},
+	}),
+	"iso31000-2018": initialContent(),
+	"nis2-2022-2555": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "French text corrected by the Official Journal corrigendum of 24.7.2025; page footer removed from RE2690-13.3",
+		Changed: []string{"Art.23(4)(e)", "RE2690-13.3"},
+	}),
+	"nist-800-53-r5": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.0.1",
+		Summary: "Raw link markup removed from the text of two controls",
+		Changed: []string{"AU-2", "AU-12"},
+	}),
+	"nist-csf-2.0": initialContent(),
+	"pci-dss-4.0": checkedAgainstSource(ownWordingRewrite("Descriptions rewritten in our own words at requirement-family level (D-145, D-057)", pciDSSOwnWordingRows), ChangelogEntry{
+		Version: "1.0.2",
+		Summary: "Title of requirement 4 completed",
+		Changed: []string{"PCI-4"},
+	}),
+	"soc2-tsc": ownWordingRewrite("Descriptions rewritten in our own words (D-145); P4.1 retitled to match its criterion", soc2OwnWordingRows),
+	"sox-2002": checkedAgainstSource(initialContent(), ChangelogEntry{
+		Version: "1.1.0",
+		Summary: "IT general controls cite SEC Release No. 33-8810 instead of a source that does not exist; section 301 added; four statutory rows corrected",
+		Added:   []string{"SOX-301"},
+		Changed: []string{"SOX-404", "SOX-802", "SOX-806", "SOX-906", "ITGC-AC", "ITGC-CM", "ITGC-OP", "ITGC-PD"},
+	}),
 	"umoa-cyber-2026": {
 		Version: "1.0.0",
 		Changelog: []ChangelogEntry{
