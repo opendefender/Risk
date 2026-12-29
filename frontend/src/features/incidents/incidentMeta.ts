@@ -88,6 +88,14 @@ export function timelineMessage(message: string, t: Translate): string {
       (detail ? ` (${detail})` : '')
     );
   }
+  // Written by IncidentService.UpdateIncidentLinks (#1933).
+  const link = /^(Linked|Unlinked) (risk|asset|control): (.*)$/.exec(message);
+  if (link) {
+    const [, verb, kind, name] = link;
+    return t(`incidents.timeline.${verb === 'Linked' ? 'linked' : 'unlinked'}.${kind}`, {
+      name,
+    });
+  }
   return message;
 }
 

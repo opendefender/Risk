@@ -2803,6 +2803,7 @@ func main() {
 	incidentsGroup.Get("", incidentHandler.ListIncidents)
 	incidentsGroup.Get("/:id", incidentHandler.GetIncident)
 	incidentsGroup.Put("/:id", incidentUpdate, incidentHandler.UpdateIncident)
+	incidentsGroup.Put("/:id/links", incidentUpdate, incidentHandler.UpdateIncidentLinks)
 	incidentsGroup.Post("/:id/transfer-owner", incidentUpdate, ownershipTransferHandler.TransferIncidentOwner)
 	incidentsGroup.Delete("/:id", incidentDelete, incidentHandler.DeleteIncident)
 	incidentsGroup.Get("/:id/timeline", incidentHandler.GetIncidentTimeline)
