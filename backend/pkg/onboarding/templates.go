@@ -471,18 +471,19 @@ var (
 )
 
 func withoutForeignBankingZone(keys []string, country string) []string {
-	drop := ""
+	var drop map[string]bool
 	switch {
 	case cemacCountries[country]:
-		drop = "bceao"
+		drop = map[string]bool{"bceao": true}
 	case uemoaCountries[country]:
-		drop = "cobac"
+		// Every COBAC regulation, not only R-2016/04 (#1892).
+		drop = map[string]bool{"cobac": true, "cobac-r-2024-01": true}
 	default:
 		return keys
 	}
 	out := keys[:0:0]
 	for _, k := range keys {
-		if k != drop {
+		if !drop[k] {
 			out = append(out, k)
 		}
 	}

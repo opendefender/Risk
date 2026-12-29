@@ -240,8 +240,8 @@ func TestSuggestedFrameworks_RegionalBankingZone(t *testing.T) {
 	}
 	for _, c := range []string{"SN", "CI", "BJ", "BF", "ML", "NE", "TG", "GW"} {
 		got := SuggestedFrameworks("banking", c, "cobac_compliance")
-		if !contains(got, "bceao") || contains(got, "cobac") {
-			t.Errorf("%s (UEMOA): want BCEAO and no COBAC, got %v", c, got)
+		if !contains(got, "bceao") || contains(got, "cobac") || contains(got, "cobac-r-2024-01") {
+			t.Errorf("%s (UEMOA): want BCEAO and no COBAC regulation, got %v", c, got)
 		}
 	}
 	// No country: either may apply, so the goal keeps both.
