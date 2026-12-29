@@ -37,9 +37,9 @@ import {
 } from '../../shared/ui';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
-import { useAuthStore } from '../../hooks/useAuthStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
 import { ChangePasswordCard } from '../auth/ChangePasswordCard';
+import { AccountEmailRow } from './AccountEmailRow';
 import { MembersView } from '../organization/MembersView';
 import { useCustomFields, useTenants } from './adminData';
 import { ApiTokensPanel } from './ApiTokensPanel';
@@ -948,7 +948,6 @@ function IntegrationState({
  * offered; the rows for events that do not exist are gone rather than restyled.
  */
 function NotifTab({ tr }: { tr: Tr }) {
-  const user = useAuthStore((s) => s.user);
   const { prefs, isLoading, isError, refetch } = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
 
@@ -997,9 +996,7 @@ function NotifTab({ tr }: { tr: Tr }) {
 
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
         <Title>{tr('E-mail', 'E-mail')}</Title>
-        <div className="text-[12.5px] text-ink-soft mb-1">
-          {user?.email || tr('Adresse du compte', 'Account address')}
-        </div>
+        <AccountEmailRow fallback={tr('Adresse du compte', 'Account address')} />
         {(
           [
             [

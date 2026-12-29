@@ -98,6 +98,9 @@ const SSOCompleteScreen = lazyScreen(() =>
 const SwitchOrgMFAScreen = lazyScreen(() =>
   import('./features/auth/SwitchOrgMFAScreen').then((m) => ({ default: m.SwitchOrgMFAScreen })),
 );
+const ConfirmEmailScreen = lazyScreen(() =>
+  import('./features/auth/ConfirmEmailScreen').then((m) => ({ default: m.ConfirmEmailScreen })),
+);
 const ResetPasswordScreen = lazyScreen(() =>
   import('./features/auth/ResetPasswordScreen').then((m) => ({ default: m.ResetPasswordScreen })),
 );
@@ -652,6 +655,9 @@ function App() {
             and the reset link in the email lands directly on /reset-password. */}
           <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
           <Route path="/reset-password" element={<ResetPasswordScreen />} />
+          {/* #1916 — the link sent to a NEW email address. Public for the same
+            reason: it is opened from a mailbox, with or without a session. */}
+          <Route path="/confirm-email" element={<ConfirmEmailScreen />} />
           {/* SSO landing (#803). Public: the user holds session cookies but the
             SPA has no profile yet, so ProtectedRoute would bounce them to /login.
             The screen loads the session from the cookies and moves on. */}

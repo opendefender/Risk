@@ -2809,5 +2809,47 @@
       "by": "Approved by {name} on {date}.",
       "on": "Approved on {date}."
     }
+  },
+  "accountEmail": {
+    "change": "Change",
+    "title": "Change your email address",
+    "subtitle": "We will send a confirmation link to the new address.",
+    "current": "Current address",
+    "newEmail": "New email address",
+    "password": "Current password",
+    "submit": "Send the link",
+    "submitting": "Sending…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "done": "Done",
+    "emailRequired": "Enter the new email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your current password.",
+    "sameEmail": "This is already your email address.",
+    "sentTitle": "Check your inbox",
+    "sentBody": "A confirmation link was sent to {email}. It is valid for one hour and can be used once.",
+    "sentUnchanged": "Your email address stays unchanged until you confirm the link.",
+    "managedByIdp": "This account signs in through your identity provider: its email address is managed there.",
+    "errWrongPassword": "The current password is incorrect.",
+    "errInvalidEmail": "This email address is not valid.",
+    "errSameEmail": "This is already your email address.",
+    "errTaken": "This address is already used by another account.",
+    "errRateLimited": "Too many requests. Try again in {minutes} min.",
+    "errRateLimitedLater": "Too many requests. Try again in a while.",
+    "errGeneric": "Could not send the link. Try again.",
+    "confirm": {
+      "loading": "Confirming your new email address…",
+      "successTitle": "Email address changed",
+      "successBody": "Your account now uses {email}. For your security every session was ended: sign in again with the new address.",
+      "signIn": "Sign in",
+      "invalidTitle": "This link is not valid",
+      "invalidBody": "The link is unknown, expired or already used. Ask for a new one from Settings.",
+      "takenTitle": "Address no longer available",
+      "takenBody": "Another account has taken this address in the meantime. Your email address was not changed.",
+      "missingTitle": "Link incomplete",
+      "missingBody": "This page needs the link from the confirmation email. Open it again from your inbox.",
+      "errorTitle": "Could not confirm",
+      "errorBody": "Something went wrong. Check your connection, then open the link again."
+    }
   }
 }

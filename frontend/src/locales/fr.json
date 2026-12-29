@@ -2809,5 +2809,47 @@
       "by": "Approuvé par {name} le {date}.",
       "on": "Approuvé le {date}."
     }
+  },
+  "accountEmail": {
+    "change": "Modifier",
+    "title": "Modifier votre adresse e-mail",
+    "subtitle": "Nous enverrons un lien de confirmation à la nouvelle adresse.",
+    "current": "Adresse actuelle",
+    "newEmail": "Nouvelle adresse e-mail",
+    "password": "Mot de passe actuel",
+    "submit": "Envoyer le lien",
+    "submitting": "Envoi…",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "done": "Terminé",
+    "emailRequired": "Saisissez la nouvelle adresse e-mail.",
+    "emailInvalid": "Saisissez une adresse e-mail valide.",
+    "passwordRequired": "Saisissez votre mot de passe actuel.",
+    "sameEmail": "C’est déjà votre adresse e-mail.",
+    "sentTitle": "Consultez votre boîte de réception",
+    "sentBody": "Un lien de confirmation a été envoyé à {email}. Il est valable une heure et ne peut servir qu’une fois.",
+    "sentUnchanged": "Votre adresse e-mail reste inchangée tant que vous n’avez pas confirmé le lien.",
+    "managedByIdp": "Ce compte se connecte via votre fournisseur d’identité : son adresse e-mail y est gérée.",
+    "errWrongPassword": "Le mot de passe actuel est incorrect.",
+    "errInvalidEmail": "Cette adresse e-mail n’est pas valide.",
+    "errSameEmail": "C’est déjà votre adresse e-mail.",
+    "errTaken": "Cette adresse est déjà utilisée par un autre compte.",
+    "errRateLimited": "Trop de demandes. Réessayez dans {minutes} min.",
+    "errRateLimitedLater": "Trop de demandes. Réessayez dans un moment.",
+    "errGeneric": "Impossible d’envoyer le lien. Réessayez.",
+    "confirm": {
+      "loading": "Confirmation de votre nouvelle adresse e-mail…",
+      "successTitle": "Adresse e-mail modifiée",
+      "successBody": "Votre compte utilise désormais {email}. Par sécurité, toutes les sessions ont été fermées : reconnectez-vous avec la nouvelle adresse.",
+      "signIn": "Se connecter",
+      "invalidTitle": "Ce lien n’est pas valide",
+      "invalidBody": "Le lien est inconnu, expiré ou déjà utilisé. Demandez-en un nouveau depuis les Paramètres.",
+      "takenTitle": "Adresse plus disponible",
+      "takenBody": "Un autre compte a pris cette adresse entre-temps. Votre adresse e-mail n’a pas été modifiée.",
+      "missingTitle": "Lien incomplet",
+      "missingBody": "Cette page a besoin du lien de l’e-mail de confirmation. Rouvrez-le depuis votre boîte de réception.",
+      "errorTitle": "Confirmation impossible",
+      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien."
+    }
   }
 }
