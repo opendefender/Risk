@@ -70,21 +70,25 @@ func (a *Async) SendResetConfirmation(_ context.Context, to, fullName, locale st
 
 // SendEmailChangeLink queues the confirmation link for the new address (#1916).
 func (a *Async) SendEmailChangeLink(_ context.Context, to, fullName, link, locale string) error {
-	a.dispatch(func(ctx context.Context) { _ = a.inner.SendEmailChangeLink(ctx, to, fullName, link, locale) })
+	a.dispatch("SendEmailChangeLink", to, func(ctx context.Context) error {
+		return a.inner.SendEmailChangeLink(ctx, to, fullName, link, locale)
+	})
 	return nil
 }
 
 // SendEmailChangeRequested queues the notice to the current address (#1916).
 func (a *Async) SendEmailChangeRequested(_ context.Context, to, fullName, maskedNewEmail, locale string) error {
-	a.dispatch(func(ctx context.Context) {
-		_ = a.inner.SendEmailChangeRequested(ctx, to, fullName, maskedNewEmail, locale)
+	a.dispatch("SendEmailChangeRequested", to, func(ctx context.Context) error {
+		return a.inner.SendEmailChangeRequested(ctx, to, fullName, maskedNewEmail, locale)
 	})
 	return nil
 }
 
 // SendEmailChanged queues the notice to the old address after the change (#1916).
 func (a *Async) SendEmailChanged(_ context.Context, to, fullName, maskedNewEmail, locale string) error {
-	a.dispatch(func(ctx context.Context) { _ = a.inner.SendEmailChanged(ctx, to, fullName, maskedNewEmail, locale) })
+	a.dispatch("SendEmailChanged", to, func(ctx context.Context) error {
+		return a.inner.SendEmailChanged(ctx, to, fullName, maskedNewEmail, locale)
+	})
 	return nil
 }
 
