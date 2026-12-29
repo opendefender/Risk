@@ -261,7 +261,7 @@ function PhaseBody({
         <p className="text-[13px] text-ink-muted" data-testid="bulk-preview-empty">
           {t(
             'bulk.nothingToDo',
-            'None of the selected {entity} would change — they already hold that value.',
+            'None of the selected {entity} would change because they already hold that value.',
           ).replace('{entity}', entityLabel)}
         </p>
       ) : (

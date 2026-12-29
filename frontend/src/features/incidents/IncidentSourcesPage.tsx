@@ -42,8 +42,8 @@ export function IncidentSourcesPage() {
           />
           <p className="text-[13px]" style={{ color: 'var(--fg-primary)' }}>
             {tr(
-              'Tout incident ouvert sans intervention humaine porte un bandeau qui nomme la règle et la source exactes, avec un lien vers cette règle. Si un incident vous surprend, ce bandeau vous dit quoi changer — et cette page vous dit où.',
-              'Any incident opened without a human carries a banner naming the exact rule and source, with a link to that rule. If an incident surprises you, that banner tells you what to change — and this page tells you where.',
+              'Tout incident ouvert sans intervention humaine porte un bandeau qui nomme la règle et la source exactes, avec un lien vers cette règle. Si un incident vous surprend, ce bandeau vous dit quoi changer, et cette page vous dit où.',
+              'Any incident opened without a human carries a banner naming the exact rule and source, with a link to that rule. If an incident surprises you, that banner tells you what to change, and this page tells you where.',
             )}
           </p>
         </div>

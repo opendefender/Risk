@@ -110,8 +110,8 @@ export function OrganizationStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n\u2019est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -235,8 +235,8 @@ export function OrganizationStep() {
       <Field
         label={tr('Fuseau horaire', 'Time zone')}
         hint={tr(
-          'Pré-rempli depuis votre navigateur — les échéances et les SLA le suivront.',
-          'Pre-filled from your browser — deadlines and SLAs will follow it.',
+          'Pré-rempli depuis votre navigateur. Les échéances et les SLA le suivront.',
+          'Pre-filled from your browser. Deadlines and SLAs will follow it.',
         )}
         htmlFor="org-tz"
       >
@@ -325,8 +325,8 @@ export function GoalStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n\u2019est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -449,8 +449,8 @@ export function FrameworkStep() {
         setImported((prev) => (prev.includes(key) ? prev : [...prev, key]));
         toast.success(
           tr(
-            `${result.imported} contrôles importés — vos écarts sont calculés.`,
-            `${result.imported} controls imported — your gaps are computed.`,
+            `${result.imported} contrôles importés. Vos écarts sont calculés.`,
+            `${result.imported} controls imported. Your gaps are computed.`,
           ),
         );
       },
@@ -469,8 +469,8 @@ export function FrameworkStep() {
     <StepShell
       title={tr('Votre référentiel', 'Your framework')}
       subtitle={tr(
-        'Suggérés d’après votre secteur et votre pays. Un clic suffit — vous pourrez en ajouter d’autres plus tard.',
-        'Suggested from your sector and country. One click is enough — you can add more later.',
+        'Suggérés d’après votre secteur et votre pays. Un clic suffit. Vous pourrez en ajouter d’autres plus tard.',
+        'Suggested from your sector and country. One click is enough. You can add more later.',
       )}
       onBack={() => go({ imported }, -1)}
       onNext={() => go({ imported }, 1)}
@@ -481,8 +481,8 @@ export function FrameworkStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n\u2019est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -547,8 +547,8 @@ export function FrameworkStep() {
       {!isLoading && offered.length === 0 && (
         <div className="text-[13px] text-ink-soft">
           {tr(
-            'Aucune suggestion pour ces réponses — vous pourrez choisir un référentiel depuis Conformité.',
-            'No suggestion for these answers — you can pick a framework from Compliance.',
+            'Aucune suggestion pour ces réponses. Vous pourrez choisir un référentiel depuis Conformité.',
+            'No suggestion for these answers. You can pick a framework from Compliance.',
           )}
         </div>
       )}

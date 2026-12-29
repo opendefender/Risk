@@ -558,7 +558,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           confirm?.next === 'revoked'
             ? [
                 {
-                  label: tr('Désactiver — réversible', 'Deactivate — reversible'),
+                  label: tr('Désactiver (réversible)', 'Deactivate (reversible)'),
                   description: tr(
                     "L'accès est suspendu et peut être rétabli d'un clic.",
                     'Access is suspended and can be restored with one click.',
@@ -726,8 +726,8 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                               inv.can_resend
                                 ? tr("Renvoyer l'invitation", 'Re-send the invitation')
                                 : tr(
-                                    'Renvoi trop fréquent — patientez un instant',
-                                    'Re-sending too often — wait a moment',
+                                    'Renvoi trop fréquent. Patientez un instant',
+                                    'Re-sending too often. Wait a moment',
                                   )
                             }
                             className="h-8 px-2.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-45"
@@ -1069,8 +1069,8 @@ function ManualLinkDialog({
             {sent
               ? tr('Invitation envoyée', 'Invitation sent')
               : tr(
-                  'Invitation créée — à transmettre vous-même',
-                  'Invitation created — deliver it yourself',
+                  'Invitation créée, à transmettre vous-même',
+                  'Invitation created: deliver it yourself',
                 )}
           </h2>
           <div className="text-[13px] text-ink-soft mt-0.5 truncate">{result.invitation.email}</div>
@@ -1091,8 +1091,8 @@ function ManualLinkDialog({
           <p className="text-[13px] text-ink-soft leading-relaxed mb-3">
             {result.delivery_detail ||
               tr(
-                "L'email n'a pas pu partir. Transmettez ce lien à la personne concernée — il n'est affiché qu'une seule fois.",
-                'The email could not be sent. Pass this link to the person yourself — it is shown only once.',
+                "L'email n'a pas pu partir. Transmettez ce lien à la personne concernée. Il n'est affiché qu'une seule fois.",
+                'The email could not be sent. Pass this link to the person yourself. It is shown only once.',
               )}
           </p>
           {result.accept_url && (

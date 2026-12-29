@@ -162,8 +162,8 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
             />
             <div className="text-[11px] text-ink-muted mt-1.5">
               {tr(
-                'Collez le tableau de findings exporté par l’outil — la normalisation et la priorisation sont automatiques.',
-                'Paste the array of findings exported by the tool — normalisation and prioritisation are automatic.',
+                'Collez le tableau de findings exporté par l’outil. La normalisation et la priorisation sont automatiques.',
+                'Paste the array of findings exported by the tool. Normalisation and prioritisation are automatic.',
               )}
             </div>
           </div>

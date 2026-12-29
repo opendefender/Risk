@@ -126,7 +126,7 @@ export function BillingPanel() {
       // is configured, otherwise start the trial as a graceful fallback.
       if (!sub) {
         await startTrial.mutateAsync({ plan, region });
-        toast.success(`Essai ${PLAN_LABEL[plan]} de ${ent.trial_days} jours activé — sans carte.`);
+        toast.success(`Essai ${PLAN_LABEL[plan]} de ${ent.trial_days} jours activé, sans carte.`);
         return;
       }
       if (providers.length > 0) {
@@ -206,8 +206,8 @@ export function BillingPanel() {
         </div>
         {providers.length === 0 && (
           <div className="mt-3 text-[12.5px] text-ink-soft">
-            Aucun moyen de paiement n'est configuré sur cette instance — les plans payants
-            s'activent en essai gratuit ou via l'équipe OpenDefender Risk.
+            Aucun moyen de paiement n'est configuré sur cette instance. Les plans payants s'activent
+            en essai gratuit ou via l'équipe OpenDefender Risk.
           </div>
         )}
       </div>

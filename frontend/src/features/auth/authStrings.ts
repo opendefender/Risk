@@ -69,8 +69,8 @@ export const QUOTES: readonly Quote[] = [
   {
     fr: 'Avec assez d’yeux, tous les bugs deviennent évidents.',
     en: 'Given enough eyeballs, all bugs are shallow.',
-    author: 'Loi de Linus — Eric S. Raymond',
-    authorEn: 'Linus’s law — Eric S. Raymond',
+    author: 'Loi de Linus (Eric S. Raymond)',
+    authorEn: 'Linus’s law (Eric S. Raymond)',
   },
   {
     fr: 'En Dieu nous croyons. Tous les autres doivent apporter des données.',
@@ -326,7 +326,7 @@ const fr: AuthCopy = {
   resetDoneBody:
     'Votre mot de passe a été modifié et toutes les sessions actives ont été déconnectées. Vous pouvez vous reconnecter.',
   resetTokenInvalid:
-    "Ce lien n'est plus valide — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
+    "Ce lien n'est plus valide. Il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
   resetMismatch: 'Les deux mots de passe ne correspondent pas.',
   resetMissingToken: 'Lien incomplet. Ouvrez-le directement depuis votre e-mail.',
 
@@ -355,7 +355,7 @@ const fr: AuthCopy = {
   // Distinct from registerFailed on purpose: at this point the account EXISTS.
   // Telling the user their sign-up failed sends them back to create it again.
   mfaSetupFailed:
-    'Impossible de préparer la double authentification. Votre compte est créé — rechargez la page pour réessayer.',
+    'Impossible de préparer la double authentification. Votre compte est créé. Rechargez la page pour réessayer.',
   mfaSetupUnavailable:
     'Cette organisation exige son propre second facteur, qui ne peut pas encore être ajouté à votre compte. Contactez votre administrateur.',
   mfaEnrolTitle: 'Activez la double authentification',
@@ -473,7 +473,7 @@ const en: AuthCopy = {
   resetDoneBody:
     'Your password has been changed and every active session was signed out. You can sign in again.',
   resetTokenInvalid:
-    'This link is no longer valid — it may have expired or already been used. Request a new one.',
+    'This link is no longer valid. It may have expired or already been used. Request a new one.',
   resetMismatch: 'The two passwords don’t match.',
   resetMissingToken: 'Incomplete link. Open it directly from your email.',
 
@@ -499,7 +499,7 @@ const en: AuthCopy = {
     `Too many wrong codes. Verification is paused for this account: try again in ${m} minute${m > 1 ? 's' : ''}.`,
   mfaLockedUnknown: 'Too many attempts. Try again in a few minutes.',
   mfaSetupFailed:
-    'Could not set up two-factor authentication. Your account exists — reload the page to try again.',
+    'Could not set up two-factor authentication. Your account exists. Reload the page to try again.',
   mfaSetupUnavailable:
     'This organisation requires its own second factor, which cannot be added to your account yet. Contact your administrator.',
   mfaEnrolTitle: 'Turn on two-factor authentication',

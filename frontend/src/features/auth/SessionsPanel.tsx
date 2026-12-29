@@ -44,7 +44,7 @@ const copyFor = (lang: LocaleCode) =>
         confirmAllTitle: 'Sign out every other device?',
         confirmAllBody:
           'Every device except this one is signed out immediately. Use this if you think someone else has access to your account.',
-        alternative: 'Change your password instead — that also ends every session.',
+        alternative: 'Change your password instead. That also ends every session.',
         device: 'Device',
         ipAddress: 'IP address',
         unknown: 'unknown',
@@ -71,7 +71,7 @@ const copyFor = (lang: LocaleCode) =>
         confirmAllTitle: 'Déconnecter tous les autres appareils ?',
         confirmAllBody:
           'Tous les appareils sauf celui-ci sont déconnectés immédiatement. Utilisez ceci si vous pensez que quelqu’un d’autre accède à votre compte.',
-        alternative: 'Changer votre mot de passe — cela met aussi fin à toutes les sessions.',
+        alternative: 'Changer votre mot de passe. Cela met aussi fin à toutes les sessions.',
         device: 'Appareil',
         ipAddress: 'Adresse IP',
         unknown: 'inconnue',

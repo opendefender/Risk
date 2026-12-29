@@ -388,8 +388,8 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
         m = {
           color: 'var(--fg-muted)',
           label: [
-            'Direct interrompu — rechargez pour actualiser',
-            'Live updates stopped — reload to refresh',
+            'Direct interrompu. Rechargez pour actualiser',
+            'Live updates stopped. Reload to refresh',
           ],
           pulse: false,
         };

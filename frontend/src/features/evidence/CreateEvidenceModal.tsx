@@ -214,7 +214,7 @@ export function CreateEvidenceModal({
             label={tr('Nature', 'Nature')}
             hint={tr(
               "Ce qu'un auditeur demande : pas le format du fichier.",
-              'What an auditor asks about — not the file format.',
+              'What an auditor asks about, not the file format.',
             )}
           >
             <div className="flex flex-wrap gap-1.5">

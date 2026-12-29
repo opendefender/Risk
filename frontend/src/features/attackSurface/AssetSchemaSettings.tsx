@@ -198,7 +198,7 @@ export default function AssetSchemaSettings() {
 
         {!isAdmin && (
           <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Lecture seule — modifier un schéma est une action d'administrateur.
+            Lecture seule : modifier un schéma est une action d'administrateur.
           </p>
         )}
 

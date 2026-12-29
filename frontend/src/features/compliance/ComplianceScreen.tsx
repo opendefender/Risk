@@ -89,7 +89,7 @@ export function ComplianceScreen() {
     toast.promise(deleteFramework.mutateAsync(f.id), {
       loading: tr('Suppression…', 'Deleting…'),
       success: tr('Référentiel supprimé', 'Framework deleted'),
-      error: tr('Suppression échouée — réessayez.', 'Delete failed — retry.'),
+      error: tr('Suppression échouée. Réessayez.', 'Delete failed. Retry.'),
     });
   };
 

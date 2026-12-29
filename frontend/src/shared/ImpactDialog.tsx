@@ -101,7 +101,7 @@ export function ImpactDialog({
         /* An explicit "nothing else is affected" rather than an empty region:
            the absence of consequences is itself the answer the user came for. */
         <p className="mb-4 text-sm text-fg-secondary">
-          Aucun objet lié — cette action est sans effet de bord.
+          Aucun objet lié. Cette action est sans effet de bord.
         </p>
       )}
 

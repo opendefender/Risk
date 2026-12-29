@@ -117,7 +117,7 @@ describe('ApiTokensPanel', () => {
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
     expect(toastSuccess).not.toHaveBeenCalledWith('Token created and copied to clipboard');
-    expect(toastSuccess).toHaveBeenCalledWith('Token created — copy it below');
+    expect(toastSuccess).toHaveBeenCalledWith('Token created. Copy it below');
     expect(screen.getByLabelText('Token value')).toHaveValue(SECRET);
   });
 

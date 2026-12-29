@@ -303,8 +303,8 @@ export function ReportsLibraryPage() {
             await createReport.mutateAsync(input);
             toast.success(
               tr(
-                'Rapport en cours de génération — il apparaîtra ici.',
-                'Report is being generated — it will appear here.',
+                'Rapport en cours de génération. Il apparaîtra ici.',
+                'Report is being generated. It will appear here.',
               ),
             );
             setConfiguring(false);

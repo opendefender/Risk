@@ -196,8 +196,8 @@ export function RiskWeightsSettings() {
         {!isAdmin && (
           <div className="mb-4 text-[12.5px] text-ink-muted">
             {tr(
-              'Lecture seule — rôle administrateur requis pour modifier.',
-              'Read-only — the administrator role is required to edit.',
+              'Lecture seule : rôle administrateur requis pour modifier.',
+              'Read-only: the administrator role is required to edit.',
             )}
           </div>
         )}

@@ -179,7 +179,7 @@ export function PostMortemPanel({
             </h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
               {published
-                ? tr('Publié — le compte rendu est figé.', 'Published — the record is frozen.')
+                ? tr('Publié : le compte rendu est figé.', 'Published: the record is frozen.')
                 : tr(
                     'Brouillon. Publier fige le compte rendu et crée les plans de mitigation.',
                     'Draft. Publishing freezes the record and creates the mitigation plans.',
@@ -245,8 +245,8 @@ export function PostMortemPanel({
                 k="root_cause"
                 label={tr('Cause racine', 'Root cause')}
                 hint={tr(
-                  'Pourquoi c’est arrivé — pas ce qui est arrivé. Descendez jusqu’à la décision ou l’absence de décision.',
-                  'Why it happened — not what happened. Go down to the decision, or the missing one.',
+                  'Pourquoi c’est arrivé, et non ce qui est arrivé. Descendez jusqu’à la décision ou l’absence de décision.',
+                  'Why it happened, not what happened. Go down to the decision, or the missing one.',
                 )}
               />
               <Text
@@ -271,8 +271,8 @@ export function PostMortemPanel({
                 k="detection"
                 label={tr('Détection', 'Detection')}
                 hint={tr(
-                  'Comment on l’a su. Y compris « un client nous l’a dit » — c’est le constat qui change les feuilles de route.',
-                  'How we found out. Including "a customer told us" — that is the finding that changes roadmaps.',
+                  'Comment on l’a su, y compris « un client nous l’a dit ». C’est le constat qui change les feuilles de route.',
+                  'How we found out, including "a customer told us". That is the finding that changes roadmaps.',
                 )}
                 rows={2}
               />

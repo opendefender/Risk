@@ -104,8 +104,8 @@ export function MFAPolicyPanel() {
       </div>
       <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
         {tr(
-          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, l'accès est bloqué côté serveur jusqu'à l'activation — sur l'interface comme sur l'API.",
-          'Privileged accounts get a window to enable two-factor authentication. After it expires, access is blocked server-side until they enroll — in the UI and on the API alike.',
+          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, l'accès est bloqué côté serveur jusqu'à l'activation, sur l'interface comme sur l'API.",
+          'Privileged accounts get a window to enable two-factor authentication. After it expires, access is blocked server-side until they enroll, in the UI and on the API alike.',
         )}
       </p>
 
@@ -186,8 +186,8 @@ export function MFAPolicyPanel() {
             {!policy.configured && (
               <div className="mt-1 text-ink-muted">
                 {tr(
-                  `Valeur par défaut (${policy.default_days} jours) — cette organisation n'a pas encore choisi.`,
-                  `Default value (${policy.default_days} days) — this organization has not chosen yet.`,
+                  `Valeur par défaut (${policy.default_days} jours). Cette organisation n'a pas encore choisi.`,
+                  `Default value (${policy.default_days} days). This organization has not chosen yet.`,
                 )}
               </div>
             )}

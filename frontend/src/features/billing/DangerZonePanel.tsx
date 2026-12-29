@@ -32,7 +32,9 @@ export function DangerZonePanel() {
   const submit = async () => {
     try {
       await request.mutateAsync({ confirmName, mfaCode, reason });
-      toast.success('Suppression programmée — délai de grâce de 30 jours, annulable.');
+      toast.success(
+        'Suppression programmée. Elle reste annulable pendant le délai de grâce de 30 jours.',
+      );
       setConfirmName('');
       setMfaCode('');
     } catch (e: unknown) {

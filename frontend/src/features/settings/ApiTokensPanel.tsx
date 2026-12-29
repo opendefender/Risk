@@ -100,8 +100,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
               'Token created and copied to clipboard',
             ),
           );
-        else
-          toast.success(tr('Jeton créé — copiez-le ci-dessous', 'Token created — copy it below'));
+        else toast.success(tr('Jeton créé. Copiez-le ci-dessous', 'Token created. Copy it below'));
       },
       onError: () => toast.error(tr('Création échouée', 'Creation failed')),
     });
@@ -114,8 +113,8 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
         ? toast.success(tr('Jeton copié', 'Token copied'))
         : toast.error(
             tr(
-              'Copie impossible — sélectionnez le jeton et copiez-le à la main.',
-              'Could not copy — select the token and copy it by hand.',
+              'Copie impossible. Sélectionnez le jeton et copiez-le à la main.',
+              'Could not copy. Select the token and copy it by hand.',
             ),
           ),
     );
@@ -330,7 +329,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           revoke.mutate(target.id, {
             onSuccess: () => toast.success(tr('Jeton révoqué', 'Token revoked')),
             onError: () =>
-              toast.error(tr('Révocation échouée — réessayez.', 'Revocation failed — retry.')),
+              toast.error(tr('Révocation échouée. Réessayez.', 'Revocation failed. Retry.')),
           });
         }}
         busy={revoke.isPending}

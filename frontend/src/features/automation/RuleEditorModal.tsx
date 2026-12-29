@@ -306,8 +306,8 @@ export function RuleEditorModal({
             <div className={lbl}>
               <span style={{ color: 'var(--accent-500)' }}>{tr('SI', 'IF')}</span>{' '}
               {tr(
-                'ces conditions sont réunies (optionnel — sans condition, la règle s’applique à tout)',
-                'these conditions hold (optional — with none, the rule matches everything)',
+                'ces conditions sont réunies (optionnel : sans condition, la règle s’applique à tout)',
+                'these conditions hold (optional: with none, the rule matches everything)',
               )}
             </div>
             <div className="grid grid-cols-2 gap-2">

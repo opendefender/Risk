@@ -126,7 +126,7 @@ export function EvidenceLibraryPage() {
       <p className="text-[13px] text-ink-muted -mt-2 mb-4 max-w-[68ch]">
         {tr(
           'Une preuve enregistrée ici peut justifier plusieurs contrôles, dans plusieurs référentiels : inutile de la téléverser à nouveau. Une preuve expirée ou rejetée cesse de justifier quoi que ce soit.',
-          'Evidence recorded here can substantiate several controls across several frameworks — no need to upload it again. Expired or rejected evidence stops substantiating anything.',
+          'Evidence recorded here can substantiate several controls across several frameworks, with no need to upload it again. Expired or rejected evidence stops substantiating anything.',
         )}
       </p>
 

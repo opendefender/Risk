@@ -88,8 +88,8 @@ function ThreatIntelScreen() {
       onSuccess: (r) =>
         toast.success(
           tr(
-            `Flux synchronisé — ${r.total_vulnerabilities} CVE`,
-            `Feed synced — ${r.total_vulnerabilities} CVEs`,
+            `Flux synchronisé : ${r.total_vulnerabilities} CVE`,
+            `Feed synced: ${r.total_vulnerabilities} CVEs`,
           ),
         ),
       onError: () => toast.error(tr('Échec de la synchronisation', 'Sync failed')),

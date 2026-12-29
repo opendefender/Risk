@@ -53,11 +53,11 @@ const MARKS: CoachMark[] = [
     placement: 'bottom',
     fr: {
       title: 'Tout retrouver',
-      body: 'Risques, actifs, vulnérabilités, contrôles, CVE — une seule recherche. Raccourci : ⌘K (ou « / »).',
+      body: 'Une seule recherche pour les risques, actifs, vulnérabilités, contrôles et CVE. Raccourci : ⌘K (ou « / »).',
     },
     en: {
       title: 'Find anything',
-      body: 'Risks, assets, vulnerabilities, controls, CVEs — one search. Shortcut: ⌘K (or “/”).',
+      body: 'One search for risks, assets, vulnerabilities, controls and CVEs. Shortcut: ⌘K (or “/”).',
     },
   },
   {

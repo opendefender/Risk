@@ -78,7 +78,7 @@ export default function UnassignedVulnerabilitiesPage() {
 
       <p className="mb-4 text-[13px]" style={{ color: 'var(--fg-muted)' }}>
         Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant
-        qu'elles ne le sont pas, elles sont priorisées sans criticité métier — c'est-à-dire mal.
+        qu'elles ne le sont pas, elles sont priorisées sans criticité métier, c'est-à-dire mal.
         Votre décision ici est conservée : le prochain scan ne l'écrasera pas.
       </p>
 

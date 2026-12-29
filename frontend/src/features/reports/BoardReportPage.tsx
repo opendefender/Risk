@@ -34,7 +34,7 @@ function formatFCFA(n: number): string {
 
 function provenanceLabel(model: string): string {
   if (!model || model === 'template') return 'Modèle déterministe (sans IA)';
-  return `Rédigé par l'IA — ${model}`;
+  return `Rédigé par l'IA (${model})`;
 }
 
 function StatusBadge({ status }: { status: BoardReport['status'] }) {

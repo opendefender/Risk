@@ -454,8 +454,8 @@ export function IncidentsScreen() {
             icon={Siren}
             title={tr('Aucun incident', 'No incidents')}
             description={tr(
-              'Rien à signaler. Un incident peut être déclaré ici, ou ouvert automatiquement par une règle, un scan ou un flux de menaces — chacun porte alors un bandeau qui dit lequel.',
-              'Nothing to report. An incident can be declared here, or opened automatically by a rule, a scan or a threat feed — each one then carries a banner saying which.',
+              'Rien à signaler. Un incident peut être déclaré ici, ou ouvert automatiquement par une règle, un scan ou un flux de menaces. Chacun porte alors un bandeau qui dit lequel.',
+              'Nothing to report. An incident can be declared here, or opened automatically by a rule, a scan or a threat feed. Each one then carries a banner saying which.',
             )}
             primaryAction={
               canCreate ? (

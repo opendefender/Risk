@@ -84,8 +84,8 @@ export function DeclareIncidentModal({
       });
       toast.success(
         tr(
-          'Incident déclaré — les parties prenantes sont notifiées.',
-          'Incident declared — stakeholders notified.',
+          'Incident déclaré. Les parties prenantes sont notifiées.',
+          'Incident declared. Stakeholders notified.',
         ),
       );
       onCreated?.(inc.id);
@@ -323,8 +323,8 @@ export function DeclareIncidentModal({
                       className={field}
                       style={fieldStyle}
                       aria-label={tr(
-                        `Personne — partie prenante ${i + 1}`,
-                        `Person — stakeholder ${i + 1}`,
+                        `Partie prenante ${i + 1} : personne`,
+                        `Stakeholder ${i + 1}: person`,
                       )}
                       value={sh.user_id ?? ''}
                       onChange={(e) =>
@@ -346,8 +346,8 @@ export function DeclareIncidentModal({
                       className={field}
                       style={fieldStyle}
                       aria-label={tr(
-                        `Rôle — partie prenante ${i + 1}`,
-                        `Role — stakeholder ${i + 1}`,
+                        `Partie prenante ${i + 1} : rôle`,
+                        `Stakeholder ${i + 1}: role`,
                       )}
                       value={sh.role ?? ''}
                       onChange={(e) =>

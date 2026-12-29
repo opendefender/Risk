@@ -122,8 +122,8 @@ export function CveDetailDrawer({
               {isError && (
                 <p className="text-[12px]" style={{ color: 'var(--medium)' }}>
                   {tr(
-                    'Le détail complet n’a pas pu être chargé — voici ce que le flux avait déjà.',
-                    'The full record could not be loaded — this is what the feed already had.',
+                    'Le détail complet n’a pas pu être chargé. Voici ce que le flux avait déjà.',
+                    'The full record could not be loaded. This is what the feed already had.',
                   )}
                 </p>
               )}

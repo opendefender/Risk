@@ -216,8 +216,8 @@ export function ScoreExplainer({
           </ul>
           <div className="text-[11.5px] text-ink-muted mt-1.5 leading-snug">
             {tr(
-              'Ces facteurs sont exclus du calcul et leur poids redistribué — une donnée absente n’est jamais comptée comme un bon résultat.',
-              'These factors are excluded and their weight redistributed — a missing signal is never counted as a good one.',
+              'Ces facteurs sont exclus du calcul et leur poids redistribué. Une donnée absente n’est jamais comptée comme un bon résultat.',
+              'These factors are excluded and their weight redistributed. A missing signal is never counted as a good one.',
             )}
           </div>
         </div>

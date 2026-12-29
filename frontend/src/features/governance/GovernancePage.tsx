@@ -411,8 +411,8 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
             icon={FileClock}
             title={tr('La piste d’audit est vide', 'The audit trail is empty')}
             description={tr(
-              'Chaque création, modification et suppression d’une entité auditée est enregistrée ici — qui, quoi, quand, et le détail Avant → Après. Elle se remplit dès votre première action.',
-              'Every create, update and delete on an audited entity is recorded here — who, what, when, and the before/after diff. It fills up with your first action.',
+              'Chaque création, modification et suppression d’une entité auditée est enregistrée ici : qui, quoi, quand, et le détail Avant → Après. Elle se remplit dès votre première action.',
+              'Every create, update and delete on an audited entity is recorded here: who, what, when, and the before/after diff. It fills up with your first action.',
             )}
           />
         }
@@ -625,8 +625,8 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
     if (decision === 'reject' && !comment.trim()) {
       toast.error(
         tr(
-          'Un commentaire est obligatoire pour refuser — dites ce qui devrait changer.',
-          'A comment is required to refuse — say what would have to change.',
+          'Un commentaire est obligatoire pour refuser. Dites ce qui devrait changer.',
+          'A comment is required to refuse. Say what would have to change.',
         ),
       );
       return;
@@ -796,8 +796,8 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={tr(
-                'Commentaire — obligatoire pour refuser',
-                'Comment — required to refuse',
+                'Commentaire (obligatoire pour refuser)',
+                'Comment (required to refuse)',
               )}
               className="flex-1 min-w-[160px] h-9 px-2.5 rounded-[9px] bg-transparent text-[13px]"
               style={{ border: '1px solid var(--border-strong)' }}
@@ -992,8 +992,8 @@ function DelegationsView() {
           icon={UserPlus}
           title={tr('Aucune délégation', 'No delegations')}
           description={tr(
-            'Une délégation confie temporairement vos droits à un collègue — pendant un congé, par exemple. Elle expire d’elle-même à la date de fin.',
-            'A delegation temporarily hands your rights to a colleague — during leave, for instance. It expires on its own end date.',
+            'Une délégation confie temporairement vos droits à un collègue, pendant un congé par exemple. Elle expire d’elle-même à la date de fin.',
+            'A delegation temporarily hands your rights to a colleague, during leave for instance. It expires on its own end date.',
           )}
         />
       ) : (
@@ -1392,8 +1392,8 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
       </div>
       <p className="text-[11.5px] -mt-2" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          '0 = n’expire jamais. Sinon, une demande non décidée dans le délai se clôt comme « expirée » — ce qui n’est pas un refus.',
-          '0 = never expires. Otherwise a request nobody decides in time closes as "expired" — which is not a refusal.',
+          '0 = n’expire jamais. Sinon, une demande non décidée dans le délai se clôt comme « expirée », ce qui n’est pas un refus.',
+          '0 = never expires. Otherwise a request nobody decides in time closes as "expired", which is not a refusal.',
         )}
       </p>
       <div>

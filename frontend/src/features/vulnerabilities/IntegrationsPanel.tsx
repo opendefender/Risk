@@ -341,7 +341,7 @@ function IntegrationForm({
     try {
       const res = await pull.mutateAsync(existing.id);
       toast.success(
-        tr(`Pull terminé — ${res.received} findings`, `Pull complete — ${res.received} findings`),
+        tr(`Pull terminé : ${res.received} findings`, `Pull complete: ${res.received} findings`),
       );
     } catch (e) {
       const msg = e instanceof Error ? e.message : tr('Échec du pull', 'Pull failed');
@@ -441,8 +441,8 @@ function IntegrationForm({
               placeholder={
                 existing?.has_credentials
                   ? tr(
-                      '•••••• (configuré — laisser vide pour conserver)',
-                      '•••••• (configured — leave blank to keep)',
+                      '•••••• (configuré, laisser vide pour conserver)',
+                      '•••••• (configured, leave blank to keep)',
                     )
                   : ''
               }

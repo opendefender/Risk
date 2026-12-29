@@ -156,7 +156,7 @@ export function AcceptInvitationPage() {
         try {
           await login(preview.email, password);
         } catch {
-          toast.info(tr('Compte créé — connectez-vous.', 'Account created — please sign in.'));
+          toast.info(tr('Compte créé. Connectez-vous.', 'Account created. Please sign in.'));
         }
       }
       setDone({

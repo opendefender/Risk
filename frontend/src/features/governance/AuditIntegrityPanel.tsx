@@ -154,12 +154,12 @@ export function AuditIntegrityPanel({
                 ? tr('Vérification de la chaîne…', 'Verifying the chain…')
                 : valid
                   ? tr(
-                      'Chaîne intacte — aucune altération détectée',
-                      'Chain intact — no alteration detected',
+                      'Chaîne intacte, aucune altération détectée',
+                      'Chain intact, no alteration detected',
                     )
                   : tr(
-                      'Chaîne rompue — le journal a été altéré',
-                      'Chain broken — the journal has been altered',
+                      'Chaîne rompue : le journal a été altéré',
+                      'Chain broken: the journal has been altered',
                     )}
             </p>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
@@ -245,8 +245,8 @@ export function AuditIntegrityPanel({
               <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
                 {days === 0
                   ? tr(
-                      'Conservation illimitée — rien n’est jamais supprimé.',
-                      'Kept forever — nothing is ever deleted.',
+                      'Conservation illimitée : rien n’est jamais supprimé.',
+                      'Kept forever: nothing is ever deleted.',
                     )
                   : tr(
                       `Les entrées de plus de ${days} jours sont purgées. La purge est scellée : la chaîne reste vérifiable de part et d’autre de la coupure.`,

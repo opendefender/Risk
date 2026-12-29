@@ -113,12 +113,12 @@ export function ScoreStep() {
       subtitle={
         target
           ? tr(
-              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs — c’est le score qui sera enregistré sur ce risque.',
-              'Likelihood and impact. The matrix updates as you move the sliders — this is the score that will be saved on this risk.',
+              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs. C’est le score qui sera enregistré sur ce risque.',
+              'Likelihood and impact. The matrix updates as you move the sliders. This is the score that will be saved on this risk.',
             )
           : tr(
-              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs — c’est le score que le moteur calculera.',
-              'Likelihood and impact. The matrix updates as you move the sliders — this is the score the engine will compute.',
+              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs. C’est le score que le moteur calculera.',
+              'Likelihood and impact. The matrix updates as you move the sliders. This is the score the engine will compute.',
             )
       }
       onBack={() => go({ probability, impact }, -1)}
@@ -129,8 +129,8 @@ export function ScoreStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n’est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -398,8 +398,8 @@ export function CoverStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n’est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -416,8 +416,8 @@ export function CoverStep() {
           data-testid="cover-unavailable"
         >
           {tr(
-            'Le résiduel sera calculé dès qu’un référentiel sera importé — nous vous le montrerons à l’écran suivant.',
-            'The residual is computed as soon as a framework is imported — we will show it on the next screen.',
+            'Le résiduel sera calculé dès qu’un référentiel sera importé. Nous vous le montrerons à l’écran suivant.',
+            'The residual is computed as soon as a framework is imported. We will show it on the next screen.',
           )}
         </div>
       )}
@@ -478,8 +478,8 @@ function ResidualCard({
           </div>
           <div className="text-[12px] text-ink-soft mt-3" role="status" aria-live="polite">
             {tr(
-              `${risk.residual.coverage.applicable} contrôle(s) rattaché(s) — réduction de ${risk.residual.reduction}`,
-              `${risk.residual.coverage.applicable} control(s) mapped — down by ${risk.residual.reduction}`,
+              `${risk.residual.coverage.applicable} contrôle(s) rattaché(s), soit une réduction de ${risk.residual.reduction}`,
+              `${risk.residual.coverage.applicable} control(s) mapped, down by ${risk.residual.reduction}`,
             )}
           </div>
         </>

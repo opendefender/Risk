@@ -213,8 +213,8 @@ export function ScanConfigDrawer({
             <>
               <Field
                 label={tr(
-                  'Cibles (une par ligne — CIDR ≤ /24 ou hôte)',
-                  'Targets (one per line — CIDR ≤ /24 or host)',
+                  'Cibles (un CIDR ≤ /24 ou un hôte par ligne)',
+                  'Targets (one CIDR ≤ /24 or host per line)',
                 )}
               >
                 <textarea

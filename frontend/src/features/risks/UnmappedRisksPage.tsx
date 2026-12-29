@@ -45,8 +45,8 @@ export function UnmappedRisksPage() {
       />
       <p className="mb-4 max-w-[72ch] text-[13px] text-ink-muted">
         {tr(
-          "Ces risques ne sont rattachés à aucun contrôle de conformité. Le mapping reste facultatif à la création — c'est ici qu'on rattrape le retard.",
-          'These risks are not linked to any compliance control. Mapping stays optional at creation — this is where the backlog gets caught up.',
+          "Ces risques ne sont rattachés à aucun contrôle de conformité. Le mapping reste facultatif à la création. C'est ici qu'on rattrape le retard.",
+          'These risks are not linked to any compliance control. Mapping stays optional at creation. This is where the backlog gets caught up.',
         )}
       </p>
 
@@ -78,8 +78,8 @@ export function UnmappedRisksPage() {
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div className="border-b border-border px-4 py-2.5 text-[12px] text-ink-muted">
             {tr(
-              `${sorted.length} risque(s) sans référentiel — les plus exposés d'abord.`,
-              `${sorted.length} risk(s) without a framework — most exposed first.`,
+              `${sorted.length} risque(s) sans référentiel, les plus exposés d'abord.`,
+              `${sorted.length} risk(s) without a framework, most exposed first.`,
             )}
           </div>
           <ul className="divide-y divide-border">

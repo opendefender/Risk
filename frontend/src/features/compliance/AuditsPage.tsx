@@ -96,8 +96,8 @@ export function AuditsPage() {
     if (!a.framework_id) {
       toast.error(
         tr(
-          'Cet audit couvre le programme entier — rattachez-le à un référentiel.',
-          'This audit is program-wide — scope it to a framework.',
+          'Cet audit couvre le programme entier. Rattachez-le à un référentiel.',
+          'This audit is program-wide. Scope it to a framework.',
         ),
       );
       return;

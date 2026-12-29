@@ -140,7 +140,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         </span>
         {!source.hash_valid && (
           <strong style={{ color: 'var(--critical)' }}>
-            {tr('— entrée altérée depuis son scellement', '— entry altered since it was sealed')}
+            {tr('entrée altérée depuis son scellement', 'entry altered since it was sealed')}
           </strong>
         )}
       </div>
@@ -241,8 +241,8 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         <span className="text-ink-muted">/{RISK_SCORE_MAX}</span>
         <div className="text-[12px] text-ink-muted mt-2 font-sans">
           {tr(
-            'Score P×I×C, sur 30 : Probabilité × Impact × Criticité de l’actif — seuils : critique ≥ 7 · élevé ≥ 4 · moyen ≥ 2',
-            'P×I×C score, out of 30: Probability × Impact × Asset criticality — bands: critical ≥ 7 · high ≥ 4 · medium ≥ 2',
+            'Score P×I×C, sur 30 : Probabilité × Impact × Criticité de l’actif. Seuils : critique ≥ 7 · élevé ≥ 4 · moyen ≥ 2',
+            'P×I×C score, out of 30: Probability × Impact × Asset criticality. Bands: critical ≥ 7 · high ≥ 4 · medium ≥ 2',
           )}
         </div>
       </div>

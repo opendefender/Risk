@@ -231,8 +231,8 @@ function RulesView({
           icon={Workflow}
           title={tr('Aucune règle pour l’instant', 'No rules yet')}
           description={tr(
-            'Une règle enchaîne des actions — ouvrir un risque, alerter, démarrer un SLA — dès qu’un événement survient. Partez d’un modèle prêt à l’emploi, testez-le sur vos vraies données, puis activez-le.',
-            'A rule chains actions — open a risk, alert, start an SLA — the moment an event happens. Start from a ready-made template, test it on your real data, then switch it on.',
+            'Une règle enchaîne des actions (ouvrir un risque, alerter, démarrer un SLA) dès qu’un événement survient. Partez d’un modèle prêt à l’emploi, testez-le sur vos vraies données, puis activez-le.',
+            'A rule chains actions (open a risk, alert, start an SLA) the moment an event happens. Start from a ready-made template, test it on your real data, then switch it on.',
           )}
           primaryAction={
             canWrite ? (
@@ -494,8 +494,8 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
       await adoptTemplate.mutateAsync({ key });
       toast.success(
         tr(
-          `« ${name} » ajoutée — suspendue. Testez-la, puis activez-la.`,
-          `"${name}" added — suspended. Test it, then switch it on.`,
+          `« ${name} » ajoutée. Elle est suspendue : testez-la, puis activez-la.`,
+          `"${name}" added. It is suspended: test it, then switch it on.`,
         ),
       );
       onClose();
@@ -915,8 +915,8 @@ const CHANNEL_ROWS: {
     icon: Bell,
     title: 'In-app',
     hint: {
-      fr: 'Toujours disponible — la cloche de l’application.',
-      en: 'Always available — the in-app bell.',
+      fr: 'La cloche de l’application, toujours disponible.',
+      en: 'The in-app bell, always available.',
     },
   },
   {
@@ -954,8 +954,8 @@ const CHANNEL_ROWS: {
     icon: Smartphone,
     title: 'SMS',
     hint: {
-      fr: 'Passerelle HTTP générique — les noms de champs sont configurables, aucun opérateur n’est imposé.',
-      en: 'Generic HTTP gateway — field names are configurable, no operator is assumed.',
+      fr: 'Passerelle HTTP générique. Les noms de champs sont configurables et aucun opérateur n’est imposé.',
+      en: 'Generic HTTP gateway. Field names are configurable and no operator is assumed.',
     },
   },
 ];
@@ -1086,7 +1086,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
             style={inputStyle}
             placeholder={
               cfg?.has_slack
-                ? tr('Configuré — coller pour remplacer', 'Configured — paste to replace')
+                ? tr('Configuré (coller pour remplacer)', 'Configured (paste to replace)')
                 : 'https://hooks.slack.com/services/…'
             }
             value={form.slack_url ?? ''}
@@ -1101,7 +1101,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
             style={inputStyle}
             placeholder={
               cfg?.has_teams
-                ? tr('Configuré — coller pour remplacer', 'Configured — paste to replace')
+                ? tr('Configuré (coller pour remplacer)', 'Configured (paste to replace)')
                 : 'https://outlook.office.com/webhook/…'
             }
             value={form.teams_url ?? ''}
@@ -1117,7 +1117,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               style={inputStyle}
               placeholder={
                 cfg?.has_webhook
-                  ? tr('Configuré — coller pour remplacer', 'Configured — paste to replace')
+                  ? tr('Configuré (coller pour remplacer)', 'Configured (paste to replace)')
                   : 'https://example.com/hooks/openrisk'
               }
               value={form.webhook_url ?? ''}
@@ -1143,8 +1143,8 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               placeholder={
                 cfg?.has_sms
                   ? tr(
-                      'Passerelle configurée — coller pour remplacer',
-                      'Gateway configured — paste to replace',
+                      'Passerelle configurée (coller pour remplacer)',
+                      'Gateway configured (paste to replace)',
                     )
                   : 'https://api.operator.example/sms'
               }
@@ -1279,7 +1279,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
                 <span>
                   {res.detail}
                   {res.recipients ? ` · ${res.recipients}` : ''}
-                  {res.error ? ` — ${res.error}` : ''}
+                  {res.error ? ` · ${res.error}` : ''}
                 </span>
               </div>
             )}
