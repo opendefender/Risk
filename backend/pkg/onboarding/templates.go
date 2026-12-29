@@ -456,7 +456,37 @@ func SuggestedFrameworks(sector, country, goal string) []string {
 	add(sectorFrameworks[sector]...)
 	add("iso27001-2022")
 
-	return ordered
+	return withoutForeignBankingZone(ordered, normaliseCountry(country))
+}
+
+// The two regional banking supervisors cover disjoint countries: COBAC the
+// CEMAC zone, BCEAO the UEMOA zone. A goal such as "Track COBAC compliance"
+// used to bring both, so a Cameroonian bank was offered BCEAO/UEMOA, which has
+// no authority over it (#1863). With a known country, the other zone's
+// framework is dropped. Outside both zones, a goal the user picked keeps both:
+// a group may supervise a subsidiary in either.
+var (
+	cemacCountries = map[string]bool{"CM": true, "GA": true, "CG": true, "TD": true, "CF": true, "GQ": true}
+	uemoaCountries = map[string]bool{"SN": true, "CI": true, "BJ": true, "BF": true, "ML": true, "NE": true, "TG": true, "GW": true}
+)
+
+func withoutForeignBankingZone(keys []string, country string) []string {
+	drop := ""
+	switch {
+	case cemacCountries[country]:
+		drop = "bceao"
+	case uemoaCountries[country]:
+		drop = "cobac"
+	default:
+		return keys
+	}
+	out := keys[:0:0]
+	for _, k := range keys {
+		if k != drop {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // normaliseCountry upper-cases a 2-letter code and leaves anything else alone
