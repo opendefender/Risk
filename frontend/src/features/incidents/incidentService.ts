@@ -21,6 +21,10 @@ export interface Incident {
   source: string;
   external_id?: string;
   reported_by: string;
+  /** Resolved server-side from reported_by; absent for a legacy free-text value. */
+  reported_by_name?: string;
+  /** reported_by is a user id that no account holds any more. */
+  reported_by_deleted?: boolean;
   assigned_to?: string;
   risk_id?: number | null;
   risk_ids?: string[] | null;
@@ -308,6 +312,7 @@ export async function exportIncidentsCsv(params: IncidentListParams = {}): Promi
     ['status', (i) => i.status],
     ['source', (i) => i.source],
     ['reported_by', (i) => i.reported_by],
+    ['reported_by_name', (i) => i.reported_by_name],
     ['assigned_to', (i) => i.assigned_to],
     ['resolution', (i) => i.resolution],
     ['created_at', (i) => i.created_at],

@@ -82,6 +82,12 @@ func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCre
 	if err != nil {
 		return nil, err
 	}
+	// #1878: same rule for assets. The form offers only the tenant's inventory,
+	// and the server holds the line for any other client.
+	assetIDs, err := s.checkAssetIDs(tenantID, req.AssetIDs)
+	if err != nil {
+		return nil, err
+	}
 
 	// Convert assets to JSON
 	assetsJSON, _ := json.Marshal(req.ImpactedAssets)
@@ -103,7 +109,7 @@ func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCre
 		RiskID:         req.RiskID,
 		ImpactedAssets: assetsJSON,
 		RiskIDs:        domain.StringList(riskIDs),
-		AssetIDs:       domain.StringList(req.AssetIDs),
+		AssetIDs:       domain.StringList(assetIDs),
 		Stakeholders:   domain.IncidentStakeholderList(req.Stakeholders),
 
 		Origin:            origin,
@@ -141,6 +147,7 @@ func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCre
 		s.notifier.NotifyDeclared(context.Background(), incident)
 	}
 
+	s.resolveReporters(incident)
 	return incident, nil
 }
 
@@ -150,20 +157,32 @@ func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCre
 // not-found with the same message for both, so the answer is no existence
 // oracle (#1520). Duplicates are collapsed before the lookup.
 func (s *IncidentService) checkRiskIDs(tenantID string, riskIDs []string) ([]string, error) {
-	if len(riskIDs) == 0 {
-		return riskIDs, nil
+	return s.checkOwnedIDs(tenantID, riskIDs, &domain.Risk{}, "risk", "risk_ids")
+}
+
+// checkAssetIDs is checkRiskIDs for asset_ids (#1878): one tenant-scoped query,
+// and a foreign id answers exactly like an unknown one.
+func (s *IncidentService) checkAssetIDs(tenantID string, assetIDs []string) ([]string, error) {
+	return s.checkOwnedIDs(tenantID, assetIDs, &domain.Asset{}, "asset", "asset_ids")
+}
+
+// checkOwnedIDs verifies that every id belongs to the tenant, in the table of
+// model, and returns the ids canonicalised and de-duplicated.
+func (s *IncidentService) checkOwnedIDs(tenantID string, rawIDs []string, model any, kind, field string) ([]string, error) {
+	if len(rawIDs) == 0 {
+		return rawIDs, nil
 	}
 	tid, err := uuid.Parse(tenantID)
 	if err != nil || tid == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("no tenant")
 	}
 	seen := map[uuid.UUID]struct{}{}
-	ids := make([]uuid.UUID, 0, len(riskIDs))
-	canonical := make([]string, 0, len(riskIDs))
-	for _, raw := range riskIDs {
+	ids := make([]uuid.UUID, 0, len(rawIDs))
+	canonical := make([]string, 0, len(rawIDs))
+	for _, raw := range rawIDs {
 		id, perr := uuid.Parse(strings.TrimSpace(raw))
 		if perr != nil {
-			return nil, domain.NewValidationError("risk_ids must contain risk ids (UUIDs)")
+			return nil, domain.NewValidationError(field + " must contain " + kind + " ids (UUIDs)")
 		}
 		if _, dup := seen[id]; dup {
 			continue
@@ -173,10 +192,10 @@ func (s *IncidentService) checkRiskIDs(tenantID string, riskIDs []string) ([]str
 		canonical = append(canonical, id.String())
 	}
 	var found []string
-	if err := s.db.Model(&domain.Risk{}).
+	if err := s.db.Model(model).
 		Where("tenant_id = ? AND id IN ?", tid, ids).
 		Pluck("id", &found).Error; err != nil {
-		return nil, fmt.Errorf("failed to verify risk_ids: %w", err)
+		return nil, fmt.Errorf("failed to verify %s: %w", field, err)
 	}
 	owned := make(map[uuid.UUID]struct{}, len(found))
 	for _, f := range found {
@@ -186,7 +205,7 @@ func (s *IncidentService) checkRiskIDs(tenantID string, riskIDs []string) ([]str
 	}
 	for _, id := range ids {
 		if _, ok := owned[id]; !ok {
-			return nil, domain.NewNotFoundError("risk", id.String())
+			return nil, domain.NewNotFoundError(kind, id.String())
 		}
 	}
 	return canonical, nil
@@ -209,6 +228,7 @@ func (s *IncidentService) GetIncident(tenantID string, incidentID uint) (*domain
 		}
 		return nil, fmt.Errorf("incident not found: %w", err)
 	}
+	s.resolveReporters(&incident)
 	return &incident, nil
 }
 
@@ -248,7 +268,75 @@ func (s *IncidentService) ListIncidents(tenantID string, query domain.IncidentQu
 		return nil, 0, fmt.Errorf("failed to list incidents: %w", err)
 	}
 
+	ptrs := make([]*domain.Incident, len(incidents))
+	for i := range incidents {
+		ptrs[i] = &incidents[i]
+	}
+	s.resolveReporters(ptrs...)
 	return incidents, total, nil
+}
+
+// resolveReporters fills ReporterName from reported_by, in one lookup per call
+// (#1878). Users are global rows; the ids come from incidents already read
+// under the caller's tenant filter, so the query is gated through its parent
+// entity, the same rule as GormUserRepository.EmailsByIDs.
+//
+// A reported_by that is a user id nobody holds any more is flagged deleted. A
+// value that is not a UUID is a legacy free-text name and is left as it is.
+// A failed lookup degrades to no names, never to a failed read.
+func (s *IncidentService) resolveReporters(incidents ...*domain.Incident) {
+	seen := map[uuid.UUID]struct{}{}
+	ids := make([]uuid.UUID, 0, len(incidents))
+	for _, inc := range incidents {
+		if inc == nil {
+			continue
+		}
+		id, err := uuid.Parse(strings.TrimSpace(inc.ReportedBy))
+		if err != nil || id == uuid.Nil {
+			continue
+		}
+		if _, dup := seen[id]; !dup {
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	var rows []struct {
+		ID       uuid.UUID
+		Email    string
+		FullName string
+	}
+	if err := s.db.Model(&domain.User{}).
+		Select("id", "email", "full_name").
+		Where("id IN ?", ids).
+		Find(&rows).Error; err != nil {
+		log.Printf("Warning: failed to resolve incident reporters: %v", err)
+		return
+	}
+	names := make(map[uuid.UUID]string, len(rows))
+	for _, r := range rows {
+		name := strings.TrimSpace(r.FullName)
+		if name == "" {
+			name = r.Email
+		}
+		names[r.ID] = name
+	}
+	for _, inc := range incidents {
+		if inc == nil {
+			continue
+		}
+		id, err := uuid.Parse(strings.TrimSpace(inc.ReportedBy))
+		if err != nil || id == uuid.Nil {
+			continue
+		}
+		if name, ok := names[id]; ok {
+			inc.ReporterName = name
+		} else {
+			inc.ReporterDeleted = true
+		}
+	}
 }
 
 // UpdateIncident updates an incident

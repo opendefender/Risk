@@ -25,6 +25,10 @@ type Incident struct {
 	Source         string         `json:"source"`                   // internal, external, third_party
 	ExternalID     string         `gorm:"index" json:"external_id"` // external system ref (TheHive, OpenCTI, etc)
 	ReportedBy     string         `json:"reported_by"`              // user who reported
+	// ReporterName and ReporterDeleted are computed on read, never stored
+	// (#1878): reported_by holds a user id, and nobody reads a UUID as a name.
+	ReporterName    string `gorm:"-" json:"reported_by_name,omitempty"`
+	ReporterDeleted bool   `gorm:"-" json:"reported_by_deleted,omitempty"`
 	AssignedTo     string         `json:"assigned_to"`              // Deprecated: free-text member, superseded by Ownership.AssigneeID
 	RiskID         *uint          `gorm:"index" json:"risk_id"`     // Deprecated: risks use UUIDs; see RiskIDs
 	ImpactedAssets datatypes.JSON `gorm:"type:jsonb" json:"impacted_assets"`
