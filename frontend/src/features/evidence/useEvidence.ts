@@ -4,7 +4,7 @@
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { evidenceService } from '../../services/evidenceService';
+import { evidenceService, type EvidenceUploadOptions } from '../../services/evidenceService';
 import { OVERVIEW_QUERY_KEY } from '../compliance/useCompliance';
 import type {
   EvidenceFilter,
@@ -62,8 +62,26 @@ function useEvidenceMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) 
   });
 }
 
+/**
+ * Records one artifact. Never replayed automatically: the app-wide policy would
+ * send a refused file four times before showing why, and replaying a create
+ * whose answer was lost would file the same proof twice. The dialog offers the
+ * retry instead (#1924).
+ */
 export function useCreateEvidence() {
-  return useEvidenceMutation((input: CreateEvidenceInput) => evidenceService.create(input));
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      input,
+      options,
+    }: {
+      input: CreateEvidenceInput;
+      options?: EvidenceUploadOptions;
+    }) => evidenceService.create(input, options),
+    retry: false,
+    // On settle, not on success: an upload stopped midway may already be saved.
+    onSettled: () => invalidateEvidenceQueries(queryClient),
+  });
 }
 
 export function useUpdateEvidence() {

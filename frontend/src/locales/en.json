@@ -2799,7 +2799,40 @@
       "derivation": "Assurance starts from the collection method, one level lower when the signature is not verified, two levels lower without a signature.",
       "methodUnknown": "Unknown method"
     },
-    "extendValidityDate": "New validity date"
+    "extendValidityDate": "New validity date",
+    "upload": {
+      "files": "Files",
+      "nothingAttached": "Add a file, a link or a description. Without one, this evidence proves nothing.",
+      "controlsSelected": {
+        "one": "{count} control selected",
+        "other": "{count} controls selected"
+      },
+      "choose": "Choose files, or drop them here",
+      "drop": "Drop the files here",
+      "hint": "Optional: evidence can be a link or a written statement. 3 MB at most per file.",
+      "manyHint": "Each file is recorded as its own evidence, with the same details.",
+      "titleManyHint": "With several files, the file name is added to the title.",
+      "remove": "Remove {name}",
+      "progress": "Upload of {name}",
+      "queued": "Waiting",
+      "uploading": "{percent}%",
+      "saving": "Saving…",
+      "done": "Saved",
+      "failed": "Not saved",
+      "tooLarge": "This file is larger than 3 MB.",
+      "empty": "This file is empty.",
+      "removeRefused": "Remove the files that cannot be sent before saving.",
+      "summary": {
+        "one": "{done} of {count} file saved",
+        "other": "{done} of {count} files saved"
+      },
+      "partial": "Some files were not saved. Files already saved will not be sent again.",
+      "retry": "Retry",
+      "recorded": {
+        "one": "Evidence recorded",
+        "other": "{count} pieces of evidence recorded"
+      }
+    }
   },
   "boardReport": {
     "generate": {
