@@ -45,7 +45,8 @@ var scannedHandlerPrefixes = []string{
 // allowlist: "relative/path.go:identifier" -> why it is safe. Keep it empty
 // unless a name merely LOOKS secret; every entry needs a reason.
 var allowlist = map[string]string{
-	"internal/handler/seed_admin.go:PasswordFile": "the PATH of the 0600 file holding the generated admin password, never its content (seed_admin.go documents it)",
+	"internal/handler/seed_admin.go:SetupTokenFile": "the PATH of the 0600 file holding the one-time setup token, never its content (seed_admin.go and infrastructure/setuptoken document it)",
+	"internal/handler/seed_admin.go:PasswordFile":   "the PATH of the 0600 file holding the generated admin password, never its content (seed_admin.go documents it)",
 }
 
 var logMethods = map[string]bool{

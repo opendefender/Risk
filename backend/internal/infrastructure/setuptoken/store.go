@@ -79,11 +79,15 @@ func (s *Store) Ensure() (created bool, err error) {
 	if s.usable() {
 		return false, nil
 	}
-	if _, statErr := os.Stat(s.path); statErr == nil {
-		// Malformed, or readable by others: it may have leaked, replace it.
-		if rmErr := os.Remove(s.path); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
-			return false, &WriteError{Path: s.path, Err: rmErr}
-		}
+	// A file that exists but is unusable (malformed, or readable by others, so
+	// it may have leaked) is replaced in place. Never removed first: between a
+	// remove and a publish another replica could have written a good token,
+	// which the remove would destroy.
+	_, statErr := os.Stat(s.path)
+	replace := statErr == nil
+	if replace && s.usable() {
+		// It appeared, valid, since the first look: another replica won.
+		return false, nil
 	}
 
 	raw := make([]byte, tokenBytes)
@@ -92,7 +96,7 @@ func (s *Store) Ensure() (created bool, err error) {
 	}
 	token := base64.RawURLEncoding.EncodeToString(raw)
 
-	won, err := s.publish(token)
+	won, err := s.publish(token, replace)
 	if err != nil {
 		return false, &WriteError{Path: s.path, Err: err}
 	}
@@ -102,9 +106,10 @@ func (s *Store) Ensure() (created bool, err error) {
 	return won, nil
 }
 
-// publish writes token to a private temporary file and puts it at s.path
-// without replacing an existing file. It returns false when the path was taken.
-func (s *Store) publish(token string) (bool, error) {
+// publish writes token to a private temporary file and puts it at s.path.
+// Unless replace is set it never replaces an existing file, and returns false
+// when the path was taken.
+func (s *Store) publish(token string, replace bool) (bool, error) {
 	dir := filepath.Dir(s.path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return false, err
@@ -128,6 +133,12 @@ func (s *Store) publish(token string) (bool, error) {
 		return false, err
 	}
 
+	if replace {
+		if err := os.Rename(tmpName, s.path); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
 	if err := os.Link(tmpName, s.path); err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return false, nil
