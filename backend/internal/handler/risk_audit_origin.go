@@ -11,6 +11,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 )
@@ -25,7 +26,7 @@ const (
 // riskAuditOrigin is the origin recorded for a lifecycle change.
 func riskAuditOrigin(c *fiber.Ctx, actorID uuid.UUID) domain.AuditOrigin {
 	o := domain.AuditOrigin{
-		IPAddress: riskOriginText(c.IP(), riskOriginIPMax),
+		IPAddress: riskOriginText(clientip.FromFiber(c), riskOriginIPMax),
 		UserAgent: riskOriginText(c.Get("User-Agent"), 0),
 		RequestID: riskOriginText(middleware.RequestID(c), riskOriginRequestIDMax),
 		Method:    riskOriginText(c.Method(), riskOriginMethodMax),

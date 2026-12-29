@@ -128,7 +128,7 @@ RÉSULTAT FINAL:
 ACCÈS DE DÉMO:
 ═══════════════════════════════════════════════════════════════════════════
 
-Email: admin@opendefender.io
+Email: admin@opendefender.app
 Mot de passe: celui de INITIAL_ADMIN_PASSWORD, ou celui généré au premier
 démarrage dans /app/secrets/initial_admin_password. Aucun mot de passe par
 défaut n'existe.
@@ -273,7 +273,7 @@ Expected: Login page loads
 TEST 3: Authentication
 ──────────────────────
 1. Open: https://openrisk-xxxx.vercel.app
-2. Email: admin@opendefender.io
+2. Email: admin@opendefender.app
 3. Password: INITIAL_ADMIN_PASSWORD, or the one generated in
    /app/secrets/initial_admin_password on first boot
 4. Expected: Dashboard loads

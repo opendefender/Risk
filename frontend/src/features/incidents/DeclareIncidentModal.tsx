@@ -13,6 +13,8 @@ import { toast } from 'sonner';
 import { Siren, X, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
+import { useI18n } from '../../hooks/useI18n';
+import { assetTypeLabel } from '../../shared/labels';
 import { useIncidents } from './useIncidents';
 import { apiErrorMessage } from '../../lib/apiError';
 import { SEVERITIES, SEV, TYPES } from './incidentMeta';
@@ -32,6 +34,7 @@ export function DeclareIncidentModal({
   onCreated?: (id: number) => void;
 }) {
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { createIncident } = useIncidents();
 
@@ -253,7 +256,9 @@ export function DeclareIncidentModal({
                     onChange={() => toggleIn(assetIDs, setAssetIDs, a.id)}
                   />
                   <span style={{ color: 'var(--fg-primary)' }}>{a.name}</span>
-                  <span style={{ color: 'var(--fg-secondary)' }}>· {a.type}</span>
+                  <span style={{ color: 'var(--fg-secondary)' }}>
+                    · {assetTypeLabel(t, a.type)}
+                  </span>
                 </label>
               ))}
             </div>

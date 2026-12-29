@@ -38,7 +38,7 @@ func sampleData() ComplianceReportData {
 		FrameworkName:    "ISO/IEC 27001",
 		FrameworkVersion: "2022",
 		GeneratedAt:      time.Date(2026, 7, 9, 10, 30, 0, 0, time.UTC),
-		GeneratedBy:      "admin@opendefender.io",
+		GeneratedBy:      "admin@opendefender.app",
 		Total:            56,
 		Applicable:       50,
 		Implemented:      20,

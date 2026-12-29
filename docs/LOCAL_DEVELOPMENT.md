@@ -73,7 +73,7 @@ If your dev stack was started before #1243, stop it once with
 - **Backend API**: http://localhost:8080/api/v1
 - **Health Check**: http://localhost:8080/api/v1/health
 
-Sign in as `admin@opendefender.io`. If you did not set `INITIAL_ADMIN_PASSWORD`,
+Sign in as `admin@opendefender.app`. If you did not set `INITIAL_ADMIN_PASSWORD`,
 the generated password is in the backend's secrets volume, never in the logs:
 
 ```bash

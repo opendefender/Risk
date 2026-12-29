@@ -103,7 +103,7 @@ outside the free grant.
 The core is not reserved. An organization that cannot accept the AGPL's terms may ask
 us for a commercial license to the core instead.
 
-Contact: **licensing@opendefender.io**
+Contact: **licensing@opendefender.app**
 
 ## What is in the Enterprise Edition
 

@@ -9,6 +9,8 @@ import { CheckCircle2, HelpCircle, Link2Off, ShieldQuestion, Users } from 'lucid
 import { PageFrame, PageHeader, Btn, EmptyState, SkeletonRows } from '../../shared/ui';
 import { useToast } from '../../hooks/useToast';
 import { useAuthStore } from '../../hooks/useAuthStore';
+import { useI18n } from '../../hooks/useI18n';
+import { assetCriticalityLabel } from '../../shared/labels';
 import { apiErrorMessage } from '../../lib/apiError';
 import { useAssets } from '../assets/useAssets';
 import { vulnerabilityService, type Vulnerability } from './vulnerabilityService';
@@ -204,6 +206,7 @@ function VulnRow({
   busy: boolean;
   onAttribute: (v: Vulnerability, assetId: string | null) => void;
 }) {
+  const { t } = useI18n();
   const [manualAsset, setManualAsset] = useState('');
 
   // Candidates are only fetched when the row is opened: the list page would
@@ -270,7 +273,7 @@ function VulnRow({
                       <div className="text-[13px]" style={{ color: 'var(--fg-primary)' }}>
                         {c.asset_name}{' '}
                         <span className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                          ({c.criticality})
+                          ({assetCriticalityLabel(t, c.criticality)})
                         </span>
                       </div>
                       <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>

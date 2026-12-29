@@ -100,7 +100,7 @@ func setupSSOSession(t *testing.T, resolverErr error) *ssoFixture {
 	userID, orgID := uuid.New(), uuid.New()
 	seedMember(t, db, userID, orgID, "Acme", "acme", true)
 	require.NoError(t, db.Exec(`INSERT INTO users (id, email, username, full_name, is_active, default_org_id) VALUES (?,?,?,?,1,?)`,
-		userID.String(), "member@opendefender.io", "member", "Member", orgID.String()).Error)
+		userID.String(), "member@opendefender.app", "member", "Member", orgID.String()).Error)
 
 	priv, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
@@ -126,7 +126,7 @@ func setupSSOSession(t *testing.T, resolverErr error) *ssoFixture {
 		tm:    tm,
 		keys:  keys,
 		db:    db,
-		user:  &domain.User{ID: userID, Email: "member@opendefender.io", Username: "member", IsActive: true, DefaultOrgID: &orgID},
+		user:  &domain.User{ID: userID, Email: "member@opendefender.app", Username: "member", IsActive: true, DefaultOrgID: &orgID},
 		orgID: orgID,
 		audit: audit,
 	}
@@ -241,7 +241,7 @@ func TestIssueSSOSession_Unauthorized(t *testing.T) {
 
 // The session resolver cannot find the user's membership.
 func TestIssueSSOSession_NotFound(t *testing.T) {
-	fx := setupSSOSession(t, domain.NewNotFoundError("membership", "member@opendefender.io"))
+	fx := setupSSOSession(t, domain.NewNotFoundError("membership", "member@opendefender.app"))
 
 	requireInternalFailure(t, runIssueSSOSession(t, fx.user, ""), "google")
 	require.Zero(t, fx.audit.count(coreauth.AuditActionLogin))
@@ -254,7 +254,7 @@ func TestIssueSSOSession_OnboardingFailureRedirects(t *testing.T) {
 	broken, err := testdb.Open(t, sqlite.Open("file:"+uuid.NewString()+"?mode=memory"), &gorm.Config{})
 	require.NoError(t, err)
 	database.DB = broken
-	orphan := &domain.User{ID: uuid.New(), Email: "new@opendefender.io", IsActive: true}
+	orphan := &domain.User{ID: uuid.New(), Email: "new@opendefender.app", IsActive: true}
 
 	resp := runIssueSSOSession(t, orphan, "")
 

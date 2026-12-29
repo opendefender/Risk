@@ -87,7 +87,7 @@ jobs:
       E2E_NO_WEBSERVER: '1'
       E2E_BASE_URL: http://localhost:5173
       E2E_API_URL: http://localhost:8080/api/v1
-      E2E_ADMIN_EMAIL: admin@opendefender.io
+      E2E_ADMIN_EMAIL: admin@opendefender.app
 
     steps:
       - uses: actions/checkout@v4

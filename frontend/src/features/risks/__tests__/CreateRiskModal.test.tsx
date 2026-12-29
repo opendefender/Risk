@@ -193,16 +193,19 @@ describe('CreateRiskModal', () => {
     expect(screen.queryByText('Assets impactés')).not.toBeInTheDocument();
   });
 
-  it('starts on level 3 of each and writes the midpoint of the level that is picked', async () => {
+  it('uses the same 0-1 / 0-10 sliders as the edit form and sends the engine scale', async () => {
     renderModal();
-    expect(screen.getByTestId('create-risk-p-3')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('create-risk-i-3')).toHaveAttribute('aria-pressed', 'true');
+    const p = screen.getByLabelText(/probabilité|probability/i, {
+      selector: 'input',
+    }) as HTMLInputElement;
+    const i = screen.getByLabelText(/impact/i, { selector: 'input' }) as HTMLInputElement;
+    expect([p.type, p.min, p.max, p.step]).toEqual(['range', '0', '1', '0.05']);
+    expect([i.type, i.min, i.max, i.step]).toEqual(['range', '0', '10', '0.5']);
+    expect(p.value).toBe('0.5');
+    expect(i.value).toBe('5');
 
-    await userEvent.click(screen.getByTestId('create-risk-p-4'));
-    await userEvent.click(screen.getByTestId('create-risk-i-5'));
-    // The exact value is always printed beside the level.
-    expect(screen.getByTestId('create-risk-p')).toHaveTextContent('0,70');
-    expect(screen.getByTestId('create-risk-i')).toHaveTextContent('9,0');
+    fireEvent.change(p, { target: { value: '0.7' } });
+    fireEvent.change(i, { target: { value: '9' } });
 
     fireEvent.change(titleInput(), { target: { value: 'Fuite de données API' } });
     fireEvent.click(submit());

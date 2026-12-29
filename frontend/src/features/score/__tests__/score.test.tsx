@@ -282,14 +282,14 @@ describe('ScoreExplainer — the law of zero lies', () => {
     const exposure = within(panel).getByTestId('score-factor-risk_exposure');
     expect(exposure).toHaveTextContent('50%'); // weight
     expect(exposure).toHaveTextContent('80'); // raw
-    expect(exposure).toHaveTextContent('40.0'); // contribution = weight × raw
+    expect(exposure).toHaveTextContent('40,0'); // contribution = weight × raw
 
     // And the contributions reconcile with the total the panel prints.
     const sum = score.breakdown
       .filter((f) => f.available)
       .reduce((acc, f) => acc + f.contribution, 0);
     expect(Math.abs(sum - score.inherent)).toBeLessThanOrEqual(0.2);
-    expect(panel).toHaveTextContent('70.0 / 100');
+    expect(panel).toHaveTextContent('70,0 / 100');
   });
 
   it('says "not measured" instead of hiding an unavailable factor', () => {
@@ -342,16 +342,16 @@ describe('ScoreExplainer — the law of zero lies', () => {
     expect(floor).not.toHaveTextContent('×');
     expect(floor).not.toHaveTextContent('0%');
     expect(floor).toHaveTextContent('25');
-    expect(floor).toHaveTextContent('+17.5');
-    expect(panel).toHaveTextContent('25.0 / 100');
+    expect(floor).toHaveTextContent('+17,5');
+    expect(panel).toHaveTextContent('25,0 / 100');
   });
 
   it('shows inherent and residual side by side, with the provenance', () => {
     renderAll(<ScoreExplainer score={makeScore()} inline />);
     const panel = screen.getByTestId('score-explainer');
 
-    expect(panel).toHaveTextContent('70.0'); // inherent
-    expect(panel).toHaveTextContent('63.0'); // residual = inherent × (1 − 0.1)
+    expect(panel).toHaveTextContent('70,0'); // inherent
+    expect(panel).toHaveTextContent('63,0'); // residual = inherent × (1 − 0.1)
     expect(panel).toHaveTextContent('v2.1'); // formula version
     expect(panel).toHaveTextContent('tenant'); // scope
     // The assumptions the calculation used are echoed back.

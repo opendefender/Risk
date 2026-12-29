@@ -47,7 +47,7 @@ value is written out as `false`, or the variable is left out.
   so the two cannot disagree.
 - Seeded assets carry `source = 'DEMO'`.
 - Everything the seeder writes goes to one tenant: the default organisation of the initial
-  administrator `admin@opendefender.io` (`InitialAdminEmail` in
+  administrator `admin@opendefender.app` (`InitialAdminEmail` in
   `backend/internal/handler/seed_admin.go`). If that user or its default organisation is missing,
   `main.go` logs it and seeds nothing. It writes in a single transaction and does nothing if that
   tenant already holds an asset; data in other tenants does not stop it.
