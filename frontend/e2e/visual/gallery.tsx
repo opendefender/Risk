@@ -358,7 +358,7 @@ function States() {
       <TabPanel tabsId="states" id="audit" active={tab === 'audit'}>
         <div className="rounded-lg border border-subtle bg-surface-1 px-4">
           <AuditEntry
-            actor="admin@opendefender.io"
+            actor="admin@opendefender.app"
             action="changed the lifecycle state to"
             target="IN_TREATMENT"
             timestamp="2026-08-25 09:14"
@@ -373,7 +373,7 @@ function States() {
             isoTimestamp="2026-08-25T08:02:00Z"
           />
           <AuditEntry
-            actor="rssi@opendefender.io"
+            actor="rssi@opendefender.app"
             action="approved the residual-risk acceptance"
             timestamp="2026-08-24 17:40"
             isoTimestamp="2026-08-24T17:40:00Z"

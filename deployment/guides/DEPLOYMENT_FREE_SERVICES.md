@@ -229,7 +229,7 @@ Après déploiement, vous aurez :
 
 1. Ouvrez https://openrisk-xxxx.vercel.app
 2. Connectez-vous avec :
-   - **Email** : `admin@opendefender.io`
+   - **Email** : `admin@opendefender.app`
    - **Mot de passe** : le mot de passe défini dans `INITIAL_ADMIN_PASSWORD`, ou celui généré au premier démarrage dans `/app/secrets/initial_admin_password`. Il n'existe aucun mot de passe par défaut.
 
 ---

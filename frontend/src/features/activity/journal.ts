@@ -89,7 +89,7 @@ export function groupByDay(events: TimelineEvent[]): { day: string; events: Time
   return out;
 }
 
-/** "Fatou Ndiaye" → "FN"; "admin@opendefender.io" → "AD". */
+/** "Fatou Ndiaye" → "FN"; "admin@opendefender.app" → "AD". */
 export function initialsOf(label: string): string {
   const base = label.includes('@') ? label.split('@')[0] : label;
   const words = base.split(/[\s._-]+/).filter(Boolean);

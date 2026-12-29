@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 
 	authpkg "github.com/opendefender/openrisk/pkg/auth"
+
+	"github.com/opendefender/openrisk/internal/clientip"
 )
 
 // MFAEnrollmentMiddleware guards the MFA enrolment endpoints (/auth/mfa/setup
@@ -119,7 +121,7 @@ func MFAEnrollmentMiddleware(rsaKeys *authpkg.RSAKeys, redisBlacklistChecker fun
 		SetContext(c, &RequestContext{
 			UserID:         claims.Sub,
 			OrganizationID: claims.TenantID,
-			IPAddress:      c.IP(),
+			IPAddress:      clientip.FromFiber(c),
 			UserAgent:      c.Get("User-Agent"),
 		})
 		return c.Next()

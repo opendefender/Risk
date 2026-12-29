@@ -104,7 +104,7 @@ func newRiskCreatedEnv(t *testing.T) *riskCreatedEnv {
 		applicationrisk.NewUpdateRiskUseCase(riskRepo),
 		applicationrisk.NewDeleteRiskUseCase(riskRepo),
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
-		applicationrisk.NewTransitionRiskStateUseCase(riskRepo),
+		applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(riskDB, repository.NewGormAuditChainRepository(riskDB))),
 		nil,
 		crq.NewQuantifier(0, crq.Reference{}),
 	)

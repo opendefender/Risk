@@ -58,6 +58,39 @@ func TestAuditMutations_JournaledRequestIsNotJournaledTwice(t *testing.T) {
 	assert.Equal(t, 0, observed)
 }
 
+type lastObserver struct{ got []*domain.AuditEvent }
+
+func (o *lastObserver) ObserveMutation(_ *fiber.Ctx, ev *domain.AuditEvent) {
+	o.got = append(o.got, ev)
+}
+
+// #1516 — a use case that hands over the entry it sealed keeps the observers
+// informed: they are told once, about that entry, and nothing is appended.
+func TestAuditMutations_JournaledWithEvent_NotifiesObserversOnce(t *testing.T) {
+	sink := &recordingAppender{}
+	obs := &lastObserver{}
+	sealed := &domain.AuditEvent{ID: uuid.New()}
+	app := fiber.New()
+	app.Use(func(c *fiber.Ctx) error {
+		SetContext(c, &RequestContext{UserID: uuid.New(), OrganizationID: uuid.New()})
+		return c.Next()
+	})
+	app.Use(AuditMutations(sink, obs))
+	app.Post("/api/v1/things", func(c *fiber.Ctx) error {
+		col, ok := audittrail.CollectorFromContext(c.UserContext())
+		require.True(t, ok)
+		col.MarkJournaledWith(sealed)
+		return c.SendStatus(fiber.StatusOK)
+	})
+	resp, err := app.Test(httptest.NewRequest(fiber.MethodPost, "/api/v1/things", nil))
+	require.NoError(t, err)
+	require.Equal(t, fiber.StatusOK, resp.StatusCode)
+
+	assert.Empty(t, sink.got)
+	require.Len(t, obs.got, 1)
+	assert.Equal(t, sealed.ID, obs.got[0].ID)
+}
+
 // A bulk verb with no id names its parent collection as the entity, so the
 // framework import is journaled as a framework, like POST /compliance/frameworks.
 func TestAuditMutations_ImportRouteUsesParentEntityType(t *testing.T) {

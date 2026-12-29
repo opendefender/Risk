@@ -361,7 +361,7 @@ var localWeakWords = []string{
 }
 
 // cleanInputs drops empties and splits identity strings into their word parts so
-// zxcvbn matches "alex.dembele@opendefender.io" on "alex", "dembele" and
+// zxcvbn matches "alex.dembele@opendefender.app" on "alex", "dembele" and
 // "opendefender" too, not just the whole string. The built-in weak dictionary is
 // always appended.
 func cleanInputs(inputs []string) []string {

@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/opendefender/openrisk/internal/application/governance"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
 	"github.com/opendefender/openrisk/internal/middleware"
@@ -122,9 +123,9 @@ func govCtx(c *fiber.Ctx) context.Context {
 	return audittrail.WithActor(c.UserContext(), audittrail.Actor{
 		ID:        actorID,
 		TenantID:  tenantID(c),
-		IPAddress: c.IP(),
+		IPAddress: clientip.FromFiber(c),
 		UserAgent: c.Get("User-Agent"),
-		RequestID: c.Get("X-Request-ID"),
+		RequestID: middleware.RequestIDHeader(c),
 	})
 }
 

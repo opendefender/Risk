@@ -25,7 +25,13 @@ import (
 
 // InitialAdminEmail is the account the first boot creates. scripts/install.sh
 // and the E2E seed sign in with it.
-const InitialAdminEmail = "admin@opendefender.io"
+const InitialAdminEmail = "admin@opendefender.app"
+
+// legacyInitialAdminEmail is the address the first boot used before the
+// project moved to opendefender.app (#1913). Existing databases still hold an
+// administrator under it, so the retired-password check below looks it up too.
+// Nothing seeds or signs in with it any more.
+const legacyInitialAdminEmail = "admin@opendefender.io"
 
 // defaultInitialAdminPasswordFile is where a generated first password is
 // written when INITIAL_ADMIN_PASSWORD_FILE is unset. Relative to the working
@@ -202,17 +208,27 @@ func seedInitialAdmin(db *gorm.DB, hasher passwordHasher, getenv func(string) st
 // installs included (the chart never set APP_ENV), are exposed until someone
 // changes it. The password itself is never logged.
 func warnIfRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) {
-	if usesRetiredDefaultPassword(db, hasher) {
-		log.Printf("SECURITY WARNING: %s still uses the retired default password published in this repository. Change it now: anyone who has read the source can sign in as this administrator.", InitialAdminEmail)
+	if email, exposed := adminOnRetiredDefaultPassword(db, hasher); exposed {
+		log.Printf("SECURITY WARNING: %s still uses the retired default password published in this repository. Change it now: anyone who has read the source can sign in as this administrator.", email)
 	}
 }
 
-func usesRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) bool {
-	var admin domain.User
-	if err := db.Select("id", "password").Where("email = ?", InitialAdminEmail).First(&admin).Error; err != nil {
-		return false
+// adminOnRetiredDefaultPassword returns the initial administrator, under the
+// current or the legacy address, that still verifies against the retired
+// default password.
+func adminOnRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) (string, bool) {
+	var admins []domain.User
+	if err := db.Select("id", "email", "password").
+		Where("email IN ?", []string{InitialAdminEmail, legacyInitialAdminEmail}).
+		Find(&admins).Error; err != nil {
+		return "", false
 	}
-	return hasher.Verify(admin.Password, retiredDefaultAdminPassword)
+	for _, admin := range admins {
+		if hasher.Verify(admin.Password, retiredDefaultAdminPassword) {
+			return admin.Email, true
+		}
+	}
+	return "", false
 }
 
 // generateInitialAdminPassword draws each character uniformly from

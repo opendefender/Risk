@@ -76,6 +76,10 @@ const STATUS_LABEL: Record<string, { fr: string; en: string }> = {
   mitigated: { fr: 'Atténué', en: 'Mitigated' },
   accepted: { fr: 'Accepté', en: 'Accepted' },
   closed: { fr: 'Clos', en: 'Closed' },
+  // The legacy upper-case vocabulary (DRAFT, ACTIVE…) is still stored on older
+  // rows; the lookup lower-cases the key so it reads in French too (#1868).
+  draft: { fr: 'Brouillon', en: 'Draft' },
+  active: { fr: 'Actif', en: 'Active' },
 };
 
 const TONE: Record<string, string> = {
@@ -213,8 +217,8 @@ export const CommandPalette = () => {
       label: r.title,
       icon: TYPE_ICON[r.type] ?? Search,
       hint:
-        r.type === 'risk' && r.subtitle && STATUS_LABEL[r.subtitle]
-          ? pickLocalized(lang, STATUS_LABEL[r.subtitle])
+        r.type === 'risk' && r.subtitle && STATUS_LABEL[r.subtitle.toLowerCase()]
+          ? pickLocalized(lang, STATUS_LABEL[r.subtitle.toLowerCase()])
           : r.subtitle,
       badge: r.badge
         ? {

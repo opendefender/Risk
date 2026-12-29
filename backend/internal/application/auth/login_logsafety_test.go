@@ -46,7 +46,7 @@ func TestLogin_FailedSignInLogsNoSecret(t *testing.T) {
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 
 	const typed = "Wrong-Typed-Passphrase-4711"
-	_, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.io", Password: typed})
+	_, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.app", Password: typed})
 	require.Error(t, err)
 
 	out := buf.String()

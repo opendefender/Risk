@@ -47,7 +47,9 @@ type lifecycleHarness struct {
 	riskID   string
 }
 
-func newLifecycleHarness(t *testing.T) *lifecycleHarness {
+// newLifecycleHarness takes the middlewares to mount after the session, built
+// once the database exists.
+func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler) *lifecycleHarness {
 	t.Helper()
 
 	dsn := "file:risk_lifecycle_" + uuid.New().String() + "?mode=memory&cache=private"
@@ -90,6 +92,9 @@ func newLifecycleHarness(t *testing.T) *lifecycleHarness {
 		requested_by TEXT, resolved_at DATETIME, created_at DATETIME, updated_at DATETIME
 	);`).Error)
 
+	// Transitions write their trail entry with the change (#1516).
+	require.NoError(t, db.AutoMigrate(&domain.AuditEvent{}))
+
 	database.DB = db
 
 	h := &lifecycleHarness{db: db, tenantID: uuid.New(), userID: uuid.New()}
@@ -99,7 +104,7 @@ func newLifecycleHarness(t *testing.T) *lifecycleHarness {
 	subRepo := repository.NewGormMitigationSubActionRepository(db)
 
 	// The real guard adapters, over the real repositories — the whole point.
-	transitionUC := applicationrisk.NewTransitionRiskStateUseCase(riskRepo).
+	transitionUC := applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(db, repository.NewGormAuditChainRepository(db))).
 		WithMitigations(&e2eMitigationInspector{plans: planRepo, subs: subRepo}).
 		WithApprovals(&e2eApprovalChecker{db: db})
 
@@ -120,6 +125,9 @@ func newLifecycleHarness(t *testing.T) *lifecycleHarness {
 		middleware.SetContext(c, &middleware.RequestContext{UserID: h.userID, OrganizationID: h.tenantID})
 		return c.Next()
 	})
+	for _, mount := range mounts {
+		app.Use(mount(db))
+	}
 	api := app.Group("/api/v1")
 	api.Post("/risks", riskHandler.CreateRisk)
 	api.Get("/risks", riskHandler.GetRisks)
@@ -169,7 +177,11 @@ func (a *e2eMitigationInspector) SnapshotForRisk(_ context.Context, tenantID, ri
 	return out, nil
 }
 
-type e2eApprovalChecker struct{ db *gorm.DB }
+type e2eApprovalChecker struct {
+	db *gorm.DB
+	// approver is named on every approval found, when set.
+	approver *uuid.UUID
+}
 
 func (a *e2eApprovalChecker) AcceptanceApproval(_ context.Context, tenantID, riskID uuid.UUID, since *time.Time) (*domain.AcceptanceApproval, *uuid.UUID, error) {
 	type row struct {
@@ -199,7 +211,7 @@ func (a *e2eApprovalChecker) AcceptanceApproval(_ context.Context, tenantID, ris
 			if since != nil && !at.After(*since) {
 				continue
 			}
-			return &domain.AcceptanceApproval{RequestID: id, ApprovedAt: at}, nil, nil
+			return &domain.AcceptanceApproval{RequestID: id, ApproverID: a.approver, ApprovedAt: at}, nil, nil
 		case domain.ApprovalPending:
 			if pending == nil {
 				pending = &id

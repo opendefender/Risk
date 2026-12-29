@@ -11,6 +11,7 @@ import { RadarChart } from '../../../shared/ds/charts';
 import type { FactorKey, SmartRiskScore } from '../smartScoreService';
 import { critColor } from '../../../shared/riskColors';
 import type { LocaleCode } from '../../../i18n/locales';
+import { useI18n } from '../../../hooks/useI18n';
 
 // Bilingual short labels for the radar spokes, keyed by the stable FactorKey.
 const FACTOR_LABELS: Record<FactorKey, [string, string]> = {
@@ -38,6 +39,7 @@ function smartColor(criticality: SmartRiskScore['criticality']): string {
 }
 
 export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: LocaleCode }) {
+  const { fmt: nf } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   // Radar plots each factor's normalised risk contribution (0–100%).
   const radarData = data.factors.map((f) => ({
@@ -106,7 +108,7 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
             <div className="flex items-center justify-between text-[12.5px] mb-1">
               <span className="text-ink font-medium">{factorLabel(f.key, lang)}</span>
               <span className="mono text-ink-soft">
-                +{f.contribution.toFixed(1)}
+                +{nf.fixed(f.contribution, 1)}
                 <span className="text-ink-muted"> · {Math.round(f.weight * 100)}%</span>
               </span>
             </div>

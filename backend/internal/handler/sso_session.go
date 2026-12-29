@@ -18,6 +18,7 @@ import (
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/database"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
@@ -166,7 +167,7 @@ func issueSSOSession(c *fiber.Ctx, user *domain.User, provider, returnTo, locale
 
 	pair, err := ssoTokenManager.IssueSession(c.UserContext(), user.ID, coreauth.DeviceContext{
 		Fingerprint: c.Get("X-Device-Fingerprint"),
-		IP:          c.IP(),
+		IP:          clientip.FromFiber(c),
 		UserAgent:   c.Get("User-Agent"),
 	})
 	if err != nil {

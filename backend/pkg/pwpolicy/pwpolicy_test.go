@@ -132,7 +132,7 @@ func TestAssess_UsesIdentityAsDictionaryInput(t *testing.T) {
 	}
 
 	withIdentity := New().Assess(context.Background(), candidate,
-		[]string{"alex.dembele@opendefender.io", "Alex Dembele", "OpenDefender"})
+		[]string{"alex.dembele@opendefender.app", "Alex Dembele", "OpenDefender"})
 
 	if withIdentity.OK {
 		t.Errorf("expected a password built from the account's own identity to be refused, score %d",
@@ -167,7 +167,7 @@ func TestAssess_RejectsProductAndFrenchWeakWords(t *testing.T) {
 func TestCleanInputs_SplitsIdentityIntoWordParts(t *testing.T) {
 	// An email is one string but several dictionary words. Splitting it is what
 	// lets "dembele" match when the caller only passed the full address.
-	got := cleanInputs([]string{"alex.dembele@opendefender.io", "", "ab"})
+	got := cleanInputs([]string{"alex.dembele@opendefender.app", "", "ab"})
 
 	want := map[string]bool{"alex": false, "dembele": false, "opendefender": false}
 	for _, g := range got {

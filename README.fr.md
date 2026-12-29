@@ -423,7 +423,7 @@ Les fichiers source déclarent leur édition par leur en-tête `SPDX-License-Ide
 (`AGPL-3.0-only`, `LicenseRef-OpenRisk-Commercial` ou `Apache-2.0`). La frontière qui
 fait foi entre les trois est [`LICENSING.md`](LICENSING.md).
 
-Licences commerciales : **licensing@opendefender.io**
+Licences commerciales : **licensing@opendefender.app**
 
 </details>
 

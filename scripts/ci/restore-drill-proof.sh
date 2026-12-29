@@ -35,7 +35,7 @@ command -v python3 >/dev/null || { echo "python3 is required"; exit 2; }
 
 PORT="$(grep -E '^BACKEND_PORT=' .env | cut -d= -f2)"; PORT="${PORT:-8080}"
 API="http://localhost:${PORT}/api/v1"
-ADMIN_EMAIL="admin@opendefender.io" # fixed by handler.SeedAdminUser
+ADMIN_EMAIL="admin@opendefender.app" # fixed by handler.SeedAdminUser
 ADMIN_PASSWORD="$(grep -E '^INITIAL_ADMIN_PASSWORD=' .env | cut -d= -f2-)"
 DB_USER="$(grep -E '^DB_USER=' .env | cut -d= -f2)"; DB_USER="${DB_USER:-openrisk}"
 DB_NAME="$(grep -E '^DB_NAME=' .env | cut -d= -f2)"; DB_NAME="${DB_NAME:-openrisk}"

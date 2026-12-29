@@ -240,7 +240,7 @@ func TestOAuthLogin_SendsPKCEChallengeAndState_AllProviders(t *testing.T) {
 func TestOAuthCallback_GoogleFlow_VerifiedEmailReachesTheResolver(t *testing.T) {
 	p := newStubProvider(t)
 	p.userInfo = map[string]any{
-		"id": "google-sub-1", "email": "member@opendefender.io",
+		"id": "google-sub-1", "email": "member@opendefender.app",
 		"verified_email": true, "name": "Alex Dembele", "picture": "https://x/y.png",
 	}
 	app := newOAuthTestApp(t, "google", p)
@@ -289,8 +289,8 @@ func TestOAuthCallback_GitHubFlow_UsesTheVerifiedPrimaryEmail(t *testing.T) {
 		"email": "public-unverified@example.com", "avatar_url": "https://x/y.png",
 	}
 	p.emailsBody = []map[string]any{
-		{"email": "secondary@opendefender.io", "primary": false, "verified": true},
-		{"email": "primary@opendefender.io", "primary": true, "verified": true},
+		{"email": "secondary@opendefender.app", "primary": false, "verified": true},
+		{"email": "primary@opendefender.app", "primary": true, "verified": true},
 	}
 
 	_ = newOAuthTestApp(t, "github", p)
@@ -300,7 +300,7 @@ func TestOAuthCallback_GitHubFlow_UsesTheVerifiedPrimaryEmail(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if got.Email != "primary@opendefender.io" {
+	if got.Email != "primary@opendefender.app" {
 		t.Errorf("expected the verified PRIMARY address, got %q", got.Email)
 	}
 	if !got.EmailVerified {
@@ -336,7 +336,7 @@ func TestGoogleUserInfo_MissingVerifiedFlagIsNotVerified(t *testing.T) {
 	// Defaulting an absent verified_email to true would make a provider hiccup
 	// equivalent to a vouched-for address.
 	p := newStubProvider(t)
-	p.userInfo = map[string]any{"id": "g1", "email": "someone@opendefender.io", "name": "N"}
+	p.userInfo = map[string]any{"id": "g1", "email": "someone@opendefender.app", "name": "N"}
 	_ = newOAuthTestApp(t, "google", p)
 
 	got, err := getGoogleUserInfo(t.Context(), &oauth2.Token{AccessToken: "provider-access-token"})
