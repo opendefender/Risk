@@ -2914,16 +2914,19 @@ paths:
               properties:
                 risk_ids:
                   type: array
+                  maxItems: 200
                   items:
                     type: string
                     format: uuid
                 asset_ids:
                   type: array
+                  maxItems: 200
                   items:
                     type: string
                     format: uuid
                 control_ids:
                   type: array
+                  maxItems: 200
                   items:
                     type: string
                     format: uuid

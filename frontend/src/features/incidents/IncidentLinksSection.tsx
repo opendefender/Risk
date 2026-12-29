@@ -21,6 +21,7 @@ import { useIncident, useUpdateIncidentLinks } from './useIncidents';
 import type { IncidentLink } from './incidentService';
 import { LinkChecklist, type LinkOption } from './LinkChecklist';
 import {
+  CONTROL_PAGE,
   useAssetsForLinks,
   useControlsForLinks,
   useFiltered,
@@ -372,6 +373,11 @@ function LinksEditor({
         errorText={t('incidents.links.errorControls', 'Les contrôles n’ont pas pu être chargés.')}
         retryText={t('incidents.declare.retry', 'Réessayer')}
         emptyText={t('incidents.links.emptyControls', 'Aucun contrôle interne.')}
+        footer={
+          (controlsQ.data?.length ?? 0) >= CONTROL_PAGE
+            ? t('incidents.links.controlsCeiling', { count: CONTROL_PAGE })
+            : undefined
+        }
         noMatchText={t('incidents.declare.noMatch', 'Aucun résultat pour cette recherche.')}
       />
       <div className="flex justify-end gap-2">

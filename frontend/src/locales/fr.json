@@ -2899,6 +2899,7 @@
       "loadingControls": "Chargement des contrôles…",
       "errorControls": "Les contrôles n’ont pas pu être chargés.",
       "emptyControls": "Aucun contrôle interne.",
+      "controlsCeiling": "Seuls les {count} premiers contrôles sont proposés.",
       "suggested": "Risques déjà liés aux actifs choisis",
       "suggestedTag": "Suggéré"
     },

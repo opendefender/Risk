@@ -19,6 +19,7 @@ import (
 	"github.com/opendefender/openrisk/internal/infrastructure/database"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // IncidentNotifier delivers an incident alert across the tenant's configured
@@ -311,6 +312,10 @@ func (s *IncidentService) ListIncidents(tenantID string, query domain.IncidentQu
 	return incidents, total, nil
 }
 
+// MaxIncidentLinks bounds each list of one links request, so a single call
+// cannot turn into a giant IN query and a flood of timeline rows.
+const MaxIncidentLinks = 200
+
 // GetIncidentDetail is GetIncident plus the names of everything the incident
 // is linked to (#1933), for the sheet.
 func (s *IncidentService) GetIncidentDetail(tenantID string, incidentID uint) (*domain.Incident, error) {
@@ -336,8 +341,7 @@ func (s *IncidentService) UpdateIncidentLinks(tenantID string, incidentID uint, 
 	if err != nil || tid == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("no tenant")
 	}
-	incident, err := s.GetIncident(tenantID, incidentID)
-	if err != nil {
+	if _, err := s.GetIncident(tenantID, incidentID); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			// Typed, so the handler answers 404 and not a 500.
 			return nil, domain.NewNotFoundError("incident", fmt.Sprint(incidentID))
@@ -348,7 +352,6 @@ func (s *IncidentService) UpdateIncidentLinks(tenantID string, incidentID uint, 
 	type change struct {
 		kind, column string
 		src          linkSource
-		before       []string
 		after        []string
 	}
 	var changes []change
@@ -356,16 +359,18 @@ func (s *IncidentService) UpdateIncidentLinks(tenantID string, incidentID uint, 
 		kind, column string
 		src          linkSource
 		in           *[]string
-		before       []string
 		check        func(string, []string) ([]string, error)
 	}{
-		{"risk", "risk_ids", linkRisks, req.RiskIDs, incident.RiskIDs, s.checkRiskIDs},
-		{"asset", "asset_ids", linkAssets, req.AssetIDs, incident.AssetIDs, s.checkAssetIDs},
-		{"control", "control_ids", linkControls, req.ControlIDs, incident.ControlIDs, s.checkControlIDs},
+		{"risk", "risk_ids", linkRisks, req.RiskIDs, s.checkRiskIDs},
+		{"asset", "asset_ids", linkAssets, req.AssetIDs, s.checkAssetIDs},
+		{"control", "control_ids", linkControls, req.ControlIDs, s.checkControlIDs},
 	}
 	for _, p := range plan {
 		if p.in == nil {
 			continue
+		}
+		if len(*p.in) > MaxIncidentLinks {
+			return nil, domain.NewValidationError(fmt.Sprintf("%s can hold at most %d ids", p.column, MaxIncidentLinks))
 		}
 		after, err := p.check(tenantID, *p.in)
 		if err != nil {
@@ -374,13 +379,29 @@ func (s *IncidentService) UpdateIncidentLinks(tenantID string, incidentID uint, 
 		if after == nil {
 			after = []string{}
 		}
-		changes = append(changes, change{p.kind, p.column, p.src, p.before, after})
+		changes = append(changes, change{p.kind, p.column, p.src, after})
 	}
 	if len(changes) == 0 {
 		return nil, domain.NewValidationError("risk_ids, asset_ids or control_ids is required")
 	}
 
 	err = s.db.Transaction(func(tx *gorm.DB) error {
+		// The lists the history is diffed against are read here, locked, so two
+		// edits at once cannot both record a change computed from the same old
+		// lists. (SQLite ignores the lock; Postgres holds it to commit.)
+		var current domain.Incident
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("id", "risk_ids", "asset_ids", "control_ids").
+			Where("tenant_id = ? AND id = ?", tenantID, incidentID).
+			First(&current).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return domain.NewNotFoundError("incident", fmt.Sprint(incidentID))
+			}
+			return fmt.Errorf("failed to read incident links: %w", err)
+		}
+		before := map[string][]string{
+			"risk_ids": current.RiskIDs, "asset_ids": current.AssetIDs, "control_ids": current.ControlIDs,
+		}
 		updates := map[string]any{"updated_at": time.Now()}
 		for _, c := range changes {
 			updates[c.column] = domain.StringList(c.after)
@@ -395,7 +416,7 @@ func (s *IncidentService) UpdateIncidentLinks(tenantID string, incidentID uint, 
 			return domain.NewNotFoundError("incident", fmt.Sprint(incidentID))
 		}
 		for _, c := range changes {
-			added, removed := diffIDs(c.before, c.after)
+			added, removed := diffIDs(before[c.column], c.after)
 			if len(added)+len(removed) == 0 {
 				continue
 			}

@@ -192,3 +192,34 @@ func TestGetIncidentDetail_DeletedLinkFlagged(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []domain.IncidentLink{{ID: control.String(), Deleted: true}}, got.Links.Controls)
 }
+
+func TestUpdateIncidentLinks_TooManyIDs(t *testing.T) {
+	db := newIncidentLinksDB(t)
+	tenant := uuid.New()
+	svc := NewIncidentService(db)
+	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	require.NoError(t, err)
+	many := make([]string, MaxIncidentLinks+1)
+	for i := range many {
+		many[i] = uuid.NewString()
+	}
+	_, err = svc.UpdateIncidentLinks(tenant.String(), inc.ID, domain.IncidentLinksUpdateRequest{RiskIDs: &many}, "u")
+	require.ErrorIs(t, err, domain.ErrValidation)
+}
+
+// An id stored before the tenant checks existed, here another tenant's risk,
+// never shows that tenant's name: it reads as a deleted record.
+func TestGetIncidentDetail_ForeignLegacyIDNeverNamed(t *testing.T) {
+	db := newIncidentLinksDB(t)
+	tenant, other := uuid.New(), uuid.New()
+	foreign := seedNamedRisk(t, db, other, "Secret de l'autre tenant")
+	svc := NewIncidentService(db)
+	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	require.NoError(t, err)
+	require.NoError(t, db.Model(&domain.Incident{}).Where("id = ?", inc.ID).
+		Update("risk_ids", domain.StringList{foreign.String()}).Error)
+
+	got, err := svc.GetIncidentDetail(tenant.String(), inc.ID)
+	require.NoError(t, err)
+	require.Equal(t, []domain.IncidentLink{{ID: foreign.String(), Deleted: true}}, got.Links.Risks)
+}

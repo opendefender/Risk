@@ -2899,6 +2899,7 @@
       "loadingControls": "Loading controls…",
       "errorControls": "The controls could not be loaded.",
       "emptyControls": "No internal controls.",
+      "controlsCeiling": "Only the first {count} controls are offered.",
       "suggested": "Risks already linked to the chosen assets",
       "suggestedTag": "Suggested"
     },
