@@ -25,7 +25,9 @@ import (
 	"github.com/rs/zerolog/log"
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
+	"github.com/opendefender/openrisk/internal/application/membership"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/internal/service"
 	"github.com/opendefender/openrisk/pkg/oauthpkce"
@@ -49,6 +51,10 @@ var (
 	// oauthResolver turns a provider identity into an OpenRisk account. Wired in
 	// main.go; when nil the callback fails closed rather than admitting anyone.
 	oauthResolver *appauth.ResolveOAuthIdentityUseCase
+
+	// oauthInvitations accepts an invitation with a provider identity (#1165).
+	// Wired in main.go; when nil such a flow fails closed.
+	oauthInvitations OAuthInvitationAcceptor
 
 	// oauthAppBaseURL is the SPA origin every OAuth outcome — success or failure
 	// — returns the browser to.
@@ -272,6 +278,32 @@ func providerConfig(provider string) *oauth2.Config {
 	}
 }
 
+// oauthProviderOrder is the order the sign-in screen shows its buttons in.
+var oauthProviderOrder = []string{"google", "github", "azure"}
+
+// ConfiguredOAuthProviders lists the providers this deployment can actually
+// sign someone in with: those with a client ID and secret. Microsoft only counts
+// once it is pinned to one directory, since azureConfig blanks its client ID
+// otherwise.
+func ConfiguredOAuthProviders() []string {
+	out := []string{}
+	for _, p := range oauthProviderOrder {
+		cfg := providerConfig(p)
+		if cfg != nil && cfg.ClientID != "" && cfg.ClientSecret != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// OAuth2Providers answers which sign-in buttons the login screen should show
+// (#1863). It used to show Google, GitHub and Microsoft on every deployment,
+// and each one failed with "not configured" where the operator had set none of
+// them. Public by design: it names providers, never a client ID or secret.
+func OAuth2Providers(c *fiber.Ctx) error {
+	return c.JSON(fiber.Map{"providers": ConfiguredOAuthProviders()})
+}
+
 // OAuth2Login initiates the OAuth2 flow.
 //
 // Responds with a 302 straight to the provider rather than JSON holding a URL.
@@ -281,23 +313,31 @@ func providerConfig(provider string) *oauth2.Config {
 //
 // Both CSRF defences are set up here: `state` binds the callback to this browser,
 // and the PKCE challenge binds the eventual authorization code to this server.
+//
+// `invitation` carries an organisation invitation's token: the callback then
+// accepts that invitation instead of signing an existing account in (#1165).
 func OAuth2Login(c *fiber.Ctx) error {
 	provider := c.Params("provider")
 	locale := oauthLocale(c)
+	invitation := utils.CopyString(c.Query("invitation"))
+	if len(invitation) > maxInvitationTokenLen {
+		// Not a token we minted, so not worth storing; the screen says the link is bad.
+		return oauthInvitationFailure(c, "invitation_invalid", provider, locale, "")
+	}
 
 	config := providerConfig(provider)
 	if config == nil {
-		return oauthFailure(c, "unsupported_provider", provider, locale)
+		return oauthFlowFailure(c, "unsupported_provider", provider, locale, invitation)
 	}
 	if config.ClientID == "" {
 		// Not a user error: the deployment never configured this button. Say so
 		// plainly instead of bouncing them to a provider that will reject them.
-		return oauthFailure(c, "provider_not_configured", provider, locale)
+		return oauthFlowFailure(c, "provider_not_configured", provider, locale, invitation)
 	}
 
 	pkce, err := oauthpkce.New()
 	if err != nil {
-		return oauthFailure(c, "internal", provider, locale)
+		return oauthFlowFailure(c, "internal", provider, locale, invitation)
 	}
 
 	// The flow outlives this request, so everything taken from it is copied.
@@ -311,6 +351,8 @@ func OAuth2Login(c *fiber.Ctx) error {
 		CodeVerifier: pkce.Verifier,
 		Locale:       locale,
 		ReturnTo:     sanitiseReturnTo(utils.CopyString(c.Query("return_to"))),
+
+		InvitationToken: invitation,
 	}, oauthStateTTL)
 	setOAuthStateCookie(c, config, state)
 
@@ -341,6 +383,13 @@ func OAuth2Callback(c *fiber.Ctx) error {
 	// The provider itself can fail the flow (user pressed Cancel, admin consent
 	// missing). It reports that as ?error=..., not as a missing code.
 	if providerErr := c.Query("error"); providerErr != "" {
+		// Someone who pressed Cancel while accepting an invitation goes back to
+		// it. Only the browser that started the flow may learn its token.
+		if stateBound {
+			if flow, err := oauthStateService.ConsumeFlow(c.Query("state"), provider); err == nil {
+				return oauthFlowFailure(c, mapProviderError(providerErr), provider, locale, flow.InvitationToken)
+			}
+		}
 		return oauthFailure(c, mapProviderError(providerErr), provider, locale)
 	}
 
@@ -365,14 +414,16 @@ func OAuth2Callback(c *fiber.Ctx) error {
 		locale = flow.Locale
 	}
 
+	invitation := flow.InvitationToken
+
 	code := c.Query("code")
 	if code == "" {
-		return oauthFailure(c, "code_missing", provider, locale)
+		return oauthFlowFailure(c, "code_missing", provider, locale, invitation)
 	}
 
 	config := providerConfig(provider)
 	if config == nil {
-		return oauthFailure(c, "unsupported_provider", provider, locale)
+		return oauthFlowFailure(c, "unsupported_provider", provider, locale, invitation)
 	}
 
 	// Exchange, presenting the PKCE verifier. Without it a provider configured
@@ -384,29 +435,38 @@ func OAuth2Callback(c *fiber.Ctx) error {
 		oauth2.SetAuthURLParam("code_verifier", flow.CodeVerifier),
 	)
 	if err != nil {
-		return oauthFailure(c, "exchange_failed", provider, locale)
+		return oauthFlowFailure(c, "exchange_failed", provider, locale, invitation)
 	}
 
 	userInfo, err := getOAuth2UserInfo(ctx, provider, token)
 	if err != nil {
 		// The error names the failed check, never a token.
 		log.Warn().Err(err).Str("provider", provider).Msg("oauth: could not read the provider identity")
-		return oauthFailure(c, "userinfo_failed", provider, locale)
+		return oauthFlowFailure(c, "userinfo_failed", provider, locale, invitation)
 	}
 	userInfo.Provider = provider
 
-	if oauthResolver == nil {
-		return oauthFailure(c, "internal", provider, locale)
-	}
-
-	result, err := oauthResolver.Execute(c.UserContext(), appauth.OAuthIdentity{
-		Provider:      provider,
+	identity := appauth.OAuthIdentity{
+		// Copied: these reach rows and the audit trail, and Fiber reuses the
+		// buffer behind c.Params once the request is over.
+		Provider:      utils.CopyString(provider),
 		Subject:       userInfo.ID,
 		Email:         userInfo.Email,
 		EmailVerified: userInfo.EmailVerified,
 		FullName:      userInfo.Name,
 		AvatarURL:     userInfo.Picture,
-	})
+	}
+	c.SetUserContext(withSSOAuditActor(c))
+
+	if invitation != "" {
+		return acceptOAuthInvitation(c, invitation, identity, locale)
+	}
+
+	if oauthResolver == nil {
+		return oauthFailure(c, "internal", provider, locale)
+	}
+
+	result, err := oauthResolver.Execute(c.UserContext(), identity)
 	if err != nil {
 		return oauthResolveFailure(c, err, provider, locale)
 	}
@@ -457,19 +517,39 @@ func oauthResolveFailure(c *fiber.Ctx, err error, provider, locale string) error
 		return c.Redirect(oauthAppBaseURL+"/login?"+q.Encode(), fiber.StatusFound)
 	}
 
+	code := oauthErrorCode(err)
+	if code == "internal" {
+		log.Error().Err(err).Str("provider", provider).Msg("oauth: sign-in failed")
+	}
+	return oauthFailure(c, code, provider, locale)
+}
+
+// oauthErrorCode names a refusal for the SPA. Anything unexpected is "internal".
+func oauthErrorCode(err error) string {
+	var limit *domain.LimitReachedError
 	switch {
 	case errors.Is(err, appauth.ErrOAuthEmailUnverified):
-		return oauthFailure(c, "email_unverified", provider, locale)
+		return "email_unverified"
 	case errors.Is(err, appauth.ErrOAuthNoEmail):
-		return oauthFailure(c, "no_email", provider, locale)
+		return "no_email"
 	case errors.Is(err, appauth.ErrOAuthAccountDisabled):
-		return oauthFailure(c, "account_disabled", provider, locale)
+		return "account_disabled"
 	case errors.Is(err, appauth.ErrOAuthNoAccount):
-		return oauthFailure(c, "no_account", provider, locale)
+		return "no_account"
 	case errors.Is(err, appauth.ErrOAuthPasswordAccount):
-		return oauthFailure(c, "password_account", provider, locale)
+		return "password_account"
+	case errors.Is(err, appauth.ErrOAuthIdentityChanged):
+		return "identity_changed"
+	case errors.Is(err, membership.ErrInvitationIdentityMismatch):
+		return "invitation_mismatch"
+	case errors.Is(err, membership.ErrInvitationAccountExists):
+		return "invitation_account_exists"
+	case errors.Is(err, membership.ErrProviderIdentityInUse):
+		return "identity_in_use"
+	case errors.As(err, &limit):
+		return "seat_limit"
 	default:
-		return oauthFailure(c, "internal", provider, locale)
+		return "internal"
 	}
 }
 

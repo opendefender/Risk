@@ -507,23 +507,16 @@ func main() {
 	// Ils respectent les interfaces définies dans core/ports
 	theHiveAdapter := thehive.NewTheHiveAdapter(cfg.Integrations.TheHive)
 
-	// Get organization ID for SyncEngine (multi-tenant scoping - Rule 1)
-	// In a multi-tenant setup, there would be one SyncEngine per organization
-	// For now, we use the default organization from environment or placeholder
-	organizationID := os.Getenv("SYNC_ORGANIZATION_ID")
-	if organizationID == "" {
-		// Fall back to first organization in DB or placeholder
-		// TODO: In production, each organization should have its own SyncEngine instance
-		organizationID = "550e8400-e29b-41d4-a716-446655440000" // Default placeholder
-		log.Println("Warning: SYNC_ORGANIZATION_ID not set, using default placeholder. Set this env var for proper multi-tenant operation.")
+	// The incident sync runs for one configured organization, and only when the
+	// incident source is enabled (#1863). Without both it stays off instead of
+	// polling every minute for a placeholder organization that does not exist.
+	if syncOrgID, reason := workers.IncidentSyncOrganization(cfg.Integrations.TheHive.Enabled, os.Getenv("SYNC_ORGANIZATION_ID")); reason != "" {
+		zeroLogger.Info().Str("reason", reason).Msg("incident sync disabled")
+	} else {
+		syncEngine := workers.NewSyncEngine(theHiveAdapter, syncOrgID)
+		syncEngine.Start(context.Background())
+		zeroLogger.Info().Str("organization_id", syncOrgID).Msg("incident sync started")
 	}
-
-	// Initialisation du Moteur de Synchro (Background Worker)
-	// Il tourne indépendamment de l'API HTTP
-	syncEngine := workers.NewSyncEngine(theHiveAdapter, organizationID)
-	syncEngine.Start(context.Background())
-
-	log.Println("OpenDefender SyncEngine started in background")
 
 	// =========================================================================
 	// 4. WEB SERVER SETUP (Fiber)
@@ -970,10 +963,12 @@ func main() {
 	patHandler := authhandler.NewPATHandler(patService, authAudit)
 
 	// Password reset use cases + handler.
-	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer)
+	// Neither half sets a password on an account that signs in through a provider.
+	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer).
+		WithProviderLinks(oauthLinkRepo)
 	confirmResetUseCase := auth.NewConfirmPasswordResetUseCase(
 		userRepo, passwordResetRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	).WithLoginLockClearer(loginAttemptStore)
+	).WithLoginLockClearer(loginAttemptStore).WithProviderLinks(oauthLinkRepo)
 	passwordHandler := authhandler.NewPasswordHandler(
 		requestResetUseCase, confirmResetUseCase, passwordPolicy, appBaseURL, authAudit,
 	).WithChangePassword(auth.NewChangePasswordUseCase(
@@ -1016,9 +1011,9 @@ func main() {
 		WithTrustedDevices(deviceCookies)
 
 	// OAuth identity resolution: known link → verified-email link → provision.
-	// No provisioner is wired, so an identity with no OpenRisk account is refused
-	// rather than silently admitted — SSO here signs EXISTING members in, it does
-	// not create tenants. See internal/application/auth/oauth_link.go.
+	// An identity with no account is refused unless the operator allowed its
+	// domain: the provisioner is wired with the membership service (§5.10). SSO
+	// never creates a tenant. See internal/application/auth/oauth_link.go.
 	oauthResolveUseCase := auth.NewResolveOAuthIdentityUseCase(userRepo, oauthLinkRepo)
 	handlers.ConfigureOAuth2Resolver(oauthResolveUseCase, appBaseURL)
 
@@ -1107,6 +1102,7 @@ func main() {
 	api.Post("/auth/password/check", authLimits.Check, passwordHandler.CheckPassword)
 
 	// --- OAuth2 Routes ---
+	api.Get("/auth/oauth2/providers", handlers.OAuth2Providers)
 	api.Get("/auth/oauth2/login/:provider", handlers.OAuth2Login)
 	api.Get("/auth/oauth2/callback/:provider", handlers.OAuth2Callback)
 
@@ -3094,7 +3090,21 @@ func main() {
 		// ask them. Without this the route guard would hold a newly joined
 		// colleague in front of a form about a tenant they cannot edit.
 		WithOnboarding(activationRepo).
+		WithSSOAccounts(oauthLinkRepo).
 		WithBaseURL(appBaseURL)
+	// #1165 — the two ways to get an account that signs in through a provider:
+	// accept an invitation with it, or hold an address on a domain the operator
+	// allowed. The second is off unless OAUTH2_ALLOWED_DOMAINS is set, and a
+	// half-made configuration stops the boot.
+	handlers.ConfigureOAuth2Invitations(membershipSvc)
+	domainProvisioner, err := membership.NewDomainProvisioner(context.Background(), membershipSvc, orgRepo,
+		os.Getenv("OAUTH2_ALLOWED_DOMAINS"), os.Getenv("OAUTH2_DEFAULT_ORGANIZATION"))
+	if err != nil {
+		log.Fatalf("FATAL: SSO account creation is misconfigured: %v", err)
+	}
+	if domainProvisioner != nil {
+		oauthResolveUseCase.WithProvisioner(domainProvisioner)
+	}
 	memberHandler := handlers.NewOrganizationMemberHandler(membershipSvc)
 
 	// Reading the organization and its member roster needs membership-read;

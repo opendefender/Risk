@@ -433,6 +433,27 @@ describe('the table, in the one display format', () => {
     expect(within(row).getByText('En hausse')).toBeInTheDocument();
   });
 
+  // #1863: an ALE that is the band's reference value, not the risk's own
+  // quantification, says so in its cell.
+  it.each([
+    ['reference', true],
+    ['explicit', false],
+  ] as const)('marks an ALE from a reference value (basis %s)', async (basis, marked) => {
+    rows[0] = { ...rows[0], ale_basis: basis };
+    renderPage();
+    await screen.findByText('Compromission de la messagerie');
+    await userEvent.click(screen.getByTestId('columns-trigger'));
+    await userEvent.click(screen.getByTestId('column-toggle-ale'));
+    const row = screen.getByText('Compromission de la messagerie').closest('tr')!;
+    await waitFor(() => expect(row).toHaveTextContent('117,2'));
+    if (marked) {
+      expect(within(row).getByText('réf.')).toBeInTheDocument();
+      expect(within(row).getByTitle(/Valeur de référence de la criticité/)).toBeInTheDocument();
+    } else {
+      expect(within(row).queryByText('réf.')).toBeNull();
+    }
+  });
+
   it('says "Clos" for a closed risk, and "no trend" rather than a flat arrow when there is no history', async () => {
     renderPage();
     await screen.findByText('Indisponibilité du SI');
