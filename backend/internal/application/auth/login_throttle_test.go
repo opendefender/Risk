@@ -79,7 +79,7 @@ func TestLogin_UnknownAddressCostsAHashComparison(t *testing.T) {
 
 	t.Run("unknown address", func(t *testing.T) {
 		uc, _, hasher := newThrottleHarness(t)
-		_, err := uc.Execute(ctx, LoginInput{Email: "nobody@opendefender.io", Password: "whatever"})
+		_, err := uc.Execute(ctx, LoginInput{Email: "nobody@opendefender.app", Password: "whatever"})
 		require.Error(t, err)
 		require.Len(t, hasher.verified, 1, "one comparison, as for a real account")
 		assert.Equal(t, "hashed:"+loginTimingDummyPassword, hasher.verified[0],
@@ -111,7 +111,7 @@ func TestLogin_Success(t *testing.T) {
 
 func TestLogin_NotFound(t *testing.T) {
 	uc, _, _ := newThrottleHarness(t)
-	_, err := uc.Execute(context.Background(), LoginInput{Email: "nobody@opendefender.io", Password: "x"})
+	_, err := uc.Execute(context.Background(), LoginInput{Email: "nobody@opendefender.app", Password: "x"})
 	assert.ErrorIs(t, err, domain.ErrValidation)
 }
 
@@ -167,10 +167,10 @@ func TestLogin_PerAccountBackoff(t *testing.T) {
 		uc, _, _ := newThrottleHarness(t)
 		uc.WithAttemptLimits(authmfa.NewMemoryAttemptStore())
 		for i := 0; i < LoginMaxFailuresPerAddress; i++ {
-			failLogin(t, uc, "nobody@opendefender.io")
+			failLogin(t, uc, "nobody@opendefender.app")
 		}
 		var locked *LoginLockedError
-		assert.True(t, errors.As(failLogin(t, uc, "nobody@opendefender.io"), &locked),
+		assert.True(t, errors.As(failLogin(t, uc, "nobody@opendefender.app"), &locked),
 			"otherwise a lock would tell which addresses hold an account")
 	})
 
@@ -213,7 +213,7 @@ func TestLogin_PerAccountBackoff(t *testing.T) {
 // locked address needs to get back in at once.
 func TestConfirmPasswordReset_ClearsLoginLock(t *testing.T) {
 	ctx := context.Background()
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	user.Password = "hashed:old"
 	store := authmfa.NewMemoryAttemptStore()
 
@@ -222,7 +222,7 @@ func TestConfirmPasswordReset_ClearsLoginLock(t *testing.T) {
 	uc.userRepo = &loginUsers{user: user}
 	uc.WithAttemptLimits(store)
 	for i := 0; i < LoginMaxFailuresPerAddress; i++ {
-		failLogin(t, uc, "Real@OpenDefender.io")
+		failLogin(t, uc, "Real@OpenDefender.app")
 	}
 	locked, err := store.LockedFor(ctx, loginLockKey(user.Email))
 	require.NoError(t, err)

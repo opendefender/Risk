@@ -12,6 +12,7 @@ import { Sparkles, Loader2, AlertTriangle } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useDetectEmergingRisks } from './useAi';
 import type { EmergingRisk } from './aiService';
+import { useI18n } from '../../hooks/useI18n';
 
 const SEV_COLOR: Record<string, string> = {
   critical: 'var(--critical)',
@@ -21,6 +22,7 @@ const SEV_COLOR: Record<string, string> = {
 };
 
 export function EmergingRisksPage() {
+  const { fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const locale = lang === 'fr' ? 'fr' : 'en';
@@ -178,7 +180,7 @@ export function EmergingRisksPage() {
                     </span>
                     <span className="text-ink-muted ml-auto">
                       P {(rk.suggested_probability * 100).toFixed(0)}% · I{' '}
-                      {rk.suggested_impact.toFixed(1)}
+                      {nf.fixed(rk.suggested_impact, 1)}
                     </span>
                   </div>
                   {rk.rationale && (

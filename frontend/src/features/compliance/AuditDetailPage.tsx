@@ -26,8 +26,10 @@ import {
 import { useState } from 'react';
 import type { AuditStatus } from '../../types/compliance';
 import { pickLocalized } from '../../i18n/locales';
+import { useI18n } from '../../hooks/useI18n';
 
 export function AuditDetailPage() {
+  const { fmt: nf } = useI18n();
   const { auditId } = useParams<{ auditId: string }>();
   const navigate = useNavigate();
   const lang = useUIStore((s) => s.lang);
@@ -146,7 +148,7 @@ export function AuditDetailPage() {
             </DetailField>
             {audit.status === 'completed' && (
               <DetailField label={tr('Score de conformité', 'Compliance score')}>
-                {audit.compliance_score.toFixed(1)} %
+                {nf.fixed(audit.compliance_score, 1)} %
               </DetailField>
             )}
           </Card>

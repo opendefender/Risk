@@ -72,7 +72,7 @@ func TestLoginRehash_Success(t *testing.T) {
 func TestLoginRehash_NotFound(t *testing.T) {
 	uc, repo := newRehashHarness(t)
 
-	_, err := uc.Execute(context.Background(), LoginInput{Email: "nobody@opendefender.io", Password: rehashPassword})
+	_, err := uc.Execute(context.Background(), LoginInput{Email: "nobody@opendefender.app", Password: rehashPassword})
 	require.Error(t, err)
 	assert.Empty(t, repo.written)
 }

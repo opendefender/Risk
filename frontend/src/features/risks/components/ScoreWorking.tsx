@@ -25,6 +25,9 @@ import { useAuthStore } from '../../../hooks/useAuthStore';
 import { relTime } from '../riskMap';
 import { useScoreWorking } from '../useScoreWorking';
 import { RISK_SCORE_MAX } from '../riskFormat';
+import { formatNumber } from '../../../i18n/format';
+import { useI18n } from '../../../hooks/useI18n';
+import { assetCriticalityLabel } from '../../../shared/labels';
 import type {
   ScoreTermKey,
   ScoreWorkingAsset,
@@ -33,10 +36,6 @@ import type {
 } from '../scoreWorkingService';
 
 const AUDIT_READ = 'governance:audit:read';
-
-function fmt(n: number, digits: number): string {
-  return n.toFixed(digits);
-}
 
 function shortHash(h: string): string {
   return h.length > 12 ? `${h.slice(0, 12)}…` : h;
@@ -52,6 +51,11 @@ function asCrit(c: string): Criticality | undefined {
 export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedScore: number }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t: translate } = useI18n();
+  // The reader's decimal separator, with a fixed number of places per term, so
+  // "0,700 × 9,0" sits beside "6,3/30" instead of "0.700×9.0" (#1868).
+  const fmt = (n: number, digits: number) =>
+    formatNumber(lang, n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const canVerify = useAuthStore((s) => s.hasPermission(AUDIT_READ));
   const { data, isLoading, error, refetch, isFetching } = useScoreWorking(riskId, storedScore);
 
@@ -193,7 +197,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
             <div className="flex justify-between gap-3 text-ink-soft">
               <span>{a.name}</span>
               <span className="mono">
-                {a.criticality} → {fmt(a.factor, 1)}
+                {assetCriticalityLabel(translate, a.criticality)} → {fmt(a.factor, 1)}
               </span>
             </div>
             {sourceLine(a.source, `score-working-asset-${a.id}`)}
@@ -230,7 +234,9 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
           className="text-[22px] font-bold"
           style={{ color: band ? critColor[band] : 'var(--fg-primary)' }}
         >
-          {fmt(data.computed, 3)}
+          {/* One decimal, the precision the score carries everywhere else, so the
+              working's result is the figure the register shows (#1868). */}
+          {fmt(data.computed, 1)}
         </span>
         <span className="text-ink-muted">/{RISK_SCORE_MAX}</span>
         <div className="text-[12px] text-ink-muted mt-2 font-sans">
@@ -277,7 +283,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
               {tr('Score enregistré', 'Stored score')}
             </span>
             <span className="mono text-[13px] text-ink">
-              {fmt(data.stored, 3)}/{RISK_SCORE_MAX}
+              {fmt(data.stored, 1)}/{RISK_SCORE_MAX}
             </span>
           </div>
           {sourceLine(data.score_source, 'score-working-source-score')}

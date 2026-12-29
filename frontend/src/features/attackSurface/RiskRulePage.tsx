@@ -11,6 +11,7 @@ import { useToast } from '../../hooks/useToast';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { apiErrorMessage } from '../../lib/apiError';
 import { riskRuleService, type DraftRisk, type VulnRiskRule } from './riskRuleService';
+import { useI18n } from '../../hooks/useI18n';
 
 const CRITICALITIES: VulnRiskRule['min_asset_criticality'][] = [
   '',
@@ -396,6 +397,7 @@ function DraftRow({
   checked: boolean;
   onToggle: () => void;
 }) {
+  const { fmt: nf } = useI18n();
   return (
     <div
       className="flex items-start gap-3 rounded-xl border px-3 py-2.5"
@@ -417,7 +419,7 @@ function DraftRow({
       </div>
       <div className="shrink-0 text-right">
         <div className="mono text-[13px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-          {risk.score?.toFixed(1) ?? '—'}
+          {risk.score != null ? nf.fixed(risk.score, 1) : '—'}
         </div>
         <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
           {risk.criticality ?? ''}

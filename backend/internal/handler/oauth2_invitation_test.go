@@ -39,7 +39,7 @@ func (f *fakeAcceptor) AcceptInvitationWithIdentity(_ context.Context, token str
 func invitationFlow(t *testing.T, acceptor OAuthInvitationAcceptor) (app *fiber.App, p *stubProvider) {
 	t.Helper()
 	p = newStubProvider(t)
-	p.userInfo = map[string]any{"id": "google-sub-1", "email": "member@opendefender.io", "verified_email": true, "name": "Member"}
+	p.userInfo = map[string]any{"id": "google-sub-1", "email": "member@opendefender.app", "verified_email": true, "name": "Member"}
 	app = newOAuthTestApp(t, "google", p)
 	prev, prevResolver := oauthInvitations, oauthResolver
 	t.Cleanup(func() { oauthInvitations, oauthResolver = prev, prevResolver })

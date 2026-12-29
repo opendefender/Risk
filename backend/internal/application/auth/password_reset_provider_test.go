@@ -21,7 +21,7 @@ import (
 // account that signs in through a provider (#1165).
 
 func TestRequestReset_ProviderAccountGetsNoLink(t *testing.T) {
-	user := activeUser("sso@opendefender.io")
+	user := activeUser("sso@opendefender.app")
 	user.Password = ""
 	tokens, mailer := &fakeResetTokens{}, &fakeMailer{}
 	links := &fakeLinks{rows: []domain.OAuthProvider{{ID: uuid.New(), UserID: user.ID, Provider: "google"}}}
@@ -37,7 +37,7 @@ func TestRequestReset_ProviderAccountGetsNoLink(t *testing.T) {
 }
 
 func TestConfirmReset_RefusedOnceTheAccountHasAProvider(t *testing.T) {
-	user := activeUser("sso@opendefender.io")
+	user := activeUser("sso@opendefender.app")
 	user.Password = ""
 	users, tokens, links := newFakeResetUsers(user), &fakeResetTokens{}, &fakeLinks{}
 	ctx := context.Background()
@@ -58,7 +58,7 @@ func TestConfirmReset_RefusedOnceTheAccountHasAProvider(t *testing.T) {
 // An account linked before #1150 may hold a password too. Its owner must still be
 // able to replace that password: the reset adds no way in.
 func TestReset_AccountWithPasswordAndProviderKeepsItsReset(t *testing.T) {
-	user := activeUser("dual@opendefender.io")
+	user := activeUser("dual@opendefender.app")
 	user.Password = "hash-of-a-password-someone-else-knows"
 	users, tokens, mailer := newFakeResetUsers(user), &fakeResetTokens{}, &fakeMailer{}
 	links := &fakeLinks{rows: []domain.OAuthProvider{{ID: uuid.New(), UserID: user.ID, Provider: "google"}}}

@@ -467,6 +467,19 @@
     }
   },
   "assets": {
+    "typeLabel": {
+      "Server": "Server",
+      "Application": "Application",
+      "Cloud": "Cloud",
+      "Database": "Database",
+      "SaaS": "SaaS",
+      "Storage": "Storage",
+      "Network": "Network",
+      "Laptop": "Laptop",
+      "Data": "Data",
+      "User": "User",
+      "Supplier": "Supplier"
+    },
     "title": "Assets Inventory",
     "description": "Manage infrastructure and linked risks.",
     "createAsset": "Add asset",

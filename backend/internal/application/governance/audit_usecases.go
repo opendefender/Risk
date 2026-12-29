@@ -16,6 +16,7 @@ import (
 
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
+	"github.com/opendefender/openrisk/pkg/monitoring"
 )
 
 // UserLookup resolves user emails for display (implemented by the user repo's
@@ -88,7 +89,9 @@ func (r *AuditRecorder) Record(ctx context.Context, ev domain.AuditEvent) {
 			ev.ActorType = domain.AuditActorUnattributed
 		}
 	}
-	_ = r.repo.Append(ctx, &ev)
+	if err := r.repo.Append(ctx, &ev); err != nil {
+		monitoring.RecordAuditWriteFailure(monitoring.AuditTrailEvents, monitoring.AuditSourceGovern, err)
+	}
 }
 
 // -------------------- List --------------------

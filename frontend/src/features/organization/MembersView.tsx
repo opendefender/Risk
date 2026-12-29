@@ -878,13 +878,42 @@ function AccessHistory({ tr }: { tr: Tr; lang: LocaleCode }) {
 
 /* -------------------------------------------------------------------- invite */
 
+const DEFAULT_INVITE_ROLE = 'viewer';
+
+/**
+ * The invitation failure shown to the administrator. The server's messages are
+ * English; in French the product speaks French, so the known failures are
+ * mapped from their HTTP status rather than echoing the server's text.
+ */
+function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
+  const fallback = tr("L'invitation a échoué.", 'The invitation failed.');
+  if (lang !== 'fr') return apiMessage(err, fallback);
+  const status = (err as { response?: { status?: number } })?.response?.status;
+  switch (status) {
+    case 400:
+      return "L'invitation est invalide : vérifiez l'adresse email et le rôle choisi.";
+    case 401:
+    case 403:
+      return "Vous n'avez pas le droit d'inviter des membres.";
+    case 409:
+      return "Cette personne est déjà membre de l'organisation ou a déjà une invitation en cours.";
+    case 429:
+      return "Trop d'invitations envoyées. Réessayez dans quelques instants.";
+    default:
+      return fallback;
+  }
+}
+
 function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
   useEscapeToClose(true, onClose);
   const lang = useUIStore((s) => s.lang);
   const { data: catalog } = useRbacCatalog();
   const invite = useInviteMember();
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('');
+  // An invitation always carries a role. "viewer" (Lecteur) is the default: the
+  // least privilege that still sees the whole product (read-only on risks,
+  // assets, compliance...), so a new colleague is never left with an empty app.
+  const [role, setRole] = useState(DEFAULT_INVITE_ROLE);
   const [result, setResult] = useState<InviteResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -898,10 +927,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
     invite.mutate(input, {
       onSuccess: (res) => setResult(res),
       onError: (err) =>
-        setError(
-          planCapErrorMessage(err, lang) ??
-            apiMessage(err, tr("L'invitation a échoué.", 'The invitation failed.')),
-        ),
+        setError(planCapErrorMessage(err, lang) ?? inviteErrorMessage(err, lang, tr)),
     });
   };
 
@@ -952,7 +978,6 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
             value={role}
             onChange={setRole}
             options={[
-              { value: '', label: tr('— Aucun rôle métier —', '— No business role —') },
               ...(catalog?.business_roles ?? []).map((r) => ({
                 value: r.key,
                 label: lang === 'fr' ? r.label_fr : r.label_en,
@@ -964,17 +989,6 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
             ]}
           />
         </div>
-        {/* The default option grants nothing — least privilege is the right
-            default, but an admin who does not know that invites a colleague
-            who then sees an almost empty product and assumes it is broken. */}
-        {role === '' && (
-          <p className="text-[11.5px] mb-2 leading-snug" style={{ color: 'var(--high)' }}>
-            {tr(
-              'Sans rôle métier, ce membre pourra se connecter mais ne verra presque rien. Vous pourrez lui en attribuer un à tout moment.',
-              'With no business role, this member can sign in but will see almost nothing. You can assign one at any time.',
-            )}
-          </p>
-        )}
         <p className="text-[11.5px] text-ink-muted mb-4 leading-snug">
           {tr(
             "L'invitation expire au bout de 7 jours et peut être révoquée à tout moment.",
@@ -997,7 +1011,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
 
         <button
           type="submit"
-          disabled={invite.isPending || !email}
+          disabled={invite.isPending || !email || !role}
           className="w-full h-[42px] rounded-[10px] text-[14px] font-semibold disabled:opacity-60"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >

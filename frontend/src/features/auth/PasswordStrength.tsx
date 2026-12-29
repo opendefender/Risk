@@ -129,9 +129,15 @@ export function PasswordStrength({ password, email, name, onVerdict, override }:
   const checking = !override && password.length > 0 && fresh === null;
 
   // Prefer the server's score once we have one; fall back to the local estimate.
-  const score = assessment?.score ?? local?.score ?? 0;
+  // `null` until a real score exists: showing "Très faible" while the estimator
+  // chunk is still loading tells the user their password is bad before anyone
+  // has looked at it.
+  const realScore = assessment?.score ?? local?.score ?? null;
+  const score = realScore ?? 0;
   const longEnough = password.length >= MIN_LENGTH;
-  const acceptable = assessment ? assessment.ok : score >= MIN_SCORE && longEnough;
+  const acceptable = assessment
+    ? assessment.ok
+    : realScore !== null && score >= MIN_SCORE && longEnough;
 
   useEffect(() => {
     onVerdict?.(acceptable);
@@ -148,7 +154,11 @@ export function PasswordStrength({ password, email, name, onVerdict, override }:
       <div
         className="flex gap-1.5"
         role="img"
-        aria-label={`${copy.strengthLabel}: ${strengthLabel(copy, score)}`}
+        aria-label={
+          realScore === null
+            ? copy.strengthChecking
+            : `${copy.strengthLabel}: ${strengthLabel(copy, realScore)}`
+        }
       >
         {[0, 1, 2, 3].map((i) => (
           <div
@@ -166,9 +176,13 @@ export function PasswordStrength({ password, email, name, onVerdict, override }:
       </div>
 
       <div className="flex items-center justify-between mt-1.5 text-[11.5px]">
-        <span style={{ color: acceptable ? 'var(--low)' : 'var(--fg-muted)' }}>
-          {copy.strengthLabel} : {strengthLabel(copy, score)}
-        </span>
+        {realScore !== null ? (
+          <span style={{ color: acceptable ? 'var(--low)' : 'var(--fg-muted)' }}>
+            {copy.strengthLabel} : {strengthLabel(copy, realScore)}
+          </span>
+        ) : (
+          <span />
+        )}
         {checking && <span className="text-ink-muted">{copy.strengthChecking}</span>}
       </div>
 

@@ -15,6 +15,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	vulnapp "github.com/opendefender/openrisk/internal/application/vulnerability"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/pkg/netguard"
@@ -179,7 +180,7 @@ func (h *IntegrationTestHandler) record(c *fiber.Ctx, user uuid.UUID, id *uuid.U
 		ResourceID:   id,
 		Result:       result,
 		ErrorMessage: "target=" + target + " reason=" + reason,
-		IPAddress:    parseIPAddressHelper(c.IP()),
+		IPAddress:    parseIPAddressHelper(clientip.FromFiber(c)),
 		UserAgent:    c.Get("User-Agent"),
 	})
 }

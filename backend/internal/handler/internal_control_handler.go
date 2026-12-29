@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	ctlchain "github.com/opendefender/openrisk/internal/application/controlchain"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 )
@@ -93,7 +94,7 @@ func internalControlCaller(c *fiber.Ctx) ctlchain.Caller {
 	perms, _ := c.Locals("permissions").([]string)
 	origin := ctlchain.Origin{
 		ActorType: domain.AuditActorUser,
-		IPAddress: c.IP(),
+		IPAddress: clientip.FromFiber(c),
 		UserAgent: c.Get("User-Agent"),
 		RequestID: middleware.RequestID(c),
 	}

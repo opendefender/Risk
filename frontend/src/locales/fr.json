@@ -467,6 +467,19 @@
     }
   },
   "assets": {
+    "typeLabel": {
+      "Server": "Serveur",
+      "Application": "Application",
+      "Cloud": "Cloud",
+      "Database": "Base de données",
+      "SaaS": "SaaS",
+      "Storage": "Stockage",
+      "Network": "Réseau",
+      "Laptop": "Poste de travail",
+      "Data": "Données",
+      "User": "Utilisateur",
+      "Supplier": "Fournisseur"
+    },
     "title": "Inventaire des actifs",
     "description": "Gérez l'infrastructure et les risques associés.",
     "createAsset": "Ajouter un actif",

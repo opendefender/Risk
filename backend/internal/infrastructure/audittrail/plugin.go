@@ -16,6 +16,7 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
+	"github.com/opendefender/openrisk/pkg/monitoring"
 )
 
 // Plugin is a GORM plugin that appends an immutable domain.AuditEvent whenever a
@@ -227,7 +228,9 @@ func (p *Plugin) record(db *gorm.DB, action domain.AuditAction, entityType strin
 
 	// Chained append — assigns sequence + prev_hash + hash inside a transaction.
 	if p.appender != nil {
-		_ = p.appender.Append(ctx, ev)
+		if err := p.appender.Append(ctx, ev); err != nil {
+			monitoring.RecordAuditWriteFailure(monitoring.AuditTrailEvents, monitoring.AuditSourceGormHook, err)
+		}
 	}
 }
 

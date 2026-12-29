@@ -15,6 +15,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/redis/go-redis/v9"
+
+	"github.com/opendefender/openrisk/internal/clientip"
 )
 
 // RateLimiter implements per-user and per-IP rate limiting
@@ -31,7 +33,7 @@ func NewRateLimiter(cache *redis.Client) *RateLimiter {
 func (rl *RateLimiter) Check(c *fiber.Ctx) error {
 	userID := c.Locals("userID")
 	if userID == nil {
-		userID = c.IP()
+		userID = clientip.FromFiber(c)
 	}
 
 	limiter := c.Locals("rateLimiter")
@@ -158,7 +160,7 @@ func (aks *APIKeySecurityMiddleware) ValidateRequestSignature(c *fiber.Ctx) erro
 // IPWhitelistMiddleware restricts access by IP
 func IPWhitelistMiddleware(whitelist []string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		ip := c.IP()
+		ip := clientip.FromFiber(c)
 
 		allowed := false
 		for _, whitelistedIP := range whitelist {
@@ -219,7 +221,7 @@ func (al *AuditLogger) LogSecurityEvent(c *fiber.Ctx, eventType, description str
 		"eventType":   eventType,
 		"description": description,
 		"userID":      c.Locals("userID"),
-		"ip":          c.IP(),
+		"ip":          clientip.FromFiber(c),
 		"method":      c.Method(),
 		"path":        c.Path(),
 		"userAgent":   c.Get("User-Agent"),

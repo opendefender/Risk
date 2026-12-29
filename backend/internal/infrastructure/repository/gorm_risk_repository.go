@@ -142,8 +142,14 @@ func (r *GormRiskRepository) GetByID(ctx context.Context, id uuid.UUID, tenantID
 	if tenantID == uuid.Nil {
 		return nil, nil
 	}
+	return readRisk(r.db.WithContext(ctx), id, tenantID)
+}
+
+// readRisk reads one risk of a tenant with its preloads, on the statement given:
+// GetByID and the lifecycle transaction (which adds a row lock) share it.
+func readRisk(db *gorm.DB, id, tenantID uuid.UUID) (*domain.Risk, error) {
 	var risk domain.Risk
-	err := r.db.WithContext(ctx).
+	err := db.
 		Where("id = ? AND tenant_id = ?", id, tenantID).
 		// Scoped: a plan of another tenant pointing at this risk must not ride
 		// along with it (GHSA-2w75-9qj8-fwwp).
@@ -780,49 +786,6 @@ func (r *GormRiskRepository) GetRisksByAssetID(ctx context.Context, assetID uuid
 		})
 	}
 	return risks, nil
-}
-
-// =============================================================================
-// Audit & History Operations
-// =============================================================================
-
-// GetHistory retrieves paginated audit log entries for a risk.
-func (r *GormRiskRepository) GetHistory(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, page, limit int) ([]domain.AuditLogEntry, error) {
-	// Validate pagination
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 || limit > 100 {
-		limit = 20
-	}
-
-	// The tenant predicate leads, and the note that used to stand here ("add a
-	// tenant_id filter IF audit_logs has the column") is answered: it does, since
-	// #532. Until then this read filtered on risk_id alone — the same defect as
-	// GET /api/v1/audit-logs, on the same table. No route reaches this method
-	// today (internal/api/http/handlers is not wired into main.go), which is why
-	// it survived the #532 sweep of the routed reads; an unscoped query that
-	// nothing calls yet is how the next caller inherits the defect.
-	var history []domain.AuditLogEntry
-	err := r.db.WithContext(ctx).
-		Table("audit_logs").
-		Where("tenant_id = ? AND risk_id = ?", tenantID, riskID).
-		Order("timestamp DESC").
-		Offset((page - 1) * limit).
-		Limit(limit).
-		Scan(&history).Error
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to get risk history: %w", err)
-	}
-	return history, nil
-}
-
-// CreateAuditEntry creates an audit log entry for a risk change.
-func (r *GormRiskRepository) CreateAuditEntry(ctx context.Context, entry *domain.AuditLogEntry) error {
-	return r.db.WithContext(ctx).
-		Table("audit_logs").
-		Create(entry).Error
 }
 
 // =============================================================================

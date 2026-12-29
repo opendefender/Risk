@@ -150,12 +150,23 @@ func (l AttributeDefList) Value() (driver.Value, error) {
 	if l == nil {
 		return "[]", nil
 	}
-	b, err := json.Marshal(l)
+	// Persist the definitions WITHOUT the derived enum_labels that
+	// AttributeDef.MarshalJSON adds for API responses (#1868): labels are
+	// computed from the shipped table on every read, and a stored copy would
+	// go stale the day a label is corrected.
+	stored := make([]attributeDefStored, len(l))
+	for i := range l {
+		stored[i] = attributeDefStored(l[i])
+	}
+	b, err := json.Marshal(stored)
 	if err != nil {
 		return nil, err
 	}
 	return string(b), nil
 }
+
+// attributeDefStored is AttributeDef without its MarshalJSON: the persisted shape.
+type attributeDefStored AttributeDef
 
 // Scan implements sql.Scanner for JSONB persistence.
 func (l *AttributeDefList) Scan(v any) error {
