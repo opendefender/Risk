@@ -9,6 +9,12 @@
 #   curl -fsSL https://raw.githubusercontent.com/opendefender/Risk/master/scripts/install.sh | bash
 # or, from a clone:
 #   ./scripts/install.sh
+#
+# The administrator's address is yours to choose (#1917): the installer asks for
+# it, or takes --admin-email <address> / INITIAL_ADMIN_EMAIL for an unattended
+# run, and refuses to continue without it on a new install. Through the curl
+# one-liner above, pass it after `bash -s --`, for example
+# `bash -s -- --admin-email you@example.com`.
 set -euo pipefail
 
 REPO_URL="${OPENRISK_REPO_URL:-https://github.com/opendefender/Risk.git}"
@@ -17,6 +23,39 @@ BRANCH="${OPENRISK_BRANCH:-master}"
 log()  { printf '\033[1;36m[openrisk]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[openrisk]\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[openrisk]\033[0m %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'USAGE'
+Usage: install.sh [--admin-email <address>]
+
+  --admin-email <address>  the administrator's sign-in address. Without it the
+                           installer asks; with no terminal to ask on (CI,
+                           cron) it needs this flag or INITIAL_ADMIN_EMAIL set
+                           in the environment, and stops without it. Used only
+                           on a new install: an existing .env keeps its value.
+USAGE
+}
+
+ADMIN_EMAIL_ARG="${INITIAL_ADMIN_EMAIL:-}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --admin-email)
+      [ $# -ge 2 ] || die "--admin-email needs an address."
+      ADMIN_EMAIL_ARG="$2"; shift 2 ;;
+    --admin-email=*) ADMIN_EMAIL_ARG="${1#*=}"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; die "Unknown option: $1" ;;
+  esac
+done
+
+# A bare address with a dotted domain; the backend applies the same rule and
+# refuses to boot on anything else. Lower-cased and trimmed, as the backend does.
+normalise_email() { printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]'; }
+valid_email() { printf '%s' "$1" | grep -Eq '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$'; }
+
+# Can the operator be asked? stdin is the script itself under the curl
+# one-liner, so the question goes to the terminal directly, when there is one.
+can_prompt() { ( : </dev/tty ) 2>/dev/null; }
 
 # --- 1. Prerequisites --------------------------------------------------------
 command -v docker >/dev/null 2>&1 || die "Docker is not installed. See https://docs.docker.com/engine/install/"
@@ -82,7 +121,9 @@ gen_password() {
   printf '%s' "${raw:0:32}"
 }
 
+NEW_ENV=0
 if [ ! -f .env ]; then
+  NEW_ENV=1
   log "Creating .env with generated secrets ..."
   cp .env.example .env
   set_kv DB_PASSWORD "$(rand_hex 24)"
@@ -131,11 +172,45 @@ fi
 #
 # It is generated ONCE and then kept: regenerating it on a re-run would print a
 # password that no longer matches the seeded account.
+#
+# The address is the operator's (#1917). Nothing is ever created under an address
+# the project owns, so a "forgot password" mail can only reach the operator.
 if ! grep -qE '^INITIAL_ADMIN_PASSWORD=.+' .env; then
   set_kv INITIAL_ADMIN_PASSWORD "$(gen_password)"
   ADMIN_IS_NEW=1
 else
   ADMIN_IS_NEW=0
+fi
+
+# INITIAL_ADMIN_EMAIL: kept when .env already holds one; else the flag or the
+# environment; else asked, on a new install. An .env that predates #1917 has its
+# administrator already, so it is not asked: the backend only reads the address
+# when the users table is empty.
+ADMIN_EMAIL="$(grep -E '^INITIAL_ADMIN_EMAIL=.+' .env | head -1 | cut -d= -f2- || true)"
+if [ -n "$ADMIN_EMAIL" ]; then
+  if [ -n "$ADMIN_EMAIL_ARG" ] && [ "$(normalise_email "$ADMIN_EMAIL_ARG")" != "$ADMIN_EMAIL" ]; then
+    warn "INITIAL_ADMIN_EMAIL is already set in .env (${ADMIN_EMAIL}); keeping it."
+  fi
+elif [ -n "$ADMIN_EMAIL_ARG" ]; then
+  ADMIN_EMAIL="$(normalise_email "$ADMIN_EMAIL_ARG")"
+  valid_email "$ADMIN_EMAIL" || die "'${ADMIN_EMAIL_ARG}' is not a valid email address."
+  set_kv INITIAL_ADMIN_EMAIL "$ADMIN_EMAIL"
+elif [ "$ADMIN_IS_NEW" -eq 1 ] || [ "$NEW_ENV" -eq 1 ]; then
+  if can_prompt; then
+    log "Which email address should the administrator sign in with? It is also where"
+    log "password-reset links are sent, so use a mailbox you read."
+    for _ in 1 2 3 4 5; do
+      printf '\033[1;36m[openrisk]\033[0m Administrator email: ' >/dev/tty
+      IFS= read -r answer </dev/tty || answer=""
+      candidate="$(normalise_email "$answer")"
+      if valid_email "$candidate"; then ADMIN_EMAIL="$candidate"; break; fi
+      warn "That is not a valid email address."
+    done
+    [ -n "$ADMIN_EMAIL" ] || die "No valid administrator email given."
+    set_kv INITIAL_ADMIN_EMAIL "$ADMIN_EMAIL"
+  else
+    die "No administrator email. Run: ./install.sh --admin-email you@example.com (or set INITIAL_ADMIN_EMAIL)."
+  fi
 fi
 chmod 600 .env
 
@@ -173,7 +248,6 @@ log "Backend is healthy."
 # --- 8. Tell the operator what they have ------------------------------------
 # An install that stops at "the stack is up" is not finished: the operator still
 # has to work out how to get in.
-ADMIN_EMAIL="admin@opendefender.app"   # fixed by handler.SeedAdminUser
 ADMIN_PASSWORD="$(grep -E '^INITIAL_ADMIN_PASSWORD=' .env | cut -d= -f2-)"
 
 log "✅ OpenRisk is up."
@@ -181,9 +255,19 @@ log "   • App:  http://localhost:${FPORT}"
 log "   • API:  http://localhost:${PORT}/api/v1"
 log "   • Logs: (cd deploy/selfhost && $DC logs -f)"
 printf '\n'
-log "Sign in with:"
-log "   • Email:    ${ADMIN_EMAIL}"
-log "   • Password: ${ADMIN_PASSWORD}"
+if [ -n "$ADMIN_EMAIL" ]; then
+  log "Sign in with:"
+  log "   • Email:    ${ADMIN_EMAIL}"
+  log "   • Password: ${ADMIN_PASSWORD}"
+else
+  # An .env that predates #1917 and holds no address: the administrator it
+  # seeded earlier is in the database, under the address chosen then. If the
+  # database is new, nothing was created and the setup page is open.
+  log "No INITIAL_ADMIN_EMAIL in .env. If this database is new, no account exists yet:"
+  log "   • open http://localhost:${FPORT}/setup"
+  log "   • setup token: (cd deploy/selfhost && $DC exec backend cat /app/uploads/.setup/setup_token)"
+  log "An existing install keeps signing in with the address it already has."
+fi
 printf '\n'
 # Both branches have to be true even when a previous run died AFTER writing .env
 # but before the stack ever came up — in that case the operator has never seen a
