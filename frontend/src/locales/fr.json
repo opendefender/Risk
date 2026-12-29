@@ -3124,7 +3124,17 @@
     "timeline": {
       "created": "Incident déclaré",
       "openedAutomatically": "Incident ouvert automatiquement",
-      "byRule": " par la règle « {rule} »"
+      "byRule": " par la règle « {rule} »",
+      "linked": {
+        "risk": "Risque relié : {name}",
+        "asset": "Actif relié : {name}",
+        "control": "Contrôle relié : {name}"
+      },
+      "unlinked": {
+        "risk": "Risque retiré : {name}",
+        "asset": "Actif retiré : {name}",
+        "control": "Contrôle retiré : {name}"
+      }
     },
     "type": {
       "breach": "Violation de données",
@@ -3147,6 +3157,35 @@
       "slack": "Slack",
       "teams": "Teams",
       "sms": "SMS"
+    },
+    "links": {
+      "title": "Liens",
+      "edit": "Modifier les liens",
+      "save": "Enregistrer les liens",
+      "cancel": "Annuler",
+      "saved": "Liens enregistrés.",
+      "saveFailed": "Les liens n’ont pas pu être enregistrés.",
+      "risks": "Risques",
+      "assets": "Actifs",
+      "controls": "Contrôles",
+      "none": "Aucun",
+      "deleted": "Élément supprimé",
+      "loading": "Chargement des liens…",
+      "error": "Les liens n’ont pas pu être chargés.",
+      "searchControls": "Rechercher un contrôle",
+      "loadingControls": "Chargement des contrôles…",
+      "errorControls": "Les contrôles n’ont pas pu être chargés.",
+      "emptyControls": "Aucun contrôle interne.",
+      "controlsCeiling": "Seuls les {count} premiers contrôles sont proposés.",
+      "suggested": "Risques déjà liés aux actifs choisis",
+      "suggestedTag": "Suggéré"
+    },
+    "linked": {
+      "title": "Incidents",
+      "loading": "Chargement des incidents…",
+      "error": "Les incidents n’ont pas pu être chargés.",
+      "empty": "Aucun incident relié.",
+      "open": "Ouvrir l’incident {ref}"
     }
   }
 }

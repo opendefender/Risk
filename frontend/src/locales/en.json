@@ -3124,7 +3124,17 @@
     "timeline": {
       "created": "Incident declared",
       "openedAutomatically": "Incident opened automatically",
-      "byRule": " by rule \"{rule}\""
+      "byRule": " by rule \"{rule}\"",
+      "linked": {
+        "risk": "Linked risk: {name}",
+        "asset": "Linked asset: {name}",
+        "control": "Linked control: {name}"
+      },
+      "unlinked": {
+        "risk": "Unlinked risk: {name}",
+        "asset": "Unlinked asset: {name}",
+        "control": "Unlinked control: {name}"
+      }
     },
     "type": {
       "breach": "Data breach",
@@ -3147,6 +3157,35 @@
       "slack": "Slack",
       "teams": "Teams",
       "sms": "SMS"
+    },
+    "links": {
+      "title": "Links",
+      "edit": "Edit links",
+      "save": "Save links",
+      "cancel": "Cancel",
+      "saved": "Links saved.",
+      "saveFailed": "The links could not be saved.",
+      "risks": "Risks",
+      "assets": "Assets",
+      "controls": "Controls",
+      "none": "None",
+      "deleted": "Deleted record",
+      "loading": "Loading links…",
+      "error": "The links could not be loaded.",
+      "searchControls": "Search controls",
+      "loadingControls": "Loading controls…",
+      "errorControls": "The controls could not be loaded.",
+      "emptyControls": "No internal controls.",
+      "controlsCeiling": "Only the first {count} controls are offered.",
+      "suggested": "Risks already linked to the chosen assets",
+      "suggestedTag": "Suggested"
+    },
+    "linked": {
+      "title": "Incidents",
+      "loading": "Loading incidents…",
+      "error": "The incidents could not be loaded.",
+      "empty": "No linked incident.",
+      "open": "Open incident {ref}"
     }
   }
 }
