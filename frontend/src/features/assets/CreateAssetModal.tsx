@@ -17,6 +17,7 @@ import { useAssets } from './useAssets';
 import { ASSET_CRITICALITIES, ASSET_TYPES } from '../../types/asset';
 import { useEscapeToClose } from '../../shared/useBackTo';
 import { apiErrorMessage } from '../../lib/apiError';
+import { attributeForServerError, missingRequiredAttributes } from './createAssetErrors';
 import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
 import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
@@ -69,14 +70,35 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
   const defs = defsFor(category);
 
   const [attributes, setAttributes] = useState<AttributeBag>({});
+  // Shown inside the dialog (#1863). A failure reported only as a toast was
+  // hidden behind the dialog, so a refused creation looked like a dead button.
+  const [formError, setFormError] = useState('');
+  const [attributeErrors, setAttributeErrors] = useState<Record<string, string>>({});
+
+  const clearErrors = () => {
+    setFormError('');
+    setAttributeErrors({});
+  };
 
   const handleClose = () => {
     reset();
     setAttributes({});
+    clearErrors();
     onClose();
   };
 
   const onSubmit = async (values: FormValues) => {
+    clearErrors();
+    // Required attributes are checked here first, so the person sees which
+    // field is missing in their own language before any round trip.
+    const missing = category ? missingRequiredAttributes(defs, attributes) : [];
+    if (missing.length > 0) {
+      setAttributeErrors(
+        Object.fromEntries(missing.map((k) => [k, t('assets.form.requiredAttribute')])),
+      );
+      setFormError(t('assets.form.missingAttributes'));
+      return;
+    }
     try {
       await createAsset.mutateAsync({
         ...values,
@@ -87,8 +109,11 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
     } catch (err) {
       // The server owns attribute validation, so its message is the specific
       // one ("Nom d'hôte is required") — showing a generic failure instead
-      // would hide the only useful part.
-      toast.error(apiErrorMessage(err) || t('errors.failedToCreateAsset'));
+      // would hide the only useful part. The dialog stays open with the input.
+      const message = apiErrorMessage(err) || t('errors.failedToCreateAsset');
+      const key = attributeForServerError(defs, message);
+      if (key) setAttributeErrors({ [key]: message });
+      setFormError(message);
     }
   };
 
@@ -142,6 +167,15 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
 
               <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
                 <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6 scrollbar-thin">
+                  {formError ? (
+                    <div
+                      role="alert"
+                      data-testid="create-asset-error"
+                      className="rounded-2xl bg-danger-surface px-4 py-3 text-sm text-danger-text"
+                    >
+                      {formError}
+                    </div>
+                  ) : null}
                   <Field
                     label={t('assets.form.name')}
                     message={errors.name?.message}
@@ -211,8 +245,12 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                       <AttributeForm
                         defs={defs}
                         values={attributes}
-                        onChange={setAttributes}
+                        onChange={(next) => {
+                          setAttributes(next);
+                          setAttributeErrors({});
+                        }}
                         disabled={isSubmitting}
+                        errors={attributeErrors}
                       />
                     </div>
                   ) : null}
