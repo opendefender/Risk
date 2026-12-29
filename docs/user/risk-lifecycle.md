@@ -132,6 +132,20 @@ Réponses :
 | `200` | Transition appliquée ; le risque complet est renvoyé |
 | `400` | Arête inexistante, état inconnu, no-op, **ou garde non satisfaite** (le message *est* le blocage) |
 | `404` | Risque inconnu **ou appartenant à un autre tenant** |
+| `409` | Le risque a changé pendant le traitement (`code: risk_changed`) : rechargez-le et recommencez |
+| `500` | Le changement n'a pas pu être enregistré : **rien n'a été modifié** |
+
+### La piste d'audit
+
+Chaque transition faite par cette route, acceptation du risque résiduel ou
+reconduction (`POST /api/v1/risks/:id/acceptance/renew`) laisse **une seule** entrée dans la
+piste d'audit chaînée (`GET /api/v1/governance/audit-events`) : l'acteur, l'ancien
+et le nouvel état, le commentaire s'il y en a un, et pour une acceptation
+l'approbateur, la demande d'approbation, la date et l'échéance.
+
+L'entrée est écrite dans la même transaction que le risque. Si elle ne peut pas
+l'être, la demande échoue : le risque reste tel quel et le responsable n'est pas
+prévenu.
 
 ### `GET /api/v1/risks/:id/transitions`
 

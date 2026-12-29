@@ -79,6 +79,14 @@ func markJournaled(c *fiber.Ctx) {
 	}
 }
 
+// markJournaledWith is markJournaled for a use case that hands over the sealed
+// entry, so the middleware's observers still hear about the change.
+func markJournaledWith(c *fiber.Ctx, ev *domain.AuditEvent) {
+	if col, ok := audittrail.CollectorFromContext(c.UserContext()); ok {
+		col.MarkJournaledWith(ev)
+	}
+}
+
 func controlExceptionBadRequest(c *fiber.Ctx, code string) error {
 	return writeAppError(c, domain.ControlExceptionError(domain.ErrValidation, code))
 }

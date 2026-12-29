@@ -98,9 +98,16 @@ func AuditMutations(appender AuditAppender, observers ...MutationObserver) fiber
 
 		// A use case that wrote the entry in the same transaction as its write
 		// marked the collector: a second entry for the request would put one
-		// action in the trail twice. Its observers have nothing to observe either,
-		// there is no sealed entry of this middleware's making.
+		// action in the trail twice. Its observers see the sealed entry when the
+		// use case handed it over, and nothing otherwise.
 		if col.Journaled() {
+			if ev := col.JournaledEvent(); ev != nil {
+				for _, o := range observers {
+					if o != nil {
+						o.ObserveMutation(c, ev)
+					}
+				}
+			}
 			return err
 		}
 

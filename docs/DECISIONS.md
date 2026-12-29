@@ -33,6 +33,32 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
+
+Decided (agent, 2026-12-28).
+
+**Question.** A transition, an acceptance and a renewal wrote their lifecycle
+detail into `audit_logs` after the risk was saved, and that write failed on
+Postgres. The chained trail held the request's entry, without the lifecycle state
+or the comment; an acceptance and a renewal added a second entry. How should they
+be recorded?
+
+**Options.** (a) Repair the `audit_logs` write. (b) Write the hash-chained entry
+after the save. (c) Write the hash-chained entry in the risk's transaction.
+
+**Choice.** (c), the pattern of the control exceptions (#1428).
+
+- One entry per action, in the transaction of the risk update. It fails closed:
+  no entry, no change, no owner notice.
+- A risk whose lifecycle or acceptance fields changed between the decision and the
+  write answers 409 (`risk_changed`) instead of being overwritten.
+- The sealed entry is handed to the realtime observers.
+- The entry is sealed before the response exists, so it carries no status code.
+
+**Reason.** An acceptance an auditor cannot read back did not happen as far as
+the trail is concerned. No migration, dependency or chain format change, so no
+ADR.
+
 ### D-166 — password reset on an account that signs in with a provider, until #1151 · decided 2026-12-29
 **Decided (agent, 2026-12-29)** — refuse it: no email is sent, and a link mailed earlier stops working.
 

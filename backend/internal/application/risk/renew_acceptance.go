@@ -25,9 +25,9 @@ type RenewAcceptanceInput = TransitionRiskStateInput
 //
 // It shares the transition use case's ports (approvals, tenant policy, trail)
 // because it is the same decision taken again, not a different one.
-func (uc *TransitionRiskStateUseCase) RenewAcceptance(ctx context.Context, tenantID, riskID uuid.UUID, in RenewAcceptanceInput) (*domain.Risk, error) {
-	if len(in.Comment) > 1000 {
-		return nil, domain.NewValidationError("comment must be 1000 characters or less")
+func (uc *TransitionRiskStateUseCase) RenewAcceptance(ctx context.Context, tenantID, riskID uuid.UUID, in RenewAcceptanceInput) (*LifecycleResult, error) {
+	if err := validateComment(in.Comment); err != nil {
+		return nil, err
 	}
 	r, err := uc.riskRepo.GetByID(ctx, riskID, tenantID)
 	if err != nil {
@@ -61,28 +61,15 @@ func (uc *TransitionRiskStateUseCase) RenewAcceptance(ctx context.Context, tenan
 	if err != nil {
 		return nil, err
 	}
-	before := r.AcceptanceSnapshot()
-	r.BeginAcceptance(now, expiresAt, *approval)
-	r.UpdatedAt = now
-
-	if err := uc.riskRepo.Update(ctx, r); err != nil {
-		return nil, domain.NewInternalError(fmt.Sprintf("failed to renew acceptance: %v", err))
-	}
-
-	newValue := r.AcceptanceSnapshot()
-	newValue["comment"] = in.Comment
-	entry := &domain.AuditLogEntry{
-		ID:        uuid.New(),
-		RiskID:    riskID,
-		Timestamp: now,
-		ChangedBy: in.Actor,
-		Action:    "acceptance_renewed",
-		OldValue:  before,
-		NewValue:  newValue,
-	}
-	if err := uc.riskRepo.CreateAuditEntry(ctx, entry); err != nil {
-		fmt.Printf("Warning: failed to audit acceptance renewal on risk %s: %v\n", riskID, err)
-	}
-	uc.journalAcceptance(ctx, tenantID, r, in.Actor, "residual risk acceptance renewed", before, in.Comment)
-	return r, nil
+	return uc.commit(ctx, lifecycleChange{
+		tenantID:  tenantID,
+		riskID:    riskID,
+		decidedOn: lifecycleSnapshot(r),
+		in:        in,
+		apply: func(locked *domain.Risk) {
+			locked.BeginAcceptance(now, expiresAt, *approval)
+			locked.UpdatedAt = now
+		},
+		summary: func() string { return "residual risk acceptance renewed" },
+	})
 }

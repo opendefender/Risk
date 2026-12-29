@@ -527,7 +527,6 @@ type RiskDetail struct {
 	Mitigations    []Mitigation          `json:"mitigations,omitempty"`
 	Assets         []*Asset              `json:"assets,omitempty"`
 	ScoreBreakdown *ScoreBreakdownDetail `json:"score_breakdown,omitempty"`
-	AuditHistory   []AuditLogEntry       `json:"audit_history,omitempty"`
 	AssignedToUser *UserInfo             `json:"assigned_to_user,omitempty"`
 	ReviewerUser   *UserInfo             `json:"reviewer_user,omitempty"`
 	CreatedByUser  *UserInfo             `json:"created_by_user,omitempty"`
@@ -544,17 +543,6 @@ type ScoreBreakdownDetail struct {
 	PreviousScore    *float64 `json:"previous_score,omitempty"`
 	Delta            *float64 `json:"delta,omitempty"`
 	CalculatedAt     string   `json:"calculated_at"`
-}
-
-// AuditLogEntry represents a historical change to a risk
-type AuditLogEntry struct {
-	ID        uuid.UUID              `json:"id"`
-	RiskID    uuid.UUID              `json:"risk_id"`
-	Timestamp time.Time              `json:"timestamp"`
-	ChangedBy uuid.UUID              `json:"changed_by"`
-	Action    string                 `json:"action"`
-	OldValue  map[string]interface{} `json:"old_value,omitempty"`
-	NewValue  map[string]interface{} `json:"new_value,omitempty"`
 }
 
 // UserInfo is a minimal user representation for API responses

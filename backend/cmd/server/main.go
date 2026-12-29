@@ -1581,17 +1581,16 @@ func main() {
 	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
 	// every sub-action done" and "RESIDUAL_ACCEPTED needs a validated Governance
 	// approval" are answered from real data rather than trusted from the client.
-	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo).
+	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
 		WithMitigations(newMitigationInspector(
 			repository.NewGormMitigationRepository(database.DB),
 			repository.NewGormMitigationSubActionRepository(database.DB),
 		)).
 		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
 		WithNotices(requestNoticeDispatcher).
-		// #811 — an acceptance is dated: the tenant caps its length, and the
-		// approver, date and expiry go into the hash-chained trail.
-		WithAcceptancePolicy(orgRepo).
-		WithJournal(auditChainRepo)
+		// #811 — an acceptance is dated: the tenant caps its length. The approver,
+		// date and expiry go into the hash-chained trail with the change.
+		WithAcceptancePolicy(orgRepo)
 	riskHandler := handlers.NewRiskHandler(createRiskUseCase, getRiskUseCase, listRisksUseCase, updateRiskUseCase, deleteRiskUseCase, markReviewedUseCase, transitionStateUseCase, redisClientInstance, riskQuantifier).
 		WithFinancialPresenters(financialPresenters).
 		// #913 — register header, view tabs and band pills. ale_xaf is null unless
@@ -1685,11 +1684,6 @@ func main() {
 	//
 	// Registered BEFORE the parameterised risk routes so "bulk" can never be
 	// parsed as a risk id, the same Fiber trap as /assets/statistics.
-	//
-	// Until now this endpoint existed only inside the RegisterRoutes method of
-	// internal/api/http/handlers, which nothing calls — the package is not wired
-	// into main.go (see gorm_risk_repository.go:638). So the use case was
-	// unreachable, and #581's fixes would have landed in dead code.
 	protected.Post("/risks/bulk", riskUpdate, riskHandler.BulkAction)
 
 	// Governed bulk operations on the risk register (#599), the same engine and

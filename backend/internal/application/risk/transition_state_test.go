@@ -46,7 +46,14 @@ type stateRepo struct {
 	risk    *domain.Risk
 	tenant  uuid.UUID
 	updated *domain.Risk
-	audits  []*domain.AuditLogEntry
+
+	// The lifecycle transaction (lifecycle_tx_test.go).
+	events     []*domain.AuditEvent
+	calls      []string
+	beforeLock func(*domain.Risk)
+	failUpdate error
+	failAudit  error
+	failCommit error
 }
 
 func (r *stateRepo) GetByID(_ context.Context, id, tenantID uuid.UUID) (*domain.Risk, error) {
@@ -60,11 +67,6 @@ func (r *stateRepo) GetByID(_ context.Context, id, tenantID uuid.UUID) (*domain.
 func (r *stateRepo) Update(_ context.Context, risk *domain.Risk) error {
 	r.updated = risk
 	r.risk = risk
-	return nil
-}
-
-func (r *stateRepo) CreateAuditEntry(_ context.Context, e *domain.AuditLogEntry) error {
-	r.audits = append(r.audits, e)
 	return nil
 }
 
@@ -82,9 +84,6 @@ func (r *stateRepo) GetRiskScore(context.Context, uuid.UUID, uuid.UUID) (float64
 	return 0, nil
 }
 func (r *stateRepo) GetRisksByAssetID(context.Context, uuid.UUID, uuid.UUID) ([]domain.RiskForScoring, error) {
-	return nil, nil
-}
-func (r *stateRepo) GetHistory(context.Context, uuid.UUID, uuid.UUID, int, int) ([]domain.AuditLogEntry, error) {
 	return nil, nil
 }
 func (r *stateRepo) GetBySource(context.Context, uuid.UUID, string) ([]domain.Risk, error) {
@@ -126,7 +125,7 @@ func openPlan(remaining int) MitigationSnapshot {
 
 func TestTransition_InTreatment_RequiresAnActiveMitigation(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateTreatmentPlanned)
-	uc := NewTransitionRiskStateUseCase(repo).
+	uc := newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: nil})
 
 	_, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateInTreatment})
@@ -141,7 +140,7 @@ func TestTransition_InTreatment_RequiresAnActiveMitigation(t *testing.T) {
 	}
 
 	// A cancelled plan is not work in progress.
-	uc = NewTransitionRiskStateUseCase(repo).WithMitigations(&fakeInspector{
+	uc = newLifecycleUC(repo).WithMitigations(&fakeInspector{
 		plans: []MitigationSnapshot{{ID: uuid.New(), Active: false}},
 	})
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateInTreatment}); err == nil {
@@ -149,16 +148,16 @@ func TestTransition_InTreatment_RequiresAnActiveMitigation(t *testing.T) {
 	}
 
 	// With a real plan it goes through, and the legacy fields follow.
-	uc = NewTransitionRiskStateUseCase(repo).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(2)}})
+	uc = newLifecycleUC(repo).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(2)}})
 	got, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateInTreatment})
 	if err != nil {
 		t.Fatalf("expected the transition to be allowed: %v", err)
 	}
-	if got.LifecycleState != domain.StateInTreatment {
-		t.Fatalf("state = %q", got.LifecycleState)
+	if got.Risk.LifecycleState != domain.StateInTreatment {
+		t.Fatalf("state = %q", got.Risk.LifecycleState)
 	}
-	if got.Status != domain.RiskInProgress || got.LifecyclePhase != domain.PhaseTreated {
-		t.Fatalf("legacy fields did not follow the state: status=%q phase=%q", got.Status, got.LifecyclePhase)
+	if got.Risk.Status != domain.RiskInProgress || got.Risk.LifecyclePhase != domain.PhaseTreated {
+		t.Fatalf("legacy fields did not follow the state: status=%q phase=%q", got.Risk.Status, got.Risk.LifecyclePhase)
 	}
 }
 
@@ -168,7 +167,7 @@ func TestTransition_InTreatment_RequiresAnActiveMitigation(t *testing.T) {
 
 func TestTransition_Mitigated_RequiresEverySubActionDone(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
-	uc := NewTransitionRiskStateUseCase(repo).
+	uc := newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(2)}})
 
 	_, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated})
@@ -184,7 +183,7 @@ func TestTransition_Mitigated_RequiresEverySubActionDone(t *testing.T) {
 	}
 
 	// One plan finished but another still open → still refused.
-	uc = NewTransitionRiskStateUseCase(repo).WithMitigations(&fakeInspector{
+	uc = newLifecycleUC(repo).WithMitigations(&fakeInspector{
 		plans: []MitigationSnapshot{donePlan(), openPlan(1)},
 	})
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated}); err == nil {
@@ -192,15 +191,15 @@ func TestTransition_Mitigated_RequiresEverySubActionDone(t *testing.T) {
 	}
 
 	// Everything done → allowed.
-	uc = NewTransitionRiskStateUseCase(repo).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}})
+	uc = newLifecycleUC(repo).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}})
 	got, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated})
 	if err != nil {
 		t.Fatalf("expected the transition to be allowed: %v", err)
 	}
-	if got.LifecycleState != domain.StateMitigated || got.Status != domain.RiskMitigated {
-		t.Fatalf("state=%q status=%q", got.LifecycleState, got.Status)
+	if got.Risk.LifecycleState != domain.StateMitigated || got.Risk.Status != domain.RiskMitigated {
+		t.Fatalf("state=%q status=%q", got.Risk.LifecycleState, got.Risk.Status)
 	}
-	if got.LastMitigatedAt == nil {
+	if got.Risk.LastMitigatedAt == nil {
 		t.Fatal("reaching MITIGATED must stamp last_mitigated_at")
 	}
 }
@@ -209,7 +208,7 @@ func TestTransition_Mitigated_RequiresEverySubActionDone(t *testing.T) {
 // to do on it. The guard is "no remaining work", not "someone made a checklist".
 func TestTransition_Mitigated_PlanWithoutSubActionsCounts(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
-	uc := NewTransitionRiskStateUseCase(repo).WithMitigations(&fakeInspector{
+	uc := newLifecycleUC(repo).WithMitigations(&fakeInspector{
 		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true}},
 	})
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated}); err != nil {
@@ -224,7 +223,7 @@ func TestTransition_Mitigated_PlanWithoutSubActionsCounts(t *testing.T) {
 func TestTransition_ResidualAccepted_RequiresGovernanceApproval(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
 
-	uc := NewTransitionRiskStateUseCase(repo).
+	uc := newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(1)}}).
 		WithApprovals(&fakeApprovals{approved: false})
 	_, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
@@ -238,7 +237,7 @@ func TestTransition_ResidualAccepted_RequiresGovernanceApproval(t *testing.T) {
 	// A request that exists but is still pending is NOT an approval, and the
 	// reason says which one to go and chase.
 	pending := uuid.New()
-	uc = NewTransitionRiskStateUseCase(repo).
+	uc = newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(1)}}).
 		WithApprovals(&fakeApprovals{approved: false, pending: &pending})
 	_, err = uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
@@ -248,15 +247,15 @@ func TestTransition_ResidualAccepted_RequiresGovernanceApproval(t *testing.T) {
 
 	// Approved → allowed, even with sub-actions still open: accepting residual
 	// risk is precisely the decision to stop treating it.
-	uc = NewTransitionRiskStateUseCase(repo).
+	uc = newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(3)}}).
 		WithApprovals(&fakeApprovals{approved: true})
 	got, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted})
 	if err != nil {
 		t.Fatalf("an approved acceptance must go through: %v", err)
 	}
-	if got.LifecycleState != domain.StateResidualAccepted || got.Status != domain.RiskAccepted {
-		t.Fatalf("state=%q status=%q", got.LifecycleState, got.Status)
+	if got.Risk.LifecycleState != domain.StateResidualAccepted || got.Risk.Status != domain.RiskAccepted {
+		t.Fatalf("state=%q status=%q", got.Risk.LifecycleState, got.Risk.Status)
 	}
 }
 
@@ -264,7 +263,7 @@ func TestTransition_ResidualAccepted_RequiresGovernanceApproval(t *testing.T) {
 // and in a security tool the honest failure is the safe one.
 func TestTransition_UnwiredGuardBlocksRatherThanPasses(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
-	uc := NewTransitionRiskStateUseCase(repo) // no inspector, no approvals
+	uc := newLifecycleUC(repo) // no inspector, no approvals
 
 	for _, target := range []domain.RiskState{domain.StateMitigated, domain.StateResidualAccepted} {
 		if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: target}); err == nil {
@@ -273,7 +272,7 @@ func TestTransition_UnwiredGuardBlocksRatherThanPasses(t *testing.T) {
 	}
 	// A guard-free transition still works with nothing wired.
 	repo2, tenant2, id2 := newFixture(domain.StateAssessed)
-	if _, err := NewTransitionRiskStateUseCase(repo2).Execute(context.Background(), tenant2, id2,
+	if _, err := newLifecycleUC(repo2).Execute(context.Background(), tenant2, id2,
 		TransitionRiskStateInput{To: domain.StateTreatmentPlanned}); err != nil {
 		t.Fatalf("an unguarded transition must not need any port: %v", err)
 	}
@@ -285,7 +284,7 @@ func TestTransition_UnwiredGuardBlocksRatherThanPasses(t *testing.T) {
 
 func TestTransition_RejectsGraphViolationsAndNoOps(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateIdentified)
-	uc := NewTransitionRiskStateUseCase(repo).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}})
+	uc := newLifecycleUC(repo).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}})
 
 	// Skipping two steps.
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateInTreatment}); err == nil {
@@ -306,7 +305,7 @@ func TestTransition_RejectsGraphViolationsAndNoOps(t *testing.T) {
 
 func TestTransition_CrossTenantReadsAsNotFound(t *testing.T) {
 	repo, _, id := newFixture(domain.StateIdentified)
-	_, err := NewTransitionRiskStateUseCase(repo).
+	_, err := newLifecycleUC(repo).
 		Execute(context.Background(), uuid.New(), id, TransitionRiskStateInput{To: domain.StateAssessed})
 	if err == nil {
 		t.Fatal("a risk from another tenant must not be transitionable")
@@ -319,21 +318,21 @@ func TestTransition_CrossTenantReadsAsNotFound(t *testing.T) {
 func TestTransition_RecordsAnAuditEntry(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateIdentified)
 	actor := uuid.New()
-	if _, err := NewTransitionRiskStateUseCase(repo).Execute(context.Background(), tenant, id,
+	if _, err := newLifecycleUC(repo).Execute(context.Background(), tenant, id,
 		TransitionRiskStateInput{To: domain.StateAssessed, Comment: "scored with the RSSI", Actor: actor}); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	if len(repo.audits) != 1 {
-		t.Fatalf("expected one audit entry, got %d", len(repo.audits))
+	if len(repo.events) != 1 {
+		t.Fatalf("expected one audit entry, got %d", len(repo.events))
 	}
-	e := repo.audits[0]
-	if e.ChangedBy != actor || e.Action != "lifecycle_transition" {
+	e := repo.events[0]
+	if e.ActorID == nil || *e.ActorID != actor || e.Action != domain.AuditActionUpdate {
 		t.Fatalf("audit entry lost the actor or the action: %+v", e)
 	}
-	if e.OldValue["lifecycle_state"] != domain.StateIdentified || e.NewValue["lifecycle_state"] != domain.StateAssessed {
+	if e.Before["lifecycle_state"] != string(domain.StateIdentified) || e.After["lifecycle_state"] != string(domain.StateAssessed) {
 		t.Fatalf("audit entry did not record the move: %+v", e)
 	}
-	if e.NewValue["comment"] != "scored with the RSSI" {
+	if e.After["comment"] != "scored with the RSSI" {
 		t.Fatal("the comment must be part of the trail — it is the why")
 	}
 }
@@ -341,7 +340,7 @@ func TestTransition_RecordsAnAuditEntry(t *testing.T) {
 func TestTransition_CommentIsLengthLimited(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateIdentified)
 	long := strings.Repeat("a", 1001)
-	if _, err := NewTransitionRiskStateUseCase(repo).Execute(context.Background(), tenant, id,
+	if _, err := newLifecycleUC(repo).Execute(context.Background(), tenant, id,
 		TransitionRiskStateInput{To: domain.StateAssessed, Comment: long}); err == nil {
 		t.Fatal("an oversized comment must be refused")
 	}
@@ -353,7 +352,7 @@ func TestTransition_CommentIsLengthLimited(t *testing.T) {
 
 func TestAvailableTransitions_ExposesBlockersRatherThanHidingThem(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
-	uc := NewTransitionRiskStateUseCase(repo).
+	uc := newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{openPlan(2)}}).
 		WithApprovals(&fakeApprovals{approved: false})
 
@@ -402,7 +401,7 @@ func TestAvailableTransitions_ExposesBlockersRatherThanHidingThem(t *testing.T) 
 
 func TestAvailableTransitions_AllowedWhenGuardsAreSatisfied(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
-	view, err := NewTransitionRiskStateUseCase(repo).
+	view, err := newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}}).
 		WithApprovals(&fakeApprovals{approved: true}).
 		AvailableTransitions(context.Background(), tenant, id, "en")
@@ -431,7 +430,7 @@ func TestAvailableTransitions_AllowedWhenGuardsAreSatisfied(t *testing.T) {
 // exactly what the first implementation did, visible the moment it was run.
 func TestAvailableTransitions_NextIsTheNearestRungNotTheFirstAllowedOne(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateTreatmentPlanned)
-	view, err := NewTransitionRiskStateUseCase(repo).
+	view, err := newLifecycleUC(repo).
 		WithMitigations(&fakeInspector{plans: nil}). // no mitigation → in_treatment blocked
 		AvailableTransitions(context.Background(), tenant, id, "fr")
 	if err != nil {
@@ -457,7 +456,7 @@ func TestAvailableTransitions_NextIsTheNearestRungNotTheFirstAllowedOne(t *testi
 
 func TestAvailableTransitions_NotFound(t *testing.T) {
 	repo, tenant, _ := newFixture(domain.StateIdentified)
-	if _, err := NewTransitionRiskStateUseCase(repo).
+	if _, err := newLifecycleUC(repo).
 		AvailableTransitions(context.Background(), tenant, uuid.New(), "fr"); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("unknown risk must be not-found, got %v", err)
 	}
@@ -468,7 +467,7 @@ func TestAvailableTransitions_NotFound(t *testing.T) {
 func TestTransition_FullLifecycleWalk(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateDraft)
 	inspector := &fakeInspector{}
-	uc := NewTransitionRiskStateUseCase(repo).
+	uc := newLifecycleUC(repo).
 		WithMitigations(inspector).
 		WithApprovals(&fakeApprovals{approved: false})
 	ctx := context.Background()
@@ -505,7 +504,7 @@ func TestTransition_FullLifecycleWalk(t *testing.T) {
 	if repo.risk.State() != domain.StateAssessed {
 		t.Fatalf("final state = %q", repo.risk.State())
 	}
-	if len(repo.audits) != 8 {
-		t.Fatalf("every accepted transition must be audited, got %d entries", len(repo.audits))
+	if len(repo.events) != 8 {
+		t.Fatalf("every accepted transition must be audited, got %d entries", len(repo.events))
 	}
 }

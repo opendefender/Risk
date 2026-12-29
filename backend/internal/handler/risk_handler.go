@@ -216,19 +216,21 @@ func (h *RiskHandler) TransitionPhase(c *fiber.Ctx) error {
 		return writeAppError(c, err)
 	}
 
-	r, err := h.transitionStateUC.Execute(c.UserContext(), orgID, riskID, risk.TransitionRiskStateInput{
+	res, err := h.transitionStateUC.Execute(c.UserContext(), orgID, riskID, risk.TransitionRiskStateInput{
 		To:                  domain.RiskState(input.target()),
 		Comment:             input.comment(),
 		Actor:               actorID,
 		Locale:              c.Query("locale", "fr"),
 		AcceptanceExpiresAt: expiresAt,
+		Origin:              riskAuditOrigin(c, actorID),
 	})
 	if err != nil {
 		return writeAppError(c, err)
 	}
+	markJournaledWith(c, res.AuditEvent)
 
-	h.quantify(r)
-	return c.JSON(r)
+	h.quantify(res.Risk)
+	return c.JSON(res.Risk)
 }
 
 // AcceptancePolicyInput is the body of PUT /risk-acceptance/policy.
@@ -301,18 +303,20 @@ func (h *RiskHandler) RenewAcceptance(c *fiber.Ctx) error {
 		orgID = mwCtx.OrganizationID
 		actorID = mwCtx.UserID
 	}
-	r, err := h.transitionStateUC.RenewAcceptance(c.UserContext(), orgID, riskID, risk.RenewAcceptanceInput{
+	res, err := h.transitionStateUC.RenewAcceptance(c.UserContext(), orgID, riskID, risk.RenewAcceptanceInput{
 		To:                  domain.StateResidualAccepted,
 		Comment:             input.comment(),
 		Actor:               actorID,
 		Locale:              c.Query("locale", "fr"),
 		AcceptanceExpiresAt: expiresAt,
+		Origin:              riskAuditOrigin(c, actorID),
 	})
 	if err != nil {
 		return writeAppError(c, err)
 	}
-	h.quantify(r)
-	return c.JSON(r)
+	markJournaledWith(c, res.AuditEvent)
+	h.quantify(res.Risk)
+	return c.JSON(res.Risk)
 }
 
 // ListTransitions GET /risks/:id/transitions — the states reachable from here,

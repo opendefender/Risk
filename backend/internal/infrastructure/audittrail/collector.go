@@ -49,6 +49,7 @@ type Collector struct {
 	mu        sync.Mutex
 	muts      []Mutation
 	journaled bool
+	event     *domain.AuditEvent
 }
 
 // NewCollector returns an empty collector.
@@ -75,6 +76,28 @@ func (c *Collector) MarkJournaled() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.journaled = true
+}
+
+// MarkJournaledWith is MarkJournaled for a use case that hands over the sealed
+// entry: the middleware still appends nothing, and tells its observers about ev.
+func (c *Collector) MarkJournaledWith(ev *domain.AuditEvent) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.journaled = true
+	c.event = ev
+}
+
+// JournaledEvent is the entry given to MarkJournaledWith, nil otherwise.
+func (c *Collector) JournaledEvent() *domain.AuditEvent {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.event
 }
 
 // Journaled reports whether MarkJournaled was called.
