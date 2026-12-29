@@ -485,7 +485,7 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} />

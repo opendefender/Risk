@@ -276,7 +276,7 @@ export function GapAnalysisPage() {
                           {canRemediate && (
                             <button
                               onClick={() => setRemediate(g)}
-                              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[8px] text-[11.5px] font-medium text-ink-soft hover:text-ink transition-colors"
+                              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-medium text-ink-soft hover:text-ink transition-colors"
                               style={{
                                 border: '1px solid var(--border-strong)',
                                 background: 'var(--bg-elevated)',

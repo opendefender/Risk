@@ -189,7 +189,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           type="button"
           onClick={(e) => changeTheme(toggleTheme, e.currentTarget)}
           data-testid="auth-theme-toggle"
-          className="w-10 h-10 rounded-[11px] flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           title={copy.themeToggle}
           aria-label={copy.themeToggle}

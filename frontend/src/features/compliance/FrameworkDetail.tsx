@@ -413,7 +413,7 @@ export function FrameworkDetail() {
                       <td className="px-3 py-3 align-top text-right">
                         <button
                           onClick={() => removeControl(c)}
-                          className="w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors hover:bg-hover"
+                          className="w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors hover:bg-hover"
                           style={{ color: 'var(--critical)' }}
                           title={tr('Supprimer le contrôle', 'Delete control')}
                           aria-label={tr('Supprimer le contrôle', 'Delete control')}
@@ -538,7 +538,7 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft"
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft"
               style={{ background: 'var(--bg-hover)' }}
             >
               <X size={18} />
@@ -636,7 +636,7 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
                           },
                         )
                       }
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors"
                       title={tr('Télécharger', 'Download')}
                     >
                       <Download size={15} />
@@ -650,7 +650,7 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
                           onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
                         })
                       }
-                      className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                      className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
                       style={{ color: 'var(--critical)' }}
                       title={tr('Supprimer', 'Delete')}
                     >

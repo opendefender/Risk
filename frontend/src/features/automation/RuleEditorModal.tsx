@@ -219,7 +219,7 @@ export function RuleEditorModal({
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} />
@@ -395,7 +395,7 @@ export function RuleEditorModal({
                       <button
                         title={tr('Monter', 'Up')}
                         onClick={() => move(i, -1)}
-                        className="w-6 h-6 rounded-[7px] flex items-center justify-center text-ink-soft"
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-ink-soft"
                         style={{ background: 'var(--bg-hover)' }}
                       >
                         <ArrowUp size={13} />
@@ -403,7 +403,7 @@ export function RuleEditorModal({
                       <button
                         title={tr('Descendre', 'Down')}
                         onClick={() => move(i, 1)}
-                        className="w-6 h-6 rounded-[7px] flex items-center justify-center text-ink-soft"
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-ink-soft"
                         style={{ background: 'var(--bg-hover)' }}
                       >
                         <ArrowDown size={13} />
@@ -411,7 +411,7 @@ export function RuleEditorModal({
                       <button
                         title={tr('Retirer', 'Remove')}
                         onClick={() => removeAction(i)}
-                        className="w-6 h-6 rounded-[7px] flex items-center justify-center"
+                        className="w-6 h-6 rounded-full flex items-center justify-center"
                         style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                       >
                         <Trash2 size={13} />
@@ -425,7 +425,7 @@ export function RuleEditorModal({
                             <button
                               key={ch}
                               onClick={() => toggleChannel(i, ch)}
-                              className="h-7 px-2.5 rounded-[7px] text-[11.5px] font-medium"
+                              className="h-7 px-2.5 rounded-full text-[11.5px] font-medium"
                               style={{
                                 border: `1px solid ${on ? 'var(--accent)' : 'var(--border-strong)'}`,
                                 color: on ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -487,7 +487,7 @@ export function RuleEditorModal({
                   <button
                     key={t}
                     onClick={() => addAction(t)}
-                    className="h-7 px-2.5 rounded-[7px] text-[11.5px] inline-flex items-center gap-1.5"
+                    className="h-7 px-2.5 rounded-full text-[11.5px] inline-flex items-center gap-1.5"
                     style={{
                       border: '1px dashed var(--border-strong)',
                       color: 'var(--fg-secondary)',

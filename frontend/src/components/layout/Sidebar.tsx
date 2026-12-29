@@ -488,7 +488,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
               {!collapsed && (
                 <button
                   onClick={toggleCollapse}
-                  className="hidden lg:flex w-7 h-7 rounded-[7px] items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors shrink-0"
+                  className="hidden lg:flex w-7 h-7 rounded-full items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors shrink-0"
                   aria-label={L.collapseSidebar}
                   title={L.collapseSidebar}
                 >
@@ -502,7 +502,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
           {collapsed && (
             <button
               onClick={toggleCollapse}
-              className="hidden lg:flex mx-auto mb-3 w-7 h-7 rounded-[7px] items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors"
+              className="hidden lg:flex mx-auto mb-3 w-7 h-7 rounded-full items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors"
               aria-label={L.expandSidebar}
               title={L.expandSidebar}
             >

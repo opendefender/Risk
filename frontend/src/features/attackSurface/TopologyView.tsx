@@ -1081,7 +1081,7 @@ function MapBtn({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-2 text-ink-soft hover:text-ink"
+      className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-surface-2 text-ink-soft hover:text-ink"
     >
       {children}
     </button>

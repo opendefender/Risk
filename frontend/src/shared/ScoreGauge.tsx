@@ -186,7 +186,7 @@ export function ScoreGauge({
       {ctaLabel && onDetails && (
         <button
           onClick={onDetails}
-          className="mx-[22px] mb-5 mt-3 h-[34px] rounded-[9px] text-[12.5px] font-medium text-ink hover:bg-hover transition-colors"
+          className="mx-[22px] mb-5 mt-3 h-[34px] rounded-full text-[12.5px] font-medium text-ink hover:bg-hover transition-colors"
           style={{
             width: 'calc(100% - 44px)',
             border: '1px solid var(--border-strong)',

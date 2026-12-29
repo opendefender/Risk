@@ -32,7 +32,7 @@ remaining gap honestly rather than hiding it.
 - **Offline / unstable-connection tolerance:** React Query offline-first (SWR
   cache, 24h gcTime), mutations pause and replay on reconnect (write queue), and
   an **OfflineBanner** shows the state + pending writes. 🟢
-- LCP < 2s · INP < 200ms · CLS < 0.1 · 10k-row tables (virtualised `DataTable`) —
+- LCP < 2s · INP < 200ms · CLS < 0.1 · 10k-row tables (paginated `DataTable`, 25 to 100 rows a page) —
   measured in the field; add Lighthouse-CI budgets next. 🟡
 
 ## 3. Responsive mobile
@@ -59,8 +59,8 @@ remaining gap honestly rather than hiding it.
 - Branded, theme-aware, reduced-motion-safe **404 / 500 / maintenance**; the
   catch-all route renders a real 404 (not a silent redirect). The **500** page is
   shown by a top-level ErrorBoundary with a correlation id instead of a blank
-  screen. **403 access-denied** names the missing permission verbatim (copy-paste
-  into the role editor) and who to ask. 🟢
+  screen. **403 access-denied** names the roles that open the page and who to ask,
+  never a permission code (D-173). 🟢
 
 ## 6. Test coverage
 

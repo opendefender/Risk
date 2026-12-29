@@ -233,7 +233,11 @@ export function DeclareIncidentModal({
             <Siren size={16} style={{ color: 'var(--critical)' }} />
             {tr('Déclarer un incident', 'Declare an incident')}
           </h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg" aria-label={tr('Fermer', 'Close')}>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full"
+            aria-label={tr('Fermer', 'Close')}
+          >
             <X size={18} />
           </button>
         </div>
@@ -483,7 +487,7 @@ export function DeclareIncidentModal({
                     </select>
                     <button
                       onClick={() => setStakeholders((list) => list.filter((_, j) => j !== i))}
-                      className="w-9 h-9 rounded-[9px] flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                       style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                       aria-label={tr('Retirer', 'Remove')}
                     >
@@ -510,7 +514,7 @@ export function DeclareIncidentModal({
                               }),
                             )
                           }
-                          className="h-7 px-2 rounded-[7px] text-[11.5px] font-medium"
+                          className="h-7 px-2 rounded-full text-[11.5px] font-medium"
                           style={{
                             background: on
                               ? 'color-mix(in srgb, var(--accent) 14%, transparent)'

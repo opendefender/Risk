@@ -67,7 +67,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
           data-testid="action-center-done"
           aria-label={`${t('actionCenter.done')} — ${item.title}`}
           title={t('actionCenter.done')}
-          className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-muted hover:bg-success-surface hover:text-success-text transition-colors shrink-0"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-success-surface hover:text-success-text transition-colors shrink-0"
         >
           <Check size={16} strokeWidth={2} />
         </button>

@@ -186,7 +186,7 @@ export function CreateEvidenceModal({
             {tr('Enregistrer une preuve', 'Record evidence')}
           </h2>
           <button
-            className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
+            className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
             onClick={close}
             aria-label={tr('Fermer', 'Close')}
           >

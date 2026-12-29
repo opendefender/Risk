@@ -50,7 +50,7 @@ export const DeleteButton = forwardRef<HTMLButtonElement, DeleteButtonProps>(fun
       type={type}
       disabled={disabled}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-md',
+        'inline-flex shrink-0 items-center justify-center rounded-full',
         'bg-transparent text-fg-secondary border border-transparent',
         'transition-[background-color,color,border-color] duration-fast ease-out',
         'hover:bg-danger-surface hover:text-danger-text hover:border-danger',

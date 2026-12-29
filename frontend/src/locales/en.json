@@ -29,6 +29,7 @@
     "name": "Name",
     "description": "Description",
     "noResults": "No results found",
+    "roleRefused": "Your role does not allow this action.",
     "emptyState": "Nothing to show here",
     "planName": "{plan} plan",
     "rowDetails": "Details",

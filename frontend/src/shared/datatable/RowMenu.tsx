@@ -111,7 +111,7 @@ export function RowMenu<T>({ row, actions, label }: RowMenuProps<T>) {
         aria-label={label}
         data-testid="row-menu-trigger"
         data-open={open || undefined}
-        className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover transition-colors"
+        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover transition-colors"
         style={open ? { background: 'var(--bg-hover)', color: 'var(--fg-primary)' } : undefined}
       >
         <MoreHorizontal size={17} />

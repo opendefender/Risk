@@ -110,7 +110,7 @@ export function ReportConfigurator({
           </h2>
           <button
             aria-label={tr('Fermer', 'Close')}
-            className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
+            className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
             onClick={onClose}
           >
             <X size={16} />

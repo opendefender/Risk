@@ -257,6 +257,10 @@ silencieusement un administrateur.
 
 ## MFA Enrollment Banner
 
+> Depuis #1333, l'état s'affiche comme une ligne de la liste « À traiter » du
+> tableau de bord, plus comme un bandeau. Le chargement est un squelette, et un
+> état illisible affiche une erreur avec « Réessayer ».
+
 `frontend/src/features/auth/MFAEnrollmentBanner.tsx`.
 
 Le bandeau rend l'état que **le serveur** a résolu. Toutes ses branches partent de
@@ -265,8 +269,7 @@ localement : deux implémentations de « est-ce exigé ? », c'est ainsi que le
 bandeau et la garde finissent par se contredire, et celle que l'utilisateur croit
 est la mauvaise.
 
-Il est monté sur les six dashboards de persona (`DashboardShell` pour cinq
-d'entre eux, `PostureDashboard` explicitement) : l'échéance s'applique au compte,
+Il est monté sur l'unique tableau de bord, commun à tous les rôles : l'échéance s'applique au compte,
 pas à la mise en page sur laquelle on atterrit.
 
 `MFAEnrollmentDialog` est l'enrôlement volontaire in-app qui n'existait pas —
@@ -277,7 +280,7 @@ depuis `Paramètres › Sécurité`.
 
 | État | Rendu |
 | --- | --- |
-| **Loading** | Ligne discrète « Vérification de la sécurité du compte… ». On ne fait pas clignoter un avertissement de sécurité qui pourrait ne pas s'appliquer. |
+| **Loading** | Squelette dans la liste « À traiter ». On ne fait pas clignoter un avertissement de sécurité qui pourrait ne pas s'appliquer. |
 | **Grace active** | Bandeau info + jours restants + CTA. Non dismissible. |
 | **Deadline approaching** | Bandeau `--high`, copie renforcée. Non dismissible. |
 | **Required** | Bandeau `--critical`, `role="alert"`, `aria-live="assertive"`. |

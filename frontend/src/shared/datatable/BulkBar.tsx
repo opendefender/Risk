@@ -54,7 +54,7 @@ export function BulkBar<T>({ count, actions, buildScope, onClear, labels }: Bulk
       role="toolbar"
       aria-label={labels.selected(count)}
       data-testid="bulk-bar"
-      className="fixed bottom-6 left-1/2 z-60 glass-strong rounded-[14px] shadow-card-lg px-3.5 py-2.5 flex items-center gap-3 flex-nowrap whitespace-nowrap max-w-[calc(100vw-2rem)] overflow-x-auto"
+      className="fixed bottom-6 left-1/2 z-60 bg-surface-2 border border-border-default rounded-[14px] shadow-card-lg px-3.5 py-2.5 flex items-center gap-3 flex-nowrap whitespace-nowrap max-w-[calc(100vw-2rem)] overflow-x-auto"
       style={{
         transform: 'translateX(-50%)',
         animation: 'or-fadeup var(--dur-slow) var(--ease-out)',
@@ -134,7 +134,7 @@ export function BulkBar<T>({ count, actions, buildScope, onClear, labels }: Bulk
         onClick={onClear}
         aria-label={labels.clear}
         data-testid="bulk-clear"
-        className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-ink-muted hover:bg-hover"
+        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover"
       >
         <X size={15} />
       </button>

@@ -103,7 +103,7 @@ export function CveDetailDrawer({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-ink-muted"
+            className="p-1.5 rounded-full text-ink-muted"
             aria-label={tr('Fermer', 'Close')}
           >
             <X size={18} />

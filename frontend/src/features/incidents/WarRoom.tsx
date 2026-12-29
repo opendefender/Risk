@@ -194,7 +194,7 @@ export function WarRoom() {
       >
         <button
           onClick={() => navigate('/incidents')}
-          className="w-9 h-9 rounded-[9px] flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors shrink-0"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors shrink-0"
           aria-label={tr('Retour', 'Back')}
         >
           <ArrowLeft size={18} />
@@ -236,7 +236,7 @@ export function WarRoom() {
           {!closed && (
             <button
               onClick={() => setConfirmClose(true)}
-              className="h-9 px-[15px] rounded-[10px] text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all hover:brightness-110"
+              className="h-9 px-[15px] rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all hover:brightness-110"
               style={{ background: 'var(--danger-solid)' }}
             >
               <Check size={16} /> {tr('Clore l’incident', 'Close incident')}
@@ -361,7 +361,7 @@ export function WarRoom() {
               <button
                 onClick={() => void addAction()}
                 disabled={!newAction.trim() || create.isPending}
-                className="h-9 rounded-[10px] text-[12.5px] font-medium text-fg-on-solid inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="h-9 rounded-full text-[12.5px] font-medium text-fg-on-solid inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 style={{ background: 'var(--accent)' }}
                 data-testid="warroom-action-add"
               >
@@ -467,7 +467,7 @@ export function WarRoom() {
             aria-labelledby="warroom-close-title"
             aria-describedby="warroom-close-body"
             onClick={(e) => e.stopPropagation()}
-            className="glass-strong rounded-[18px] shadow-card-lg p-[26px]"
+            className="bg-surface-2 border border-border-default rounded-[18px] shadow-card-lg p-[26px]"
             style={{ width: 'min(90vw,420px)', animation: 'or-scalein var(--motion-enter)' }}
           >
             <div
@@ -494,7 +494,7 @@ export function WarRoom() {
             <div className="flex gap-2.5">
               <button
                 onClick={() => setConfirmClose(false)}
-                className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-medium text-ink"
+                className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-ink"
                 style={{ border: '1px solid var(--border-strong)' }}
               >
                 {tr('Annuler', 'Cancel')}
@@ -502,7 +502,7 @@ export function WarRoom() {
               <button
                 onClick={closeIncident}
                 disabled={updateIncident.isPending}
-                className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-medium text-fg-on-solid disabled:opacity-60"
+                className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid disabled:opacity-60"
                 style={{ background: 'var(--danger-solid)' }}
               >
                 {tr('Clore', 'Close')}

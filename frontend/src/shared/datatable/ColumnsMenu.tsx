@@ -154,7 +154,7 @@ export function ColumnsMenu<T>({
                       onClick={() => onMove(col.key, -1)}
                       disabled={i === 0}
                       aria-label={`${labels.up} — ${name}`}
-                      className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <ArrowUp size={13} />
                     </button>
@@ -163,7 +163,7 @@ export function ColumnsMenu<T>({
                       onClick={() => onMove(col.key, 1)}
                       disabled={i === ordered.length - 1}
                       aria-label={`${labels.down} — ${name}`}
-                      className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <ArrowDown size={13} />
                     </button>
@@ -173,7 +173,7 @@ export function ColumnsMenu<T>({
               <button
                 type="button"
                 onClick={onReset}
-                className="mt-1 w-full h-8 rounded-[8px] text-[12px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-hover"
+                className="mt-1 w-full h-8 rounded-full text-[12px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-hover"
                 style={{ color: 'var(--fg-secondary)' }}
               >
                 <RotateCcw size={13} /> {labels.reset}

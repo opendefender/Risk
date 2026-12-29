@@ -259,7 +259,7 @@ export function ComplianceScreen() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => navigate(`/compliance/frameworks/${f.id}`)}
-                      className="flex-1 h-8 rounded-[9px] text-[12.5px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
+                      className="flex-1 h-8 rounded-full text-[12.5px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
                       style={{ border: '1px solid var(--border-strong)' }}
                     >
                       {tr('Voir les contrôles', 'View controls')}

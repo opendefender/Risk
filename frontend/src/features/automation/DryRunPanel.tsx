@@ -263,7 +263,11 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
               )}
             </p>
           </div>
-          <button onClick={onClose} aria-label={tr('Fermer', 'Close')} className="p-1.5 rounded-lg">
+          <button
+            onClick={onClose}
+            aria-label={tr('Fermer', 'Close')}
+            className="p-1.5 rounded-full"
+          >
             <X size={18} />
           </button>
         </div>

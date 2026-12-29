@@ -225,7 +225,7 @@ export function ActionCenterPage() {
             disabled={page <= 1}
             aria-label={t('actionCenter.previousPage')}
             data-testid="action-center-prev"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-default text-fg-secondary hover:bg-surface-3 disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border-default text-fg-secondary hover:bg-surface-3 disabled:pointer-events-none disabled:opacity-40"
           >
             <ChevronLeft size={15} aria-hidden="true" />
           </button>
@@ -241,7 +241,7 @@ export function ActionCenterPage() {
             disabled={page >= pageCount}
             aria-label={t('actionCenter.nextPage')}
             data-testid="action-center-next"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-default text-fg-secondary hover:bg-surface-3 disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border-default text-fg-secondary hover:bg-surface-3 disabled:pointer-events-none disabled:opacity-40"
           >
             <ChevronRight size={15} aria-hidden="true" />
           </button>

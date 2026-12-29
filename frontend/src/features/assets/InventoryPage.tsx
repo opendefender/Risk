@@ -507,7 +507,7 @@ export function InventoryPage() {
                   onClick={() => setKevOnly((v) => !v)}
                   title={t('inventory.kevTitle')}
                   data-testid="inv-kev-only"
-                  className={`h-9 px-3 rounded-[10px] border text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                  className={`h-9 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                     kevOnly
                       ? 'bg-danger-surface border-danger-text text-danger-text'
                       : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'

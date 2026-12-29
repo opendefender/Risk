@@ -332,7 +332,7 @@ function LoginForm({
                 type="button"
                 data-testid={`oauth-${id}`}
                 onClick={() => startOAuth(id)}
-                className="h-11 rounded-[11px] text-[12.5px] font-medium text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
+                className="h-11 rounded-full text-[12.5px] font-medium text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
                 style={{
                   border: '1px solid var(--border-strong)',
                   background: 'var(--bg-elevated)',

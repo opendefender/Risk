@@ -752,7 +752,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                               `Révoquer l'invitation de ${inv.email}`,
                               `Revoke the invitation for ${inv.email}`,
                             )}
-                            className="h-8 w-8 rounded-[8px] inline-flex items-center justify-center"
+                            className="h-8 w-8 rounded-full inline-flex items-center justify-center"
                             style={{
                               border: '1px solid var(--border-strong)',
                               color: 'var(--critical)',
@@ -947,7 +947,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
         </h2>
         <button
           onClick={onClose}
-          className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:bg-hover"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-hover"
           aria-label={tr('Fermer', 'Close')}
         >
           <X size={17} />
@@ -1016,7 +1016,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
         <button
           type="submit"
           disabled={invite.isPending || !email || !role}
-          className="w-full h-[42px] rounded-[10px] text-[14px] font-medium disabled:opacity-60"
+          className="w-full h-[42px] rounded-full text-[14px] font-medium disabled:opacity-60"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {invite.isPending
@@ -1109,7 +1109,7 @@ function ManualLinkDialog({
               </code>
               <button
                 onClick={copy}
-                className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:bg-hover shrink-0"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-hover shrink-0"
                 aria-label={tr('Copier le lien', 'Copy the link')}
               >
                 <Copy size={16} />
@@ -1121,7 +1121,7 @@ function ManualLinkDialog({
 
       <button
         onClick={onClose}
-        className="w-full h-[42px] rounded-[10px] text-[14px] font-medium"
+        className="w-full h-[42px] rounded-full text-[14px] font-medium"
         style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
       >
         {tr('Terminé', 'Done')}

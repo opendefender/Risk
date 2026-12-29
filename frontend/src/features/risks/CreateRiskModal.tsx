@@ -422,7 +422,7 @@ export const CreateRiskModal = ({
                           )
                         }
                         aria-label={t('risks.new.removeAsset', { name })}
-                        className="size-5 inline-flex items-center justify-center rounded-md text-ink-muted hover:bg-surface-3 hover:text-ink"
+                        className="size-5 inline-flex items-center justify-center rounded-full text-ink-muted hover:bg-surface-3 hover:text-ink"
                       >
                         <X size={12} aria-hidden="true" />
                       </button>

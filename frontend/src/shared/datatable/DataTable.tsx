@@ -743,7 +743,7 @@ export function DataTable<T>({
                 aria-label={expansion.label(row)}
                 onClick={() => expansion.onToggle(row)}
                 data-testid={`row-expand-${rid}`}
-                className="inline-flex items-center justify-center size-7 rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg-primary"
+                className="inline-flex items-center justify-center size-7 rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg-primary"
               >
                 <ChevronRight
                   size={15}

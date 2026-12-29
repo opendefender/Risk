@@ -104,7 +104,7 @@ export function IntegrationsPanel({
           {view !== 'list' && (
             <button
               onClick={() => setView('list')}
-              className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
               style={{ background: 'var(--bg-hover)' }}
             >
               <ChevronLeft size={18} />
@@ -116,7 +116,7 @@ export function IntegrationsPanel({
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} />

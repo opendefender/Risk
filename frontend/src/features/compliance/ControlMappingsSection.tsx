@@ -70,7 +70,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
         {canEdit && !adding && (
           <button
             onClick={() => setAdding(true)}
-            className="h-7 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft hover:text-accent-strong transition-colors"
+            className="h-7 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft hover:text-accent-strong transition-colors"
             style={{ border: '1px solid var(--border-strong)' }}
           >
             <Plus size={13} /> {tr('Lier', 'Link')}
@@ -204,7 +204,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
                           toast.error(tr('Suppression impossible', 'Could not remove')),
                       })
                     }
-                    className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                    className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
                     style={{ color: 'var(--critical)' }}
                     title={tr('Supprimer', 'Remove')}
                   >

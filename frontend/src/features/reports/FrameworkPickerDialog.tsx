@@ -48,7 +48,7 @@ export function FrameworkPickerDialog({ frameworks, busy, onClose, onPick }: Pro
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-strong rounded-[18px] shadow-card-lg flex flex-col"
+        className="bg-surface-2 border border-border-default rounded-[18px] shadow-card-lg flex flex-col"
         style={{
           width: 'min(92vw,460px)',
           maxHeight: '80vh',
@@ -65,7 +65,7 @@ export function FrameworkPickerDialog({ frameworks, busy, onClose, onPick }: Pro
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="p-1 rounded-md hover:bg-hover"
+            className="p-1 rounded-full hover:bg-hover"
           >
             <X size={18} className="text-ink-muted" />
           </button>

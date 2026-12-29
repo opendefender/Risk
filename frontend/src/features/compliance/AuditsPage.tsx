@@ -290,7 +290,7 @@ export function AuditsPage() {
                               <button
                                 onClick={() => genRemediations(a)}
                                 disabled={generateRemediations.isPending}
-                                className="h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft hover:text-ink transition-colors disabled:opacity-60"
+                                className="h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft hover:text-ink transition-colors disabled:opacity-60"
                                 style={{
                                   border: '1px solid var(--border-strong)',
                                   background: 'var(--bg-elevated)',

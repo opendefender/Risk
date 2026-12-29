@@ -29,6 +29,7 @@
     "name": "Nom",
     "description": "Description",
     "noResults": "Aucun résultat trouvé",
+    "roleRefused": "Votre rôle ne permet pas cette action.",
     "emptyState": "Rien à afficher ici",
     "planName": "Plan {plan}",
     "rowDetails": "Détails",
@@ -3082,7 +3083,7 @@
       "other": "{count} référentiels importés, {controls} contrôles ajoutés."
     },
     "renumbered": "« {name} » mis à jour : {count} contrôle(s) renuméroté(s), {added} ajouté(s). Statuts et preuves conservés. À vérifier : {codes}.",
-    "failed": "Import échoué.",
+    "failed": "Échec de l’import.",
     "error": "Impossible de charger les référentiels.",
     "retry": "Réessayer",
     "none": "Aucun référentiel disponible.",

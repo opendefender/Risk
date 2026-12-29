@@ -78,7 +78,7 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
         role="dialog"
         aria-modal="true"
         aria-labelledby="agent-deploy-title"
-        className="relative w-full max-w-[520px] max-h-[90vh] flex flex-col rounded-2xl glass-strong overflow-hidden"
+        className="relative w-full max-w-[520px] max-h-[90vh] flex flex-col rounded-2xl bg-surface-2 border border-border-default overflow-hidden"
         style={{
           border: '1px solid var(--border-strong)',
           animation: 'or-scalein var(--motion-enter)',
@@ -93,7 +93,7 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-hover"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover"
             aria-label={tr('Fermer', 'Close')}
           >
             <X size={18} />

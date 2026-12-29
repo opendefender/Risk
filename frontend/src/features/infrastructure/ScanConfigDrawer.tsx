@@ -110,7 +110,7 @@ export function ScanConfigDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="scan-config-title"
-        className="relative h-full w-full max-w-[460px] flex flex-col glass-strong"
+        className="relative h-full w-full max-w-[460px] flex flex-col bg-surface-2 border border-border-default"
         style={{
           borderLeft: '1px solid var(--border-strong)',
           animation: 'or-slidein var(--motion-panel)',
@@ -140,7 +140,7 @@ export function ScanConfigDrawer({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-hover"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover"
             aria-label="Close"
           >
             <X size={18} />

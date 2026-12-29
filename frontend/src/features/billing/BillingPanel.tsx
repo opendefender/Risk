@@ -278,7 +278,7 @@ export function BillingPanel() {
               <button
                 disabled={isCurrent || busyPlan !== null || (plan === 'free' && !sub)}
                 onClick={() => act(plan)}
-                className="h-9 rounded-[10px] text-[13px] font-medium transition disabled:opacity-50 disabled:pointer-events-none"
+                className="h-9 rounded-full text-[13px] font-medium transition disabled:opacity-50 disabled:pointer-events-none"
                 style={
                   isCurrent
                     ? { border: '1px solid var(--border)', color: 'var(--ink-soft)' }

@@ -89,7 +89,7 @@ export function OnboardingWizard() {
             type="button"
             onClick={toggleLang}
             data-testid="wizard-lang-toggle"
-            className="h-9 px-2.5 rounded-[10px] flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
+            className="h-9 px-2.5 rounded-full flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             aria-label={t('onboarding.tunnel.switchLanguage')}
             title={t('onboarding.tunnel.switchLanguage')}
@@ -101,7 +101,7 @@ export function OnboardingWizard() {
             type="button"
             onClick={(e) => changeTheme(toggleTheme, e.currentTarget)}
             data-testid="wizard-theme-toggle"
-            className="w-9 h-9 rounded-[10px] flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             aria-label={t(
               theme === 'dark'
@@ -219,7 +219,7 @@ export function OnboardingWizard() {
                 onClick={() => void refetch()}
                 disabled={isFetching}
                 aria-busy={isFetching}
-                className="mt-4 px-4 py-2 rounded-lg text-[13px] font-medium disabled:opacity-60 disabled:cursor-wait"
+                className="mt-4 px-4 py-2 rounded-full text-[13px] font-medium disabled:opacity-60 disabled:cursor-wait"
                 style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
               >
                 {isFetching ? t('onboarding.tunnel.loading') : t('onboarding.tunnel.retry')}

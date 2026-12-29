@@ -420,7 +420,7 @@ function RulesView({
                 <button
                   title={tr('Tester sans rien exécuter', 'Test without running anything')}
                   onClick={() => setTesting(r)}
-                  className="h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 text-[12px] font-medium"
+                  className="h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium"
                   style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
                 >
                   <FlaskConical size={14} /> {tr('Tester', 'Test')}
@@ -430,7 +430,7 @@ function RulesView({
                     <button
                       title={r.enabled ? tr('Suspendre', 'Suspend') : tr('Activer', 'Enable')}
                       onClick={() => toggle(r)}
-                      className="w-8 h-8 rounded-[8px] flex items-center justify-center"
+                      className="w-8 h-8 rounded-full flex items-center justify-center"
                       style={{
                         background: 'var(--bg-hover)',
                         color: r.enabled ? 'var(--medium)' : 'var(--low)',
@@ -441,7 +441,7 @@ function RulesView({
                     <button
                       title={tr('Modifier', 'Edit')}
                       onClick={() => onEdit(r)}
-                      className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-soft"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
                       style={{ background: 'var(--bg-hover)' }}
                     >
                       <Pencil size={14} />
@@ -449,7 +449,7 @@ function RulesView({
                     <button
                       title={tr('Supprimer', 'Delete')}
                       onClick={() => remove(r)}
-                      className="w-8 h-8 rounded-[8px] flex items-center justify-center"
+                      className="w-8 h-8 rounded-full flex items-center justify-center"
                       style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                     >
                       <Trash2 size={14} />
@@ -534,7 +534,7 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
               )}
             </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg">
+          <button onClick={onClose} className="p-1.5 rounded-full">
             <XCircle size={18} />
           </button>
         </div>
@@ -813,7 +813,7 @@ function HistoryView() {
                 <button
                   title={tr('Rejouer avec les mêmes données', 'Replay with the same input')}
                   onClick={() => replay(e.id)}
-                  className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                   style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
                 >
                   <RotateCcw size={14} />
@@ -1248,7 +1248,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               <button
                 onClick={() => runTest(key)}
                 disabled={isTesting}
-                className="ml-auto h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium"
+                className="ml-auto h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium"
                 style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
               >
                 {isTesting ? (

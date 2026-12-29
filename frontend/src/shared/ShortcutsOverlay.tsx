@@ -97,7 +97,7 @@ export function ShortcutsOverlay({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:bg-hover transition-colors shrink-0"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-hover transition-colors shrink-0"
             aria-label={fr ? 'Fermer' : 'Close'}
           >
             <X size={17} />

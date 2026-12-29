@@ -285,7 +285,7 @@ function VulnRow({
                         type="button"
                         disabled={busy}
                         onClick={() => onAttribute(vuln, c.asset_id)}
-                        className="shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium disabled:opacity-40"
+                        className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium disabled:opacity-40"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                       >
                         Rattacher
@@ -328,7 +328,7 @@ function VulnRow({
                 type="button"
                 disabled={!manualAsset || busy}
                 onClick={() => onAttribute(vuln, manualAsset)}
-                className="rounded-lg px-2.5 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                className="rounded-full px-2.5 py-1.5 text-[12px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
                 Rattacher
@@ -337,7 +337,7 @@ function VulnRow({
                 type="button"
                 disabled={busy}
                 onClick={() => onAttribute(vuln, null)}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] disabled:opacity-40"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                 title="Cette vulnérabilité ne concerne aucun actif que nous possédons"
               >

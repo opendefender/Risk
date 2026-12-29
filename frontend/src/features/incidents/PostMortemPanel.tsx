@@ -186,7 +186,11 @@ export function PostMortemPanel({
                   )}
             </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg" aria-label={tr('Fermer', 'Close')}>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full"
+            aria-label={tr('Fermer', 'Close')}
+          >
             <X size={18} />
           </button>
         </div>
@@ -346,7 +350,7 @@ export function PostMortemPanel({
                               form.timeline.filter((_, j) => j !== i),
                             )
                           }
-                          className="w-9 h-9 rounded-[9px] flex items-center justify-center shrink-0"
+                          className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                           style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                         >
                           <Trash2 size={14} />
@@ -478,7 +482,7 @@ export function PostMortemPanel({
                                 form.corrective_actions.filter((_, j) => j !== i),
                               )
                             }
-                            className="w-9 h-9 rounded-[9px] flex items-center justify-center shrink-0"
+                            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                             style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                           >
                             <Trash2 size={14} />

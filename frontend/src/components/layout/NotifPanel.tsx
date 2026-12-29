@@ -135,7 +135,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
           {items.some((it) => it.unread) && (
             <button
               onClick={() => markAllRead.mutate()}
-              className="text-[12px] font-medium text-accent-strong px-1.5 py-1 rounded-[6px] hover:bg-accent-soft transition-colors"
+              className="text-[12px] font-medium text-accent-strong px-1.5 py-1 rounded-full hover:bg-accent-soft transition-colors"
             >
               {L.notifAll}
             </button>

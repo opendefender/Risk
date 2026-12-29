@@ -48,7 +48,7 @@ export function AiAuditReportButton({ auditId, title }: { auditId: string; title
     <>
       <button
         onClick={start}
-        className="h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium transition-colors"
+        className="h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium transition-colors"
         style={{
           border: '1px solid var(--accent-line)',
           background: 'var(--accent-soft)',
@@ -97,7 +97,7 @@ export function AiAuditReportButton({ auditId, title }: { auditId: string; title
               {r && (
                 <button
                   onClick={copyText}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:text-ink"
                   title={tr('Copier', 'Copy')}
                 >
                   <Copy size={15} />
@@ -105,7 +105,7 @@ export function AiAuditReportButton({ auditId, title }: { auditId: string; title
               )}
               <button
                 onClick={() => setOpen(false)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:text-ink"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:text-ink"
               >
                 <X size={17} />
               </button>

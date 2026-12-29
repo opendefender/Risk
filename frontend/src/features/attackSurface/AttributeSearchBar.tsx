@@ -158,7 +158,7 @@ export function AttributeSearchBar({
               type="button"
               onClick={addTerm}
               disabled={!pendingKey || !pendingValue.trim()}
-              className="rounded-lg px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
+              className="rounded-full px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
               style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
             >
               {t('assets.attributeSearch.apply')}

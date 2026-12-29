@@ -77,7 +77,7 @@ export function RecognitionPage() {
         onClick={enter}
         disabled={complete.isPending}
         data-testid="recognition-continue"
-        className="mt-8 px-5 py-2.5 rounded-lg text-[13.5px] font-medium disabled:opacity-60"
+        className="mt-8 px-5 py-2.5 rounded-full text-[13.5px] font-medium disabled:opacity-60"
         style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
       >
         {complete.isPending ? t('onboarding.tunnel.saving') : t('onboarding.recognition.action')}

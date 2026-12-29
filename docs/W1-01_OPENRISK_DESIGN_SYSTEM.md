@@ -290,7 +290,8 @@ accent.
 
 ### Accent variants
 
-`azure` and `iris`, chosen by the user in Settings, applied as `data-variant`.
+Six: `azure` (the brand blue, first), `sky`, `teal`, `iris`, `plum` and
+`graphite`, chosen by the user in Settings, applied as `data-variant`.
 They are a **product** feature and are not part of the canonical design system,
 which declares one accent; they live below the contract in `tokens.css` and
 override only the accent.
@@ -302,10 +303,8 @@ one.
 
 Each variant also declares `--accent-500` alongside `--accent`. A variant that
 set only the latter would leave every accent-coloured *label* in the product on
-the default ultramarine while its rules and fills turned violet. Both variants
-already clear 4.5:1 on every warm surface at their existing values, so the two
-steps coincide for them — `check-contrast.mjs` is what proves that, per variant,
-per theme, rather than the sentence you are reading.
+the default ultramarine while its rules and fills changed. `check-contrast.mjs`
+proves the text and button pairs, per variant, per theme.
 
 ### The canonical contract
 
@@ -315,7 +314,7 @@ source of truth for both surfaces — the console and the marketing site — and
 verbatim copy is vendored here at `frontend/design-system/openrisk.tokens.css`.
 
 The product does not import it. It cannot: the console carries three things a
-shared contract has no room for — the azure/iris accent variants, the
+shared contract has no room for — the accent variants, the
 `--select-caret` glyph, and ~2000 call sites' worth of legacy aliases. So the
 copy is **compared against** instead:
 
@@ -396,7 +395,7 @@ that says "no data here" and must never be mistaken for a healthy zero.
 ### Tables
 
 The `DataTable` in `src/shared/datatable` remains the table primitive (server and
-client modes, virtualisation, URL-backed facets, saved filters, column
+client modes, pagination, columns that fold when they do not fit, URL-backed facets, saved filters, column
 management, CSV export, full keyboard grid). W1-01 did not rewrite it; it
 supplies the tokens it consumes — `--den-*` for row rhythm, `--table-*` for the
 parts that do not change with density, and the named z-layers its portalled row

@@ -125,7 +125,7 @@ export function MFAPostAhaPrompt() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
             style={{ background: 'var(--bg-hover)' }}
             aria-label={tr('Fermer', 'Close')}
           >

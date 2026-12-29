@@ -160,7 +160,7 @@ export function MFAEnrollmentDialog({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
             style={{ background: 'var(--bg-hover)' }}
             aria-label={tr('Fermer', 'Close')}
           >
@@ -221,7 +221,7 @@ export function MFAEnrollmentDialog({
                 <button
                   type="button"
                   onClick={copySecret}
-                  className="h-9 w-9 rounded-[9px] grid place-items-center text-ink-soft hover:text-ink transition-colors shrink-0"
+                  className="h-9 w-9 rounded-full grid place-items-center text-ink-soft hover:text-ink transition-colors shrink-0"
                   style={{ background: 'var(--bg-hover)' }}
                   /* The accessible name follows the state, the same way the
                      icon does — the icon alone is silent to a screen reader. */
@@ -333,7 +333,7 @@ export function MFAEnrollmentDialog({
           <button
             type="submit"
             disabled={busy || phase !== 'scan' || code.trim().length < 6}
-            className="h-9 px-4 rounded-[10px] text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
+            className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
             style={{
               border: 'none',
               background: 'var(--accent-solid)',

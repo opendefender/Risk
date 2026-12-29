@@ -301,7 +301,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => save.mutate(draft)}
                 disabled={!dirty || save.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent)', color: 'var(--fg-inverse)' }}
               >
                 <Save size={15} />
@@ -326,7 +326,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'accept' })}
                 disabled={review.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
                 <Check size={14} /> Ajouter au registre
@@ -334,7 +334,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'dismiss' })}
                 disabled={review.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--critical)' }}
               >
                 <Trash2 size={14} /> Écarter

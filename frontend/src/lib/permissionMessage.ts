@@ -1,6 +1,8 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { catalogs, translate, type LocaleCode } from '../i18n';
+
 /** "risks:read", "compliance:audits:write": what the server checks. */
 const PERMISSION_CODE = /\b[a-z_]+(?::(?:[a-z_]+|\*))+/;
 
@@ -13,17 +15,14 @@ const PERMISSION_CODE = /\b[a-z_]+(?::(?:[a-z_]+|\*))+/;
  */
 export function hidePermissionCode(
   response: { status?: number; data?: unknown } | undefined,
-  lang: string,
+  lang: LocaleCode,
 ): void {
   if (response?.status !== 403 || typeof response.data !== 'object' || !response.data) return;
   const data = response.data as Record<string, unknown>;
   for (const key of ['message', 'error', 'details']) {
     const text = data[key];
     if (typeof text === 'string' && PERMISSION_CODE.test(text)) {
-      data[key] =
-        lang === 'fr'
-          ? 'Votre rôle ne permet pas cette action.'
-          : 'Your role does not allow this action.';
+      data[key] = translate(catalogs, lang, 'common.roleRefused');
     }
   }
 }

@@ -238,7 +238,7 @@ export function ReportsLibraryPage() {
                           label={tr('Télécharger', 'Download')}
                         />
                         <button
-                          className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
+                          className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
                           title={tr("Vérifier l'intégrité", 'Verify integrity')}
                           onClick={() => handleVerify(r)}
                         >
@@ -273,7 +273,7 @@ export function ReportsLibraryPage() {
                     {/* Published documents are frozen: people already hold them. */}
                     {r.lifecycle !== 'published' ? (
                       <button
-                        className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
+                        className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
                         title={tr('Supprimer', 'Delete')}
                         onClick={() =>
                           remove.mutate(r.id, {

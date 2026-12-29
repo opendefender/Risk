@@ -769,7 +769,7 @@ export function DrawerStatus({
             type="button"
             onClick={onClose}
             aria-label={t('riskRegister.drawer.close')}
-            className="size-[30px] rounded-lg inline-flex items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink"
+            className="size-[30px] rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink"
           >
             <X size={17} aria-hidden="true" />
           </button>

@@ -361,7 +361,7 @@ export function FilterPanel<T>({
                                   v.visibility === 'shared' ? 'personal' : 'shared',
                                 )
                               }
-                              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center hover:bg-hover"
+                              className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:bg-hover"
                               style={{
                                 color:
                                   v.visibility === 'shared' ? 'var(--accent)' : 'var(--fg-muted)',
@@ -386,7 +386,7 @@ export function FilterPanel<T>({
                               type="button"
                               onClick={() => onDeleteView(v.id)}
                               aria-label={`${labels.delete} ${v.name}`}
-                              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-ink-muted hover:bg-hover"
+                              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover"
                             >
                               <Trash2 size={14} />
                             </button>
@@ -444,7 +444,7 @@ export function FilterPanel<T>({
                       type="submit"
                       disabled={!canSaveView || !viewName.trim()}
                       data-testid="saved-view-save"
-                      className="h-8 px-2.5 rounded-[8px] text-[12px] font-medium disabled:opacity-40"
+                      className="h-8 px-2.5 rounded-full text-[12px] font-medium disabled:opacity-40"
                       style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                     >
                       {labels.save}
@@ -505,7 +505,7 @@ export function FilterPanel<T>({
                   onClick={() => api.clearFilters()}
                   disabled={!canSaveView}
                   data-testid="filters-reset"
-                  className="h-8 px-2.5 rounded-[8px] text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40 hover:bg-hover"
+                  className="h-8 px-2.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40 hover:bg-hover"
                   style={{ color: 'var(--fg-secondary)' }}
                 >
                   <RotateCcw size={13} /> {labels.reset}
