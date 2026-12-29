@@ -42,7 +42,10 @@ let a tenant paste text from its own licensed copy into its own controls.
    10.2 → 10.5). A re-import updates the framework in place: the held row takes its new code and keeps
    its id, status, evidence and the tenant's own wording, then the missing clauses are added. When a
    row cannot be moved without guessing, the import is refused and names it. The pack upgrade (#1484)
-   must follow the same list.
+   must follow the same list. The old 8.6 held two requirements. Its status goes to 8.6.3, whose
+   subject was its title, and 8.6.2 is added as not implemented: this can understate the tenant's
+   work, never overstate a complete one. A partial status does not say which half was done, so the
+   tenant is told to confirm it.
 2. **SOX IT general controls (#1188).** Options: (A) drop the four rows; (B) cite PCAOB AS 2201 .B29, which
    addresses auditors and does not name program development; (C) cite SEC Release No. 33-8810 (2007),
    section II.A.1.d, which addresses management and names all four areas. **Chosen: C.** It is interpretive

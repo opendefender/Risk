@@ -29,11 +29,16 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   to the French text, rows of COBAC, ANTIC, GDPR and SOX were brought back to what their article
   says, one title each was corrected in ISO 22301 and PCI DSS, and stray link markup and a page
   footer were removed from NIST 800-53 and NIS2. No catalogue is signed by a professional yet.
-  **If you already imported one of them, the wording of your rows does not change.** Importing
-  again adds the new rows; the rows to compare are listed in
+  **If you already imported one of them, your rows keep their wording, except five in ISO 27005.**
+  Importing again adds the new rows; the rows to compare are listed in
   `docs/compliance/reviews/all-catalogues-2026-12-28.md`. For ISO 27005 it also renumbers five
   controls in the same framework (6.3 → 6.4, 8.4 → 8.5, 8.5 → 8.6.1, 8.6 → 8.6.3, 10.2 → 10.5).
-  They keep their status, their evidence and any text you edited.
+  They keep their status, their evidence and any text you edited; text you did not edit may take
+  the corrected wording. Check three things afterwards. 6.4 now also asks you to keep the risk
+  criteria current. The old 8.6 covered both approval of the plan and acceptance of the remaining
+  risks: confirm the status of 8.6.3 and complete 8.6.2, which starts as not implemented. 8.4
+  (comparison with Annex A) also starts as not implemented, although your 8.3 may already cover it.
+  If a control cannot be moved with certainty, the import is refused, names it and changes nothing.
 - An organisation can no longer hold the same catalogue in two frameworks. Importing it again
   updates the framework that has it, even renamed. Duplicates that already exist are kept: nothing
   is merged or deleted (#1893).

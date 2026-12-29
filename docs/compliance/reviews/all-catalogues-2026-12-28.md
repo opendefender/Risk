@@ -138,8 +138,11 @@ catalogue is in English, so it was not used.
 10. The 29 crosswalk links between frameworks were not checked.
 11. **Tenants who already imported a corrected catalogue keep their rows.** Re-importing adds the
     new codes and rewrites none. ISO 27005 is the exception: five held controls take their correct
-    number in the same framework, with their status and evidence. Rows imported before provenance was
-    recorded are recognised by their shipped name. One the tenant renamed is not guessed: the import
-    is refused and names it.
+    number in the same framework, with their status and evidence, and text the tenant did not edit
+    may take the new wording. The old 8.6 covered both approval and acceptance: its status goes to
+    8.6.3 and 8.6.2 starts as not implemented, so a partial status on 8.6.3 must be confirmed by the
+    tenant. 6.4 now also asks to keep the criteria current. Rows imported before provenance was
+    recorded are recognised by their shipped name. The import is refused, and names the control, when
+    such a row was renamed or when the new number is already used by another control.
 12. **SOX-802:** the seven years of SEC Rule 2-06 were read on
     https://www.law.cornell.edu/cfr/text/17/210.2-06, a reproduction; eCFR did not answer.
