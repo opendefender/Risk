@@ -11,6 +11,7 @@ import (
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 )
@@ -85,7 +86,7 @@ func (h *SwitchHandler) SwitchOrganization(c *fiber.Ctx) error {
 		UserID:            mwCtx.UserID,
 		TargetOrgID:       targetOrg,
 		DeviceFingerprint: c.Get("X-Device-Fingerprint"),
-		IP:                c.IP(),
+		IP:                clientip.FromFiber(c),
 		UserAgent:         c.Get("User-Agent"),
 	})
 	if err != nil {

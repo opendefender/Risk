@@ -14,6 +14,7 @@ import (
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/pkg/pwpolicy"
 )
@@ -119,7 +120,7 @@ func (h *PasswordHandler) ForgotPassword(c *fiber.Ctx) error {
 	_, err := h.request.Execute(c.UserContext(), appauth.RequestPasswordResetInput{
 		Email:     req.Email,
 		Locale:    locale,
-		IP:        c.IP(),
+		IP:        clientip.FromFiber(c),
 		UserAgent: c.Get("User-Agent"),
 		BaseURL:   h.baseURL,
 	})

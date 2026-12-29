@@ -67,6 +67,7 @@ import (
 	tprmapp "github.com/opendefender/openrisk/internal/application/tprm"
 	vulnapp "github.com/opendefender/openrisk/internal/application/vulnerability"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/config"
 	"github.com/opendefender/openrisk/internal/domain"
 	handlers "github.com/opendefender/openrisk/internal/handler"
@@ -543,12 +544,19 @@ func main() {
 		// scoring-config store. Copying every value costs a few allocations per
 		// request and closes the whole class instead of one call site at a time.
 		Immutable: true,
-		// Trusted proxies (audit finding F-04). Fiber only resolves ProxyHeader
-		// into c.IP() when the peer socket address is in TrustedProxies. With an
-		// empty TRUSTED_PROXIES the check trusts nobody, so a client-supplied
-		// X-Forwarded-For is ignored and c.IP() falls back to the real socket IP
-		// — the safe posture for a directly exposed service. Deployments behind a
-		// load balancer must set TRUSTED_PROXIES to the balancer's addresses.
+		// Trusted proxies (audit finding F-04). The client address is resolved by
+		// clientip.FromFiber from THIS TrustedProxies list: with an empty
+		// TRUSTED_PROXIES nobody is trusted, a client-supplied X-Forwarded-For is
+		// ignored and the real socket IP is used — the safe posture for a directly
+		// exposed service. Deployments behind a load balancer must set
+		// TRUSTED_PROXIES to the balancer's addresses.
+		//
+		// Never call c.IP() in backend code (guarded by clientip's
+		// TestNoRawFiberIPInBackend). Behind a trusted proxy it returns the raw
+		// X-Forwarded-For, whose first entry the client chooses, and
+		// EnableIPValidation (kept false) would only pick that leftmost entry, so
+		// neither fixes it (GHSA-85r4-9cw2-62cx). clientip.FromFiber reads the
+		// header from the right and skips the trusted proxies.
 		EnableTrustedProxyCheck: true,
 		TrustedProxies:          middleware.TrustedProxies(),
 		ProxyHeader:             fiber.HeaderXForwardedFor,
@@ -1232,9 +1240,9 @@ func main() {
 			c.SetUserContext(audittrailinfra.WithActor(c.UserContext(), audittrailinfra.Actor{
 				ID:        actorID,
 				TenantID:  mw.OrganizationID,
-				IPAddress: c.IP(),
+				IPAddress: clientip.FromFiber(c),
 				UserAgent: c.Get("User-Agent"),
-				RequestID: c.Get("X-Request-ID"),
+				RequestID: middleware.RequestIDHeader(c),
 			}))
 		}
 		return c.Next()

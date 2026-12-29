@@ -111,6 +111,11 @@ func checkAuditEvent(e *domain.AuditEvent) error {
 	if e.CreatedAt.IsZero() {
 		e.CreatedAt = time.Now().UTC()
 	}
+	// Bound and clean the client-influenced fields BEFORE sealing: the hash
+	// covers request_id, user agent and address, so cleaning after the seal would
+	// break verification, and an unclean value is refused by PostgreSQL, which
+	// takes the whole entry with it (GHSA-85r4-9cw2-62cx).
+	domain.SanitizeAuditEvent(e)
 	return nil
 }
 

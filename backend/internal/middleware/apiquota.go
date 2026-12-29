@@ -13,6 +13,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+
+	"github.com/opendefender/openrisk/internal/clientip"
 )
 
 // Default quotas, per one-minute window.
@@ -70,15 +72,16 @@ func positiveIntFromEnv(key string) (int, bool) {
 // — exports, dashboard aggregates, AI endpoints — was unmetered. This is mounted
 // broadly so unauthenticated surface is covered too.
 //
-// The key comes from c.IP(), which only honours a forwarded header for trusted
-// proxies (see TrustedProxies / F-04); without that fix this limiter would be
-// bypassable by spoofing a header.
+// The key comes from clientip.FromFiber: the socket address, or for a trusted
+// proxy the rightmost X-Forwarded-For entry that is not itself a trusted proxy
+// (see TrustedProxies / F-04, GHSA-85r4-9cw2-62cx). Fiber's c.IP() returns the
+// raw header, whose first entry the client chooses, so it is never used.
 func IPRateLimit(store RateLimitBackend, cfg QuotaConfig) fiber.Handler {
 	if cfg.IPRequestsPerMinute <= 0 {
 		return func(c *fiber.Ctx) error { return c.Next() }
 	}
 	return func(c *fiber.Ctx) error {
-		if !store.IsAllowed("ip:"+c.IP(), cfg.IPRequestsPerMinute, quotaWindow) {
+		if !store.IsAllowed("ip:"+clientip.FromFiber(c), cfg.IPRequestsPerMinute, quotaWindow) {
 			return tooManyRequests(c)
 		}
 		return c.Next()
