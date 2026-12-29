@@ -48,7 +48,7 @@ func schemaModels() []interface{} {
 		// including ones for addresses with no account — see the migration for why
 		// that is what keeps the rate limiter from leaking account existence.
 		&domain.PasswordResetToken{},
-		// Account email change (#1916, migration 0095). Keyed by user_id; no tenant_id.
+		// Account email change (#1916, migration 0096). Keyed by user_id; no tenant_id.
 		&domain.EmailChangeToken{},
 		&domain.Risk{},
 		// Risk taxonomy (spec §3): the tenant's CONTROLLED category vocabulary and

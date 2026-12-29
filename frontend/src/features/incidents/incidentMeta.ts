@@ -4,7 +4,8 @@
 // Shared incident vocabulary (severity/status labels + colors) so the register,
 // the detail drawer and the War Room all render the same badges.
 
-import type { IncidentSeverity, IncidentStatus } from './incidentService';
+import type { UseI18nReturn } from '../../hooks/useI18n';
+import type { Incident, IncidentSeverity, IncidentStatus } from './incidentService';
 
 export const SEV: Record<IncidentSeverity, { color: string; fr: string; en: string }> = {
   critical: { color: 'var(--critical)', fr: 'Critique', en: 'Critical' },
@@ -31,6 +32,64 @@ export const TYPES = [
   'malware',
   'other',
 ];
+
+/** Roles a stakeholder line can target, and the channels it can be told on. */
+export const STAKEHOLDER_ROLES = ['admin', 'rssi', 'dsi', 'security_analyst'] as const;
+export const CHANNELS = ['in_app', 'email', 'slack', 'teams', 'sms'] as const;
+
+type Translate = UseI18nReturn['t'];
+
+/** A stored code is never shown raw (#1878): known codes get their label, and an
+ *  unknown one is at least spaced out rather than snake_cased. */
+const labelOf = (t: Translate, ns: string, known: readonly string[], code: string): string =>
+  known.includes(code) ? t(`incidents.${ns}.${code}`, code) : code.replace(/_/g, ' ');
+
+// "other" cannot be a catalogue key here: an object holding `other` reads as a
+// plural set to the translator, and the whole namespace stops resolving.
+export const typeLabel = (t: Translate, code: string) =>
+  code === 'other' ? t('incidents.type.unspecified', 'Autre') : labelOf(t, 'type', TYPES, code);
+export const roleLabel = (t: Translate, code: string) =>
+  labelOf(t, 'role', STAKEHOLDER_ROLES, code);
+export const channelLabel = (t: Translate, code: string) => labelOf(t, 'channel', CHANNELS, code);
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Who declared it, as a person reads it (#1878). The server resolves the name;
+ * an id nobody holds any more is a deleted account, and a value that is not an
+ * id is a legacy free-text name shown as it was typed. A bare id never shows.
+ */
+export function reporterLabel(
+  inc: Pick<Incident, 'reported_by' | 'reported_by_name' | 'reported_by_deleted'>,
+  t: Translate,
+): string {
+  if (inc.reported_by_name) return inc.reported_by_name;
+  const raw = (inc.reported_by ?? '').trim();
+  if (inc.reported_by_deleted || UUID_RE.test(raw)) {
+    return raw ? t('incidents.reporterDeleted', 'Utilisateur supprimé') : '';
+  }
+  return raw;
+}
+
+/**
+ * The server writes its own timeline entries in English. The ones it writes
+ * for every incident read in the interface language (#1878); anything else
+ * stays as stored.
+ */
+export function timelineMessage(message: string, t: Translate): string {
+  if (message === 'Incident created') return t('incidents.timeline.created', message);
+  // Shape written by IncidentService.CreateIncident for automatic producers.
+  const auto = /^Incident opened automatically(?: by rule "(.*?)")?(?: \((.*)\))?$/.exec(message);
+  if (auto) {
+    const [, rule, detail] = auto;
+    return (
+      t('incidents.timeline.openedAutomatically', 'Incident opened automatically') +
+      (rule ? t('incidents.timeline.byRule', { rule }) : '') +
+      (detail ? ` (${detail})` : '')
+    );
+  }
+  return message;
+}
 
 export const sevMeta = (s: IncidentSeverity) => SEV[s] ?? SEV.medium;
 export const statusMeta = (s: IncidentStatus) => STATUS[s] ?? STATUS.open;

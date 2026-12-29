@@ -109,8 +109,8 @@ script, but every path was read at the base commit.
   (`mfa_backup_replay_test.go`).
 - ✅ 2.2.x The login MFA token cannot be used on protected routes
   (`typed_token_route_ratchet_test.go`).
-- ⚠️ SAML2 is disabled (#866). The ASVS does not require it, but the metadata
-  endpoint still advertises unsigned assertions. #1344.
+- ✅ SAML2 responses must be signed, on the response or on the assertion, and the
+  metadata asks for signed assertions (`samlsp/provider_test.go`, #1045).
 
 ### V3 Session Management
 

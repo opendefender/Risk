@@ -46,9 +46,13 @@ func (h *IncidentHandler) CreateIncident(c *fiber.Ctx) error {
 	tenantID := safeGetString(c, "tenant_id")
 	// A declaration made through the API is always attributed to the caller: a
 	// client must not be able to file an incident under someone else's name.
-	if uid := userID(c); uid != uuid.Nil {
-		req.ReportedBy = uid.String()
+	// Fail closed (#1878): the reporter is now resolved to a name, so a body
+	// value kept here would let a caller read any user's name back.
+	uid := userID(c)
+	if uid == uuid.Nil {
+		return writeAppError(c, domain.NewUnauthorizedError("no user"))
 	}
+	req.ReportedBy = uid.String()
 	// Only automatic producers set an origin, and they do not come through this
 	// route. Anything arriving here is a human declaration.
 	req.Origin = domain.OriginManual

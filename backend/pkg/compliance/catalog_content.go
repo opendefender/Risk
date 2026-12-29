@@ -155,6 +155,17 @@ func bceaoRevision() contentRevision {
 	return rev
 }
 
+// cobac2024Revision is the first content of the R-2024/01 catalogue (#1892). It is
+// dated on its own: the shared 2026-11-20 entry predates it.
+func cobac2024Revision() contentRevision {
+	return contentRevision{
+		Version: "1.0.0",
+		Changelog: []ChangelogEntry{
+			{Version: "1.0.0", Date: "2026-12-28", Summary: "First content. Articles 35 and 41 are not covered: their text has not been read"},
+		},
+	}
+}
+
 // checkedAgainstSource is the revision a catalogue got from the check of all
 // catalogues against their official texts (#1893, 2026-12-28).
 func checkedAgainstSource(base contentRevision, e ChangelogEntry) contentRevision {
@@ -186,6 +197,7 @@ var contentRevisions = map[string]contentRevision{
 		Summary: "Ten rows corrected or re-cited; the internal control charter is examined every year, not only every three years",
 		Changed: []string{"COBAC-GOV-1", "COBAC-GOV-2", "COBAC-AUDIT-1", "COBAC-PERM-1", "COBAC-AI-1", "COBAC-GR-1", "COBAC-EXT-1", "COBAC-SI-1", "COBAC-LIM-1", "COBAC-REP-3"},
 	}),
+	"cobac-r-2024-01": cobac2024Revision(),
 	"dora-2022-2554": checkedAgainstSource(initialContent(), ChangelogEntry{
 		Version: "1.0.1",
 		Summary: "French text corrected by the Official Journal corrigenda of 25.10.2024 and 30.7.2025",

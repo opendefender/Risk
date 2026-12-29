@@ -40,6 +40,8 @@ type OAuthState struct {
 	// InvitationToken is set when the flow accepts an organisation invitation
 	// (#1165). It stays on the server and never reaches the provider.
 	InvitationToken string
+	// RequestID is the ID of the SAML request the response must answer (#1045).
+	RequestID string
 }
 
 // OAuthStateService manages OAuth state storage for CSRF protection

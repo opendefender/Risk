@@ -84,6 +84,33 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ---
 
+### D-169 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — for #1892, under D-089.
+**Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
+read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
+**Options** — (a) wait for the official PDF; (b) ship the 40 articles read, `unreviewed`, with the source and
+the two missing articles stated in the product; (c) fill 35 and 41 from summaries.
+**Choice: (b).** It is the source `cobac` (R-2016/04) already rests on, and the text was
+adopted on 13 December 2024 (its entry into force has not been read). (c) is excluded: nothing regulatory is written from memory or from a summary (D-002).
+It is a separate catalogue, not a new version of `cobac`: art. 1 says the two regulations add up.
+**Consequence** — a compliance score on this framework does not measure articles 35 and 41. The catalogue
+description says so. Reading the official text, then adding the two articles, is a MINOR content version.
+**Overturn** — set `Available: false` in `catalog_cobac_2024.go`; frameworks already imported keep their rows.
+
+### D-168 — SAML library, and how far SAML goes in its first version (#1045) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — `github.com/crewjam/saml` 0.6.5 with `goxmldsig` 1.6.2 or later; sign-in
+started from the product only; one identity provider per deployment, from a local metadata file.
+
+**Question** — which maintained library verifies assertions, and which SAML features ship first.
+
+**Options** — `crewjam/saml`, `russellhaering/gosaml2`, or our own code. Both libraries are maintained and
+permissively licensed. Responses started at the provider: accept or refuse. Provider per organisation or per
+deployment.
+
+**Reason** — `crewjam/saml` covers every check of #1045 and can issue signed assertions in the tests. A
+response that answers no request cannot be tied to a browser, so it is refused. One provider per deployment
+matches how OAuth is configured today. Details and limits: `docs/adr/0018-saml-service-provider-library.md`.
+
 ### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
 
 Decided (agent, 2026-12-28).
