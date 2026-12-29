@@ -28,9 +28,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
 - The project domain is now `opendefender.app` (#1913). A fresh install seeds its first
   administrator as `admin@opendefender.app`. **Upgrading:** an existing install keeps its
-  `admin@opendefender.io` account; change that account's email in the user settings. A
-  development database seeded before this change does not get the demo data again: reseed
-  it. The boot warning about the retired default password still checks the old address.
+  `admin@opendefender.io` account, and that account still signs in. The product has no way
+  yet to change an account's email, so leave it as it is. A development database seeded
+  before this change does not get the demo data again: reseed it. The boot warning about
+  the retired default password still checks the old address.
 
 ### Fixed
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).

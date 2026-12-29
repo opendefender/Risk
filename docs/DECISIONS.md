@@ -16,8 +16,9 @@ registers it gets the password-reset mail for those administrator accounts.
    sends vulnerability reports there), `licensing@`, `team@` (Helm chart maintainer), and the contact
    addresses in CLA.md and COPYRIGHT.md.
 
-**Recommendation** — Do 1 and 2. In the meantime, the upgrade note for #1913 tells operators to change the
-email of the seeded administrator.
+**Recommendation** — Do 1 and 2. Operators cannot move that account to the new domain themselves: the
+product has no way to change an account's email (`PATCH /users/me` takes no email field), so the old
+domain has to keep receiving its mail.
 
 ### D-145-open — Licences and verification copies for proprietary standards (#1479) · raised 2026-12-12
 **Raised by** — legal-counsel, #1479. Spends money, so it is the owner's call.
