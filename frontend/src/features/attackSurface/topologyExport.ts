@@ -27,6 +27,8 @@ interface ExportOptions {
   /** Ink colour for labels and edges. */
   ink: string;
   title?: string;
+  /** Layer names, written at the top right of each layer. */
+  bands?: readonly { y: number; label: string }[];
 }
 
 function escapeXml(s: string): string {
@@ -92,6 +94,13 @@ export function topologyToSvg(state: LayoutState, opts: ExportOptions): string {
     );
   }
   parts.push('</g>');
+
+  for (const band of opts.bands ?? []) {
+    parts.push(
+      `<text x="${b.maxX - 12}" y="${band.y + 10}" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" ` +
+        `font-size="11" fill="${opts.ink}" fill-opacity="0.7">${escapeXml(band.label)}</text>`,
+    );
+  }
 
   if (opts.title) {
     parts.push(

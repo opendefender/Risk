@@ -55,11 +55,13 @@ Decided by the owner on a mockup, 2026-12-29.
 **Question.** How should the topology help someone understand the infrastructure at a glance?
 
 **Choice.** "Couches" opens first: one band per layer, from workstations down to
-data, and selecting an asset lights everything that stops with it. "Univers" is the
+data, then the assets no layer fits. Selecting an asset lights everything that stops
+with it, and a closed layer never hides a lit asset. "Univers" is the
 second view; its new look waits for the owner's approval. The list goes, since the
 asset inventory already is one.
 
-- The list was the keyboard and screen-reader way through the graph (D-069). Each
+- This replaces point D of D-069, where the list was the keyboard and
+  screen-reader way through the graph. Each
   asset in "Couches" is now a button that says its type, criticality and number of
   links, which takes over that role.
 - The layout by network zone goes too: the layers replace it. The zone filter stays.

@@ -1929,7 +1929,7 @@
   },
   "topology": {
     "title": "Topologie",
-    "subtitle": "Des postes de travail aux données. Sélectionnez un actif pour voir ce qui s'arrête avec lui.",
+    "subtitle": "Des postes de travail aux données. Sélectionnez un actif pour voir ce qui s’arrête avec lui.",
     "paths": "Chemins depuis Internet",
     "export": "Exporter",
     "exportSvg": "Exporter en SVG",
@@ -1955,14 +1955,13 @@
     },
     "countFiltered": "{shown} / {total} actifs",
     "truncated": "Le graphe est limité à {limit} nœuds : les actifs les plus critiques et les plus connectés sont affichés. Filtrez par zone pour voir le reste. Les chemins d'exposition portent sur tout le parc.",
-    "loadError": "La topologie n'a pas pu être chargée.",
     "empty": "Aucun actif à cartographier.",
     "emptyHint": "Ajoutez des actifs et leurs dépendances pour voir la topologie.",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
     "fit": "Ajuster à l'écran",
     "canvasLabel": "Graphe des dépendances entre actifs. La vue Couches donne les mêmes informations au clavier.",
-    "legendHit": "s'arrête avec lui",
+    "legendHit": "s’arrête avec lui",
     "legendNeeds": "ce dont il a besoin",
     "legendRoute": "chaîne ou chemin affiché",
     "layer": {
@@ -1984,14 +1983,19 @@
     "showLess": "Réduire",
     "impact": {
       "exact": {
-        "0": "Aucun autre actif ne s'arrête avec lui."
+        "0": "Aucun autre actif ne s’arrête avec lui."
       },
-      "one": "actif s'arrête avec lui",
-      "other": "actifs s'arrêtent avec lui"
+      "one": "actif s’arrête avec lui",
+      "other": "actifs s’arrêtent avec lui"
     },
+    "impactUnknown": "Aucun autre actif chargé ne s’arrête avec lui. Le parc est trop grand pour être chargé en entier.",
     "atLeast": "au moins {count}",
     "firstTitle": "À protéger en premier",
-    "firstSub": "Les actifs dont l'arrêt en touche le plus d'autres.",
+    "firstSub": "Les actifs dont l’arrêt en touche le plus d’autres.",
+    "touchedAtLeast": {
+      "one": "au moins {count} touché",
+      "other": "au moins {count} touchés"
+    },
     "touched": {
       "one": "{count} touché",
       "other": "{count} touchés"
@@ -2065,7 +2069,6 @@
     "noDeps": "Aucune dépendance enregistrée.",
     "target": "Cible…",
     "add": "Ajouter",
-    "adding": "En cours…",
     "remove": "Retirer",
     "depAdded": "Dépendance ajoutée.",
     "depAddFailed": "La dépendance n'a pas pu être ajoutée.",

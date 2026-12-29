@@ -86,7 +86,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Inventory assets, their dependencies and their topology | **GA** | — | C-025 |
-| Navigate the topology as a map and export it as an image | Beta | The layout and the PNG/SVG export have no test. | C-071 |
+| Navigate the topology as a map and export it as an image | Beta | The force layout and the PNG export have no test. | C-071 |
 | Choose the attributes recorded for each asset category | Beta | Eight fixed categories; you cannot add a new one. | C-070 |
 | Discover assets with ten collectors (AWS, Azure, Google Cloud, Kubernetes, Docker, VMware vCenter, Active Directory, Microsoft 365, GitHub, GitLab) and an on-premise agent (nmap) | Beta | Enterprise Edition code. The AWS and Azure collectors have no test, Google Cloud only has tests of its refusal paths; no scan against a real account is recorded. | C-006 |
 | Keep a vulnerability register sorted from P1 to P4 | **GA** | A vulnerability known to be exploited (CISA KEV) is always P1. | C-026 |
@@ -292,7 +292,7 @@ The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` ro
 | C-059 | `scripts/install.sh`, `scripts/backup.sh`, `scripts/restore.sh` · [`selfhost-install.yml`](.github/workflows/selfhost-install.yml) |
 | C-060 | `helm/openrisk/` · [`helm-kind.yml`](.github/workflows/helm-kind.yml) |
 | C-070 | `backend/internal/domain/asset_schema_test.go` (`TestAssetCategories_Complete`) |
-| C-071 | `frontend/src/features/attackSurface/__tests__/topology.test.tsx` |
+| C-071 | `frontend/src/features/attackSurface/__tests__/` › `layerModel.test.ts`, `topology.test.tsx` |
 | C-072 | `backend/internal/application/vulnerability/` › `integrations_test.go`, `vulnerability_test.go` (`TestIngest_NessusFinding_NormalizesAndPrioritizes`) |
 | C-073 | `backend/internal/handler/vuln_webhook_handler_test.go` (`TestParseWebhookFindings`) |
 | C-074 | `backend/internal/vulnscan/livepull/livepull_test.go` · `backend/internal/application/vulnerability/livepull_test.go` |

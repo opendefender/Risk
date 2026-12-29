@@ -1955,7 +1955,6 @@
     },
     "countFiltered": "{shown} / {total} assets",
     "truncated": "The graph is capped at {limit} nodes: the most critical and most connected assets are shown. Filter by zone to see the rest. Exposure paths cover the whole estate.",
-    "loadError": "The topology could not be loaded.",
     "empty": "No asset to map.",
     "emptyHint": "Add assets and their dependencies to see the topology.",
     "zoomIn": "Zoom in",
@@ -1989,9 +1988,14 @@
       "one": "asset stops with it",
       "other": "assets stop with it"
     },
+    "impactUnknown": "No other loaded asset stops with it. The estate is too large to load in full.",
     "atLeast": "at least {count}",
     "firstTitle": "Protect these first",
     "firstSub": "The assets whose stop touches the most others.",
+    "touchedAtLeast": {
+      "one": "at least {count} touched",
+      "other": "at least {count} touched"
+    },
     "touched": {
       "one": "{count} touched",
       "other": "{count} touched"
@@ -2065,7 +2069,6 @@
     "noDeps": "No dependency recorded.",
     "target": "Target…",
     "add": "Add",
-    "adding": "Working…",
     "remove": "Remove",
     "depAdded": "Dependency added.",
     "depAddFailed": "The dependency could not be added.",

@@ -180,24 +180,27 @@ export function layoutLayers(opts: {
   width: number;
   impact: ReadonlyMap<string, number>;
   opened: ReadonlySet<Layer>;
-  /** Always drawn, even in a closed band: the asset the user asked for. */
-  pinned?: string | null;
+  /** Always drawn, even in a closed band: the selection and all it lights. */
+  keep?: ReadonlySet<string>;
 }): LayersLayout {
-  const { nodes, edges, width, impact, opened, pinned } = opts;
+  const { nodes, edges, width, impact, opened, keep } = opts;
   const narrow = width < NARROW;
   const left = narrow ? 0 : LABEL;
   const header = narrow ? 26 : 0;
   const usable = Math.max(SLOT, width - left - 8);
   const perRow = Math.max(1, Math.floor(usable / SLOT));
 
-  const rank = (n: TopologyNode) => (n.id === pinned ? Infinity : (impact.get(n.id) ?? 0));
+  const rank = (n: TopologyNode) => (keep?.has(n.id) ? Infinity : (impact.get(n.id) ?? 0));
   const groups = LAYERS.map((layer) => {
     const all = nodes.filter((n) => layerOf(n) === layer);
     const limit = perRow * COLLAPSED_ROWS;
+    const kept = all.filter((n) => keep?.has(n.id)).length;
     const shown =
       opened.has(layer) || all.length <= limit
         ? all
-        : [...all].sort((a, b) => rank(b) - rank(a)).slice(0, limit);
+        : [...all]
+            .sort((a, b) => (rank(b) > rank(a) ? 1 : rank(b) < rank(a) ? -1 : 0))
+            .slice(0, Math.max(limit, kept));
     return { layer, total: all.length, shown };
   }).filter((g) => g.total > 0);
 

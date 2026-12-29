@@ -67,7 +67,14 @@ import {
 } from './topologyModel';
 import { DependencyEditor, FirstPanel, NodePanel, PathsPanel } from './TopologyPanel';
 import { LayersView } from './LayersView';
-import { impactCounts, reach, type LayersLayout } from './layerModel';
+import {
+  impactCounts,
+  LAYERS,
+  layoutLayers,
+  NODE_SIZE,
+  reach,
+  type LayersLayout,
+} from './layerModel';
 import { ExposureDeclareDialog } from './ExposureDeclareDialog';
 import { AssetViews } from '../../shared/pageViews';
 
@@ -92,6 +99,8 @@ function resolveColor(cssVar: string, root: HTMLElement): string {
 type View = 'layers' | 'universe';
 
 const NONE: ReadonlySet<string> = new Set();
+/** Width the layers are laid out at for an export, whatever the screen. */
+const EXPORT_WIDTH = 1100;
 
 export default function TopologyView() {
   const { t } = useI18n();
@@ -100,7 +109,6 @@ export default function TopologyView() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const layoutRef = useRef<LayoutState | null>(null);
-  const layersRef = useRef<LayersLayout | null>(null);
   const rafRef = useRef<number | null>(null);
   // The camera lives in a ref: it changes on every wheel or drag event, and a
   // render per event would be the whole frame budget.
@@ -481,15 +489,17 @@ export default function TopologyView() {
     );
   };
 
-  const onLayersLayout = useCallback((l: LayersLayout) => {
-    layersRef.current = l;
-  }, []);
-
-  /** Select a node and bring it to the middle of the canvas. */
-  const select = (id: string, edit = false) => {
+  /** A new selection takes over from the paths, and from another asset's chain. */
+  const focusOn = (id: string | null, edit = false) => {
     setSelectedId(id);
     setActivePath(null);
+    setPathsOn(false);
     setEditOnOpen(edit);
+    setChainOrigin((origin) => (origin === id ? origin : null));
+  };
+  /** Select a node and bring it to the middle of the canvas. */
+  const select = (id: string, edit = false) => {
+    focusOn(id, edit);
     const n = layoutRef.current?.byId.get(id);
     const wrap = wrapRef.current;
     if (n && wrap) {
@@ -512,7 +522,18 @@ export default function TopologyView() {
 
   // --- export ---------------------------------------------------------------
   const doExport = async (format: 'svg' | 'png') => {
-    const st = view === 'layers' ? exportable(layersRef.current, edges) : layoutRef.current;
+    // Every band opened: a file must not leave out what a closed band hides.
+    const layers =
+      view === 'layers'
+        ? layoutLayers({
+            nodes: shownNodes,
+            edges,
+            width: EXPORT_WIDTH,
+            impact,
+            opened: new Set(LAYERS),
+          })
+        : null;
+    const st = layers ? exportable(layers, edges) : layoutRef.current;
     if (!st) return;
     const root = document.documentElement;
     const colors = new Map<string, string>();
@@ -525,6 +546,7 @@ export default function TopologyView() {
       background: resolveColor('var(--surface-1)', root),
       ink: resolveColor('var(--fg-primary)', root),
       title: `${t('topology.title')} — ${st.nodes.length}`,
+      bands: layers?.bands.map((b) => ({ y: b.top, label: t(`topology.layer.${b.layer}`) })),
     };
     setExporting(true);
     try {
@@ -546,11 +568,13 @@ export default function TopologyView() {
   const legend =
     colorMode === 'exposure'
       ? [
-          { c: EXPOSED_COLOR, label: t('topology.legendExposure.exposed') },
-          { c: INTERNAL_COLOR, label: t('topology.legendExposure.internal') },
+          { c: EXPOSED_COLOR, size: 10, label: t('topology.legendExposure.exposed') },
+          { c: INTERNAL_COLOR, size: 10, label: t('topology.legendExposure.internal') },
         ]
       : (['critical', 'high', 'medium', 'low'] as const).map((c) => ({
           c: critColor[c],
+          // Size says criticality on the map, so it does here too.
+          size: NODE_SIZE[c.toUpperCase() as keyof typeof NODE_SIZE] * 0.7 - 12,
           label: t(`topology.legendCrit.${c}`),
         }));
 
@@ -684,15 +708,7 @@ export default function TopologyView() {
                 route={route}
                 colorOf={colorOf}
                 exposedMark={EXPOSED_MARK}
-                onSelect={(id) => {
-                  setSelectedId(id);
-                  setActivePath(null);
-                  setPathsOn(false);
-                  setEditOnOpen(false);
-                  // A chain belongs to the asset it starts from.
-                  if (id !== chainOrigin) setChainOrigin(null);
-                }}
-                onLayout={onLayersLayout}
+                onSelect={(id) => focusOn(id)}
               />
             ) : (
               <div className="relative">
@@ -741,8 +757,8 @@ export default function TopologyView() {
               {legend.map((l) => (
                 <span key={l.label} className="flex items-center gap-1.5">
                   <span
-                    className="w-2.5 h-2.5 rounded-full border-2"
-                    style={{ borderColor: l.c }}
+                    className="rounded-full border-2"
+                    style={{ borderColor: l.c, width: l.size, height: l.size }}
                   />
                   {l.label}
                 </span>
@@ -855,7 +871,9 @@ export default function TopologyView() {
             </div>
           ) : data ? (
             <div className="grid gap-4">
-              {first.length > 0 && <FirstPanel items={first} onSelect={showAsset} />}
+              {first.length > 0 && (
+                <FirstPanel items={first} atLeast={!!data?.truncated} onSelect={showAsset} />
+              )}
               <PathsPanel
                 paths={paths}
                 infoOf={(id) => {
@@ -1100,11 +1118,7 @@ function LineKey({ label, dashed = false }: { label: string; dashed?: boolean })
 }
 
 /** The layered layout in the shape the exporter draws. */
-function exportable(
-  layout: LayersLayout | null,
-  edges: readonly TopologyEdge[],
-): LayoutState | null {
-  if (!layout) return null;
+function exportable(layout: LayersLayout, edges: readonly TopologyEdge[]): LayoutState {
   const nodes: LaidOutNode[] = layout.placed.map(({ node, x, y, size }) => ({
     id: node.id,
     x,

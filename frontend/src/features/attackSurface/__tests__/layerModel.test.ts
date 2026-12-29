@@ -101,15 +101,22 @@ describe('layoutLayers', () => {
     expect([...rows.values()]).toEqual([3, 3]);
   });
 
-  it('keeps the assets that touch the most others when a band is folded, and the pinned one', () => {
+  it('folds the assets that touch the fewest others', () => {
     const nodes = Array.from({ length: 60 }, (_, i) => node(`s${i}`, 'Server'));
     const impact = new Map(nodes.map((n, i) => [n.id, i]));
-    const folded = layoutLayers({ ...base, width: 900, nodes, impact, pinned: 's0' });
-    const ids = folded.placed.map((p) => p.node.id);
+    const { placed, bands } = layoutLayers({ ...base, width: 900, nodes, impact });
+    const ids = placed.map((p) => p.node.id);
     expect(ids).toContain('s59');
-    expect(ids).toContain('s0');
-    expect(ids).not.toContain('s1');
-    expect(folded.bands[0].hidden).toBe(60 - ids.length);
-    expect(folded.bands[0].foldable).toBe(true);
+    expect(ids).not.toContain('s0');
+    expect(bands[0]).toMatchObject({ foldable: true, hidden: 60 - ids.length });
+  });
+
+  it('never folds an asset it was told to keep, however many there are', () => {
+    const nodes = Array.from({ length: 60 }, (_, i) => node(`s${i}`, 'Server'));
+    const impact = new Map(nodes.map((n, i) => [n.id, i]));
+    const keep = new Set(nodes.slice(0, 40).map((n) => n.id));
+    const { placed, bands } = layoutLayers({ ...base, width: 900, nodes, impact, keep });
+    expect(new Set(placed.map((p) => p.node.id))).toEqual(keep);
+    expect(bands[0].hidden).toBe(20);
   });
 });

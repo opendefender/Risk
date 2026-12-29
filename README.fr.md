@@ -86,7 +86,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
 | Inventorier les actifs, leurs dépendances et leur topologie | **GA** | — | C-025 |
-| Parcourir la topologie comme une carte et l'exporter en image | Beta | La disposition et l'export PNG/SVG n'ont pas de test. | C-071 |
+| Parcourir la topologie comme une carte et l'exporter en image | Beta | La disposition par simulation de forces et l'export PNG n'ont pas de test. | C-071 |
 | Choisir les attributs consignés pour chaque catégorie d'actif | Beta | Huit catégories fixes ; on ne peut pas en ajouter. | C-070 |
 | Découvrir les actifs avec dix collecteurs (AWS, Azure, Google Cloud, Kubernetes, Docker, VMware vCenter, Active Directory, Microsoft 365, GitHub, GitLab) et un agent sur site (nmap) | Beta | Code Enterprise Edition. Les collecteurs AWS et Azure n'ont aucun test, Google Cloud n'a que des tests de refus ; aucun scan contre un compte réel n'est consigné. | C-006 |
 | Tenir un registre des vulnérabilités classées de P1 à P4 | **GA** | Une vulnérabilité dont l'exploitation est connue (CISA KEV) est toujours P1. | C-026 |
@@ -292,7 +292,7 @@ Les niveaux suivent une seule règle : une ligne `VERIFIED` de la matrice donne 
 | C-059 | `scripts/install.sh`, `scripts/backup.sh`, `scripts/restore.sh` · [`selfhost-install.yml`](.github/workflows/selfhost-install.yml) |
 | C-060 | `helm/openrisk/` · [`helm-kind.yml`](.github/workflows/helm-kind.yml) |
 | C-070 | `backend/internal/domain/asset_schema_test.go` (`TestAssetCategories_Complete`) |
-| C-071 | `frontend/src/features/attackSurface/__tests__/topology.test.tsx` |
+| C-071 | `frontend/src/features/attackSurface/__tests__/` › `layerModel.test.ts`, `topology.test.tsx` |
 | C-072 | `backend/internal/application/vulnerability/` › `integrations_test.go`, `vulnerability_test.go` (`TestIngest_NessusFinding_NormalizesAndPrioritizes`) |
 | C-073 | `backend/internal/handler/vuln_webhook_handler_test.go` (`TestParseWebhookFindings`) |
 | C-074 | `backend/internal/vulnscan/livepull/livepull_test.go` · `backend/internal/application/vulnerability/livepull_test.go` |

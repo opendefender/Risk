@@ -176,9 +176,12 @@ export function PathsPanel({
 /** The assets whose stop touches the most others. */
 export function FirstPanel({
   items,
+  atLeast,
   onSelect,
 }: {
   items: readonly { id: string; name: string; count: number }[];
+  /** The estate is cut, so the counts are a minimum. */
+  atLeast: boolean;
   onSelect: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -198,7 +201,7 @@ export function FirstPanel({
             >
               <span className="truncate">{it.name}</span>
               <span className="shrink-0 text-ink-soft">
-                {t('topology.touched', { count: it.count })}
+                {t(atLeast ? 'topology.touchedAtLeast' : 'topology.touched', { count: it.count })}
               </span>
             </button>
           </li>
@@ -286,7 +289,9 @@ export function NodePanel({
             {impact.atLeast ? t('topology.atLeast', { count: impact.count }) : impact.count}
           </span>
         )}
-        {t('topology.impact', { count: impact.count })}
+        {impact.atLeast && impact.count === 0
+          ? t('topology.impactUnknown')
+          : t('topology.impact', { count: impact.count })}
       </p>
 
       <div className="mt-4">
