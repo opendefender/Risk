@@ -3,8 +3,44 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import { bounds, type LayoutState } from './forceLayout';
-import { EDGE_DASH, type TopologyEdgeType } from './topologyTypes';
+import { EDGE_DASH, type TopologyEdge, type TopologyNode } from './topologyTypes';
+
+/** A drawn view, reduced to what a file needs. */
+export interface ExportNode {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  node: TopologyNode;
+}
+export interface ExportGraph {
+  nodes: ExportNode[];
+  edges: { id: string; source: ExportNode; target: ExportNode; edge: TopologyEdge }[];
+}
+
+export function exportGraph(nodes: ExportNode[], edges: readonly TopologyEdge[]): ExportGraph {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return {
+    nodes,
+    edges: edges.flatMap((edge) => {
+      const source = byId.get(edge.source);
+      const target = byId.get(edge.target);
+      return source && target ? [{ id: edge.id, source, target, edge }] : [];
+    }),
+  };
+}
+
+function bounds({ nodes }: ExportGraph, pad: number) {
+  if (nodes.length === 0) return { minX: 0, minY: 0, maxX: 100, maxY: 100 };
+  const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const n of nodes) {
+    box.minX = Math.min(box.minX, n.x - n.r - pad);
+    box.minY = Math.min(box.minY, n.y - n.r - pad);
+    box.maxX = Math.max(box.maxX, n.x + n.r + pad);
+    box.maxY = Math.max(box.maxY, n.y + n.r + pad);
+  }
+  return box;
+}
 
 /**
  * Export the topology as SVG or PNG.
@@ -19,9 +55,9 @@ import { EDGE_DASH, type TopologyEdgeType } from './topologyTypes';
 interface ExportOptions {
   colorOf: (nodeId: string) => string;
   /** Node ids to highlight (the compromise chain), if any. */
-  highlighted?: Set<string>;
+  highlighted?: ReadonlySet<string>;
   /** Edge ids on the highlighted chain. */
-  highlightedEdges?: Set<string>;
+  highlightedEdges?: ReadonlySet<string>;
   /** Solid background — a transparent PNG dropped in a light report is unreadable. */
   background: string;
   /** Ink colour for labels and edges. */
@@ -40,7 +76,7 @@ function escapeXml(s: string): string {
 }
 
 /** Builds a standalone SVG document for the whole graph. */
-export function topologyToSvg(state: LayoutState, opts: ExportOptions): string {
+export function topologyToSvg(state: ExportGraph, opts: ExportOptions): string {
   const b = bounds(state, 40);
   const w = Math.max(1, Math.round(b.maxX - b.minX));
   const h = Math.max(1, Math.round(b.maxY - b.minY));
@@ -59,7 +95,7 @@ export function topologyToSvg(state: LayoutState, opts: ExportOptions): string {
   parts.push('<g stroke-linecap="round" fill="none">');
   for (const e of state.edges) {
     const on = !dim || opts.highlightedEdges?.has(e.id);
-    const dash = EDGE_DASH[(e.edge.type ?? 'depends_on') as TopologyEdgeType] ?? [];
+    const dash = EDGE_DASH[e.edge.type] ?? [];
     parts.push(
       `<path d="M${e.source.x.toFixed(1)} ${e.source.y.toFixed(1)}L${e.target.x.toFixed(1)} ${e.target.y.toFixed(1)}" ` +
         `stroke="${opts.ink}" stroke-opacity="${on ? 0.45 : 0.08}" stroke-width="${on ? 1.4 : 1}"` +
@@ -125,7 +161,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 export function downloadSvg(
-  state: LayoutState,
+  state: ExportGraph,
   opts: ExportOptions,
   filename = 'topologie.svg',
 ): void {
@@ -138,7 +174,7 @@ export function downloadSvg(
  * report a failure rather than leaving a button that did nothing.
  */
 export async function downloadPng(
-  state: LayoutState,
+  state: ExportGraph,
   opts: ExportOptions,
   filename = 'topologie.png',
 ): Promise<void> {

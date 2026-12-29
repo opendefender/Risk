@@ -1930,6 +1930,7 @@
   "topology": {
     "title": "Topology",
     "subtitle": "From workstations down to data. Select an asset to see what stops with it.",
+    "subtitleUniverse": "Your data sits at the centre. The further out an asset is, the closer it is to people.",
     "paths": "Paths from the internet",
     "export": "Export",
     "exportSvg": "Export as SVG",
@@ -1963,6 +1964,7 @@
     "canvasLabel": "Graph of dependencies between assets. The Layers view gives the same information by keyboard.",
     "legendHit": "stops with it",
     "legendNeeds": "what it needs",
+    "legendMoon": "one moon per linked risk, two at most",
     "legendRoute": "chain or path shown",
     "layer": {
       "user": "Workstations",

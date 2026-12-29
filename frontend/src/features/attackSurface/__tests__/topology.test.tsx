@@ -327,15 +327,17 @@ describe('#907 — topology page', () => {
   it('a closed layer never hides an asset that stops with the selection', async () => {
     crowd();
     renderPage();
-    const more = await screen.findByRole('button', { name: /^Voir \d+ autres$/ });
-    expect(screen.queryAllByRole('button', { name: /^Poste / }).length).toBeLessThan(40);
+    await screen.findByTestId('topo-layers');
+    const pcs = () =>
+      screen.getAllByTestId('topo-asset').filter((el) => el.title.startsWith('Poste '));
+    expect(pcs().length).toBeLessThan(40);
     // The button opens the layer, and closes it again.
-    fireEvent.click(more);
-    expect(screen.getAllByRole('button', { name: /^Poste / })).toHaveLength(40);
-    fireEvent.click(screen.getByRole('button', { name: 'Réduire' }));
-    fireEvent.click(screen.getByRole('button', { name: /^Passerelle VPN,/ }));
-    const lit = screen.getAllByRole('button', { name: /^Poste .*, s’arrête avec lui$/ });
-    expect(lit).toHaveLength(40);
+    fireEvent.click(screen.getByText(/^Voir \d+ autres$/));
+    expect(pcs()).toHaveLength(40);
+    fireEvent.click(screen.getByText('Réduire'));
+    fireEvent.click(screen.getByTitle('Passerelle VPN'));
+    expect(pcs()).toHaveLength(40);
+    for (const pc of pcs()) expect(pc).toHaveAccessibleName(/s’arrête avec lui$/);
     expect(screen.getByTestId('topo-impact')).toHaveTextContent('40');
   });
 

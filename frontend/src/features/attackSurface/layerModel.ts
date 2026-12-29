@@ -4,6 +4,7 @@
 // The layered topology: which band an asset belongs to, what stops with it, and
 // where each asset sits. Pure functions, so the rules are tested without a DOM.
 
+import type { Highlight } from './topologyModel';
 import type { TopologyEdge, TopologyNode } from './topologyTypes';
 
 /** Top to bottom, from the people to the data. */
@@ -89,6 +90,62 @@ export function impactCounts(
 ): Map<string, number> {
   const next = adjacency(edges, 'dependents');
   return new Map(nodes.map((n) => [n.id, next.has(n.id) ? walk(next, n.id).size : 0]));
+}
+
+/* --------------------------------------------------------------- light */
+
+/** `hit` stops with the selection, `needs` is what it relies on. */
+export type Tone = 'rest' | 'hit' | 'needs' | 'dim';
+
+export interface Light {
+  /** Something is selected or followed, so the rest steps back. */
+  on: boolean;
+  /** A compromise chain or exposure path is shown, not a selection. */
+  following: boolean;
+  /** Every asset that is lit. */
+  ids: ReadonlySet<string>;
+  node: (id: string) => Tone;
+  edge: (e: TopologyEdge) => Tone;
+}
+
+/** What is lit, for both views and the export. A followed route wins. */
+export function lightOf(opts: {
+  selectedId: string | null;
+  hit: ReadonlySet<string>;
+  needs: ReadonlySet<string>;
+  route: Highlight | null;
+}): Light {
+  const { selectedId, hit, needs, route } = opts;
+  if (route) {
+    return {
+      on: true,
+      following: true,
+      ids: route.nodes,
+      node: (id) => (route.nodes.has(id) ? 'hit' : 'dim'),
+      edge: (e) => (route.edges.has(e.id) ? 'hit' : 'dim'),
+    };
+  }
+  if (selectedId === null) {
+    return {
+      on: false,
+      following: false,
+      ids: new Set(),
+      node: () => 'rest',
+      edge: () => 'rest',
+    };
+  }
+  const stops = (id: string) => id === selectedId || hit.has(id);
+  const needed = (id: string) => id === selectedId || needs.has(id);
+  return {
+    on: true,
+    following: false,
+    ids: new Set([selectedId, ...hit, ...needs]),
+    node: (id) => (stops(id) ? 'hit' : needed(id) ? 'needs' : 'dim'),
+    edge: (e) => {
+      if (stops(e.source) && stops(e.target)) return 'hit';
+      return needed(e.source) && needed(e.target) ? 'needs' : 'dim';
+    },
+  };
 }
 
 /* -------------------------------------------------------------- layout */

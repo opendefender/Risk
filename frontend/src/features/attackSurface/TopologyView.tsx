@@ -8,24 +8,14 @@
 //
 // Two views of the same graph (#1946). Layers sorts assets from the people to the
 // data and shows what stops with a selected one; it is made of buttons, so it is
-// also the keyboard and screen-reader way through the topology. Universe is the
-// force layout on a canvas, with zoom, pan and dragging. Search, filters, colour
+// also the keyboard and screen-reader way through the topology. Universe draws the
+// same layers as orbits around the data, with zoom and pan. Search, filters, colour
 // by criticality or exposure, exposure paths, the compromise chain, dependency
 // editing and SVG / PNG export work in both.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  Download,
-  Maximize2,
-  Minus,
-  Network,
-  Plus,
-  Route,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { AlertTriangle, Download, Network, Route, Search, SlidersHorizontal } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -38,43 +28,21 @@ import { BlockError, BlockSkeleton } from '../dashboard/console/Panel';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { useAssetDependencies } from '../assets/useAssetDependencies';
 import { topologyService } from './topologyService';
-import {
-  bounds,
-  createLayout,
-  hitTest,
-  reheat,
-  tick,
-  type LaidOutNode,
-  type LayoutState,
-} from './forceLayout';
-import { downloadPng, downloadSvg } from './topologyExport';
+import { downloadPng, downloadSvg, exportGraph } from './topologyExport';
 import {
   EDGE_DASH,
   TOPOLOGY_EDGE_TYPES,
   type ColorMode,
   type CompromiseChain,
-  type TopologyEdge,
-  type TopologyEdgeType,
   type TopologyNode,
 } from './topologyTypes';
-import {
-  highlightFor,
-  neighbourhood,
-  placeLabels,
-  searchNodes,
-  type Highlight,
-  type LabelCandidate,
-} from './topologyModel';
+import { highlightFor, neighbourhood, searchNodes, type Highlight } from './topologyModel';
 import { DependencyEditor, FirstPanel, NodePanel, PathsPanel } from './TopologyPanel';
 import { LayersView } from './LayersView';
-import {
-  impactCounts,
-  LAYERS,
-  layoutLayers,
-  NODE_SIZE,
-  reach,
-  type LayersLayout,
-} from './layerModel';
+import { UniverseView } from './UniverseView';
+import { layoutUniverse } from './universeLayout';
+import './space.css';
+import { impactCounts, LAYERS, layoutLayers, NODE_SIZE, lightOf, reach } from './layerModel';
 import { ExposureDeclareDialog } from './ExposureDeclareDialog';
 import { AssetViews } from '../../shared/pageViews';
 
@@ -99,6 +67,10 @@ function resolveColor(cssVar: string, root: HTMLElement): string {
 type View = 'layers' | 'universe';
 
 const NONE: ReadonlySet<string> = new Set();
+const STARS =
+  'M22 31h0M97 12h0M151 78h0M214 40h0M283 19h0M345 66h0M402 28h0M58 119h0M126 163h0M197 128h0' +
+  'M262 104h0M331 147h0M389 122h0M14 201h0M83 236h0M168 214h0M236 251h0M305 206h0M372 240h0' +
+  'M41 301h0M119 322h0M203 295h0M277 327h0M348 303h0M409 318h0';
 /** Width the layers are laid out at for an export, whatever the screen. */
 const EXPORT_WIDTH = 1100;
 
@@ -106,20 +78,9 @@ export default function TopologyView() {
   const { t } = useI18n();
   const toast = useToast();
   const { open: openDrawer } = useDrawerController();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const layoutRef = useRef<LayoutState | null>(null);
-  const rafRef = useRef<number | null>(null);
-  // The camera lives in a ref: it changes on every wheel or drag event, and a
-  // render per event would be the whole frame budget.
-  const camRef = useRef({ x: 0, y: 0, k: 1 });
-  const hoverRef = useRef<string | null>(null);
-  // The camera follows the layout while it settles, until the user takes it
-  // (wheel, pan, zoom buttons, centring on a node): framing once at the start
-  // caught the graph before it spread and left it small in a corner.
-  const userCamRef = useRef(false);
-
   const [view, setView] = useState<View>('layers');
+  // Assets the user dragged in the universe. The map is written by the canvas.
+  const [moved] = useState(() => new Map<string, { x: number; y: number }>());
   const [colorMode, setColorMode] = useState<ColorMode>('criticality');
   const [zoneFilter, setZoneFilter] = useState('');
   // Unticking a level drops those assets and every edge ending on one.
@@ -215,9 +176,9 @@ export default function TopologyView() {
       edges,
     });
   }, [chain, paths, activePath, previewPath, pathsOn, edges]);
-  const highlight = useMemo(
-    () => route ?? highlightFor({ selectedId, edges }),
-    [route, selectedId, edges],
+  const light = useMemo(
+    () => lightOf({ selectedId, hit, needs, route }),
+    [selectedId, hit, needs, route],
   );
 
   const colorOf = useCallback(
@@ -229,266 +190,6 @@ export default function TopologyView() {
     [colorMode],
   );
 
-  const fitToView = useCallback(() => {
-    const st = layoutRef.current;
-    const wrap = wrapRef.current;
-    if (!st || !wrap) return;
-    const b = bounds(st, 40);
-    const w = wrap.clientWidth || 900;
-    const h = wrap.clientHeight || 600;
-    const k = Math.min(w / (b.maxX - b.minX), h / (b.maxY - b.minY), 2.5);
-    camRef.current = {
-      k,
-      x: w / 2 - ((b.minX + b.maxX) / 2) * k,
-      y: h / 2 - ((b.minY + b.maxY) / 2) * k,
-    };
-  }, []);
-
-  // --- build / rebuild the layout when the data or the filters change -------
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap || nodes.length === 0 || view !== 'universe') {
-      layoutRef.current = null;
-      return;
-    }
-    const vn = nodes.filter(visible);
-    const ids = new Set(vn.map((n) => n.id as string));
-    const ve = edges.filter((e) => ids.has(e.source as string) && ids.has(e.target as string));
-    layoutRef.current = createLayout(
-      vn,
-      ve,
-      wrap.clientWidth || 900,
-      wrap.clientHeight || 520,
-      'universe',
-    );
-    userCamRef.current = false;
-    fitToView();
-  }, [nodes, edges, visible, view, fitToView]);
-
-  // --- render loop ----------------------------------------------------------
-  useEffect(() => {
-    const draw = () => {
-      const canvas = canvasRef.current;
-      const wrap = wrapRef.current;
-      const st = layoutRef.current;
-      if (canvas && wrap && st) {
-        const dpr = window.devicePixelRatio || 1;
-        const w = wrap.clientWidth;
-        const h = wrap.clientHeight;
-        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-          canvas.width = w * dpr;
-          canvas.height = h * dpr;
-          canvas.style.width = `${w}px`;
-          canvas.style.height = `${h}px`;
-        }
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          tick(st);
-          if (!userCamRef.current && st.alpha > 0) fitToView();
-          paint(ctx, st, dpr, w, h);
-        }
-      }
-      rafRef.current = requestAnimationFrame(draw);
-    };
-    rafRef.current = requestAnimationFrame(draw);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  });
-
-  const paint = (
-    ctx: CanvasRenderingContext2D,
-    st: LayoutState,
-    dpr: number,
-    w: number,
-    h: number,
-  ) => {
-    const root = document.documentElement;
-    const ink = resolveColor('var(--fg-primary)', root);
-    const edgeColor = resolveColor('var(--graph-edge)', root);
-    const activeEdge = resolveColor('var(--graph-edge-active)', root);
-    const nodeFill = resolveColor('var(--graph-node)', root);
-    const accent = resolveColor('var(--accent)', root);
-    const exposedMark = resolveColor(EXPOSED_MARK, root);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const cam = camRef.current;
-    ctx.save();
-    ctx.translate(cam.x, cam.y);
-    ctx.scale(cam.k, cam.k);
-
-    const hl = highlight;
-    // Edges: dash carries the relation; colour stays with the node scale.
-    ctx.lineCap = 'round';
-    for (const e of st.edges) {
-      const on = !hl || hl.edges.has(e.id);
-      ctx.globalAlpha = on ? (hl ? 0.95 : 0.6) : 0.08;
-      ctx.strokeStyle = hl && on ? activeEdge : edgeColor;
-      ctx.lineWidth = (hl && on ? 2 : 1.2) / cam.k;
-      const dash = EDGE_DASH[(e.edge.type ?? 'depends_on') as TopologyEdgeType] ?? [];
-      ctx.setLineDash(dash.map((d) => d / cam.k));
-      ctx.beginPath();
-      ctx.moveTo(e.source.x, e.source.y);
-      ctx.lineTo(e.target.x, e.target.y);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-
-    // Nodes: the design's rings, coloured by criticality or exposure.
-    for (const n of st.nodes) {
-      const on = !hl || hl.nodes.has(n.id);
-      ctx.globalAlpha = on ? 1 : 0.15;
-      ctx.fillStyle = nodeFill;
-      ctx.strokeStyle = resolveColor(colorOf(n.node), root);
-      ctx.lineWidth = 2.5 / cam.k;
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Entry points stay visible in every colour mode: a dashed outer ring.
-      if (n.node.internet_exposed) {
-        ctx.strokeStyle = exposedMark;
-        ctx.lineWidth = 1.5 / cam.k;
-        ctx.setLineDash([3 / cam.k, 3 / cam.k]);
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + 4 / cam.k, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      if (n.id === selectedId || n.id === chainOrigin) {
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = n.id === selectedId ? accent : ink;
-        ctx.lineWidth = 2 / cam.k;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + 5 / cam.k, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // Labels adapt: every label once zoomed in enough to read them; otherwise
-    // only the hovered and selected nodes, and those an isolation keeps bright.
-    // Placement avoids collisions: a label with no free side is dropped unless
-    // its node is hovered or selected.
-    const labelZoom = st.mode === 'universe' ? 0.3 : 0.55;
-    const all = cam.k > labelZoom;
-    ctx.fillStyle = ink;
-    ctx.font = `${11.5 / cam.k}px ui-sans-serif, system-ui, sans-serif`;
-    const candidates: LabelCandidate[] = [];
-    for (const n of st.nodes) {
-      const lit = hl?.nodes.has(n.id) ?? false;
-      const must = n.id === hoverRef.current || n.id === selectedId;
-      const show = must || (hl ? lit && hl.nodes.size <= 24 : all);
-      if (!show) continue;
-      const name = n.node.name ?? '';
-      candidates.push({
-        id: n.id,
-        x: n.x,
-        y: n.y,
-        r: n.r,
-        width: ctx.measureText(name).width,
-        height: 14 / cam.k,
-        priority:
-          (must ? 100 : 0) +
-          (lit ? 50 : 0) +
-          (CRIT_WEIGHT[(n.node.criticality ?? 'LOW') as string] ?? 0) +
-          (n.node.degree ?? 0),
-        mustShow: must,
-      });
-    }
-    const placed = placeLabels(candidates, st.nodes, 4 / cam.k);
-    ctx.globalAlpha = 0.92;
-    for (const p of placed) {
-      const n = st.byId.get(p.id);
-      if (n) ctx.fillText(n.node.name ?? '', p.x, p.y);
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-  };
-
-  // --- pointer: pan, zoom, drag, select, hover -------------------------------
-  const dragRef = useRef<{
-    node: LaidOutNode | null;
-    lastX: number;
-    lastY: number;
-    moved: boolean;
-  } | null>(null);
-  const toWorld = (clientX: number, clientY: number) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    const cam = camRef.current;
-    return {
-      x: (clientX - (rect?.left ?? 0) - cam.x) / cam.k,
-      y: (clientY - (rect?.top ?? 0) - cam.y) / cam.k,
-    };
-  };
-  const onPointerDown = (e: React.PointerEvent) => {
-    const st = layoutRef.current;
-    if (!st) return;
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    const { x, y } = toWorld(e.clientX, e.clientY);
-    const hit = hitTest(st, x, y);
-    dragRef.current = { node: hit, lastX: e.clientX, lastY: e.clientY, moved: false };
-    if (hit) hit.fixed = true;
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const st = layoutRef.current;
-    const drag = dragRef.current;
-    if (!st) return;
-    if (!drag) {
-      const { x, y } = toWorld(e.clientX, e.clientY);
-      const hit = hitTest(st, x, y);
-      hoverRef.current = hit?.id ?? null;
-      if (canvasRef.current) canvasRef.current.style.cursor = hit ? 'pointer' : 'grab';
-      return;
-    }
-    const dx = e.clientX - drag.lastX;
-    const dy = e.clientY - drag.lastY;
-    if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
-    drag.lastX = e.clientX;
-    drag.lastY = e.clientY;
-    if (drag.node) {
-      drag.node.x += dx / camRef.current.k;
-      drag.node.y += dy / camRef.current.k;
-      reheat(st, 0.35);
-    } else {
-      userCamRef.current = true;
-      camRef.current.x += dx;
-      camRef.current.y += dy;
-    }
-  };
-  const onPointerUp = () => {
-    const drag = dragRef.current;
-    if (drag) {
-      if (drag.node) {
-        drag.node.fixed = false;
-        if (!drag.moved) select(drag.node.id);
-      } else if (!drag.moved) {
-        // A click on empty canvas lets go of the selection.
-        setSelectedId(null);
-      }
-    }
-    dragRef.current = null;
-  };
-
-  const zoomBy = (factor: number, cx?: number, cy?: number) => {
-    const wrap = wrapRef.current;
-    const cam = camRef.current;
-    const px = cx ?? (wrap?.clientWidth ?? 0) / 2;
-    const py = cy ?? (wrap?.clientHeight ?? 0) / 2;
-    userCamRef.current = true;
-    const next = Math.min(4, Math.max(0.08, cam.k * factor));
-    cam.x = px - ((px - cam.x) / cam.k) * next;
-    cam.y = py - ((py - cam.y) / cam.k) * next;
-    cam.k = next;
-  };
-  const onWheel = (e: React.WheelEvent) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    zoomBy(
-      e.deltaY < 0 ? 1.12 : 1 / 1.12,
-      e.clientX - (rect?.left ?? 0),
-      e.clientY - (rect?.top ?? 0),
-    );
-  };
-
   /** A new selection takes over from the paths, and from another asset's chain. */
   const focusOn = (id: string | null, edit = false) => {
     setSelectedId(id);
@@ -497,27 +198,13 @@ export default function TopologyView() {
     setEditOnOpen(edit);
     setChainOrigin((origin) => (origin === id ? origin : null));
   };
-  /** Select a node and bring it to the middle of the canvas. */
-  const select = (id: string, edit = false) => {
-    focusOn(id, edit);
-    const n = layoutRef.current?.byId.get(id);
-    const wrap = wrapRef.current;
-    if (n && wrap) {
-      userCamRef.current = true;
-      const cam = camRef.current;
-      cam.k = Math.max(cam.k, 1.1);
-      cam.x = wrap.clientWidth / 2 - n.x * cam.k;
-      cam.y = wrap.clientHeight / 2 - n.y * cam.k;
-    }
-  };
   const showAsset = (id: string) => {
     const n = byId.get(id);
     if (n && !visible(n)) {
       setZoneFilter('');
       setCritFilter(new Set(CRITS));
     }
-    // Wait for a filter change to rebuild the layout, then centre.
-    requestAnimationFrame(() => requestAnimationFrame(() => select(id)));
+    focusOn(id);
   };
 
   // --- export ---------------------------------------------------------------
@@ -533,16 +220,21 @@ export default function TopologyView() {
             opened: new Set(LAYERS),
           })
         : null;
-    const st = layers ? exportable(layers, edges) : layoutRef.current;
-    if (!st) return;
+    const st = exportGraph(
+      layers
+        ? layers.placed.map(({ node, x, y, size }) => ({ id: node.id, node, x, y, r: size / 2 }))
+        : layoutUniverse(shownNodes, edges, impact, undefined, moved).planets,
+      edges,
+    );
     const root = document.documentElement;
     const colors = new Map<string, string>();
     for (const n of st.nodes) colors.set(n.id, resolveColor(colorOf(n.node), root));
     const opts = {
       colorOf: (id: string) => colors.get(id) ?? resolveColor('var(--fg-muted)', root),
-      ...(view === 'layers' && !route && selectedId
-        ? litBySelection(selectedId, hit, needs, edges)
-        : { highlighted: highlight?.nodes, highlightedEdges: highlight?.edges }),
+      highlighted: light.ids,
+      highlightedEdges: new Set(
+        edges.filter((e) => ['hit', 'needs'].includes(light.edge(e))).map((e) => e.id),
+      ),
       background: resolveColor('var(--surface-1)', root),
       ink: resolveColor('var(--fg-primary)', root),
       title: `${t('topology.title')} — ${st.nodes.length}`,
@@ -583,7 +275,7 @@ export default function TopologyView() {
       <PageHeader
         className="!mb-4"
         title={t('topology.title')}
-        subtitle={t('topology.subtitle')}
+        subtitle={t(view === 'layers' ? 'topology.subtitle' : 'topology.subtitleUniverse')}
         actions={
           <>
             <AssetViews active="topology" />
@@ -681,127 +373,100 @@ export default function TopologyView() {
       </div>
 
       <div className="flex flex-wrap gap-4 items-stretch">
-        <section className="flex-[2_1_600px] min-w-0 or-card overflow-hidden flex flex-col">
-          <TabPanel tabsId="topo-view" id={view} active>
-            {isLoading ? (
-              <div className="p-5">
-                <BlockSkeleton lines={8} height={36} />
-              </div>
-            ) : isError ? (
-              <div className="p-5">
-                <BlockError onRetry={() => void refetch()} />
-              </div>
-            ) : nodes.length === 0 ? (
-              <div className="flex h-[420px] flex-col items-center justify-center gap-2 text-center px-6">
-                <Network size={32} className="text-ink-muted" aria-hidden="true" />
-                <p className="m-0 text-sm text-ink-soft">{t('topology.empty')}</p>
-                <p className="m-0 text-[12px] text-ink-muted">{t('topology.emptyHint')}</p>
-              </div>
-            ) : view === 'layers' ? (
-              <LayersView
-                nodes={shownNodes}
-                edges={edges}
-                impact={impact}
-                selectedId={selectedId}
-                hit={hit}
-                needs={needs}
-                route={route}
-                colorOf={colorOf}
-                exposedMark={EXPOSED_MARK}
-                onSelect={(id) => focusOn(id)}
-              />
-            ) : (
-              <div className="relative">
-                <div
-                  ref={wrapRef}
-                  className="h-[min(62vh,560px)] min-h-[360px] w-full"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
-                    backgroundSize: '32px 32px',
-                  }}
-                >
-                  <canvas
-                    ref={canvasRef}
-                    role="img"
-                    aria-label={t('topology.canvasLabel')}
-                    className="h-full w-full touch-none"
-                    style={{ cursor: 'grab' }}
-                    onPointerDown={onPointerDown}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={onPointerUp}
-                    onPointerCancel={onPointerUp}
-                    onPointerLeave={() => {
-                      hoverRef.current = null;
-                    }}
-                    onWheel={onWheel}
-                    data-testid="topo-canvas"
-                  />
+        <section className="flex-[2_1_600px] min-w-0 or-card overflow-hidden flex">
+          <div className="space-sky relative flex min-w-0 flex-1 flex-col">
+            <Stars />
+            <TabPanel tabsId="topo-view" id={view} active>
+              {isLoading ? (
+                <div className="p-5">
+                  <BlockSkeleton lines={8} height={36} />
                 </div>
-                <div className="absolute top-3 left-3 flex flex-col gap-1">
-                  <MapBtn title={t('topology.zoomIn')} onClick={() => zoomBy(1.25)}>
-                    <Plus size={15} />
-                  </MapBtn>
-                  <MapBtn title={t('topology.zoomOut')} onClick={() => zoomBy(1 / 1.25)}>
-                    <Minus size={15} />
-                  </MapBtn>
-                  <MapBtn title={t('topology.fit')} onClick={fitToView}>
-                    <Maximize2 size={15} />
-                  </MapBtn>
+              ) : isError ? (
+                <div className="p-5">
+                  <BlockError onRetry={() => void refetch()} />
                 </div>
-              </div>
-            )}
-          </TabPanel>
-          {nodes.length > 0 && (
-            <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border-subtle text-[11.5px] text-ink-muted bg-surface-1">
-              {legend.map((l) => (
-                <span key={l.label} className="flex items-center gap-1.5">
-                  <span
-                    className="rounded-full border-2"
-                    style={{ borderColor: l.c, width: l.size, height: l.size }}
-                  />
-                  {l.label}
-                </span>
-              ))}
-              {anyExposed && (
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className="w-3 h-3 rounded-full border border-dashed"
-                    style={{ borderColor: EXPOSED_MARK }}
-                  />
-                  {t('topology.legendEntry')}
-                </span>
+              ) : nodes.length === 0 ? (
+                <div className="flex h-[420px] flex-col items-center justify-center gap-2 text-center px-6">
+                  <Network size={32} className="text-ink-muted" aria-hidden="true" />
+                  <p className="m-0 text-sm text-ink-soft">{t('topology.empty')}</p>
+                  <p className="m-0 text-[12px] text-ink-muted">{t('topology.emptyHint')}</p>
+                </div>
+              ) : view === 'layers' ? (
+                <LayersView
+                  nodes={shownNodes}
+                  edges={edges}
+                  impact={impact}
+                  selectedId={selectedId}
+                  light={light}
+                  colorOf={colorOf}
+                  exposedMark={EXPOSED_MARK}
+                  onSelect={(id) => focusOn(id)}
+                />
+              ) : (
+                <UniverseView
+                  nodes={shownNodes}
+                  edges={edges}
+                  impact={impact}
+                  selectedId={selectedId}
+                  light={light}
+                  colorOf={colorOf}
+                  exposedMark={EXPOSED_MARK}
+                  moved={moved}
+                  onSelect={(id) => focusOn(id)}
+                />
               )}
-              <span className="flex-1" />
-              {view === 'layers' ? (
-                route ? (
+            </TabPanel>
+            {nodes.length > 0 && (
+              <div className="relative mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border-subtle text-[12px] text-ink-soft bg-surface-1">
+                {legend.map((l) => (
+                  <span key={l.label} className="flex items-center gap-1.5">
+                    <span
+                      className="rounded-full border-2"
+                      style={{
+                        borderColor: l.c,
+                        background:
+                          view === 'universe' ? l.c.replace('var(--', 'var(--planet-') : undefined,
+                        width: l.size,
+                        height: l.size,
+                      }}
+                    />
+                    {l.label}
+                  </span>
+                ))}
+                {anyExposed && (
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="w-3 h-3 rounded-full border border-dashed"
+                      style={{ borderColor: EXPOSED_MARK }}
+                    />
+                    {t('topology.legendEntry')}
+                  </span>
+                )}
+                {view === 'universe' && (
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                    {t('topology.legendMoon')}
+                  </span>
+                )}
+                {view === 'universe' &&
+                  TOPOLOGY_EDGE_TYPES.map((ty) => (
+                    <span key={ty} className="flex items-center gap-1.5">
+                      <LineStroke dash={EDGE_DASH[ty].join(' ')} color="currentColor" />
+                      {t(`topology.rel.${ty}`)}
+                    </span>
+                  ))}
+                <span className="flex-1" />
+                {route ? (
                   <LineKey label={t('topology.legendRoute')} />
                 ) : (
                   <>
                     <LineKey label={t('topology.legendHit')} />
-                    <LineKey label={t('topology.legendNeeds')} dashed />
+                    <LineKey label={t('topology.legendNeeds')} needs dotted={view === 'layers'} />
                   </>
-                )
-              ) : (
-                TOPOLOGY_EDGE_TYPES.map((ty) => (
-                  <span key={ty} className="flex items-center gap-1.5">
-                    <svg width="22" height="6" aria-hidden="true">
-                      <line
-                        x1="0"
-                        y1="3"
-                        x2="22"
-                        y2="3"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeDasharray={EDGE_DASH[ty].join(' ') || undefined}
-                      />
-                    </svg>
-                    {t(`topology.rel.${ty}`)}
-                  </span>
-                ))
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
         <div className="flex-[1_1_300px] min-w-[280px]">
@@ -816,11 +481,8 @@ export default function TopologyView() {
               up={nb.up}
               down={nb.down}
               nameOf={nameOf}
-              onSelect={select}
-              onClose={() => {
-                setSelectedId(null);
-                setEditOnOpen(false);
-              }}
+              onSelect={(id) => focusOn(id)}
+              onClose={() => focusOn(null)}
               onOpenAsset={() => openDrawer('asset', selected.id as string)}
               chainOn={chainOrigin === selected.id}
               chainCounts={
@@ -902,7 +564,7 @@ export default function TopologyView() {
                       (CRIT_WEIGHT[(b.criticality ?? 'LOW') as string] ?? 0) -
                       (CRIT_WEIGHT[(a.criticality ?? 'LOW') as string] ?? 0),
                   )[0];
-                  if (top) select(top.id as string, true);
+                  if (top) focusOn(top.id as string, true);
                 }}
               />
             </div>
@@ -1097,73 +759,34 @@ function DisplaySettings({
   );
 }
 
-function LineKey({ label, dashed = false }: { label: string; dashed?: boolean }) {
+function LineStroke({ dash, color, width = 1.5 }: { dash: string; color: string; width?: number }) {
   return (
-    <span className="flex items-center gap-1.5">
-      <svg width="22" height="6" aria-hidden="true">
-        <line
-          x1="1"
-          y1="3"
-          x2="21"
-          y2="3"
-          stroke={dashed ? 'var(--fg-secondary)' : 'var(--graph-edge-active)'}
-          strokeWidth={dashed ? 1.5 : 2}
-          strokeDasharray={dashed ? '2 5' : undefined}
-          strokeLinecap="round"
-        />
-      </svg>
-      {label}
-    </span>
+    <svg width="26" height="6" aria-hidden="true">
+      <line
+        x1="1"
+        y1="3"
+        x2="25"
+        y2="3"
+        stroke={color}
+        strokeWidth={width}
+        strokeDasharray={dash || undefined}
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
-/** The layered layout in the shape the exporter draws. */
-function exportable(layout: LayersLayout, edges: readonly TopologyEdge[]): LayoutState {
-  const nodes: LaidOutNode[] = layout.placed.map(({ node, x, y, size }) => ({
-    id: node.id,
-    x,
-    y,
-    vx: 0,
-    vy: 0,
-    fixed: true,
-    zone: node.zone,
-    r: size / 2,
-    node,
-  }));
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  return {
-    nodes,
-    byId,
-    edges: edges.flatMap((edge) => {
-      const source = byId.get(edge.source);
-      const target = byId.get(edge.target);
-      return source && target ? [{ id: edge.id, source, target, edge }] : [];
-    }),
-    zoneAnchors: new Map(),
-    alpha: 0,
-    mode: 'universe',
-  };
-}
-
-function litBySelection(
-  id: string,
-  hit: ReadonlySet<string>,
-  needs: ReadonlySet<string>,
-  edges: readonly TopologyEdge[],
-) {
-  const inside = (set: ReadonlySet<string>, x: string) => x === id || set.has(x);
-  return {
-    highlighted: new Set([id, ...hit, ...needs]),
-    highlightedEdges: new Set(
-      edges
-        .filter(
-          (e) =>
-            (inside(hit, e.source) && inside(hit, e.target)) ||
-            (inside(needs, e.source) && inside(needs, e.target)),
-        )
-        .map((e) => e.id),
-    ),
-  };
+function LineKey({ label, needs, dotted }: { label: string; needs?: boolean; dotted?: boolean }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <LineStroke
+        dash={dotted ? '2 5' : ''}
+        color={needs ? 'var(--graph-edge-needs)' : 'var(--graph-edge-active)'}
+        width={2}
+      />
+      {label}
+    </span>
+  );
 }
 
 function Opt({
@@ -1194,24 +817,22 @@ function Opt({
   );
 }
 
-function MapBtn({
-  children,
-  onClick,
-  title,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  title: string;
-}) {
+/** A tile of still stars, repeated behind both views. */
+function Stars() {
   return (
-    <button
-      type="button"
-      title={title}
-      aria-label={title}
-      onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-surface-2 text-ink-soft hover:text-ink"
-    >
-      {children}
-    </button>
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id="topo-stars" width="420" height="340" patternUnits="userSpaceOnUse">
+          <path
+            d={STARS}
+            stroke="var(--fg-primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#topo-stars)" />
+    </svg>
   );
 }

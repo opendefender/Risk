@@ -7,7 +7,7 @@
 // Assets are buttons over an SVG of links, not a canvas: this view is also how a
 // keyboard or a screen reader goes through the topology.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import {
   Archive,
   AppWindow,
@@ -23,8 +23,15 @@ import {
 } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
-import { kindOf, layerOf, layoutLayers, linkPath, type Layer, type PlacedNode } from './layerModel';
-import type { Highlight } from './topologyModel';
+import {
+  kindOf,
+  layerOf,
+  layoutLayers,
+  linkPath,
+  type Layer,
+  type Light,
+  type PlacedNode,
+} from './layerModel';
 import type { TopologyEdge, TopologyNode } from './topologyTypes';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -53,11 +60,7 @@ interface LayersViewProps {
   edges: readonly TopologyEdge[];
   impact: ReadonlyMap<string, number>;
   selectedId: string | null;
-  /** Assets that stop with the selection, and the ones it relies on. */
-  hit: ReadonlySet<string>;
-  needs: ReadonlySet<string>;
-  /** A compromise chain or exposure path, which takes over from the selection. */
-  route: Highlight | null;
+  light: Light;
   colorOf: (n: TopologyNode) => string;
   exposedMark: string;
   onSelect: (id: string | null) => void;
@@ -68,9 +71,7 @@ export function LayersView({
   edges,
   impact,
   selectedId,
-  hit,
-  needs,
-  route,
+  light,
   colorOf,
   exposedMark,
   onSelect,
@@ -91,13 +92,9 @@ export function LayersView({
   }, [box]);
 
   // A closed band never hides an asset that is lit.
-  const keep = useMemo(
-    () => route?.nodes ?? new Set(selectedId ? [selectedId, ...hit, ...needs] : []),
-    [route, selectedId, hit, needs],
-  );
   const layout = useMemo(
-    () => layoutLayers({ nodes, edges, width, impact, opened, keep }),
-    [nodes, edges, width, impact, opened, keep],
+    () => layoutLayers({ nodes, edges, width, impact, opened, keep: light.ids }),
+    [nodes, edges, width, impact, opened, light],
   );
 
   // An asset picked in the search or the panel can be off screen.
@@ -109,16 +106,6 @@ export function LayersView({
     target?.scrollIntoView?.({ block: 'nearest' });
   }, [selectedId, box]);
 
-  const isHit = useCallback(
-    (id: string) => (route ? route.nodes.has(id) : id === selectedId || hit.has(id)),
-    [route, selectedId, hit],
-  );
-  const isNeed = useCallback(
-    (id: string) => !route && (id === selectedId || needs.has(id)),
-    [route, selectedId, needs],
-  );
-  const focused = route !== null || selectedId !== null;
-
   const links = useMemo(() => {
     const at = new Map(layout.placed.map((p) => [p.node.id, p]));
     const out = { rest: '', needs: '', hit: '' };
@@ -126,13 +113,11 @@ export function LayersView({
       const a = at.get(e.source);
       const b = at.get(e.target);
       if (!a || !b) continue;
-      const lit = route ? route.edges.has(e.id) : focused && isHit(e.source) && isHit(e.target);
-      if (lit) out.hit += linkPath(a, b);
-      else if (focused && isNeed(e.source) && isNeed(e.target)) out.needs += linkPath(a, b);
-      else out.rest += linkPath(a, b);
+      const tone = light.edge(e);
+      out[tone === 'dim' ? 'rest' : tone] += linkPath(a, b);
     }
     return out;
-  }, [layout, edges, route, focused, isHit, isNeed]);
+  }, [layout, edges, light]);
 
   const toggle = (layer: Layer) =>
     setOpened((prev) => {
@@ -144,9 +129,8 @@ export function LayersView({
   const asset = ({ node, x, y, size, width: room }: PlacedNode) => {
     const Icon = ICONS[kindOf(node)] ?? CircleHelp;
     const on = node.id === selectedId;
-    const stops = !on && focused && isHit(node.id);
-    const needed = !on && focused && isNeed(node.id);
-    const lit = !focused || on || stops || needed;
+    const tone = light.node(node.id);
+    const lit = tone !== 'dim';
     // Only the ring and the icon fade: the name stays readable, and the filled
     // circle keeps links from showing through.
     const ring = (color: string) =>
@@ -159,8 +143,8 @@ export function LayersView({
         count: node.degree,
       }),
       node.internet_exposed && t('topology.exposed'),
-      stops && t(route ? 'topology.legendRoute' : 'topology.legendHit'),
-      needed && t('topology.legendNeeds'),
+      !on && tone === 'hit' && t(light.following ? 'topology.legendRoute' : 'topology.legendHit'),
+      !on && tone === 'needs' && t('topology.legendNeeds'),
     ].filter(Boolean);
     return (
       <button
@@ -214,18 +198,9 @@ export function LayersView({
         {layout.bands.map((b) => (
           <div
             key={b.layer}
-            className="absolute inset-x-0 rounded-[12px] border border-border-subtle bg-surface-1"
+            className="absolute inset-x-0 rounded-[12px] border border-border-subtle bg-surface-1/70"
             style={{ top: b.top, height: b.height }}
-          >
-            <h3
-              id={`${uid}-${b.layer}`}
-              className={`absolute left-4 m-0 text-[13px] leading-[18px] font-normal text-ink-soft ${
-                layout.narrow ? 'top-2.5' : 'top-1/2 w-[100px] -translate-y-1/2'
-              }`}
-            >
-              {t(`topology.layer.${b.layer}`)}
-            </h3>
-          </div>
+          />
         ))}
 
         <svg
@@ -238,12 +213,12 @@ export function LayersView({
             d={links.rest}
             stroke="var(--graph-edge)"
             strokeWidth={1}
-            opacity={focused ? 0.18 : 1}
+            opacity={light.on ? 0.25 : 1}
           />
           <path
             d={links.needs}
-            stroke="var(--fg-secondary)"
-            strokeWidth={1.5}
+            stroke="var(--graph-edge-needs)"
+            strokeWidth={2}
             strokeDasharray="2 5"
           />
           <path d={links.hit} stroke="var(--graph-edge-active)" strokeWidth={2} />
@@ -251,6 +226,15 @@ export function LayersView({
 
         {layout.bands.map((b) => (
           <div key={b.layer} role="group" aria-labelledby={`${uid}-${b.layer}`}>
+            <h3
+              id={`${uid}-${b.layer}`}
+              className={`absolute m-0 rounded text-[13px] leading-[18px] font-normal text-ink-soft ${
+                layout.narrow ? 'left-3 bg-surface-1 px-1' : 'left-4 w-[100px] -translate-y-1/2'
+              }`}
+              style={{ top: layout.narrow ? b.top + 8 : b.top + b.height / 2 }}
+            >
+              {t(`topology.layer.${b.layer}`)}
+            </h3>
             {layout.placed.filter((p) => layerOf(p.node) === b.layer).map(asset)}
             {b.foldable && (
               <button

@@ -1930,6 +1930,7 @@
   "topology": {
     "title": "Topologie",
     "subtitle": "Des postes de travail aux données. Sélectionnez un actif pour voir ce qui s’arrête avec lui.",
+    "subtitleUniverse": "Au centre, vos données. Plus un actif est loin, plus il est proche des utilisateurs.",
     "paths": "Chemins depuis Internet",
     "export": "Exporter",
     "exportSvg": "Exporter en SVG",
@@ -1963,6 +1964,7 @@
     "canvasLabel": "Graphe des dépendances entre actifs. La vue Couches donne les mêmes informations au clavier.",
     "legendHit": "s’arrête avec lui",
     "legendNeeds": "ce dont il a besoin",
+    "legendMoon": "une lune par risque lié, deux au plus",
     "legendRoute": "chaîne ou chemin affiché",
     "layer": {
       "user": "Postes de travail",
