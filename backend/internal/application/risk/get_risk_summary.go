@@ -71,7 +71,7 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 		var total float64
 		var quantified int64
 		for _, in := range inputs {
-			ale, _ := uc.quantifier.ALEXAF(in.SLEXAF, in.ARO, string(in.Criticality))
+			ale, _ := uc.quantifier.AnnualLoss(exposureFinancialInputs(in), string(in.Criticality))
 			total += ale
 			if in.Quantified {
 				quantified++
@@ -98,6 +98,22 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 	}
 	summary.Active = domain.RiskActiveSummary{Count: n}
 	return summary, nil
+}
+
+// exposureFinancialInputs maps a register exposure row onto the CRQ inputs,
+// with the loss components, so a risk carrying only fines, downtime or a
+// data-loss cost is valued by its composed SLE, as on GET /financial/summary,
+// not at the reference amount (#1867).
+func exposureFinancialInputs(in domain.RiskExposureInput) crq.FinancialInputs {
+	return crq.FinancialInputs{
+		SLEXAF:                in.SLEXAF,
+		ARO:                   in.ARO,
+		DowntimeHours:         in.DowntimeHours,
+		HourlyDowntimeCostXAF: in.HourlyDowntimeCostXAF,
+		DataLossCostXAF:       in.DataLossCostXAF,
+		FinesXAF:              in.FinesXAF,
+		OtherDirectCostXAF:    in.OtherDirectCostXAF,
+	}
 }
 
 func (uc *GetRiskSummaryUseCase) canQuantify(ctx context.Context, tenantID uuid.UUID) bool {

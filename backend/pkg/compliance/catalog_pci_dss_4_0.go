@@ -11,8 +11,9 @@ package compliance
 // Content posture: D-145, option B (#1479). Each row ships the requirement number,
 // the published requirement title and one sentence of our own (25 words or fewer)
 // stating the outcome a requirement family aims at. Written to the D-145 rule from
-// the requirements' intent, without a licensed copy: the six-word check against
-// the source has not been run, so the catalogue stays unreviewed.
+// the requirements' intent, then compared with PCI DSS v4.0.1 at requirement level
+// on 2026-12-29 (#1893): no description shares six consecutive words with it. That
+// is not a sign-off, so the catalogue stays unreviewed.
 // A tenant can add the detailed sub-requirements (e.g. 1.2.1) as ad-hoc controls
 // on the imported framework.
 //
@@ -23,7 +24,7 @@ func init() {
 		Key:         "pci-dss-4.0",
 		Name:        "PCI DSS",
 		Version:     "4.0",
-		Description: "Norme de sécurité des données de l'industrie des cartes de paiement, v4.0 — les 12 exigences fondamentales qui protègent les données des titulaires de cartes.",
+		Description: "Norme de sécurité des données de l'industrie des cartes de paiement, v4.0 — les 12 exigences fondamentales qui protègent les données des titulaires de cartes. Le PCI SSC a retiré la v4.0 le 31 décembre 2024 au profit de la v4.0.1, qui conserve les mêmes 12 exigences.",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    pciDSS40Controls,
@@ -38,7 +39,7 @@ var pciDSS40Controls = []CatalogControl{
 	{"PCI-2", "Apply Secure Configurations to All System Components", "Systems handling card data do not run with vendor defaults or unnecessary features that attackers routinely exploit, because hardened baselines are applied.", pciDSSSource + "2"},
 	// Goal: Protect Account Data
 	{"PCI-3", "Protect Stored Account Data", "Stored card data is kept to the minimum needed and, where retained, is unusable to anyone who obtains it without authorization.", pciDSSSource + "3"},
-	{"PCI-4", "Protect Cardholder Data with Strong Cryptography During Transmission", "Card data cannot be intercepted in readable form while it travels over open or public networks.", pciDSSSource + "4"},
+	{"PCI-4", "Protect Cardholder Data with Strong Cryptography During Transmission Over Open, Public Networks", "Card data cannot be intercepted in readable form while it travels over open or public networks.", pciDSSSource + "4"},
 	// Goal: Maintain a Vulnerability Management Program
 	{"PCI-5", "Protect All Systems and Networks from Malicious Software", "Malware remains a top cause of card data theft, so anti-malware coverage, update status and staff phishing defenses are inspected.", pciDSSSource + "5"},
 	{"PCI-6", "Develop and Maintain Secure Systems and Software", "In-scope software and systems are built, changed and patched so that known vulnerabilities and coding flaws do not expose card data.", pciDSSSource + "6"},
