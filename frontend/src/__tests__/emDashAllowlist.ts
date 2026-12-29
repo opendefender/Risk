@@ -113,7 +113,6 @@ export const ALLOWLIST: readonly AllowEntry[] = [
     'Critical — the business stops without it',
     ' — ',
   ),
-  { where: 'shared/OfflineBanner.tsx', text: ' — ', times: 2, category: 'C' },
   ...labels(
     'shared/datatable/ColumnsMenu.tsx',
     '${isHidden ? labels.show : labels.hide} — ${name}',
