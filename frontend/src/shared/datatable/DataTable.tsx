@@ -50,6 +50,7 @@ import { EmptyState } from '../EmptyState';
 import { SkeletonRows } from '../ui';
 import { BulkBar } from './BulkBar';
 import { useDensityRowHeight } from './useDensityRowHeight';
+import { useNarrowViewport } from './useNarrowViewport';
 import { ColumnsMenu } from './ColumnsMenu';
 import { ActiveFilterChips, FilterPanel } from './FilterPanel';
 import { RowMenu } from './RowMenu';
@@ -91,6 +92,13 @@ export interface DataTableProps<T> {
   /** Rendered at the end of the toolbar, after the filter and column controls. */
   toolbarEnd?: ReactNode;
   minWidth?: number;
+  /**
+   * Below 640px, show each row as a card with these columns, in this order,
+   * instead of a table wider than the screen (#1846). The first key is the
+   * card's heading; the others are labelled values under it. A column the user
+   * hid stays hidden. Omit to keep the scrolling table at every width.
+   */
+  cardColumns?: readonly string[];
   /**
    * Row height for the virtualiser, in px. Omit to follow the density token
    * (--den-row: 40 comfort / 32 compact / 48 spacious), which is what almost
@@ -273,6 +281,7 @@ export function DataTable<T>({
   toolbarExtra,
   toolbarEnd,
   minWidth = 820,
+  cardColumns,
   estimateRowHeight,
   maxBodyHeight = 620,
   virtualThreshold = 30,
@@ -302,6 +311,19 @@ export function DataTable<T>({
         .map((key) => columns.find((c) => c.key === key))
         .filter((c): c is Column<T> => !!c && !prefs.hidden.includes(c.key)),
     [prefs.order, prefs.hidden, columns],
+  );
+
+  // The card layout replaces the table only on a narrow screen and only when
+  // the caller named its columns; no visible named column means no cards.
+  const narrow = useNarrowViewport();
+  const cardCols = useMemo(
+    () =>
+      narrow && cardColumns
+        ? cardColumns
+            .map((key) => visibleColumns.find((c) => c.key === key))
+            .filter((c): c is Column<T> => !!c)
+        : [],
+    [narrow, cardColumns, visibleColumns],
   );
 
   /* ------------------------------------------------------------- saved views */
@@ -777,6 +799,81 @@ export function DataTable<T>({
     );
   };
 
+  const columnName = (col: Column<T>) =>
+    col.headerLabel ?? (typeof col.header === 'string' ? col.header : col.key);
+
+  const renderCard = (row: T) => {
+    const rid = rowKey(row);
+    const isSelected = allMatching || selectedIds.has(rid);
+    const [lead, ...rest] = cardCols;
+    const content = (
+      <>
+        <div className="min-w-0">{lead.render(row)}</div>
+        {rest.length > 0 && (
+          <dl
+            className="mt-1.5 mb-0 grid gap-x-3 gap-y-1.5"
+            // A grid, not a wrap: each value sits under the same label on every card.
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))' }}
+          >
+            {rest.map((col) => (
+              <div key={col.key} className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase tracking-[.05em] text-ink-muted">
+                  {columnName(col)}
+                </dt>
+                <dd className="m-0">{col.render(row)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </>
+    );
+    return (
+      <li
+        key={rid}
+        data-testid="table-card"
+        data-row-id={rid}
+        data-selected={isSelected || undefined}
+        className="flex items-start gap-3 px-3 py-3 border-b border-border-subtle last:border-b-0"
+        style={isSelected ? { background: 'var(--accent-soft)' } : undefined}
+      >
+        {selectable && (
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => toggleRow(rid)}
+            aria-label={L.selectRow}
+            data-testid={`row-select-${rid}`}
+            className="mt-1 shrink-0"
+            style={{ accentColor: 'var(--accent)', width: 15, height: 15 }}
+          />
+        )}
+        {onRowClick ? (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => onRowClick(row)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onRowClick(row);
+              }
+            }}
+            className="flex-1 min-w-0 cursor-pointer rounded-md"
+          >
+            {content}
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0">{content}</div>
+        )}
+        {rowActions.length > 0 && (
+          <div className="shrink-0">
+            <RowMenu row={row} actions={rowActions} label={L.actions} />
+          </div>
+        )}
+      </li>
+    );
+  };
+
   /* ------------------------------------------------------------ body states */
   let body: ReactNode;
   if (error) {
@@ -835,6 +932,17 @@ export function DataTable<T>({
           />
         ))
       : (empty ?? <EmptyState variant="first-use" title={L.noResultsTitle} />);
+  } else if (cardCols.length > 0) {
+    body = (
+      <ul
+        aria-label={ariaLabel}
+        aria-busy={loading || undefined}
+        data-testid="table-cards"
+        className="m-0 p-0 list-none"
+      >
+        {pageRows.map(renderCard)}
+      </ul>
+    );
   } else {
     body = (
       <div

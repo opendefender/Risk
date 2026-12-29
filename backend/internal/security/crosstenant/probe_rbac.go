@@ -14,10 +14,6 @@ package crosstenant
 // random-id twin and the control: a random role id would make the twin fail on
 // validation and fake an oracle.
 
-const (
-	rbacTenantIgnoredReason = "the handler takes the tenant from the session and ignores the path id: A gets 200 about its OWN tenant for B's id and for a random id alike; nothing of B is read or changed. The tenants row is not mutation-verified: KindTenant has no read path"
-)
-
 var rbacProbes = []Probe{
 	// Aggregates that passed vacuously before: now each control shows a row of B.
 	list("/api/v1/rbac/roles", KindRBACRole),
@@ -40,8 +36,10 @@ var rbacProbes = []Probe{
 	// The target must be an active member of the caller's organisation: B's user and a random id both answer 404.
 	post("/api/v1/rbac/users", `{"user_id":"{{user}}","role_id":"{{viewer}}"}`, KindUser),
 
-	allow(get("/api/v1/rbac/tenants/:tenant_id", KindTenant), rbacTenantIgnoredReason, "RR-15", 200),
-	allow(patch("/api/v1/rbac/tenants/:tenant_id", `{"name":"xt-{{run}}-renamed","is_active":true}`, KindTenant), rbacTenantIgnoredReason, "RR-15", 200),
-	allow(get("/api/v1/rbac/tenants/:tenant_id/stats", KindTenant), rbacTenantIgnoredReason, "RR-15", 200),
-	allow(get("/api/v1/rbac/tenants/:tenant_id/users", KindTenant), rbacTenantIgnoredReason, "RR-15", 200),
+	// A path id that is not the caller's own tenant answers 404, one body for a
+	// foreign, random or non-UUID id (#1526).
+	get("/api/v1/rbac/tenants/:tenant_id", KindTenant),
+	patch("/api/v1/rbac/tenants/:tenant_id", `{"name":"xt-{{run}}-renamed","is_active":true}`, KindTenant),
+	get("/api/v1/rbac/tenants/:tenant_id/stats", KindTenant),
+	get("/api/v1/rbac/tenants/:tenant_id/users", KindTenant),
 }

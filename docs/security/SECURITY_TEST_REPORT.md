@@ -63,24 +63,26 @@ at 0 and `openRRRemaining` is empty: RR-01 (#1529, #1530), RR-03 (#1518), RR-04
 and RR-09 (#1519), RR-05, RR-06 and RR-08 (#1531).
 
 **Coverage** (499 routes in 60 groups, counted by the ratchet's own classifier,
-recounted after #1528, #1529, #527, #1519, #1530 and #1531 on 2026-12-09):
+recounted after #1528, #1529, #527, #1519, #1530 and #1531 on 2026-12-09,
+and after #1526 on 2026-12-28):
 
 | Route class | Total | Probed live | of which allowed (row) | Exempt (row) | Exempt, nothing to name | Auto-exempt¹ |
 |---|---|---|---|---|---|---|
-| Parameterised | 233 | 215 | 13² | 3 | 1 | 14 |
+| Parameterised | 233 | 215 | 9² | 2 | 2 | 14 |
 | Collection GET | 150 | 117 | 0 | 0 | 0 | 33 |
 | Write without an id in the path | 116 | 33 | 13 | 1 | 72 | 10 |
-| **Total** | **499** | **365** | **26** | **4** | **73** | **57** |
+| **Total** | **499** | **365** | **22** | **3** | **74** | **57** |
 
 ¹ The isolation registry records the route as public by design, machine-authenticated
 or self-scoped.
-² 11 with an allowed attack status, 2 with an allowed control status (RR-17).
+² 7 with an allowed attack status, 2 with an allowed control status (RR-17).
 
 These counts are recomputed with the ratchet's own classifier (`needsCoverage`,
-`IsParameterised`) from `probes.go` and `exemptions.go`. Check: 365 + 4 + 73 + 57 =
-499, and 215 + 3 + 1 + 14 = 233, 117 + 0 + 0 + 33 = 150, 33 + 1 + 72 + 10 = 116.
-The 4 exemptions by row: RR-14 1, RR-15 1, RR-19 1, RR-24 1. The 26 allowances by
-row: RR-15 4, RR-16 4, RR-10 3, RR-11 3, RR-13 3, RR-17 2 (control status), RR-18 2,
+`IsParameterised`) from `probes.go` and `exemptions.go`. Check: 365 + 3 + 74 + 57 =
+499, and 215 + 2 + 2 + 14 = 233, 117 + 0 + 0 + 33 = 150, 33 + 1 + 72 + 10 = 116.
+The 3 exemptions by row: RR-14 1, RR-19 1, RR-24 1 (`DELETE /rbac/tenants/:tenant_id`
+moved to the nothing-to-name column when #1526 closed RR-15). The 22 allowances by
+row: RR-16 4, RR-10 3, RR-11 3, RR-13 3, RR-17 2 (control status), RR-18 2,
 RR-20 2, RR-21 1, RR-22 1, RR-23 1.
 
 **Operations probes (#1530).** Automation runs, bulk operations, notifications,
@@ -270,7 +272,7 @@ lands, or the stated reason. The owner signed this register on 2026-11-27 (D-130
 |---|---|---|---|---|
 | RR-01 | Closed by #1530. Every route that had no seed or no successful control call is now probed: the compliance chain left this row with #1528, the vulnerability, CTI, attack-surface, vendor-link and `integrations` entries with #1529, and the last 14 (notifications, automation runs, bulk operations, report jobs, evidence links, incident actions, risk acceptance, onboarding) with #1530; `POST /automation/dry-runs/:id/cancel` moved to RR-24 | medium | #1530 | Closed |
 | RR-02 | Closed. Seven routes used to answer 200 with an empty body, or touched nothing, for a foreign parent or user id instead of 404: five list routes, and `DELETE /rbac/users/:user_id` and `PATCH /rbac/users/:user_id/role` (added to this row by #1518). Each now answers 404, with one body for a foreign and an unknown id (proof below) | low | #1520 | Closed by #1520 |
-| RR-03 | Closed by #1518. 17 `/rbac` routes were unprobed because registration wrote no `tenants` row and no `user_tenants` row, so a new root got 403 there. Registration now writes both in its transaction (the root as Admin, no restart). Of the 17: 15 are live probes (4 of them allowed, under RR-15; the 2 that were allowed under RR-02 now answer 404, #1520; `POST /rbac/users` is a plain probe: it now answers 404 for a user outside the caller's organisation), `POST /rbac/roles` is exempt as having no id to name, and `DELETE /rbac/tenants/:tenant_id` is exempt under RR-15 | medium | #1518 | Closed |
+| RR-03 | Closed by #1518. 17 `/rbac` routes were unprobed because registration wrote no `tenants` row and no `user_tenants` row, so a new root got 403 there. Registration now writes both in its transaction (the root as Admin, no restart). Of the 17: 15 are live probes (4 of them were allowed under RR-15 until #1526 made them plain probes; the 2 that were allowed under RR-02 now answer 404, #1520; `POST /rbac/users` is a plain probe: it now answers 404 for a user outside the caller's organisation), `POST /rbac/roles` is exempt as having no id to name, and `DELETE /rbac/tenants/:tenant_id` was exempt under RR-15 until #1526 (still exempt, with nothing to name: its control would delete the suite tenant) | medium | #1518 | Closed |
 | RR-04 | Closed by #1519. `/audit-logs` answered 500 on Postgres (the `inet` address could not be scanned into `net.IP`) and `/rbac/users/stats` was shadowed by `/:user_id`. Both now answer 200 and are live probes (`probe_org.go`, `probe_rbac.go`). The two dashboard routes it also listed, `GET /dashboard/complete` and `GET /dashboard/top-risks`, were removed by #1169 | medium | #1519 | Closed by #1519 |
 | RR-05 | Closed by #1531. 18 routes and the `ai` group needed an artefact the harness did not create. 14 are live probes in `TestCrossTenant_Artefacts` (its 15th route, `GET /organization/logo`, was never an RR-05 exemption); `PUT` and `DELETE /organization/logo`, `POST /ai/assistant/query` and `POST /ai/emerging-risks` name no id and are exempt as having nothing to name (the assistant query is also asked for B's canary, see section 1). No AI provider was missing: the template assistant answers | low | #1531 | Closed |
 | RR-06 | Closed by #1531. The server-sent-event stream `/realtime/events` is read for 2 s per variant in `TestCrossTenant_SSE_Bounded`; `/mitigations/events` was removed by #527 | low | #1531 | Closed |
@@ -281,7 +283,7 @@ lands, or the stated reason. The owner signed this register on 2026-11-27 (D-130
 | RR-12 | Closed. Four writes (six with `PUT /governance/workflows/:id` and `PATCH /compliance/audits/:id`) used to store a foreign body-addressed reference as is (201). Each now answers 404 for a foreign or unknown id and stores nothing (proof below) | medium | #1520 | Closed by #1520 |
 | RR-13 | Scoring config ids are chosen by the caller. A write, compute or classify naming another tenant's id acts on the caller's own copy or on the default. B's config was verified unchanged; the unit tests pin the rest | low | devsecops (GHSA-m6gp-q4m7-27c6) | Accept: by design after F6. Revisit if configs move to the database |
 | RR-14 | Telemetry consent is one row for the whole deployment, and any tenant's admin can change it | medium | #1522 | Accept until #1522 |
-| RR-15 | `/rbac/tenants/:tenant_id` routes ignore the path id and act on the caller's own tenant: 4 probed routes answer 200 for a foreign id exactly as for a random one, and `DELETE` would delete the caller's own tenant, so it is exempt. Nothing of another tenant is read or changed. The path parameter is decorative | low | #1526 | Accept until fixed |
+| RR-15 | Closed by #1526. The five `/rbac/tenants/:tenant_id` handlers (GET, PATCH, `/stats`, `/users`, DELETE) took the tenant from the session and ignored the path id, so a foreign or random id answered 200 about the caller's own tenant and `DELETE` removed it. They now answer 404 `tenant not found`, one body for a foreign, random and non-UUID id, before any service call; the own id behaves as before. The 4 probes are plain probes (`probe_rbac.go`); `DELETE` stays exempt because the control, with the own id, would delete the suite tenant, and is covered by `TestRBACTenantPath_NotFound` and `TestRBACTenantPath_Success` (`backend/internal/handler/rbac_tenant_path_test.go`) | low | #1526 | Closed |
 | RR-16 | 4 routes address a per-tenant row by a name every tenant shares, not an id: an asset category's schema (read, replace, reset) and the dismissal of a catalogue CVE. A gets 2xx on its own row. B's row was verified unchanged and every canary in A's body was A's own. No random-id comparison applies: the twin addresses the same name | low | #1529 | Accept: by design |
 | RR-17 | 2 routes stop at an external system once they have loaded the owner's object (`POST /integrations/:id/test`, `POST /vulnerabilities/:id/ticket`). B's control answers a typed 400, A gets 404 as for a random id. The success path is not run live | low | #1529 | Accept |
 | RR-18 | 2 writes skip a foreign body id instead of refusing it: `POST /vulnerabilities/ingest` ignores a foreign `default_asset_id` (201, finding unassigned), and the draft-risk review answers 200 with the id under failed. Same answer for a random id, B's object unchanged; the unit test `TestIngest_ForeignDefaultAssetIsIgnored` pins that the finding is attached to nothing, which the live suite cannot see. It departs from the 404 rule of #1520 for body ids | low | #1529 | Accept; align with #1520 when either route is next changed |

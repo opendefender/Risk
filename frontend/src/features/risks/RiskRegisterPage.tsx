@@ -567,7 +567,10 @@ export function RiskRegisterPage() {
   /* ------------------------------------------------------------------ header */
   const activeCount = summary.data?.active?.count;
   const ale = summary.data?.active?.ale_xaf;
-  const referenceCount = summary.data?.active?.reference_count ?? 0;
+  // No active risk carries a loss figure of its own: the server withholds the
+  // reference-only sum and the subtitle says why, in the words the executive
+  // dashboard and the financial page use for the same tenant (#1849).
+  const unquantified = summary.data?.active?.data_status === 'insufficient_data';
   const subtitle = summary.isError ? (
     <span data-testid="risk-subtitle">
       {t('riskRegister.subtitle.error')}{' '}
@@ -593,19 +596,9 @@ export function RiskRegisterPage() {
             ale: millions(money.toDisplay(ale), locale),
             currency: money.currency,
           })
-        : t('riskRegister.subtitle.noAle', { count: activeCount })}
-      {/* Where the figure comes from (#1863). Risks with no quantification of
-          their own count at the reference value of their band; without this
-          line the register showed millions while the executive dashboard said
-          "no risk quantified", and nothing explained the gap. */}
-      {typeof ale === 'number' && referenceCount > 0 ? (
-        <span data-testid="risk-subtitle-reference">
-          {' · '}
-          {referenceCount >= activeCount
-            ? t('riskRegister.subtitle.allReference')
-            : t('riskRegister.subtitle.someReference', { count: referenceCount })}
-        </span>
-      ) : null}
+        : unquantified
+          ? t('riskRegister.subtitle.unquantified', { count: activeCount })
+          : t('riskRegister.subtitle.noAle', { count: activeCount })}
     </span>
   );
 
@@ -785,6 +778,8 @@ export function RiskRegisterPage() {
             // table's, so there is one way to export, in one format.
             exportFilename=""
             minWidth={960}
+            // On a phone the four columns a register is read for, as cards (#1846).
+            cardColumns={['title', 'score', 'band', 'status']}
             estimateRowHeight={52}
             searchClassName="max-w-[320px]"
             noResults={<NoMatch onReset={resetFilters} />}

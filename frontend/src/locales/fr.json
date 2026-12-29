@@ -1147,9 +1147,21 @@
     "posture": {
       "title": "Votre posture",
       "lead": "Tout ce qui suit est calculé à partir de vos propres données.",
-      "riskCount": "{count} risques dans votre registre",
+      "riskCount": {
+        "one": "{count} risque dans votre registre",
+        "other": "{count} risques dans votre registre"
+      },
       "coverage": "{percent} de couverture",
-      "coverageDetail": "{implemented} contrôles mis en œuvre sur {applicable} applicables",
+      "coverageDetail": {
+        "one": "{count} contrôle mis en œuvre sur {applicable} applicables",
+        "other": "{count} contrôles mis en œuvre sur {applicable} applicables"
+      },
+      "level": {
+        "critical": { "one": "{count} critique", "other": "{count} critiques" },
+        "high": { "one": "{count} élevé", "other": "{count} élevés" },
+        "medium": { "one": "{count} modéré", "other": "{count} modérés" },
+        "low": { "one": "{count} faible", "other": "{count} faibles" }
+      },
       "topRisks": "Vos expositions les plus fortes",
       "inherent": "Inhérent",
       "residual": "Résiduel",
@@ -2441,10 +2453,9 @@
         "one": "{count, number} risque actif",
         "other": "{count, number} risques actifs"
       },
-      "allReference": "estimation par valeurs de référence, aucun risque chiffré",
-      "someReference": {
-        "one": "dont {count, number} risque estimé par valeur de référence",
-        "other": "dont {count, number} risques estimés par valeur de référence"
+      "unquantified": {
+        "one": "{count, number} risque actif · aucun risque chiffré",
+        "other": "{count, number} risques actifs · aucun risque chiffré"
       },
       "error": "Le résumé du registre n’a pas pu être chargé."
     },

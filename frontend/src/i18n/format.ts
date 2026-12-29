@@ -90,6 +90,22 @@ export function formatPercent(locale: LocaleCode, value: number, fractionDigits 
   }).format(value);
 }
 
+/**
+ * A coverage figure, from its PERCENTAGE (2.2 for 2.2 %), the one way every
+ * screen prints it (#1849): at most one decimal, none when it is whole, and the
+ * locale's own separator and spacing — "2,2 %" in French, "2.2%" in English.
+ * Rounding to a whole number on one screen and not on another made the same
+ * value read as two different figures.
+ */
+export function formatCoverage(locale: LocaleCode, percent: number): string {
+  if (!Number.isFinite(percent)) return '—';
+  return numberFormat(localeTag(locale), {
+    style: 'percent',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(percent / 100);
+}
+
 /* ------------------------------ currency -------------------------------- */
 
 export interface CurrencyOptions {
@@ -214,6 +230,7 @@ export interface BoundFormatters {
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
   compact: (value: number, maximumFractionDigits?: number) => string;
   percent: (value: number, fractionDigits?: number) => string;
+  coverage: (percent: number) => string;
   currency: (value: number, options?: CurrencyOptions) => string;
   date: (value: DateInput, options?: Intl.DateTimeFormatOptions) => string;
   dateTime: (value: DateInput, options?: Intl.DateTimeFormatOptions) => string;
@@ -228,6 +245,7 @@ export function boundFormatters(locale: LocaleCode): BoundFormatters {
     number: (value, options) => formatNumber(locale, value, options),
     compact: (value, digits) => formatCompact(locale, value, digits),
     percent: (value, digits) => formatPercent(locale, value, digits),
+    coverage: (percent) => formatCoverage(locale, percent),
     currency: (value, options) => formatCurrency(locale, value, options),
     date: (value, options) => formatDate(locale, value, options),
     dateTime: (value, options) => formatDateTime(locale, value, options),

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boundFormatters,
   formatCompact,
+  formatCoverage,
   formatCurrency,
   formatDate,
   formatList,
@@ -80,5 +81,31 @@ describe('locale-aware formatting', () => {
     expect(fmt.number(1000)).toBe('1,000');
     expect(fmt.percent(0.5)).toBe('50%');
     expect(fmt.currency(10, { currency: 'USD' })).toBe('$10.00');
+  });
+});
+
+// #1849 — one coverage figure, one string, on every screen.
+describe('formatCoverage', () => {
+  // French separates the sign with a narrow no-break space; normalise it so the
+  // assertion reads the way the screen does.
+  const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
+
+  it("keeps one decimal, in the locale's own convention", () => {
+    expect(plain(formatCoverage('fr', 2.2))).toBe('2,2 %');
+    expect(formatCoverage('en', 2.2)).toBe('2.2%');
+  });
+
+  it('drops the decimal of a whole figure and rounds to one place', () => {
+    expect(plain(formatCoverage('fr', 100))).toBe('100 %');
+    expect(formatCoverage('en', 2.1739)).toBe('2.2%');
+    expect(formatCoverage('en', 0)).toBe('0%');
+  });
+
+  it('prints a dash, never NaN %', () => {
+    expect(formatCoverage('fr', Number.NaN)).toBe('—');
+  });
+
+  it('is the bound formatter components use', () => {
+    expect(boundFormatters('en').coverage(2.2)).toBe('2.2%');
   });
 });

@@ -313,8 +313,9 @@ type Exemption struct {
 	Method, Path string
 	Reason       string
 	RegisterID   string
-	// NotApplicable marks a route with nothing foreign to name: it takes no id
-	// in its path or body, so there is no residual risk to register.
+	// NotApplicable marks a route with no residual risk to register: it takes
+	// no id in its path or body, or its own-id control call would destroy the
+	// suite tenant and its foreign-id case is pinned by a named unit test.
 	NotApplicable bool
 }
 

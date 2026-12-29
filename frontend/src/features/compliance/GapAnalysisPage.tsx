@@ -29,6 +29,7 @@ import {
   Chip,
 } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
+import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useGapAnalysis } from './useCompliance';
 import { CreateRemediationDialog } from './AuditRemediationModals';
@@ -43,6 +44,7 @@ export function GapAnalysisPage() {
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { fmt } = useI18n();
   const { data, isLoading, error, refetch } = useGapAnalysis();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canRemediate = hasPermission('compliance:remediations:write');
@@ -69,8 +71,7 @@ export function GapAnalysisPage() {
 
   const totalGaps = data?.total_gaps ?? 0;
   const totalControls = data?.total_controls ?? 0;
-  const coverage =
-    totalControls > 0 ? Math.round(((totalControls - totalGaps) / totalControls) * 100) : 100;
+  const coverage = totalControls > 0 ? ((totalControls - totalGaps) / totalControls) * 100 : 100;
   // Compliance COVERAGE (0–100, higher is better) — the opposite direction to a
   // risk score, and a different quantity. Not a score band.
   const gaugeColor =
@@ -142,7 +143,9 @@ export function GapAnalysisPage() {
           <Card style={{ padding: '22px 24px', marginBottom: 16 }}>
             <div className="flex items-center gap-6 flex-wrap">
               <RingGauge value={coverage} size={128} color={gaugeColor}>
-                <span className="disp mono text-[32px] font-bold text-ink">{coverage}%</span>
+                <span className="disp mono text-[32px] font-bold text-ink">
+                  {fmt.coverage(coverage)}
+                </span>
                 <span className="text-[11px] text-ink-muted">{tr('couvert', 'covered')}</span>
               </RingGauge>
               <div className="flex-1 min-w-[280px]">
@@ -250,9 +253,11 @@ export function GapAnalysisPage() {
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {g.evidence_count > 0 && (
-                            <span className="text-[11px] text-ink-muted">
-                              {g.evidence_count} {tr('preuve', 'evidence')}
-                              {g.evidence_count > 1 ? 's' : ''}
+                            <span className="text-[11px] text-ink-muted whitespace-nowrap">
+                              {g.evidence_count}{' '}
+                              {g.evidence_count > 1
+                                ? tr('preuves', 'proofs')
+                                : tr('preuve', 'proof')}
                             </span>
                           )}
                           <span

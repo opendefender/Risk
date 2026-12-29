@@ -1147,9 +1147,21 @@
     "posture": {
       "title": "Your posture",
       "lead": "Everything below is computed from your own data.",
-      "riskCount": "{count} risks in your register",
+      "riskCount": {
+        "one": "{count} risk in your register",
+        "other": "{count} risks in your register"
+      },
       "coverage": "{percent} coverage",
-      "coverageDetail": "{implemented} controls implemented of {applicable} applicable",
+      "coverageDetail": {
+        "one": "{count} control implemented of {applicable} applicable",
+        "other": "{count} controls implemented of {applicable} applicable"
+      },
+      "level": {
+        "critical": { "one": "{count} critical", "other": "{count} critical" },
+        "high": { "one": "{count} high", "other": "{count} high" },
+        "medium": { "one": "{count} medium", "other": "{count} medium" },
+        "low": { "one": "{count} low", "other": "{count} low" }
+      },
       "topRisks": "Your largest exposures",
       "inherent": "Inherent",
       "residual": "Residual",
@@ -2441,10 +2453,9 @@
         "one": "{count, number} active risk",
         "other": "{count, number} active risks"
       },
-      "allReference": "estimated from reference values, no risk quantified",
-      "someReference": {
-        "one": "of which {count, number} risk estimated from a reference value",
-        "other": "of which {count, number} risks estimated from reference values"
+      "unquantified": {
+        "one": "{count, number} active risk · no quantified risk yet",
+        "other": "{count, number} active risks · no quantified risk yet"
       },
       "error": "The register summary could not be loaded."
     },
