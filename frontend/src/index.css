@@ -515,6 +515,8 @@ layer(base);
     /* A shadow, not a border: in a collapsed table the border stays behind when
        the header sticks, and the rows slid under it with nothing between them. */
     box-shadow: inset 0 -1px 0 var(--border);
+    /* Transparent: it only keeps the first row as tall as the others. */
+    border-bottom: 1px solid transparent;
     white-space: nowrap;
     user-select: none;
   }

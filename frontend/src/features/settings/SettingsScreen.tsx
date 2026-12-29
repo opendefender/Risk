@@ -21,6 +21,8 @@ import {
 } from '../../shared/ui';
 import { Button, Select } from '../../shared/ds';
 import { useUIStrings } from '../../shared/uiStrings';
+import { usePermissions } from '../../hooks/usePermissions';
+import { AccessDenied } from '../../shared/AccessDenied';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
@@ -45,6 +47,7 @@ import {
   settingsTabFrom,
   settingsTabPath,
   settingsTabShown,
+  settingsTabAdminOnly,
   settingsTabVisible,
   type TabKey,
 } from './settingsTabs';
@@ -239,12 +242,19 @@ export function SettingsScreen() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const selfHosted = useIsSelfHosted();
+  const admin = usePermissions().isAdmin();
   const shownTab = settingsTabShown(settingsTabFrom(pathname, search), selfHosted, 'general');
 
   const groups = SETTINGS_GROUPS.map((g) => ({
     key: g.key,
-    tabs: (g.tabs as readonly TabKey[]).filter((k) => settingsTabVisible(k, selfHosted)),
-  }));
+    tabs: (g.tabs as readonly TabKey[]).filter(
+      (k) => settingsTabVisible(k, selfHosted) && (admin || !settingsTabAdminOnly(k)),
+    ),
+  })).filter((g) => g.tabs.length > 0);
+
+  if (settingsTabAdminOnly(shownTab) && !admin) {
+    return <AccessDenied permission="" adminOnly pathname={pathname} />;
+  }
 
   return (
     <PageFrame>

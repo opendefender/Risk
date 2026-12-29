@@ -9,6 +9,9 @@ export function settingsTabVisible(tab: string, selfHosted: boolean): boolean {
   return !(selfHosted && tab === 'billing');
 }
 
+/** Pages the server answers for administrators only: no menu entry leads there otherwise. */
+export const settingsTabAdminOnly = (tab: string) => tab === 'members' || tab === 'danger';
+
 export function settingsTabShown<T extends string>(tab: T, selfHosted: boolean, fallback: T): T {
   return settingsTabVisible(tab, selfHosted) ? tab : fallback;
 }

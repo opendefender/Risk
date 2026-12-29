@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { usePermissions } from '../../hooks/usePermissions';
 import { useI18n } from '../../hooks/useI18n';
 import { cn } from '../../shared/ds/cn';
 import { useIsSelfHosted } from '../billing/useEntitlements';
@@ -30,6 +31,7 @@ import {
   settingsTabFrom,
   settingsTabPath,
   settingsTabShown,
+  settingsTabAdminOnly,
   settingsTabVisible,
   type TabKey,
 } from './settingsTabs';
@@ -64,6 +66,7 @@ export default function SettingsNav({
   const { t } = useI18n();
   const { pathname, search } = useLocation();
   const selfHosted = useIsSelfHosted();
+  const admin = usePermissions().isAdmin();
   const shown = settingsTabShown(settingsTabFrom(pathname, search), selfHosted, 'general');
 
   return (
@@ -98,7 +101,7 @@ export default function SettingsNav({
             </div>
           )}
           {(g.tabs as readonly TabKey[])
-            .filter((k) => settingsTabVisible(k, selfHosted))
+            .filter((k) => settingsTabVisible(k, selfHosted) && (admin || !settingsTabAdminOnly(k)))
             .map((k) => {
               const Icon = TAB_ICON[k];
               const active = shown === k;

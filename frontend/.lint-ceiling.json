@@ -1,9 +1,9 @@
 {
-  "total": 73,
+  "total": 63,
   "rules": {
-    "@typescript-eslint/no-unused-vars": 22,
+    "@typescript-eslint/no-unused-vars": 13,
     "@typescript-eslint/no-explicit-any": 11,
-    "react-hooks/set-state-in-effect": 11,
+    "react-hooks/set-state-in-effect": 10,
     "react-hooks/preserve-manual-memoization": 8,
     "react-refresh/only-export-components": 8,
     "react-hooks/static-components": 6,

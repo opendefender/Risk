@@ -89,7 +89,7 @@ export function LinkChecklist({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1 font-semibold"
+            className="inline-flex items-center gap-1 font-medium"
             style={{ color: 'var(--accent-500)' }}
           >
             <RotateCw size={12} aria-hidden /> {retryText}
@@ -117,7 +117,7 @@ export function LinkChecklist({
     <div role="group" aria-labelledby={labelId}>
       <span
         id={labelId}
-        className="text-[12px] font-semibold"
+        className="text-[12px] font-medium"
         style={{ color: 'var(--fg-secondary)' }}
       >
         {label}
