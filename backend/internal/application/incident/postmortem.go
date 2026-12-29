@@ -10,11 +10,13 @@ package incident
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 
 	"github.com/opendefender/openrisk/internal/domain"
 )
@@ -184,7 +186,7 @@ func (s *PostMortemService) Save(ctx context.Context, tenantID uuid.UUID, incide
 	pm.WhatWentWell = strings.TrimSpace(in.WhatWentWell)
 	pm.LessonsLearned = strings.TrimSpace(in.LessonsLearned)
 	pm.Timeline = domain.PostMortemTimeline(in.Timeline)
-	pm.CorrectiveActions = normaliseActions(in.CorrectiveActions)
+	pm.CorrectiveActions = normaliseActions(in.CorrectiveActions, pm.CorrectiveActions)
 	// A corrective action may name the risk it addresses (#1941), but only one
 	// of the incident's own risks: those were checked against the tenant when
 	// the incident was declared, so an arbitrary UUID can never hang a plan off
@@ -276,7 +278,14 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 			CreatedBy:   actorID,
 		})
 		if err != nil {
-			result.NotConverted = append(result.NotConverted, a.Title+": "+err.Error())
+			result.NotConverted = append(result.NotConverted, a.Title+": "+conversionFailure(err))
+			if !isTypedRefusal(err) {
+				log.Error().Err(err).
+					Str("tenant_id", tenantID.String()).
+					Uint("incident_id", incidentID).
+					Str("corrective_action_id", a.ID).
+					Msg("post-mortem publish: creating the mitigation plan failed")
+			}
 			continue
 		}
 		a.MitigationID = id
@@ -298,6 +307,29 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 	s.resolveAuthor(ctx, pm)
 	result.View = s.view(pm, inc)
 	return result, nil
+}
+
+// conversionFailure is the sentence shown to the reviewer when a corrective
+// action could not become a plan. It is fixed per typed error (#1943): the raw
+// error of the mitigation store is never sent to the client, because an
+// unexpected one can carry database detail.
+func conversionFailure(err error) string {
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return "the risk or the owner this action names no longer exists — fix the action and create the plan by hand"
+	case errors.Is(err, domain.ErrForbidden):
+		return "you are not allowed to create a mitigation plan on this risk — ask someone who can to create it"
+	case errors.Is(err, domain.ErrValidation):
+		return "the mitigation plan was refused as invalid — check the action's title, owner and due date, then create the plan by hand"
+	default:
+		return "the mitigation plan could not be created because of an internal error — create it by hand or try again later"
+	}
+}
+
+// isTypedRefusal reports whether err is one of the refusals conversionFailure
+// explains. Anything else is unexpected and is logged server-side.
+func isTypedRefusal(err error) bool {
+	return errors.Is(err, domain.ErrNotFound) || errors.Is(err, domain.ErrForbidden) || errors.Is(err, domain.ErrValidation)
 }
 
 func buildActionDescription(a *domain.CorrectiveAction, inc *domain.Incident) string {
@@ -338,18 +370,39 @@ func incidentHasRisk(inc *domain.Incident, raw string) bool {
 	return false
 }
 
-func normaliseActions(in []domain.CorrectiveAction) domain.CorrectiveActionList {
+// normaliseActions cleans the corrective actions a client sent. Status and
+// MitigationID are server-owned (#1943): only Publish converts an action, so a
+// client value is dropped and the one stored on the action with the same ID is
+// kept. Otherwise a caller with incidents:update could mark an action converted,
+// or point it at a made-up plan, and Publish would skip it without creating one.
+func normaliseActions(in []domain.CorrectiveAction, stored domain.CorrectiveActionList) domain.CorrectiveActionList {
+	previous := make(map[string]domain.CorrectiveAction, len(stored))
+	for _, a := range stored {
+		if a.ID != "" {
+			previous[a.ID] = a
+		}
+	}
+	seen := make(map[string]bool, len(in))
 	out := make(domain.CorrectiveActionList, 0, len(in))
 	for _, a := range in {
 		a.Title = strings.TrimSpace(a.Title)
 		if a.Title == "" {
 			continue // an action with no title is not an action
 		}
-		if a.ID == "" {
+		// A repeated ID would let a second action inherit the first one's stored
+		// state, so only the first occurrence keeps it.
+		if a.ID == "" || seen[a.ID] {
 			a.ID = uuid.NewString()
 		}
-		if a.Status == "" {
-			a.Status = domain.CorrectiveActionOpen
+		seen[a.ID] = true
+
+		a.Status = domain.CorrectiveActionOpen
+		a.MitigationID = ""
+		if prev, ok := previous[a.ID]; ok {
+			if prev.Status != "" {
+				a.Status = prev.Status
+			}
+			a.MitigationID = prev.MitigationID
 		}
 		if a.Priority == "" {
 			a.Priority = "medium"
