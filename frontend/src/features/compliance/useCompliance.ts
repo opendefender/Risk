@@ -11,7 +11,6 @@ import { ENTITLEMENTS_KEY } from '../billing/useEntitlements';
 import type {
   FrameworkExportDocument,
   ComplianceControl,
-  ComplianceFramework,
   ComplianceCatalogSummary,
   ControlEvidence,
   CreateControlInput,
@@ -130,8 +129,8 @@ export function useComplianceReport() {
 }
 
 // useImportCatalogAsFramework turns a regulatory catalog into its OWN selectable
-// framework: it reuses an existing framework matching the catalog's name+version
-// (so re-importing is idempotent and never duplicates), otherwise creates one,
+// framework: it reuses the framework that already holds the catalog, or one
+// matching its name+version (so re-importing is idempotent and never duplicates), otherwise creates one,
 // then imports the catalog's controls into it. This is what makes each imported
 // catalog show up as its own entry in the rail instead of piling every catalog's
 // controls into whichever framework happened to be selected.
@@ -139,14 +138,16 @@ export function useImportCatalogAsFramework() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // It creates a framework, so a replay after a failed import would add another.
+    retry: false,
     mutationFn: async (catalog: ComplianceCatalogSummary) => {
-      const frameworks =
-        queryClient.getQueryData<ComplianceFramework[]>(FRAMEWORKS_QUERY_KEY) ??
-        (await complianceService.listFrameworks());
+      // Read from the server, not the cache: a stale list would create a duplicate.
+      const frameworks = await complianceService.listFrameworks();
       const version = catalog.version ?? '';
-      let framework = frameworks.find(
-        (f) => f.name === catalog.name && (f.version ?? '') === version,
-      );
+      // By catalogue first, so a renamed framework is still recognised (#1893).
+      let framework =
+        frameworks.find((f) => f.catalog_key === catalog.key) ??
+        frameworks.find((f) => f.name === catalog.name && (f.version ?? '') === version);
       if (!framework) {
         framework = await complianceService.createFramework({
           name: catalog.name,
@@ -159,8 +160,9 @@ export function useImportCatalogAsFramework() {
       });
       return { framework, result };
     },
+    // On failure too: a framework may have been created before the import failed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY }),
     onSuccess: ({ framework }) => {
-      queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: controlsQueryKey(framework.id) });
       queryClient.invalidateQueries({ queryKey: progressQueryKey(framework.id) });
       queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });

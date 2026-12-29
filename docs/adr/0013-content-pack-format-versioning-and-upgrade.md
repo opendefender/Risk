@@ -454,3 +454,9 @@ Harder:
   `catalog_key` per tenant, which changes behaviour and is not expand-only). Also stated from the
   implementation: canonical `controls.pack_reverted_by` is never written on insert, so the revert
   sets it through a tenant-scoped `UPDATE`; the indexes are in migration 0091 (0090 is #1478's).
+- **2026-12-29, D3 to D5, per D-165** (#1893). A changelog entry can list `Renumbered` items: same
+  requirement, new `ReferenceCode`. The import moves the held row to the new code in its transaction,
+  tombstones included, keeping tenant edits field by field. A legacy row is moved only when it
+  still has its shipped name; with the shipped citation and another name the import is refused. Its description is kept and `pack_base` stays NULL. The
+  owner also decided that a tenant holds a catalogue in one framework, so D-123's second framework is
+  refused from now on. The crosswalk index keeps its two control columns for pairs that already exist.
