@@ -2799,7 +2799,40 @@
       "derivation": "Assurance starts from the collection method, one level lower when the signature is not verified, two levels lower without a signature.",
       "methodUnknown": "Unknown method"
     },
-    "extendValidityDate": "New validity date"
+    "extendValidityDate": "New validity date",
+    "upload": {
+      "files": "Files",
+      "nothingAttached": "Add a file, a link or a description. Without one, this evidence proves nothing.",
+      "controlsSelected": {
+        "one": "{count} control selected",
+        "other": "{count} controls selected"
+      },
+      "choose": "Choose files, or drop them here",
+      "drop": "Drop the files here",
+      "hint": "Optional: evidence can be a link or a written statement. 3 MB at most per file.",
+      "manyHint": "Each file is recorded as its own evidence, with the same details.",
+      "titleManyHint": "With several files, the file name is added to the title.",
+      "remove": "Remove {name}",
+      "progress": "Upload of {name}",
+      "queued": "Waiting",
+      "uploading": "{percent}%",
+      "saving": "Saving…",
+      "done": "Saved",
+      "failed": "Not saved",
+      "tooLarge": "This file is larger than 3 MB.",
+      "empty": "This file is empty.",
+      "removeRefused": "Remove the files that cannot be sent before saving.",
+      "summary": {
+        "one": "{done} of {count} file saved",
+        "other": "{done} of {count} files saved"
+      },
+      "partial": "Some files were not saved. Files already saved will not be sent again.",
+      "retry": "Retry",
+      "recorded": {
+        "one": "Evidence recorded",
+        "other": "{count} pieces of evidence recorded"
+      }
+    }
   },
   "boardReport": {
     "generate": {
@@ -2869,6 +2902,138 @@
       "generic": "The account could not be created. Nothing was spent: your setup token is still valid. Try again.",
       "alreadyDone": "An administrator account already exists. Sign in instead.",
       "notAvailable": "Setup is closed on this install. Sign in instead."
+    }
+  },
+  "accountEmail": {
+    "section": "Email address",
+    "change": "Change",
+    "title": "Change your email address",
+    "subtitle": "We will send a confirmation link to the new address.",
+    "current": "Current address",
+    "newEmail": "New email address",
+    "password": "Current password",
+    "submit": "Send the link",
+    "submitting": "Sending…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "done": "Done",
+    "emailRequired": "Enter the new email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your current password.",
+    "sameEmail": "This is already your email address.",
+    "sentTitle": "Check your inbox",
+    "sentBody": "A confirmation link was sent to {email}. It is valid for one hour and can be used once.",
+    "sentUnchanged": "Your email address stays unchanged until you confirm the link.",
+    "managedByIdp": "This account signs in through your identity provider: its email address is managed there.",
+    "errWrongPassword": "The current password is incorrect.",
+    "errInvalidEmail": "This email address is not valid.",
+    "errSameEmail": "This is already your email address.",
+    "errTaken": "This address is already used by another account.",
+    "errRateLimited": "Too many requests. Try again in {minutes} min.",
+    "errRateLimitedLater": "Too many requests. Try again in a while.",
+    "errGeneric": "Could not send the link. Try again.",
+    "confirm": {
+      "loading": "Confirming your new email address…",
+      "successTitle": "Email address changed",
+      "successBody": "Your account now uses {email}. For your security every session was ended: sign in again with the new address.",
+      "successBodyNoRevoke": "Your account now uses {email}, but your other sessions could not be ended. Sign in again with the new address, then change your password from Settings > Security.",
+      "signIn": "Sign in",
+      "invalidTitle": "This link is not valid",
+      "invalidBody": "The link is unknown, expired or already used. Ask for a new one from Settings.",
+      "takenTitle": "Address no longer available",
+      "takenBody": "Another account has taken this address in the meantime. Your email address was not changed.",
+      "missingTitle": "Link incomplete",
+      "missingBody": "This page needs the link from the confirmation email. Open it again from your inbox.",
+      "errorTitle": "Could not confirm",
+      "errorBody": "Something went wrong. Check your connection, then open the link again."
+    }
+  },
+  "incidents": {
+    "declare": {
+      "assets": "Assets affected",
+      "risks": "Risks this realises",
+      "risksHint": "The post-mortem’s corrective actions will attach to it.",
+      "searchAssets": "Search assets",
+      "searchRisks": "Search risks",
+      "loadingAssets": "Loading the inventory…",
+      "loadingRisks": "Loading the register…",
+      "errorAssets": "The inventory could not be loaded. You can declare the incident without an asset and link it later.",
+      "errorRisks": "The register could not be loaded. You can declare the incident without a risk and link it later.",
+      "retry": "Retry",
+      "emptyAssets": "No assets in the inventory.",
+      "emptyRisks": "No risks in the register.",
+      "noMatch": "Nothing matches this search.",
+      "moreRisks": "Showing {shown} of {total} risks. Refine the search to find the others.",
+      "selected": "{count} selected",
+      "descriptionRequired": "Say what is known, even in one sentence.",
+      "titleRequired": "Give a title of at least 3 characters."
+    },
+    "reporterDeleted": "Deleted user",
+    "timeline": {
+      "created": "Incident declared",
+      "openedAutomatically": "Incident opened automatically",
+      "byRule": " by rule \"{rule}\"",
+      "linked": {
+        "risk": "Linked risk: {name}",
+        "asset": "Linked asset: {name}",
+        "control": "Linked control: {name}"
+      },
+      "unlinked": {
+        "risk": "Unlinked risk: {name}",
+        "asset": "Unlinked asset: {name}",
+        "control": "Unlinked control: {name}"
+      }
+    },
+    "type": {
+      "breach": "Data breach",
+      "attack": "Attack",
+      "vulnerability": "Vulnerability",
+      "data_loss": "Data loss",
+      "phishing": "Phishing",
+      "malware": "Malware",
+      "unspecified": "Other"
+    },
+    "role": {
+      "admin": "Administrator",
+      "rssi": "CISO",
+      "dsi": "CIO",
+      "security_analyst": "Security analyst"
+    },
+    "channel": {
+      "in_app": "In-app",
+      "email": "Email",
+      "slack": "Slack",
+      "teams": "Teams",
+      "sms": "SMS"
+    },
+    "links": {
+      "title": "Links",
+      "edit": "Edit links",
+      "save": "Save links",
+      "cancel": "Cancel",
+      "saved": "Links saved.",
+      "saveFailed": "The links could not be saved.",
+      "risks": "Risks",
+      "assets": "Assets",
+      "controls": "Controls",
+      "none": "None",
+      "deleted": "Deleted record",
+      "loading": "Loading links…",
+      "error": "The links could not be loaded.",
+      "searchControls": "Search controls",
+      "loadingControls": "Loading controls…",
+      "errorControls": "The controls could not be loaded.",
+      "emptyControls": "No internal controls.",
+      "controlsCeiling": "Only the first {count} controls are offered.",
+      "suggested": "Risks already linked to the chosen assets",
+      "suggestedTag": "Suggested"
+    },
+    "linked": {
+      "title": "Incidents",
+      "loading": "Loading incidents…",
+      "error": "The incidents could not be loaded.",
+      "empty": "No linked incident.",
+      "open": "Open incident {ref}"
     }
   }
 }

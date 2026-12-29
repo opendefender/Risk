@@ -72,9 +72,9 @@ owner's grid (D-078) gives Free the 10 most relevant threats, 10 AI requests a
 month and 3 vendors; each ships with its own issue, and this page changes when
 the code applies it.
 
-**SSO / SAML** is not sold on any plan today. SAML sign-in is switched off
-(#866) and OAuth providers are configured per deployment, so there is no
-tenant SSO for a plan to include. It returns with #1045.
+**SSO / SAML** is not sold on any plan today. OAuth and SAML providers are
+configured per deployment, by the operator, so there is no tenant SSO for a
+plan to include.
 
 ## Self-hosting is not the Free plan
 
@@ -95,7 +95,8 @@ self-hosted set (decision D-040):
 
 SSO is included on self-hosted: the operator configures Google, GitHub or
 Microsoft Entra with the `OAUTH2_*` variables, and accounts come from an
-invitation or an allowed domain. SAML is #1045. The full generated
+invitation or an allowed domain. One SAML 2.0 identity provider can be set with
+the `SAML2_*` variables. The full generated
 table is in [SELF_HOSTING.md](SELF_HOSTING.md#what-a-self-hosted-instance-includes).
 Nothing is paid for, and no licence key is involved.
 

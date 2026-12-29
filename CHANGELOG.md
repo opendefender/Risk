@@ -9,12 +9,21 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
+  institutions COBAC supervises, next to COBAC R-2016/04 and separate from it. Onboarding
+  suggests it to CEMAC countries and for the COBAC goal. Articles 35 and 41 are not covered
+  and the text used is not the official publication; the framework says so, and has not been
+  reviewed by a professional.
+- The framework import picker shows what each framework covers before you import it (#1892).
 - **Accounts that sign in with a provider** (#1165): an invitation can be accepted with
   Google, GitHub or Microsoft instead of a password, when the provider has verified the
   invited address. Operators can also set `OAUTH2_ALLOWED_DOMAINS` and
   `OAUTH2_DEFAULT_ORGANIZATION` so that a verified address on their domain gets an account,
   with no permission, at first sign-in. This is off by default, and a wrong value stops the
   boot. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#sso-accounts).
+- **SAML 2.0 sign-in is back** (#1045), with one identity provider per deployment, set with the
+  `SAML2_*` variables and off by default. A response is accepted only if it is signed, on the
+  response or on the assertion, and answers a sign-in started here. See [docs/SAML_OAUTH2_INTEGRATION.md](docs/SAML_OAUTH2_INTEGRATION.md).
 - **UMOA cybersecurity framework** (#1891): Circulaire n°011-2026/CB/CS of the UMOA Banking
   Commission, in force on 1 January 2027, is importable: 107 controls on articles 4 to 46
   and 49, each citing its article. It is suggested at onboarding to banking and finance

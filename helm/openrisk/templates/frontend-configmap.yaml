@@ -84,6 +84,9 @@ data:
         # API proxy
         location /api/ {
           proxy_pass http://backend;
+          # The API's own body ceiling; nginx's 1 MB default refused evidence
+          # files the product accepts, up to 3 MB (#1924).
+          client_max_body_size 4m;
           proxy_set_header Host $host;
           proxy_set_header X-Real-IP $remote_addr;
           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

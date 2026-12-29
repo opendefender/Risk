@@ -91,8 +91,9 @@ administrator created?
 - While the setup is pending, `POST /auth/register` answers 403 `setup_pending`. Without it a stranger
   could register on an unclaimed install, users would stop being empty and `/setup` would close for good.
   Fail closed: if the check errors, registration fails. No other path creates a user before setup
-  (OAuth2 only links existing accounts, SAML2 is off, invitations and `POST /users` need a signed-in
-  administrator, the demo seed writes no user).
+  (OAuth2 and SAML2 create an account only from an invitation or inside an organisation that already
+  exists, #1165 and #1045; invitations and `POST /users` need a signed-in administrator, the demo seed
+  writes no user).
 - Installs that already have an administrator are untouched. The boot warning about the retired default
   password now checks `admin@opendefender.io`, `admin@opendefender.app` and `INITIAL_ADMIN_EMAIL`.
 - CI, E2E, DAST and the dev setup set `INITIAL_ADMIN_EMAIL=admin@openrisk.test` (`.test` is reserved by
@@ -108,6 +109,69 @@ ships, every new install depends on a mailbox of the project, which cannot be de
 
 **Overturn by** — Re-open #1917. Option 2 is the fallback: remove `/setup` and make `INITIAL_ADMIN_EMAIL`
 required in the compose file and the chart.
+
+### D-171 — Account email change: confirm the new address, notify the old, end every session (#1916) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — under D-089.
+1. **Instant change or confirmation.** Options: (A) change `users.email` as soon as the password is
+   re-proved; (B) send a one-hour, single-use link to the NEW address and change it on confirmation.
+   **Chosen: B.** A typo in A locks the owner out of reset mail, and a stolen session could redirect the
+   account to a mailbox the thief controls without ever proving it. The old address also gets a notice
+   at request time (new address partly masked) and one after the change.
+2. **Taken address: 409 or identical answer.** Options: (A) answer the same whether or not the address
+   is used, and tell the owner by mail; (B) answer 409 `email_taken`. **Chosen: B**, consistent with
+   D-073, which already discloses registered addresses at sign-up. The requester is authenticated and
+   has just re-proved the password, and the request is capped at 5 per user per hour. The address is
+   re-checked at confirmation, inside the same transaction that claims the token and writes the new
+   address: if another account took it meanwhile the answer is 409 and the token stays spent.
+3. **Sessions.** Every session of the user is revoked on confirmation, after the commit; the old address
+   is told. The confirming browser is not given a new session: the user signs in with the new address.
+4. **A password reset or change cancels pending changes.** A link requested with the old credentials
+   must not outlive them: an attacker holding the password and a session could otherwise request a
+   change to their own address, wait for the owner to reset the password after the notice, and still
+   confirm. A completed reset and an in-session password change spend every unused change link of the
+   user, and the notice to the old address links to the password reset and says that resetting cancels
+   the request. Conversely, confirming an email change spends the user's outstanding password-reset
+   links (inside the same transaction): they were issued to the old mailbox.
+5. **Refused attempts count.** A 409 `email_taken` is recorded as an already-spent row, so the cap of
+   5 per user per hour answers 429 whatever the outcome, and a refused attempt never cancels a valid
+   pending link. The count and the insert run in one transaction holding a `FOR UPDATE` lock on the
+   user's row, so concurrent requests cannot exceed the cap. The audit entry of a confirmed change
+   carries keyed hashes of the old and new address, never the addresses.
+6. **SSO-only accounts are refused** (409 `no_local_password`, as for the password change): their address
+   belongs to the identity provider. OAuth links identify by provider subject, so a changed address
+   does not break them.
+7. **Out of scope.** An administrator changing another member's email. An account's email stays global
+   (`users` has no `tenant_id`); the new table `email_change_tokens` is keyed by `user_id` and every
+   query filters on the signed-in user's id or on the token hash.
+
+---
+
+### D-169 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — for #1892, under D-089.
+**Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
+read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
+**Options** — (a) wait for the official PDF; (b) ship the 40 articles read, `unreviewed`, with the source and
+the two missing articles stated in the product; (c) fill 35 and 41 from summaries.
+**Choice: (b).** It is the source `cobac` (R-2016/04) already rests on, and the text was
+adopted on 13 December 2024 (its entry into force has not been read). (c) is excluded: nothing regulatory is written from memory or from a summary (D-002).
+It is a separate catalogue, not a new version of `cobac`: art. 1 says the two regulations add up.
+**Consequence** — a compliance score on this framework does not measure articles 35 and 41. The catalogue
+description says so. Reading the official text, then adding the two articles, is a MINOR content version.
+**Overturn** — set `Available: false` in `catalog_cobac_2024.go`; frameworks already imported keep their rows.
+
+### D-168 — SAML library, and how far SAML goes in its first version (#1045) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — `github.com/crewjam/saml` 0.6.5 with `goxmldsig` 1.6.2 or later; sign-in
+started from the product only; one identity provider per deployment, from a local metadata file.
+
+**Question** — which maintained library verifies assertions, and which SAML features ship first.
+
+**Options** — `crewjam/saml`, `russellhaering/gosaml2`, or our own code. Both libraries are maintained and
+permissively licensed. Responses started at the provider: accept or refuse. Provider per organisation or per
+deployment.
+
+**Reason** — `crewjam/saml` covers every check of #1045 and can issue signed assertions in the tests. A
+response that answers no request cannot be tied to a browser, so it is refused. One provider per deployment
+matches how OAuth is configured today. Details and limits: `docs/adr/0018-saml-service-provider-library.md`.
 ### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
 
 Decided (agent, 2026-12-28).

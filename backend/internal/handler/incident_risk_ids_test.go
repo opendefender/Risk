@@ -11,10 +11,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/service"
 	"github.com/opendefender/openrisk/internal/testsupport/sqliteschema"
 )
 
@@ -66,4 +68,31 @@ func TestCreateIncidentRoute_RiskIDsMustBeTheTenants(t *testing.T) {
 	okStatus, _ := post(own.ID.String())
 	require.Equal(t, 201, okStatus)
 	require.EqualValues(t, 1, count())
+}
+
+// #1878: the reporter is resolved to a name, so a declaration with no
+// authenticated user is refused rather than filed under a body-supplied id.
+func TestCreateIncidentRoute_Unauthorized_NoUser(t *testing.T) {
+	db := setupIncidentDB(t)
+	h := NewIncidentHandler(service.NewIncidentService(db))
+	app := fiber.New()
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("tenant_id", uuid.NewString())
+		return c.Next()
+	})
+	app.Post("/incidents", h.CreateIncident)
+
+	req := httptest.NewRequest(http.MethodPost, "/incidents", mustJSON(t, map[string]any{
+		"title": "i", "description": "d", "incident_type": "breach", "severity": "high",
+		"reported_by": uuid.NewString(),
+	}))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+
+	var n int64
+	require.NoError(t, db.Model(&domain.Incident{}).Count(&n).Error)
+	require.Zero(t, n)
 }

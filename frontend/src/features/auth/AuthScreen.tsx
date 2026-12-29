@@ -17,7 +17,13 @@ import { useAuthStore } from '../../hooks/useAuthStore';
 import { landingForBusinessRole } from '../../shared/navModel';
 import { useUIStore } from '../../store/uiStore';
 import { authCopy, providerLabel, type OAuthErrorCode } from './authStrings';
-import { challengeMFA, setupMFA, verifyMFA } from './authService';
+import {
+  challengeMFA,
+  configuredOAuthProviders,
+  providerSignInUrl,
+  setupMFA,
+  verifyMFA,
+} from './authService';
 import { classifyChallengeRefusal, minutesToWait } from './challengeRefusal';
 import { OtpField, sanitiseCode } from '../../shared/ds';
 import { useSetupRedirect } from '../setup/useSetupRedirect';
@@ -202,9 +208,23 @@ function LoginForm({
   // Only the providers this deployment configured get a button (#1863).
   const oauthProviders = useOAuthProviders();
   const startOAuth = (provider: string) => {
-    const base = api.defaults.baseURL ?? '';
-    window.location.href = `${base}/auth/oauth2/login/${provider}?lang=${lang}`;
+    window.location.href = providerSignInUrl(provider, lang);
   };
+
+  // SAML exists only where the operator set it up, so its button does too. If the
+  // list cannot be read, the other ways in still work and nothing is said.
+  const [samlOn, setSamlOn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    configuredOAuthProviders()
+      .then((p) => {
+        if (!cancelled) setSamlOn(p.includes('saml2'));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (mfa) {
     // The address and password stay filled in: signing in again is one click,
@@ -315,7 +335,7 @@ function LoginForm({
         </button>
       </div>
 
-      {oauthProviders.length > 0 && (
+      {(oauthProviders.length > 0 || samlOn) && (
         <>
           <div className="flex items-center gap-3 my-[18px]" style={cascade(5, reduced)}>
             <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
@@ -327,7 +347,7 @@ function LoginForm({
             className="grid gap-2.5 mb-2"
             style={{
               ...cascade(6, reduced),
-              gridTemplateColumns: `repeat(${oauthProviders.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${Math.max(oauthProviders.length, 1)}, minmax(0, 1fr))`,
             }}
           >
             {oauthProviders.map((id) => (
@@ -345,6 +365,21 @@ function LoginForm({
                 {OAUTH_PROVIDER_LABELS[id]}
               </button>
             ))}
+            {samlOn && (
+              <button
+                type="button"
+                data-testid="oauth-saml2"
+                onClick={() => startOAuth('saml2')}
+                className="h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center hover:bg-hover transition-colors"
+                style={{
+                  gridColumn: '1 / -1',
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-elevated)',
+                }}
+              >
+                {copy.continueWithSaml}
+              </button>
+            )}
           </div>
         </>
       )}

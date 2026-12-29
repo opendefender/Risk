@@ -70,6 +70,37 @@ func (m *Mailer) SendPasswordChanged(ctx context.Context, to, fullName, locale s
 	return m.sender.SendEmail(ctx, to, c.subject, m.render(c))
 }
 
+// SendEmailChangeLink delivers the confirmation link to the NEW address (#1916).
+// It is the only proof that the requester controls that mailbox.
+func (m *Mailer) SendEmailChangeLink(ctx context.Context, to, fullName, link, locale string) error {
+	if m == nil || m.sender == nil {
+		return nil
+	}
+	c := emailChangeLinkCopy(locale, displayName(fullName, locale), link)
+	return m.sender.SendEmail(ctx, to, c.subject, m.render(c))
+}
+
+// SendEmailChangeRequested tells the CURRENT address that a change was asked
+// for, with the new address partly masked (#1916). Someone holding a stolen
+// session must not be able to move the account without its owner hearing of it.
+func (m *Mailer) SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error {
+	if m == nil || m.sender == nil {
+		return nil
+	}
+	c := emailChangeRequestedCopy(locale, displayName(fullName, locale), maskedNewEmail, resetURL)
+	return m.sender.SendEmail(ctx, to, c.subject, m.render(c))
+}
+
+// SendEmailChanged tells the OLD address that the change was confirmed and every
+// session ended (#1916).
+func (m *Mailer) SendEmailChanged(ctx context.Context, to, fullName, maskedNewEmail, locale string) error {
+	if m == nil || m.sender == nil {
+		return nil
+	}
+	c := emailChangedCopy(locale, displayName(fullName, locale), maskedNewEmail)
+	return m.sender.SendEmail(ctx, to, c.subject, m.render(c))
+}
+
 // SendMFADisabled tells the owner that two-factor authentication was turned off
 // (#754).
 //
@@ -244,6 +275,84 @@ func passwordChangedCopy(locale, name string) copyBlock {
 			"Le mot de passe de ce compte OpenDefender Risk vient d'être modifié depuis une session ouverte. Cet appareil reste connecté ; tous les autres ont été déconnectés.",
 		},
 		footnote: "Si vous n'êtes pas à l'origine de ce changement, votre compte est compromis : réinitialisez immédiatement votre mot de passe depuis la page de connexion et contactez votre administrateur OpenDefender Risk.",
+	}
+}
+
+func emailChangeLinkCopy(locale, name, link string) copyBlock {
+	minutes := 60 // mirrors domain.EmailChangeTTL
+	if locale == "en" {
+		return copyBlock{
+			subject: "Confirm your new OpenDefender Risk email address",
+			heading: "Confirm your new email address",
+			paragraphs: []string{
+				fmt.Sprintf("Hello %s,", name),
+				fmt.Sprintf("Someone asked to use this address as the sign-in email of an OpenDefender Risk account. Confirm with the button below. The link works once and expires in %d minutes. Every active session will be signed out when you confirm.", minutes),
+			},
+			ctaLabel: "Confirm this address",
+			ctaURL:   link,
+			footnote: "If you didn't ask for this, ignore this email: nothing changes until the link is used.",
+		}
+	}
+	return copyBlock{
+		subject: "Confirmez votre nouvelle adresse e-mail OpenDefender Risk",
+		heading: "Confirmez votre nouvelle adresse e-mail",
+		paragraphs: []string{
+			fmt.Sprintf("Bonjour %s,", name),
+			fmt.Sprintf("Quelqu'un a demandé à utiliser cette adresse comme e-mail de connexion d'un compte OpenDefender Risk. Confirmez avec le bouton ci-dessous. Le lien est à usage unique et expire dans %d minutes. Toutes les sessions actives seront déconnectées à la confirmation.", minutes),
+		},
+		ctaLabel: "Confirmer cette adresse",
+		ctaURL:   link,
+		footnote: "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : rien ne change tant que le lien n'est pas utilisé.",
+	}
+}
+
+func emailChangeRequestedCopy(locale, name, masked, resetURL string) copyBlock {
+	if locale == "en" {
+		return copyBlock{
+			subject: "A change of email address was requested on your OpenDefender Risk account",
+			heading: "A new email address was requested",
+			paragraphs: []string{
+				fmt.Sprintf("Hello %s,", name),
+				fmt.Sprintf("From a signed-in session, with your password, someone asked to move this OpenDefender Risk account to %s. Nothing changes until the link sent to that address is used; it expires in one hour. Resetting your password cancels this request.", masked),
+			},
+			ctaLabel: "Reset my password",
+			ctaURL:   resetURL,
+			footnote: "If this wasn't you, your account is at risk: reset your password immediately from the sign-in page and contact your OpenDefender Risk administrator.",
+		}
+	}
+	return copyBlock{
+		subject: "Un changement d'adresse e-mail a été demandé sur votre compte OpenDefender Risk",
+		heading: "Une nouvelle adresse e-mail a été demandée",
+		paragraphs: []string{
+			fmt.Sprintf("Bonjour %s,", name),
+			fmt.Sprintf("Depuis une session ouverte, avec votre mot de passe, quelqu'un a demandé à déplacer ce compte OpenDefender Risk vers %s. Rien ne change tant que le lien envoyé à cette adresse n'est pas utilisé ; il expire dans une heure. Réinitialiser votre mot de passe annule cette demande.", masked),
+		},
+		ctaLabel: "Réinitialiser mon mot de passe",
+		ctaURL:   resetURL,
+		footnote: "Si vous n'êtes pas à l'origine de cette demande, votre compte est compromis : réinitialisez immédiatement votre mot de passe depuis la page de connexion et contactez votre administrateur OpenDefender Risk.",
+	}
+}
+
+func emailChangedCopy(locale, name, masked string) copyBlock {
+	if locale == "en" {
+		return copyBlock{
+			subject: "The email address of your OpenDefender Risk account was changed",
+			heading: "Your account email was changed",
+			paragraphs: []string{
+				fmt.Sprintf("Hello %s,", name),
+				fmt.Sprintf("The sign-in email of this OpenDefender Risk account is now %s, and every active session was signed out. This address no longer receives this account's mail, including password-reset links.", masked),
+			},
+			footnote: "If this wasn't you, contact your OpenDefender Risk administrator immediately.",
+		}
+	}
+	return copyBlock{
+		subject: "L'adresse e-mail de votre compte OpenDefender Risk a été modifiée",
+		heading: "L'e-mail de votre compte a été modifié",
+		paragraphs: []string{
+			fmt.Sprintf("Bonjour %s,", name),
+			fmt.Sprintf("L'e-mail de connexion de ce compte OpenDefender Risk est désormais %s, et toutes les sessions actives ont été déconnectées. Cette adresse ne reçoit plus les e-mails de ce compte, liens de réinitialisation de mot de passe compris.", masked),
+		},
+		footnote: "Si vous n'êtes pas à l'origine de ce changement, contactez immédiatement votre administrateur OpenDefender Risk.",
 	}
 }
 

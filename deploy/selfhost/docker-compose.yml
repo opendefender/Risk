@@ -119,6 +119,10 @@ services:
       OAUTH2_AZURE_TENANT_ID: ${OAUTH2_AZURE_TENANT_ID:-}
       OAUTH2_ALLOWED_DOMAINS: ${OAUTH2_ALLOWED_DOMAINS:-}
       OAUTH2_DEFAULT_ORGANIZATION: ${OAUTH2_DEFAULT_ORGANIZATION:-}
+      SAML2_IDP_METADATA_FILE: ${SAML2_IDP_METADATA_FILE:-}
+      SAML2_SP_ENTITY_ID: ${SAML2_SP_ENTITY_ID:-}
+      SAML2_ACS_URL: ${SAML2_ACS_URL:-}
+      SAML2_EMAIL_ATTRIBUTE: ${SAML2_EMAIL_ATTRIBUTE:-}
       # --- Open-core commercialisation (all optional) ---
       # Payment gateways. Empty ⇒ Free plan + manual upgrades (honest, no fake URL).
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}

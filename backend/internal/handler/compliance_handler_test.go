@@ -494,7 +494,7 @@ func TestListCatalogs_IncludesISO27001AndPlaceholders(t *testing.T) {
 	require.Equal(t, "unreviewed", byKey["iso27001-2022"].Review.Status)
 
 	// African regulatory frameworks are now real, available catalogs.
-	for _, key := range []string{"cobac", "bceao", "antic-cm"} {
+	for _, key := range []string{"cobac", "cobac-r-2024-01", "bceao", "antic-cm"} {
 		require.Contains(t, byKey, key)
 		require.True(t, byKey[key].Available, "catalog %q must be marked available", key)
 		require.Greater(t, byKey[key].ControlCount, 0, "catalog %q must carry controls", key)
@@ -548,6 +548,58 @@ func TestImportCatalog_WithdrawnIsRefusedWithItsReason(t *testing.T) {
 		"the refusal must say the catalog was withdrawn")
 	require.Contains(t, string(body), "CM-LOI-2024-017-reconstruction.md",
 		"the refusal must point at the work that would bring it back")
+}
+
+// #1892: the two COBAC regulations import into two frameworks of one tenant. Importing
+// R-2024/01 brings its controls, each citing its article, and leaves R-2016/04 as it was.
+func TestImportCatalog_COBAC2024_NextToR2016(t *testing.T) {
+	db := setupComplianceSchema(t)
+	store, err := storage.NewLocalStorage(t.TempDir())
+	require.NoError(t, err)
+	app := buildComplianceApp(t, db, store, uuid.New(), "admin")
+
+	post := func(path string, body map[string]string, want int) []byte {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, path, mustJSON(t, body))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := app.Test(req, -1)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		raw, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		require.Equal(t, want, resp.StatusCode, string(raw))
+		return raw
+	}
+	controlsOf := func(id string) []domain.ComplianceControl {
+		t.Helper()
+		resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/compliance/frameworks/"+id+"/controls", nil), -1)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		require.Equal(t, 200, resp.StatusCode)
+		var controls []domain.ComplianceControl
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&controls))
+		return controls
+	}
+	importInto := func(name, version, key string) string {
+		t.Helper()
+		var fw domain.ComplianceFramework
+		require.NoError(t, json.Unmarshal(post("/api/v1/compliance/frameworks",
+			map[string]string{"name": name, "version": version}, 201), &fw))
+		post("/api/v1/compliance/frameworks/"+fw.ID.String()+"/import-catalog",
+			map[string]string{"catalog_key": key}, 200)
+		return fw.ID.String()
+	}
+
+	old := importInto("COBAC contrôle interne", "R-2016/04", "cobac")
+	before := controlsOf(old)
+	require.NotEmpty(t, before)
+
+	it := controlsOf(importInto("COBAC risque informatique", "R-2024/01", "cobac-r-2024-01"))
+	require.Len(t, it, 85)
+	for _, c := range it {
+		require.Contains(t, c.SourceReference, "Règlement COBAC R-2024/01, art. ", c.ReferenceCode)
+	}
+	require.ElementsMatch(t, before, controlsOf(old), "importing R-2024/01 must not touch R-2016/04")
 }
 
 // TestImportCatalog_AdminSuccess_AnalystForbidden is the automated proof of ROADMAP.md's M2

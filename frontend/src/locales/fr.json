@@ -2799,7 +2799,40 @@
       "derivation": "L'assurance part de la méthode de collecte, un niveau plus bas si la signature n'est pas vérifiée, deux niveaux plus bas sans signature.",
       "methodUnknown": "Méthode inconnue"
     },
-    "extendValidityDate": "Nouvelle date de validité"
+    "extendValidityDate": "Nouvelle date de validité",
+    "upload": {
+      "files": "Fichiers",
+      "nothingAttached": "Ajoutez un fichier, un lien ou une description : sans quoi cette preuve ne prouve rien.",
+      "controlsSelected": {
+        "one": "{count} contrôle sélectionné",
+        "other": "{count} contrôles sélectionnés"
+      },
+      "choose": "Choisir des fichiers, ou les déposer ici",
+      "drop": "Déposez les fichiers ici",
+      "hint": "Facultatif : une preuve peut être un lien ou une déclaration écrite. 3 Mo maximum par fichier.",
+      "manyHint": "Chaque fichier est enregistré comme une preuve distincte, avec les mêmes informations.",
+      "titleManyHint": "Avec plusieurs fichiers, le nom du fichier est ajouté à l'intitulé.",
+      "remove": "Retirer {name}",
+      "progress": "Envoi de {name}",
+      "queued": "En attente",
+      "uploading": "{percent} %",
+      "saving": "Enregistrement…",
+      "done": "Enregistré",
+      "failed": "Non enregistré",
+      "tooLarge": "Ce fichier dépasse 3 Mo.",
+      "empty": "Ce fichier est vide.",
+      "removeRefused": "Retirez les fichiers qui ne peuvent pas être envoyés avant d'enregistrer.",
+      "summary": {
+        "one": "Fichier enregistré : {done} sur {count}",
+        "other": "Fichiers enregistrés : {done} sur {count}"
+      },
+      "partial": "Certains fichiers n'ont pas été enregistrés. Ceux qui le sont déjà ne seront pas renvoyés.",
+      "retry": "Réessayer",
+      "recorded": {
+        "one": "Preuve enregistrée",
+        "other": "{count} preuves enregistrées"
+      }
+    }
   },
   "boardReport": {
     "generate": {
@@ -2869,6 +2902,138 @@
       "generic": "Le compte n'a pas pu être créé. Rien n'a été consommé : votre jeton d'installation reste valable. Réessayez.",
       "alreadyDone": "Un compte administrateur existe déjà. Connectez-vous.",
       "notAvailable": "L'installation est fermée sur ce serveur. Connectez-vous."
+    }
+  },
+  "accountEmail": {
+    "section": "Adresse e-mail",
+    "change": "Modifier",
+    "title": "Modifier votre adresse e-mail",
+    "subtitle": "Nous enverrons un lien de confirmation à la nouvelle adresse.",
+    "current": "Adresse actuelle",
+    "newEmail": "Nouvelle adresse e-mail",
+    "password": "Mot de passe actuel",
+    "submit": "Envoyer le lien",
+    "submitting": "Envoi…",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "done": "Terminé",
+    "emailRequired": "Saisissez la nouvelle adresse e-mail.",
+    "emailInvalid": "Saisissez une adresse e-mail valide.",
+    "passwordRequired": "Saisissez votre mot de passe actuel.",
+    "sameEmail": "C’est déjà votre adresse e-mail.",
+    "sentTitle": "Consultez votre boîte de réception",
+    "sentBody": "Un lien de confirmation a été envoyé à {email}. Il est valable une heure et ne peut servir qu’une fois.",
+    "sentUnchanged": "Votre adresse e-mail reste inchangée tant que vous n’avez pas confirmé le lien.",
+    "managedByIdp": "Ce compte se connecte via votre fournisseur d’identité : son adresse e-mail y est gérée.",
+    "errWrongPassword": "Le mot de passe actuel est incorrect.",
+    "errInvalidEmail": "Cette adresse e-mail n’est pas valide.",
+    "errSameEmail": "C’est déjà votre adresse e-mail.",
+    "errTaken": "Cette adresse est déjà utilisée par un autre compte.",
+    "errRateLimited": "Trop de demandes. Réessayez dans {minutes} min.",
+    "errRateLimitedLater": "Trop de demandes. Réessayez dans un moment.",
+    "errGeneric": "Impossible d’envoyer le lien. Réessayez.",
+    "confirm": {
+      "loading": "Confirmation de votre nouvelle adresse e-mail…",
+      "successTitle": "Adresse e-mail modifiée",
+      "successBody": "Votre compte utilise désormais {email}. Par sécurité, toutes les sessions ont été fermées : reconnectez-vous avec la nouvelle adresse.",
+      "successBodyNoRevoke": "Votre compte utilise désormais {email}, mais vos autres sessions n’ont pas pu être fermées. Reconnectez-vous avec la nouvelle adresse, puis changez votre mot de passe depuis Paramètres > Sécurité.",
+      "signIn": "Se connecter",
+      "invalidTitle": "Ce lien n’est pas valide",
+      "invalidBody": "Le lien est inconnu, expiré ou déjà utilisé. Demandez-en un nouveau depuis les Paramètres.",
+      "takenTitle": "Adresse plus disponible",
+      "takenBody": "Un autre compte a pris cette adresse entre-temps. Votre adresse e-mail n’a pas été modifiée.",
+      "missingTitle": "Lien incomplet",
+      "missingBody": "Cette page a besoin du lien de l’e-mail de confirmation. Rouvrez-le depuis votre boîte de réception.",
+      "errorTitle": "Confirmation impossible",
+      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien."
+    }
+  },
+  "incidents": {
+    "declare": {
+      "assets": "Actifs concernés",
+      "risks": "Risques réalisés",
+      "risksHint": "Les actions correctives du post-mortem viendront s’y rattacher.",
+      "searchAssets": "Rechercher un actif",
+      "searchRisks": "Rechercher un risque",
+      "loadingAssets": "Chargement de l’inventaire…",
+      "loadingRisks": "Chargement du registre…",
+      "errorAssets": "L’inventaire n’a pas pu être chargé. Vous pouvez déclarer l’incident sans actif et le relier plus tard.",
+      "errorRisks": "Le registre n’a pas pu être chargé. Vous pouvez déclarer l’incident sans risque et le relier plus tard.",
+      "retry": "Réessayer",
+      "emptyAssets": "Aucun actif dans l’inventaire.",
+      "emptyRisks": "Aucun risque au registre.",
+      "noMatch": "Aucun résultat pour cette recherche.",
+      "moreRisks": "{shown} risques affichés sur {total}. Affinez la recherche pour trouver les autres.",
+      "selected": "{count} sélectionné(s)",
+      "descriptionRequired": "Décrivez ce que l’on sait, même en une phrase.",
+      "titleRequired": "Donnez un titre d’au moins 3 caractères."
+    },
+    "reporterDeleted": "Utilisateur supprimé",
+    "timeline": {
+      "created": "Incident déclaré",
+      "openedAutomatically": "Incident ouvert automatiquement",
+      "byRule": " par la règle « {rule} »",
+      "linked": {
+        "risk": "Risque relié : {name}",
+        "asset": "Actif relié : {name}",
+        "control": "Contrôle relié : {name}"
+      },
+      "unlinked": {
+        "risk": "Risque retiré : {name}",
+        "asset": "Actif retiré : {name}",
+        "control": "Contrôle retiré : {name}"
+      }
+    },
+    "type": {
+      "breach": "Violation de données",
+      "attack": "Attaque",
+      "vulnerability": "Vulnérabilité",
+      "data_loss": "Perte de données",
+      "phishing": "Hameçonnage",
+      "malware": "Logiciel malveillant",
+      "unspecified": "Autre"
+    },
+    "role": {
+      "admin": "Administrateur",
+      "rssi": "RSSI",
+      "dsi": "DSI",
+      "security_analyst": "Analyste sécurité"
+    },
+    "channel": {
+      "in_app": "Dans l’application",
+      "email": "E-mail",
+      "slack": "Slack",
+      "teams": "Teams",
+      "sms": "SMS"
+    },
+    "links": {
+      "title": "Liens",
+      "edit": "Modifier les liens",
+      "save": "Enregistrer les liens",
+      "cancel": "Annuler",
+      "saved": "Liens enregistrés.",
+      "saveFailed": "Les liens n’ont pas pu être enregistrés.",
+      "risks": "Risques",
+      "assets": "Actifs",
+      "controls": "Contrôles",
+      "none": "Aucun",
+      "deleted": "Élément supprimé",
+      "loading": "Chargement des liens…",
+      "error": "Les liens n’ont pas pu être chargés.",
+      "searchControls": "Rechercher un contrôle",
+      "loadingControls": "Chargement des contrôles…",
+      "errorControls": "Les contrôles n’ont pas pu être chargés.",
+      "emptyControls": "Aucun contrôle interne.",
+      "controlsCeiling": "Seuls les {count} premiers contrôles sont proposés.",
+      "suggested": "Risques déjà liés aux actifs choisis",
+      "suggestedTag": "Suggéré"
+    },
+    "linked": {
+      "title": "Incidents",
+      "loading": "Chargement des incidents…",
+      "error": "Les incidents n’ont pas pu être chargés.",
+      "empty": "Aucun incident relié.",
+      "open": "Ouvrir l’incident {ref}"
     }
   }
 }

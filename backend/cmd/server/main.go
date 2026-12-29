@@ -93,6 +93,7 @@ import (
 	"github.com/opendefender/openrisk/internal/infrastructure/osv"
 	redisclient "github.com/opendefender/openrisk/internal/infrastructure/redis"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
+	"github.com/opendefender/openrisk/internal/infrastructure/samlsp"
 	"github.com/opendefender/openrisk/internal/infrastructure/scanmitigation"
 	"github.com/opendefender/openrisk/internal/infrastructure/setuptoken"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
@@ -857,6 +858,22 @@ func main() {
 			<-ticker.C
 		}
 	}()
+	emailChangeRepo := repository.NewGormEmailChangeRepository(database.DB)
+	// #1916: a pending email change is read only inside its hourly cap's window
+	// and its link's life; past both the row is deleted. Hourly, idempotent.
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			cutoff := time.Now().Add(-domain.EmailChangeWindow)
+			if n, err := emailChangeRepo.DeleteExpiredBefore(context.Background(), cutoff); err != nil {
+				log.Printf("email change purge error: %v", err)
+			} else if n > 0 {
+				log.Printf("email change purge: deleted %d expired request(s)", n)
+			}
+			<-ticker.C
+		}
+	}()
 	oauthLinkRepo := repository.NewGormOAuthLinkRepository(database.DB)
 
 	// Initialize use cases. Login enforces MFA when the user has a verified secret,
@@ -987,12 +1004,20 @@ func main() {
 		WithProviderLinks(oauthLinkRepo)
 	confirmResetUseCase := auth.NewConfirmPasswordResetUseCase(
 		userRepo, passwordResetRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	).WithLoginLockClearer(loginAttemptStore).WithProviderLinks(oauthLinkRepo)
+	).WithLoginLockClearer(loginAttemptStore).WithEmailChangeCanceller(emailChangeRepo).
+		WithProviderLinks(oauthLinkRepo)
 	passwordHandler := authhandler.NewPasswordHandler(
 		requestResetUseCase, confirmResetUseCase, passwordPolicy, appBaseURL, authAudit,
 	).WithChangePassword(auth.NewChangePasswordUseCase(
 		userRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	)).WithTrustedDevices(deviceCookies)
+	).WithEmailChangeCanceller(emailChangeRepo)).WithTrustedDevices(deviceCookies)
+
+	// Account email change (#1916, D-171).
+	emailChangeHandler := authhandler.NewEmailChangeHandler(
+		auth.NewRequestEmailChangeUseCase(userRepo, emailChangeRepo, passwordHasher, securityMailer),
+		auth.NewConfirmEmailChangeUseCase(userRepo, emailChangeRepo, tokenManager, securityMailer),
+		appBaseURL, authAudit,
+	)
 
 	// First-administrator setup (#1917, D-172). The token is read from the file
 	// the boot seed wrote (SETUP_TOKEN_FILE), so a restarted process or another
@@ -1046,6 +1071,13 @@ func main() {
 	// password login (previously they minted HS256 tokens the RS256 middleware
 	// rejected) and are audited with the full field set.
 	handlers.InitializeOAuth2()
+	// SAML is off until SAML2_IDP_METADATA_FILE is set; set wrongly, it stops the
+	// boot instead of failing at the first sign-in (#1045).
+	samlProvider, err := samlsp.New(samlsp.ConfigFromEnv())
+	if err != nil {
+		log.Fatalf("FATAL: SAML sign-in is misconfigured: %v", err)
+	}
+	handlers.ConfigureSAML2(samlProvider)
 	handlers.SetSSOTokenManager(tokenManager, authAudit, userRepo, orgRepo)
 	// GHSA-rv5c-pr27-gpxh — SSO passes the same MFA gate as password login.
 	handlers.SetSSOSecondFactor(loginUseCase)
@@ -1124,6 +1156,9 @@ func main() {
 	api.Post("/auth/password/forgot", authLimits.Reset, passwordHandler.ForgotPassword)
 	api.Post("/auth/password/reset", authLimits.Reset, passwordHandler.ResetPassword)
 	api.Post("/auth/password/check", authLimits.Check, passwordHandler.CheckPassword)
+	// Confirmation of an account email change (#1916): public, the link's token
+	// is the credential. Same per-IP bucket as the password reset.
+	api.Post("/auth/email/confirm", authLimits.Reset, emailChangeHandler.ConfirmChange)
 
 	// --- First-administrator setup (public, #1917) ---
 	// /setup/status says only whether the page is open. /setup/admin takes the
@@ -1468,6 +1503,9 @@ func main() {
 	// behind the auth rate limiter so a wrong current password spends the same
 	// budget a failed sign-in does.
 	protected.Post("/auth/password/change", authLimits.Reauth, passwordHandler.ChangePassword)
+	// Account email change (#1916, D-171): re-proves the current password, sends
+	// a link to the new address. Acts on the session's own user.
+	protected.Post("/auth/email/change", authLimits.Reauth, emailChangeHandler.RequestChange)
 	protected.Delete("/auth/sessions/:id", sessionHandler.RevokeSession)
 
 	// Organization switching — list the orgs the user may enter, and switch into
@@ -2819,6 +2857,7 @@ func main() {
 	incidentsGroup.Get("", incidentHandler.ListIncidents)
 	incidentsGroup.Get("/:id", incidentHandler.GetIncident)
 	incidentsGroup.Put("/:id", incidentUpdate, incidentHandler.UpdateIncident)
+	incidentsGroup.Put("/:id/links", incidentUpdate, incidentHandler.UpdateIncidentLinks)
 	incidentsGroup.Post("/:id/transfer-owner", incidentUpdate, ownershipTransferHandler.TransferIncidentOwner)
 	incidentsGroup.Delete("/:id", incidentDelete, incidentHandler.DeleteIncident)
 	incidentsGroup.Get("/:id/timeline", incidentHandler.GetIncidentTimeline)

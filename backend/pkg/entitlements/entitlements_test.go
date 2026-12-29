@@ -194,7 +194,7 @@ func TestMatrixIntegrity(t *testing.T) {
 	// Every marquee feature must be reachable on some plan, except the ones no
 	// plan sells yet, each with the reason.
 	notSold := map[Feature]string{
-		FeatSSO: "SAML is off since #866; tenant SSO comes back with #1045",
+		FeatSSO: "OAuth and SAML providers are set per deployment, not per tenant",
 	}
 	for _, f := range AllFeatures {
 		if _, ok := notSold[f]; ok {

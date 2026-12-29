@@ -94,8 +94,9 @@ deleted, and `/setup` closes for good: it answers 404 as soon as any user exists
 While the setup is pending, **self-registration is closed**: `POST /auth/register`
 answers 403 `setup_pending`. Otherwise a stranger could register first, users would no
 longer be empty, and `/setup` would close with the stranger owning the first tenant. No
-other path creates a user before the setup: sign-in through OAuth2 only links an existing
-account, SAML2 is off, invitations need a signed-in inviter, and `POST /users` needs an
+other path creates a user before the setup: sign-in through OAuth2 or SAML2 creates an
+account only from an invitation or inside an organisation that already exists, invitations
+need a signed-in inviter, and `POST /users` needs an
 administrator. You then sign in as usual. If two people submit at once, one wins and the other is
 told the account already exists. A wrong token is refused (403) and the route is
 rate limited (15 requests per 5 minutes per IP).
@@ -198,7 +199,7 @@ the code ever disagree. It is not a marketing table; it is the code.
 | Automation rules | yes | yes | yes | yes | yes |
 | AI advisor | advanced | — | yes | advanced | advanced |
 | Compliance frameworks | yes | yes | yes | yes | yes |
-| SSO (Google, GitHub, Microsoft Entra; SAML from #1045) | yes | — | — | — | — |
+| SSO (Google, GitHub, Microsoft Entra, SAML 2.0) | yes | — | — | — | — |
 | Multi-tenant | yes | — | — | — | yes |
 | On-premise entitlement | yes | — | — | — | yes |
 | Financial quantification | yes | basic | yes | yes | yes |
@@ -231,8 +232,10 @@ Two rows are worth reading closely:
   with Google, GitHub or Microsoft Entra and set the `OAUTH2_*` variables of
   `deploy/selfhost/.env.example`. Microsoft sign-in also needs
   `OAUTH2_AZURE_TENANT_ID` set to your own directory; without it the backend
-  keeps Microsoft off rather than admit any Entra tenant. SAML is off everywhere
-  until #1045. How people get an account is described next.
+  keeps Microsoft off rather than admit any Entra tenant. For a SAML 2.0 identity
+  provider, set the `SAML2_*` variables: see
+  [SAML_OAUTH2_INTEGRATION.md](SAML_OAUTH2_INTEGRATION.md). How people get an account
+  is described next.
 
 ### SSO accounts
 

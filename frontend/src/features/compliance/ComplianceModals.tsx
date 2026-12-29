@@ -502,6 +502,13 @@ export function ImportFrameworkDialog({
                         )
                       : tr('Contenu à venir', 'Content coming soon')}
                   </div>
+                  {/* What the catalogue covers and what it leaves out is part of
+                      the choice, so it is read before the import (#1892). */}
+                  {catalog.description && (
+                    <p className="text-[11.5px] text-ink-soft leading-relaxed mt-1">
+                      {catalog.description}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

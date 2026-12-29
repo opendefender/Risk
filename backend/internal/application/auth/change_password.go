@@ -74,6 +74,15 @@ type ChangePasswordUseCase struct {
 	policy   PasswordAssessor
 	sessions SessionReissuer
 	mailer   PasswordChangedMailer
+	// emailChanges cancels pending account email changes (#1916). Optional.
+	emailChanges PendingEmailChangeCanceller
+}
+
+// WithEmailChangeCanceller makes a password change cancel the user's pending
+// email changes (#1916).
+func (uc *ChangePasswordUseCase) WithEmailChangeCanceller(c PendingEmailChangeCanceller) *ChangePasswordUseCase {
+	uc.emailChanges = c
+	return uc
 }
 
 // NewChangePasswordUseCase builds the use case. sessions and mailer may be nil.
@@ -119,6 +128,12 @@ func (uc *ChangePasswordUseCase) Execute(ctx context.Context, in ChangePasswordI
 	}
 
 	out := &ChangePasswordOutput{}
+	// A link requested with the old password is dead the moment the new one is
+	// stored. A failure is reported at the end, after the sessions are ended.
+	var cancelErr error
+	if uc.emailChanges != nil {
+		cancelErr = uc.emailChanges.SpendPendingForUser(ctx, user.ID)
+	}
 	if uc.mailer != nil {
 		_ = uc.mailer.SendPasswordChanged(ctx, user.Email, user.FullName, normaliseLocale(in.Locale))
 	}
@@ -133,6 +148,9 @@ func (uc *ChangePasswordUseCase) Execute(ctx context.Context, in ChangePasswordI
 				out.TokenPair = pair
 			}
 		}
+	}
+	if cancelErr != nil {
+		return out, fmt.Errorf("password changed but pending email changes could not be cancelled: %w", cancelErr)
 	}
 	return out, nil
 }

@@ -15,25 +15,35 @@ import (
 
 // Incident represents a security incident
 type Incident struct {
-	ID             uint           `gorm:"primaryKey" json:"id"`
-	TenantID       string         `gorm:"index" json:"tenant_id"`
-	Title          string         `gorm:"index" json:"title"`
-	Description    string         `gorm:"type:text" json:"description"`
-	IncidentType   string         `json:"incident_type"`            // vulnerability, breach, attack, data_loss, etc
-	Severity       string         `gorm:"index" json:"severity"`    // critical, high, medium, low
-	Status         string         `gorm:"index" json:"status"`      // open, investigating, resolved, closed
-	Source         string         `json:"source"`                   // internal, external, third_party
-	ExternalID     string         `gorm:"index" json:"external_id"` // external system ref (TheHive, OpenCTI, etc)
-	ReportedBy     string         `json:"reported_by"`              // user who reported
-	AssignedTo     string         `json:"assigned_to"`              // Deprecated: free-text member, superseded by Ownership.AssigneeID
-	RiskID         *uint          `gorm:"index" json:"risk_id"`     // Deprecated: risks use UUIDs; see RiskIDs
-	ImpactedAssets datatypes.JSON `gorm:"type:jsonb" json:"impacted_assets"`
+	ID           uint   `gorm:"primaryKey" json:"id"`
+	TenantID     string `gorm:"index" json:"tenant_id"`
+	Title        string `gorm:"index" json:"title"`
+	Description  string `gorm:"type:text" json:"description"`
+	IncidentType string `json:"incident_type"`            // vulnerability, breach, attack, data_loss, etc
+	Severity     string `gorm:"index" json:"severity"`    // critical, high, medium, low
+	Status       string `gorm:"index" json:"status"`      // open, investigating, resolved, closed
+	Source       string `json:"source"`                   // internal, external, third_party
+	ExternalID   string `gorm:"index" json:"external_id"` // external system ref (TheHive, OpenCTI, etc)
+	ReportedBy   string `json:"reported_by"`              // user who reported
+	// ReporterName and ReporterDeleted are computed on read, never stored
+	// (#1878): reported_by holds a user id, and nobody reads a UUID as a name.
+	ReporterName    string         `gorm:"-" json:"reported_by_name,omitempty"`
+	ReporterDeleted bool           `gorm:"-" json:"reported_by_deleted,omitempty"`
+	AssignedTo      string         `json:"assigned_to"`          // Deprecated: free-text member, superseded by Ownership.AssigneeID
+	RiskID          *uint          `gorm:"index" json:"risk_id"` // Deprecated: risks use UUIDs; see RiskIDs
+	ImpactedAssets  datatypes.JSON `gorm:"type:jsonb" json:"impacted_assets"`
 
 	// Real links. RiskID above is a *uint while risks are UUID-keyed, so
 	// incident → risk was structurally impossible; these two carry the actual
 	// ids and are what the UI resolves.
 	RiskIDs  StringList `gorm:"type:jsonb" json:"risk_ids"`
 	AssetIDs StringList `gorm:"type:jsonb" json:"asset_ids"`
+	// ControlIDs are the tenant's internal controls this incident shows failed
+	// or bypassed (#1933). Ids of the controls table, checked like the others.
+	ControlIDs StringList `gorm:"type:jsonb" json:"control_ids"`
+
+	// Links names each linked id, computed on the detail read only (#1933).
+	Links *IncidentLinks `gorm:"-" json:"links,omitempty"`
 
 	// Stakeholders are the people who must be told, and on which channels.
 	Stakeholders IncidentStakeholderList `gorm:"type:jsonb" json:"stakeholders"`
@@ -126,6 +136,29 @@ type IncidentUpdateRequest struct {
 	Resolution  string `json:"resolution"`
 }
 
+// IncidentLink is one linked record as the sheet shows it. Deleted means the id
+// is still on the incident but the record is gone, so Label is empty.
+type IncidentLink struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	Deleted bool   `json:"deleted,omitempty"`
+}
+
+// IncidentLinks is what an incident is linked to, named (#1933).
+type IncidentLinks struct {
+	Risks    []IncidentLink `json:"risks"`
+	Assets   []IncidentLink `json:"assets"`
+	Controls []IncidentLink `json:"controls"`
+}
+
+// IncidentLinksUpdateRequest replaces the links of an incident (#1933). A nil
+// list leaves that kind unchanged; an empty list removes every link of it.
+type IncidentLinksUpdateRequest struct {
+	RiskIDs    *[]string `json:"risk_ids"`
+	AssetIDs   *[]string `json:"asset_ids"`
+	ControlIDs *[]string `json:"control_ids"`
+}
+
 // IncidentQuery filters for incident queries
 type IncidentQuery struct {
 	Status   string
@@ -134,4 +167,10 @@ type IncidentQuery struct {
 	Type     string
 	Limit    int
 	Offset   int
+
+	// Linked-record filters (#1933): canonical UUIDs, matched in the jsonb
+	// lists. Empty means no filter.
+	LinkedRiskID    string
+	LinkedAssetID   string
+	LinkedControlID string
 }

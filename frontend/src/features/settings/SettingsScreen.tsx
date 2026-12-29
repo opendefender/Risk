@@ -40,6 +40,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
 import { ChangePasswordCard } from '../auth/ChangePasswordCard';
+import { AccountEmailRow } from './AccountEmailRow';
 import { MembersView } from '../organization/MembersView';
 import { useCustomFields, useTenants } from './adminData';
 import { ApiTokensPanel } from './ApiTokensPanel';
@@ -1114,6 +1115,10 @@ function SecurityTab({ tr }: { tr: Tr }) {
       {/* #720 — change the password without leaving the session. */}
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
         <ChangePasswordCard />
+      </Card>
+      {/* #1916 — the account address is a credential: changing it lives with the password. */}
+      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+        <AccountEmailRow fallback={tr('Adresse du compte', 'Account address')} />
       </Card>
       <Card style={{ padding: '20px 22px' }}>
         <SessionsPanel />
