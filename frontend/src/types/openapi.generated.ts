@@ -330,7 +330,7 @@ export interface paths {
         };
         /**
          * List the OAuth2 providers this deployment can sign in with
-         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory). The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
+         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory), and `saml2` when SAML is configured. The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
          */
         get: operations["oauth2Providers"];
         put?: never;
@@ -7106,7 +7106,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        providers: ("google" | "github" | "azure")[];
+                        providers: ("google" | "github" | "azure" | "saml2")[];
                     };
                 };
             };
