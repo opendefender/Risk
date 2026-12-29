@@ -61,6 +61,35 @@ transaction, and it is criterion 4 of #1151. B, refuse the reset until #1151 shi
 specifies it. The cost: someone who loses their provider account cannot get back in alone until then.
 The public answer stays the same for every address.
 
+### D-165 — Catalogue corrections of 2026-12-28: ISO 27005 codes, SOX IT controls, corrigenda (#1893) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — under D-089.
+1. **ISO 27005 numbering (#1035).** Options: (A) keep the wrong codes and add the missing clauses under
+   other names; (B) use the standard's numbers, so 6.3, 8.4, 8.5 and 10.2 change meaning. **Chosen: B**, as
+   content 2.0.0 (ADR 0013 D3: an identity change is MAJOR). An auditor looks a clause up by its number.
+   The changelog lists each move under `Renumbered` (6.3 → 6.4, 8.4 → 8.5, 8.5 → 8.6.1, 8.6 → 8.6.3,
+   10.2 → 10.5). A re-import updates the framework in place: the held row takes its new code and keeps
+   its id, status, evidence and the tenant's own wording, then the missing clauses are added. When a
+   row cannot be moved without guessing, the import is refused and names it. The pack upgrade (#1484)
+   must follow the same list. The old 8.6 held two requirements. Its status goes to 8.6.3, whose
+   subject was its title, and 8.6.2 is added as not implemented: this can understate the tenant's
+   work, never overstate a complete one. A partial status does not say which half was done, so the
+   tenant is told to confirm it.
+2. **SOX IT general controls (#1188).** Options: (A) drop the four rows; (B) cite PCAOB AS 2201 .B29, which
+   addresses auditors and does not name program development; (C) cite SEC Release No. 33-8810 (2007),
+   section II.A.1.d, which addresses management and names all four areas. **Chosen: C.** It is interpretive
+   guidance, so the rows are conditional and mark their evidence examples as ours.
+3. **EU corrigenda.** The generator applies the French corrections that touch a quoted article, and fails
+   when one no longer matches. The consolidated text was not used: it has no legal effect.
+4. **No duplicate framework — decided (owner, 2026-12-29).** A tenant holds a catalogue in one
+   framework only; the server refuses a second (409 `catalog_already_imported`). This replaces the
+   part of D-123 that allowed it. Pairs that already exist are neither merged nor deleted. Not covered:
+   a framework with no catalogue key, loaded from an exported JSON file or imported before the key was
+   recorded, can still be a copy. In such a file, a 6.3 whose text was edited and whose 6.4 was deleted
+   cannot be told from an old one, and is renumbered.
+5. **Status.** The 17 catalogues checked stay `unreviewed` (D-120); `umoa-cyber-2026` (#1891) has its own record. This check is an agent's, not a sign-off.
+**Overturn** — revert the catalogue file and bump its content version. A framework already renumbered
+needs the reverse moves.
+
 ### D-164 — UMOA cybersecurity circular: its own framework, suggested to the financial sector (#1891) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — for #1891, under D-089. Nothing irreversible and nothing that spends money.
 **Questions and choices**
@@ -76,6 +105,29 @@ The public answer stays the same for every address.
 4. *Sign-off.* `unreviewed` (D-120). The record is `docs/compliance/reviews/umoa-cyber-2026-12-28.md`, ready for #1469.
 **Overturn** — the suggestion is one line in `backend/pkg/onboarding/templates.go`. Merging the rows into
 `bceao` would need new codes there and the retirement of this catalogue.
+
+### D-163 — Closed risks are out of the exposure on every screen (#1864) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — under D-089, because it lowers a figure customers see.
+
+*Question.* `GET /risks/summary` sums the exposure and decides the data status over not-closed
+risks. `GET /financial/summary` (quantification page, executive view) and the reports' portfolio
+figures counted every risk, closed ones included. A tenant whose only quantified risks were closed
+read "insufficient data" on the register and an amount on the quantification page.
+
+*Options.* (a) Count closed risks on every screen; (b) leave them out on every screen.
+
+*Choice.* **(b).** A closed risk is resolved or no longer relevant (`domain.RiskClosed`): it carries
+no expected annual loss, and counting it would overstate the exposure the CFO reads. One predicate
+decides "closed" everywhere (`activeRisks`: status lower-cased, NULL read as open, `closed` and
+`done`). The executive top-risks widget leaves them out too, since it prints each risk's ALE beside
+the total. Out of scope and unchanged: the full register report (it lists closed risks), the risk
+counts by criticality (`CountRisksByCriticality`, behind the executive distribution, the score and
+the board report), and the tenant score's inputs (mitigation average, an asset's linked risks).
+They are counts or scores, not exposure figures.
+
+*Effect.* For a tenant with closed risks that carry loss figures, `total_ale`, `total_risks` and
+`quantified_risks` on the quantification page and the executive view go down, and may turn to
+`insufficient_data`.
 
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones

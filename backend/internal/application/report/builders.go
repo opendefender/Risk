@@ -82,9 +82,13 @@ type EvidenceSource interface {
 	ListByControl(ctx context.Context, tenantID, controlID uuid.UUID) ([]domain.Evidence, error)
 }
 
-// RiskSource reads the risk register.
+// RiskSource reads the risk register. ListRisksForFinancial is the whole
+// register, closed risks included; ListActiveRisksForFinancial leaves them out
+// and is the portfolio the exposure figures are computed on, as on the screens
+// (#1864).
 type RiskSource interface {
 	ListRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error)
+	ListActiveRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error)
 }
 
 // IncidentSource reads incidents in a period.
@@ -682,8 +686,8 @@ func complianceTotals(ctx context.Context, s Sources, tenantID uuid.UUID) (frame
 // riskPortfolio is the register's exposure as the executive pages state it.
 type riskPortfolio struct {
 	Count, Critical int
-	// ALE is the sum of every risk's ALE, reference-valued ones included: it
-	// equals total_ale on /analytics/financial.
+	// ALE is the sum of every not-closed risk's ALE, reference-valued ones
+	// included: it equals total_ale on /analytics/financial.
 	ALE float64
 	// Quantified counts the risks with loss figures, by the screen's rule.
 	Quantified int
@@ -729,7 +733,7 @@ func riskTotals(ctx context.Context, s Sources, tenantID uuid.UUID) (p riskPortf
 	if s.Risks == nil {
 		return
 	}
-	risks, err := s.Risks.ListRisksForFinancial(ctx, tenantID)
+	risks, err := s.Risks.ListActiveRisksForFinancial(ctx, tenantID)
 	if err != nil {
 		return
 	}

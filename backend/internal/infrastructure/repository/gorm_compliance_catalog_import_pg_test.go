@@ -127,7 +127,7 @@ func TestApplyCatalogImport_Postgres(t *testing.T) {
 	c1, c2 := mk("B.1"), mk("B.2")
 	tableBefore := tableCount(t, repo.db, controlchain.TableControls)
 	err = repo.ApplyCatalogImport(ctx, &domain.CatalogImportPlan{
-		TenantID: tenantA, FrameworkID: fwC.ID, CatalogKey: "iso",
+		TenantID: tenantA, FrameworkID: fwC.ID, CatalogKey: "other",
 		Stamp:    &domain.CatalogFrameworkStamp{ContentVersion: "1.0.0", CrosswalksVersion: "1.0.0"},
 		Controls: []*domain.ComplianceControl{c1, c2},
 		Links:    []*domain.ControlCrosswalk{{SourceControlID: c1.ID, TargetControlID: c2.ID, Coverage: "full", Origin: domain.CrosswalkOriginCurated}},
@@ -140,4 +140,43 @@ func TestApplyCatalogImport_Postgres(t *testing.T) {
 	stamped, err := repo.GetFrameworkByID(ctx, fwC.ID, tenantA)
 	require.NoError(t, err)
 	assert.Empty(t, stamped.CatalogContentVersion)
+}
+
+func TestApplyCatalogImport_ControlMoves_Postgres(t *testing.T) {
+	repo := newCatalogImportPG(t)
+	// Older databases also hold this index (archived migration 0028).
+	require.NoError(t, repo.db.Exec(`CREATE UNIQUE INDEX ON compliance_controls (tenant_id, framework_id, reference_code)
+		WHERE deleted_at IS NULL AND reference_code <> ''`).Error)
+	tenant := uuid.New()
+	fw := &domain.ComplianceFramework{ID: uuid.New(), TenantID: tenant, Name: "ISO", Version: "2022"}
+	require.NoError(t, repo.CreateFramework(context.Background(), fw))
+	checkControlMoves(t, repo, tenant, fw)
+}
+
+// Two first imports of one catalogue at the same time leave one framework holding it.
+func TestApplyCatalogImport_ConcurrentFirstImports_Postgres(t *testing.T) {
+	repo := newCatalogImportPG(t)
+	ctx, tenant := context.Background(), uuid.New()
+	const n = 6
+	errs := make(chan error, n)
+	start := make(chan struct{})
+	for i := 0; i < n; i++ {
+		fw := &domain.ComplianceFramework{ID: uuid.New(), TenantID: tenant, Name: uuid.NewString(), Version: "2022"}
+		require.NoError(t, repo.CreateFramework(ctx, fw))
+		go func() {
+			<-start
+			errs <- repo.ApplyCatalogImport(ctx, &domain.CatalogImportPlan{TenantID: tenant, FrameworkID: fw.ID, CatalogKey: "iso",
+				Controls: []*domain.ComplianceControl{packControl("A.1")}})
+		}()
+	}
+	close(start)
+	ok := 0
+	for i := 0; i < n; i++ {
+		if err := <-errs; err == nil {
+			ok++
+		} else {
+			assert.Equal(t, domain.ReasonCatalogAlreadyImported, domain.ReasonFromError(err), "%v", err)
+		}
+	}
+	assert.Equal(t, 1, ok)
 }
