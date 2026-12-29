@@ -20,12 +20,16 @@ import (
 )
 
 // mockFinancialLister is a tiny stand-in for the narrow FinancialRiskLister port.
+// It returns its risks as given: the repository has already left the closed
+// ones out.
 type mockFinancialLister struct {
 	risks []domain.Risk
 	err   error
+	asked int
 }
 
-func (m *mockFinancialLister) ListRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error) {
+func (m *mockFinancialLister) ListActiveRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error) {
+	m.asked++
 	return m.risks, m.err
 }
 

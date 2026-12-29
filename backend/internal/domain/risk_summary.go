@@ -39,11 +39,20 @@ type RiskActiveSummary struct {
 	QuantifiedRisks *int64 `json:"quantified_risks,omitempty"`
 }
 
-// RiskExposureInput is what the per-risk ALE is computed from.
+// RiskExposureInput is what the per-risk ALE is computed from: the explicit
+// SLE and ARO, and the loss components the SLE is composed from when there is
+// no explicit SLE (#1867), so the register values a risk as
+// GET /financial/summary does.
 type RiskExposureInput struct {
 	SLEXAF      *float64
 	ARO         *float64
 	Criticality CriticalityLevel
+	// SLE components (XAF, downtime in hours); nil when not entered.
+	FinesXAF              *float64
+	DataLossCostXAF       *float64
+	OtherDirectCostXAF    *float64
+	DowntimeHours         *float64
+	HourlyDowntimeCostXAF *float64
 	// Quantified is Risk.HasLossFigures: the tenant entered a loss amount of
 	// its own, so this risk's ALE is not the reference model's alone.
 	Quantified bool

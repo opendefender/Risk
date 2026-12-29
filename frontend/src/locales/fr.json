@@ -46,7 +46,8 @@
         "one": "dont {count} incident ouvert : +{points} pt",
         "other": "dont {count} incidents ouverts : +{points} pt"
       }
-    }
+    },
+    "themeNotSaved": "Thème non enregistré dans votre profil : il a été rétabli."
   },
   "risks": {
     "title": "Registre des Risques",

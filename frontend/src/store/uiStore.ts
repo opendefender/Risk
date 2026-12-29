@@ -126,6 +126,19 @@ const legacyLocale: Lang = resolveLocale(
  *  overwrite a choice made after it. */
 let latestLangRequest: Lang | undefined;
 
+/** True while syncFromStorage re-reads another tab's write (#1853). */
+let syncingFromOtherTab = false;
+
+/**
+ * Whether the store change being notified right now came from another tab.
+ * Store subscribers are called synchronously inside the re-read, so they can
+ * tell a change this tab made from one it merely picked up — the tab that made
+ * it has already acted on it (saved it to the profile, for one).
+ */
+export function isSyncingFromOtherTab(): boolean {
+  return syncingFromOtherTab;
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set, get) => ({
@@ -148,10 +161,14 @@ export const useUIStore = create<UIState>()(
       },
 
       toggleTheme: () => {
-        // Toggling from 'system' commits to the opposite of what is on screen,
-        // which is what the user is asking for by flipping a visible switch.
+        // Flipping the visible switch always shows the opposite theme. When that
+        // opposite is what the OS asks for, the user is back where 'system' would
+        // put them, so the mode goes back to 'system' instead of freezing an
+        // explicit choice (#1853). Without this, one round trip on the switch
+        // left the app pinned to a theme that no longer followed the OS, with
+        // the profile page as the only way back.
         const theme: Theme = get().theme === 'dark' ? 'light' : 'dark';
-        get().setThemeMode(theme);
+        get().setThemeMode(theme === systemTheme() ? 'system' : theme);
       },
       setVariant: (variant) => {
         applyDom(get().theme, variant, get().lang);
@@ -220,6 +237,18 @@ export const useUIStore = create<UIState>()(
         // and read as a bug rather than as a choice (#438 criterion 15).
         checklistHidden: s.checklistHidden,
       }),
+      merge: (persisted, current) => {
+        const merged: UIState = { ...current, ...(persisted as Partial<UIState>) };
+        // Resolved here, not only in onRehydrateStorage, so subscribers notified
+        // by the hydration itself already get the right theme. Re-resolve rather
+        // than trust a stored value: under 'system' the OS may have changed.
+        merged.theme = resolveTheme(merged.themeMode ?? 'system');
+        // Another tab's language goes through setLang (syncFromStorage), which
+        // waits for a lazy catalogue (#966). Taking it raw here would flip this
+        // tab to a language it cannot print yet.
+        if (syncingFromOtherTab) merged.lang = current.lang;
+        return merged;
+      },
       onRehydrateStorage: () => (state) => {
         // Once persisted prefs are loaded, reflect them onto <html>.
         if (state) {
@@ -251,5 +280,51 @@ if (typeof window !== 'undefined' && window.matchMedia) {
     const theme = systemTheme();
     applyDom(theme, variant, lang);
     useUIStore.setState({ theme });
+  });
+}
+
+/**
+ * Re-read the persisted preferences and reflect them onto <html> and the store.
+ *
+ * Every tab holds its own copy of the preferences in memory, and the persist
+ * middleware writes the WHOLE copy back on any change — density, sidebar,
+ * language. Without this, a tab left open with an older theme choice rewrote
+ * that choice over the one made in another tab the next time it saved anything,
+ * and the next page loaded showed whichever tab wrote last: the theme changed
+ * from page to page (#1853).
+ *
+ * The re-read itself writes nothing (persist's hydration uses the raw setter),
+ * so two tabs cannot bounce storage events between them. Note that rehydrate()
+ * briefly resets persist.hasHydrated(); nothing gates on it today, and a future
+ * gate must tolerate this re-run.
+ */
+export async function syncFromStorage(): Promise<void> {
+  syncingFromOtherTab = true;
+  try {
+    // onRehydrateStorage reflects theme, variant and density onto <html>.
+    await useUIStore.persist.rehydrate();
+  } finally {
+    syncingFromOtherTab = false;
+  }
+  let stored: unknown;
+  try {
+    stored = (
+      JSON.parse(localStorage.getItem('openrisk-ui') ?? 'null') as {
+        state?: { lang?: unknown };
+      } | null
+    )?.state?.lang;
+  } catch {
+    return;
+  }
+  if (typeof stored !== 'string') return;
+  const lang = resolveLocale(stored, useUIStore.getState().lang);
+  if (lang !== useUIStore.getState().lang) useUIStore.getState().setLang(lang);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    // key === null is localStorage.clear() in another tab.
+    if (e.key !== null && e.key !== 'openrisk-ui') return;
+    void syncFromStorage();
   });
 }

@@ -298,3 +298,68 @@ func TestApplyCatalogImport_LinkEnds_Refused(t *testing.T) {
 		assert.EqualValues(t, 1, tableCount(t, repo.db, "control_crosswalks"))
 	})
 }
+
+// #1893: rows trade codes in a chain (B takes the code C leaves) without tripping
+// the unique indexes, keep their id and status, and free codes for new rows.
+func checkControlMoves(t *testing.T, repo *GormComplianceRepository, tenant uuid.UUID, fw *domain.ComplianceFramework) {
+	t.Helper()
+	ctx := context.Background()
+	b, c := packControl("8.4"), packControl("8.5")
+	require.NoError(t, repo.ApplyCatalogImport(ctx, &domain.CatalogImportPlan{TenantID: tenant, FrameworkID: fw.ID, CatalogKey: "iso",
+		Controls: []*domain.ComplianceControl{b, c}}))
+	require.NoError(t, repo.db.Model(&domain.ComplianceControl{}).Where("id = ? AND tenant_id = ?", b.ID, tenant).
+		Update("status", domain.ControlStatusImplemented).Error)
+	require.NoError(t, repo.DeleteControl(ctx, c.ID, tenant))
+
+	held, err := repo.ListControlsByFrameworkIncludingDeleted(ctx, tenant, fw.ID)
+	require.NoError(t, err)
+	to := map[string]string{"8.4": "8.5", "8.5": "8.6.1"}
+	var moves []domain.ControlMove
+	for _, row := range held {
+		after := row
+		after.ReferenceCode, after.PackItemKey, after.PackVersion = to[row.ReferenceCode], to[row.ReferenceCode], "2.0.0"
+		moves = append(moves, domain.ControlMove{Before: row, After: after})
+	}
+	plan := func() *domain.CatalogImportPlan {
+		return &domain.CatalogImportPlan{TenantID: tenant, FrameworkID: fw.ID, Moves: moves, Controls: []*domain.ComplianceControl{packControl("8.4")}}
+	}
+
+	foreign := plan()
+	foreign.TenantID = uuid.New()
+	require.ErrorIs(t, repo.ApplyCatalogImport(ctx, foreign), domain.ErrNotFound)
+
+	require.NoError(t, repo.ApplyCatalogImport(ctx, plan()))
+	got := map[string]domain.ComplianceControl{}
+	held, err = repo.ListControlsByFrameworkIncludingDeleted(ctx, tenant, fw.ID)
+	require.NoError(t, err)
+	for _, row := range held {
+		assert.Equal(t, row.ReferenceCode, row.PackItemKey)
+		got[row.ReferenceCode] = row
+	}
+	require.Len(t, got, 3)
+	assert.Equal(t, b.ID, got["8.5"].ID)
+	assert.Equal(t, domain.ControlStatusImplemented, got["8.5"].Status)
+	assert.Equal(t, c.ID, got["8.6.1"].ID)
+	assert.True(t, got["8.6.1"].DeletedAt.Valid, "stays deleted")
+
+	// The rows are no longer as read: a stale plan writes nothing.
+	stale := plan()
+	stale.Controls = nil
+	require.ErrorIs(t, repo.ApplyCatalogImport(ctx, stale), domain.ErrConflict)
+	after, err := repo.ListControlsByFrameworkIncludingDeleted(ctx, tenant, fw.ID)
+	require.NoError(t, err)
+	assert.Equal(t, held, after)
+
+	// A second framework of the same catalogue is refused, naming the first.
+	twin := &domain.ComplianceFramework{ID: uuid.New(), TenantID: tenant, Name: "ISO bis", Version: "2022"}
+	require.NoError(t, repo.CreateFramework(ctx, twin))
+	err = repo.ApplyCatalogImport(ctx, &domain.CatalogImportPlan{TenantID: tenant, FrameworkID: twin.ID, CatalogKey: "iso",
+		Controls: []*domain.ComplianceControl{packControl("A.1")}})
+	assert.Equal(t, domain.ReasonCatalogAlreadyImported, domain.ReasonFromError(err))
+	assert.Contains(t, domain.MessageFromError(err), fw.Name)
+}
+
+func TestApplyCatalogImport_ControlMoves(t *testing.T) {
+	repo, tenant, fw := importFixture(t)
+	checkControlMoves(t, repo, tenant, fw)
+}

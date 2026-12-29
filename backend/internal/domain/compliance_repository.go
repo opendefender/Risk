@@ -138,9 +138,20 @@ type CatalogImportPlan struct {
 	Controls []*ComplianceControl
 	// Links are new curated crosswalk links (provenance set by the caller).
 	Links []*ControlCrosswalk
+	// Moves are rows already held that follow their item to its new code. They are
+	// applied before Controls: a new row may take a code a move frees.
+	Moves []ControlMove
+}
+
+// ControlMove rewrites the pack-managed fields of one held control. Before is the
+// row as read: the write is refused if the tenant changed it meanwhile. Status,
+// evidence and every link stay, since the row keeps its id.
+type ControlMove struct {
+	Before ComplianceControl
+	After  ComplianceControl
 }
 
 // Empty reports whether applying the plan would write nothing.
 func (p *CatalogImportPlan) Empty() bool {
-	return p.CatalogKey == "" && p.Stamp == nil && len(p.Controls) == 0 && len(p.Links) == 0
+	return p.CatalogKey == "" && p.Stamp == nil && len(p.Controls) == 0 && len(p.Links) == 0 && len(p.Moves) == 0
 }

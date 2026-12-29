@@ -112,7 +112,9 @@ describe('OnboardingWizard theme and language toggles', () => {
     fireEvent.click(toggle);
 
     await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'light'));
-    expect(useUIStore.getState().themeMode).toBe('light');
+    // jsdom's OS preference is light, so landing on light is landing on what
+    // 'system' shows: the switch goes back to following the OS (#1853).
+    expect(useUIStore.getState().themeMode).toBe('system');
     expect(toggle).toHaveAccessibleName(/sombre|dark/i);
   });
 });

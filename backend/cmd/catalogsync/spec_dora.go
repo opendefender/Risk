@@ -103,7 +103,7 @@ var doraRows = []euRow{
 	{"Art.25(1)", "Tests des outils et systèmes de TIC", 25, 1, ""},
 	{"Art.25(2)", "Évaluations de vulnérabilité avant déploiement (DCT et CCP)", 25, 2, ""},
 	{"Art.25(3)", "Tests des microentreprises", 25, 3, ""},
-	{"Art.26(1)", "Tests de pénétration fondés sur la menace (TLPT) des entités désignées", 26, 1, ""},
+	{"Art.26(1)", "Tests d'intrusion fondés sur la menace (TLPT) des entités désignées", 26, 1, ""},
 	{"Art.26(2)", "Périmètre des TLPT : fonctions critiques en production", 26, 2, ""},
 	{"Art.26(3)", "Inclusion des prestataires tiers TIC dans les TLPT", 26, 3, ""},
 	{"Art.26(4)", "Tests groupés impliquant un prestataire tiers TIC", 26, 4, ""},

@@ -46,7 +46,8 @@
         "one": "incl. {count} open incident: +{points} pt",
         "other": "incl. {count} open incidents: +{points} pt"
       }
-    }
+    },
+    "themeNotSaved": "Theme not saved to your profile: it was restored."
   },
   "risks": {
     "title": "Risk Register",
