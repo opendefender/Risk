@@ -53,6 +53,25 @@ type SyncEngine struct {
 	syncInterval time.Duration
 }
 
+// IncidentSyncOrganization decides whether the incident sync may run, and for
+// which organization (#1863). It runs only when the incident source is enabled
+// and SYNC_ORGANIZATION_ID names a real organization by UUID. It used to fall
+// back to a hard-coded placeholder UUID and run every minute against it, filling
+// the logs with a sync for an organization that does not exist. The second
+// return value is the reason the sync stays off, for one startup log line.
+func IncidentSyncOrganization(sourceEnabled bool, organizationID string) (string, string) {
+	if !sourceEnabled {
+		return "", "incident source not enabled"
+	}
+	if organizationID == "" {
+		return "", "SYNC_ORGANIZATION_ID not set"
+	}
+	if _, err := uuid.Parse(organizationID); err != nil {
+		return "", "SYNC_ORGANIZATION_ID is not a UUID"
+	}
+	return organizationID, ""
+}
+
 // NewSyncEngine creates a production-ready sync engine with retry logic and metrics
 func NewSyncEngine(inc ports.IncidentProvider, organizationID string) *SyncEngine {
 	return &SyncEngine{

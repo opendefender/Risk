@@ -91,8 +91,12 @@ func TestSuggestedFrameworks_GoalCountrySectorOrdering(t *testing.T) {
 	if len(got) < 4 {
 		t.Fatalf("want a populated list, got %v", got)
 	}
-	if got[0] != "cobac" || got[1] != "cobac-r-2024-01" || got[2] != "bceao" {
+	if got[0] != "cobac" || got[1] != "cobac-r-2024-01" {
 		t.Errorf("goal frameworks should lead, got %v", got)
+	}
+	// #1863: Cameroon is CEMAC; BCEAO/UEMOA has no authority there.
+	if contains(got, "bceao") {
+		t.Errorf("Cameroon must not be offered BCEAO, got %v", got)
 	}
 	if !contains(got, "antic-cm") {
 		t.Errorf("Cameroon should contribute antic-cm, got %v", got)
@@ -223,5 +227,26 @@ func assertNoDuplicates(t *testing.T, list []string) {
 			t.Errorf("duplicate framework %q in %v", v, list)
 		}
 		seen[v] = true
+	}
+}
+
+// #1863: the regional banking supervisors cover disjoint zones.
+func TestSuggestedFrameworks_RegionalBankingZone(t *testing.T) {
+	for _, c := range []string{"CM", "cm", "GA", "CG", "TD", "CF", "GQ"} {
+		got := SuggestedFrameworks("banking", c, "cobac_compliance")
+		if !contains(got, "cobac") || contains(got, "bceao") {
+			t.Errorf("%s (CEMAC): want COBAC and no BCEAO, got %v", c, got)
+		}
+	}
+	for _, c := range []string{"SN", "CI", "BJ", "BF", "ML", "NE", "TG", "GW"} {
+		got := SuggestedFrameworks("banking", c, "cobac_compliance")
+		if !contains(got, "bceao") || contains(got, "cobac") {
+			t.Errorf("%s (UEMOA): want BCEAO and no COBAC, got %v", c, got)
+		}
+	}
+	// No country: either may apply, so the goal keeps both.
+	got := SuggestedFrameworks("banking", "", "cobac_compliance")
+	if !contains(got, "cobac") || !contains(got, "bceao") {
+		t.Errorf("no country: want both, got %v", got)
 	}
 }

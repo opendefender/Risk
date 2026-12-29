@@ -288,3 +288,29 @@ func TestConcurrentMetricsUpdate(t *testing.T) {
 		<-done
 	}
 }
+
+// #1863: the sync used to run every minute for a hard-coded placeholder
+// organization. It now runs only for a configured, valid organization UUID.
+func TestIncidentSyncOrganization(t *testing.T) {
+	const org = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+	cases := []struct {
+		name    string
+		enabled bool
+		orgID   string
+		wantOrg string
+		wantOff bool
+	}{
+		{"enabled and configured", true, org, org, false},
+		{"source disabled", false, org, "", true},
+		{"organization unset", true, "", "", true},
+		{"organization not a uuid", true, "acme", "", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, reason := IncidentSyncOrganization(tc.enabled, tc.orgID)
+			if got != tc.wantOrg || (reason != "") != tc.wantOff {
+				t.Fatalf("got (%q, %q), want org %q off=%v", got, reason, tc.wantOrg, tc.wantOff)
+			}
+		})
+	}
+}
