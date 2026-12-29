@@ -235,6 +235,9 @@
     "failedToDownloadEvidence": "Échec du téléchargement de la preuve",
     "failedToDeleteEvidence": "Échec de la suppression de la preuve",
     "evidence_integrity_mismatch": "Vérification d'intégrité échouée : le fichier stocké ne correspond plus à son empreinte enregistrée. Le téléchargement a été refusé et une alerte d'intégrité a été émise.",
+    "evidence_file_too_large": "Ce fichier dépasse 15 Mo.",
+    "evidence_file_empty": "Ce fichier est vide.",
+    "evidence_file_type": "Ce type de fichier n'est pas accepté. Ajoutez un fichier PDF, PNG, JPEG, WebP, texte ou Office (docx, xlsx, pptx).",
     "evidence_superseded": "Cette version a déjà été remplacée par une version plus récente. Remplacez plutôt la version en vigueur.",
     "failedToCreateAsset": "Échec de la création de l'actif",
     "failedToUpdateAsset": "Échec de la mise à jour de l'actif",
@@ -2796,7 +2799,7 @@
       },
       "choose": "Choisir des fichiers, ou les déposer ici",
       "drop": "Déposez les fichiers ici",
-      "hint": "Facultatif : une preuve peut être un lien ou une déclaration écrite. 3 Mo maximum par fichier.",
+      "hint": "Facultatif : une preuve peut être un lien ou une déclaration écrite. 15 Mo maximum par fichier.",
       "manyHint": "Chaque fichier est enregistré comme une preuve distincte, avec les mêmes informations.",
       "titleManyHint": "Avec plusieurs fichiers, le nom du fichier est ajouté à l'intitulé.",
       "remove": "Retirer {name}",
@@ -2806,7 +2809,7 @@
       "saving": "Enregistrement…",
       "done": "Enregistré",
       "failed": "Non enregistré",
-      "tooLarge": "Ce fichier dépasse 3 Mo.",
+      "tooLarge": "Ce fichier dépasse 15 Mo.",
       "empty": "Ce fichier est vide.",
       "removeRefused": "Retirez les fichiers qui ne peuvent pas être envoyés avant d'enregistrer.",
       "summary": {
@@ -2815,6 +2818,7 @@
       },
       "partial": "Certains fichiers n'ont pas été enregistrés. Ceux qui le sont déjà ne seront pas renvoyés.",
       "retry": "Réessayer",
+      "save": "Enregistrer",
       "recorded": {
         "one": "Preuve enregistrée",
         "other": "{count} preuves enregistrées"

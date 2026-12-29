@@ -270,7 +270,7 @@ script, but every path was read at the base commit.
 
 - ✅ 12.1.1 (partial scope) Avatars and logos refuse oversize files
   (`imageupload_test.go::TestRead_RefusesOversizeAndEmpty`).
-- ⚠️ 12.1.1 Fiber's default 4 MB body limit applies to every other route.
+- ⚠️ 12.1.1 A 4 MB body limit applies to every other route, except evidence uploads: 16 MB, for a 15 MB file (#1925).
   Code-read, no test. #1316.
 - ✅ 12.3.1 / 12.3.2 Path containment with a server-generated stored name
   (`local_test.go::TestOpen_RejectsKeyEscapingBasePath`,
