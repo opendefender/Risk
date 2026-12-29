@@ -26,7 +26,7 @@ import { confirmEmailChange, type ConfirmEmailErrorBody } from './authService';
 
 type Outcome =
   | { kind: 'loading' }
-  | { kind: 'success'; email: string }
+  | { kind: 'success'; email: string; sessionsRevoked: boolean }
   | { kind: 'invalid' }
   | { kind: 'taken' }
   | { kind: 'error' };
@@ -50,7 +50,11 @@ export function ConfirmEmailScreen() {
       (res) => {
         // The cookies are gone server-side; drop the in-memory session too.
         logout();
-        setOutcome({ kind: 'success', email: res.email });
+        setOutcome({
+          kind: 'success',
+          email: res.email,
+          sessionsRevoked: res.sessions_revoked !== false,
+        });
       },
       (err: unknown) => {
         const body = (axios.isAxiosError(err) ? err.response?.data : undefined) as
@@ -79,7 +83,11 @@ export function ConfirmEmailScreen() {
   switch (view.kind) {
     case 'success':
       title = t('accountEmail.confirm.successTitle');
-      body = t('accountEmail.confirm.successBody').replace('{email}', view.email);
+      body = t(
+        view.sessionsRevoked
+          ? 'accountEmail.confirm.successBody'
+          : 'accountEmail.confirm.successBodyNoRevoke',
+      ).replace('{email}', () => view.email);
       tone = 'ok';
       break;
     case 'invalid':

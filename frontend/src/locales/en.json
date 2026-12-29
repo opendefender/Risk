@@ -2842,6 +2842,7 @@
       "loading": "Confirming your new email address…",
       "successTitle": "Email address changed",
       "successBody": "Your account now uses {email}. For your security every session was ended: sign in again with the new address.",
+      "successBodyNoRevoke": "Your account now uses {email}, but your other sessions could not be ended. Sign in again with the new address, then change your password from Settings > Security.",
       "signIn": "Sign in",
       "invalidTitle": "This link is not valid",
       "invalidBody": "The link is unknown, expired or already used. Ask for a new one from Settings.",

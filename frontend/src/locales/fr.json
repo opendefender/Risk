@@ -2842,6 +2842,7 @@
       "loading": "Confirmation de votre nouvelle adresse e-mail…",
       "successTitle": "Adresse e-mail modifiée",
       "successBody": "Votre compte utilise désormais {email}. Par sécurité, toutes les sessions ont été fermées : reconnectez-vous avec la nouvelle adresse.",
+      "successBodyNoRevoke": "Votre compte utilise désormais {email}, mais vos autres sessions n’ont pas pu être fermées. Reconnectez-vous avec la nouvelle adresse, puis changez votre mot de passe depuis Paramètres > Sécurité.",
       "signIn": "Se connecter",
       "invalidTitle": "Ce lien n’est pas valide",
       "invalidBody": "Le lien est inconnu, expiré ou déjà utilisé. Demandez-en un nouveau depuis les Paramètres.",

@@ -37,10 +37,10 @@ import {
 } from '../../shared/ui';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
+import { useAuthStore } from '../../hooks/useAuthStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
 import { ChangePasswordCard } from '../auth/ChangePasswordCard';
 import { AccountEmailRow } from './AccountEmailRow';
-import { useAuthStore } from '../../hooks/useAuthStore';
 import { MembersView } from '../organization/MembersView';
 import { useCustomFields, useTenants } from './adminData';
 import { ApiTokensPanel } from './ApiTokensPanel';

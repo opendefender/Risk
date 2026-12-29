@@ -210,7 +210,7 @@ function ChangeEmailModal({
         <div role="status" aria-live="polite" data-testid="change-email-sent">
           <p className="text-[14px] font-semibold text-ink mb-1.5">{t('accountEmail.sentTitle')}</p>
           <p className="text-[13px] text-ink-soft leading-relaxed mb-2">
-            {t('accountEmail.sentBody').replace('{email}', sentTo)}
+            {t('accountEmail.sentBody').replace('{email}', () => sentTo)}
           </p>
           <p className="text-[12.5px] text-ink-muted leading-relaxed">
             {t('accountEmail.sentUnchanged')}

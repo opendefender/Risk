@@ -58,6 +58,14 @@ describe('ConfirmEmailScreen', () => {
     expect(screen.getByTestId('confirm-email-cta')).toHaveTextContent('Sign in');
   });
 
+  it('says the other sessions could not be ended when sessions_revoked is false', async () => {
+    confirmEmailChange.mockResolvedValue({ email: 'a$&b@example.org', sessions_revoked: false });
+    mount('/confirm-email?token=abc');
+    expect(await screen.findByText(/could not be ended/)).toHaveTextContent('a$&b@example.org');
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('confirm-email-cta')).toHaveTextContent('Sign in');
+  });
+
   it('shows the invalid / expired / used state', async () => {
     confirmEmailChange.mockRejectedValue(axiosError(400, { code: 'invalid_token' }));
     mount('/confirm-email?token=abc');
