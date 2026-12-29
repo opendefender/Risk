@@ -62,6 +62,13 @@ type ImportCatalogUseCase struct {
 	// import must still succeed on a deployment where crosswalks are not wired.
 	materialiser *CrosswalkMaterialiser
 	coverage     *GetInheritedCoverageUseCase
+	audit        AuditRecorder
+}
+
+// AuditRecorder journals an action with its meaning. Narrow port, satisfied by
+// application/governance; nil-safe.
+type AuditRecorder interface {
+	Record(ctx context.Context, ev domain.AuditEvent)
 }
 
 func NewImportCatalogUseCase(repo domain.ComplianceRepository) *ImportCatalogUseCase {
@@ -78,6 +85,12 @@ func (uc *ImportCatalogUseCase) WithActivation(rec ActivationRecorder) *ImportCa
 // the head start they produce. Optional; absent, an import behaves as before.
 func (uc *ImportCatalogUseCase) WithCrosswalks(m *CrosswalkMaterialiser, cov *GetInheritedCoverageUseCase) *ImportCatalogUseCase {
 	uc.materialiser, uc.coverage = m, cov
+	return uc
+}
+
+// WithAudit journals which controls an import renumbered, and from what (#1893).
+func (uc *ImportCatalogUseCase) WithAudit(rec AuditRecorder) *ImportCatalogUseCase {
+	uc.audit = rec
 	return uc
 }
 
@@ -244,6 +257,10 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 	// A re-import with nothing to create writes nothing at all (criterion 14).
 	if err := uc.repo.ApplyCatalogImport(ctx, plan); err != nil {
 		return nil, err
+	}
+
+	if uc.audit != nil && len(moves) > 0 {
+		uc.audit.Record(ctx, renumberingAudit(tenantID, fw, moves))
 	}
 
 	// The head start is best-effort: a tenant who just imported 93 controls must

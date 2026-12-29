@@ -341,15 +341,16 @@ func refuseSecondFrameworkOfCatalog(tx *gorm.DB, plan *domain.CatalogImportPlan)
 // applyControlMoves gives held rows their new code. Pack item keys are unique per
 // framework, as codes are on older databases, and one row's new code can be
 // another's old one. So every moved row first takes a key of its own and no code. Deleted rows move too: a tombstone must keep
-// covering the item the tenant deleted.
+// covering the item the tenant deleted. Table(), not Model(): the row-level audit
+// plugin would journal the temporary code, and the use case records the moves.
 func applyControlMoves(tx *gorm.DB, plan *domain.CatalogImportPlan) error {
 	for _, m := range plan.Moves {
 		b := m.Before
-		res := tx.Unscoped().Model(&domain.ComplianceControl{}).
+		res := tx.Table(domain.ComplianceControl{}.TableName()).
 			Where("id = ? AND tenant_id = ? AND framework_id = ?", b.ID, plan.TenantID, plan.FrameworkID).
-			Where("reference_code = ? AND name = ? AND description = ? AND source_reference = ?", b.ReferenceCode, b.Name, b.Description, b.SourceReference).
+			Where("reference_code = ? AND name = ? AND COALESCE(description, '') = ? AND source_reference = ?", b.ReferenceCode, b.Name, b.Description, b.SourceReference).
 			Where("pack_key = ? AND pack_item_key = ? AND pack_version = ?", b.PackKey, b.PackItemKey, b.PackVersion).
-			UpdateColumns(map[string]interface{}{"pack_item_key": "moving:" + b.ID.String(), "reference_code": ""})
+			Updates(map[string]interface{}{"pack_item_key": "moving:" + b.ID.String(), "reference_code": ""})
 		if res.Error != nil {
 			return res.Error
 		}
@@ -364,12 +365,13 @@ func applyControlMoves(tx *gorm.DB, plan *domain.CatalogImportPlan) error {
 	}
 	for _, m := range plan.Moves {
 		a := m.After
-		if err := tx.Unscoped().Model(&domain.ComplianceControl{}).
+		if err := tx.Table(domain.ComplianceControl{}.TableName()).
 			Where("id = ? AND tenant_id = ? AND framework_id = ?", m.Before.ID, plan.TenantID, plan.FrameworkID).
 			Updates(map[string]interface{}{
 				"reference_code": a.ReferenceCode, "name": a.Name, "description": a.Description,
 				"source_reference": a.SourceReference, "pack_key": a.PackKey, "pack_item_key": a.PackItemKey,
 				"pack_version": a.PackVersion, "pack_base": a.PackBase, "pack_base_hash": a.PackBaseHash,
+				"updated_at": time.Now().UTC(),
 			}).Error; err != nil {
 			return err
 		}

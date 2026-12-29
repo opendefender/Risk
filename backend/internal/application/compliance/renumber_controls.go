@@ -7,9 +7,11 @@ package compliance
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
 	pkgcompliance "github.com/opendefender/openrisk/pkg/compliance"
 )
@@ -30,6 +32,16 @@ func planRenumbering(held []domain.ComplianceControl, catalog pkgcompliance.Cata
 		rows[cc.ReferenceCode] = cc
 	}
 
+	// Current rows without provenance: they came from an exported file. One of them
+	// under a new code shows the old code already names today's item.
+	current := map[string]bool{}
+	for _, c := range held {
+		cc := rows[c.ReferenceCode]
+		if c.PackKey == "" && !c.DeletedAt.Valid && c.Name == cc.Name && c.SourceReference == cc.SourceReference {
+			current[c.ReferenceCode] = true
+		}
+	}
+
 	var moves []domain.ControlMove
 	var unclear []string
 	kept := map[string]bool{} // codes and items held by rows that do not move
@@ -40,9 +52,10 @@ func planRenumbering(held []domain.ComplianceControl, catalog pkgcompliance.Cata
 			// says which item it is; the catalogue's citation under any other name
 			// says it was imported and renamed, so its meaning is not certain.
 			r, moving = catalog.RenumberedSince("")[c.ReferenceCode]
-			moving = moving && !c.DeletedAt.Valid
+			today := rows[r.From]
+			moving = moving && !c.DeletedAt.Valid && !current[r.To] && (c.Name != today.Name || c.Description != today.Description)
 			if moving && c.Name != r.OldName {
-				if c.Name != rows[r.From].Name && c.SourceReference == oldCitation(r, rows[r.To]) {
+				if c.Name != today.Name && c.SourceReference == oldCitation(r, rows[r.To]) {
 					unclear = append(unclear, c.ReferenceCode)
 				}
 				moving = false
@@ -59,6 +72,12 @@ func planRenumbering(held []domain.ComplianceControl, catalog pkgcompliance.Cata
 		}
 		if c.PackKey == catalog.Key {
 			kept[c.PackItemKey] = true
+		}
+	}
+	for _, m := range moves {
+		// A code of the tenant's own stays on its row and is taken too.
+		if !m.After.DeletedAt.Valid && m.After.ReferenceCode != m.After.PackItemKey {
+			kept[m.After.ReferenceCode] = true
 		}
 	}
 	for _, m := range moves {
@@ -118,9 +137,32 @@ func renumberingBlockedError(frameworkName string, codes []string, catalog pkgco
 		Err: domain.ErrConflict,
 		Message: "la numérotation de « " + catalog.Name + " » a été corrigée, mais le référentiel « " + frameworkName +
 			" » contient des contrôles à vérifier d'abord : " + strings.Join(codes, ", ") +
-			". Donnez-leur un autre code, puis relancez l'import. Rien n'a été modifié",
+			". Notez leur statut et leurs preuves, supprimez-les, puis relancez l'import. Rien n'a été modifié",
 		Detail: "catalog " + catalog.Key + " content " + catalog.ContentVersion,
 		Code:   http.StatusConflict,
 		Reason: ReasonCatalogRenumbering,
+	}
+}
+
+// renumberingAudit is the trail entry of the moves: every control by id, with the
+// values an auditor needs to follow it from its old code to its new one.
+func renumberingAudit(tenantID uuid.UUID, fw *domain.ComplianceFramework, moves []domain.ControlMove) domain.AuditEvent {
+	row := func(c domain.ComplianceControl) map[string]interface{} {
+		return map[string]interface{}{"id": c.ID.String(), "reference_code": c.ReferenceCode, "name": c.Name,
+			"description": c.Description, "source_reference": c.SourceReference}
+	}
+	var before, after []interface{}
+	for _, m := range moves {
+		before, after = append(before, row(m.Before)), append(after, row(m.After))
+	}
+	return domain.AuditEvent{
+		TenantID:      tenantID,
+		Action:        domain.AuditActionUpdate,
+		EntityType:    domain.ComplianceFramework{}.AuditEntityType(),
+		EntityID:      fw.ID.String(),
+		Summary:       fmt.Sprintf("renumbered %d controls of framework %q", len(moves), fw.Name),
+		Before:        domain.JSONMap{"controls": before},
+		After:         domain.JSONMap{"controls": after},
+		ChangedFields: domain.StringList{"controls"},
 	}
 }

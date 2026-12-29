@@ -1180,7 +1180,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk-import a regulatory catalog's controls into a framework (admin only, M2)
-         * @description Idempotent — controls already present (matched by reference_code) are skipped and listed in skipped_codes, so calling this again after a catalog is extended only creates what's new. A framework holds one catalog: importing a different catalog into a framework already stamped with, or holding controls of, another one is refused with 409 and nothing is written. The import is one transaction. Controls held under a number the standard has since given to another item are renumbered in place and listed in renumbered; they keep their status and evidence. A tenant holds a catalog in one framework only.
+         * @description Idempotent — controls already present (matched by reference_code) are skipped and listed in skipped_codes, so calling this again after a catalog is extended only creates what's new. A framework holds one catalog: importing a different catalog into a framework already stamped with, or holding controls of, another one is refused with 409 and nothing is written. The import is one transaction. Controls held under a number the standard has since given to another item are renumbered in place and listed in renumbered; they keep their status and evidence. This call never puts a catalog in a second framework of the tenant.
          */
         post: operations["importComplianceCatalog"];
         delete?: never;
@@ -4483,7 +4483,7 @@ export interface components {
             /** @description Reference codes of the skipped controls, in catalog order. Empty when nothing was skipped. */
             skipped_codes: string[];
             /** @description Controls already held that took the number the standard gives them today. They keep their status and evidence. The two codes are equal when the tenant had set its own. */
-            renumbered?: {
+            renumbered: {
                 from: string;
                 to: string;
             }[];

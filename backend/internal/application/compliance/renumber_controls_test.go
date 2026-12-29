@@ -113,6 +113,34 @@ func TestImportCatalog_Renumber_KeepsAnEditedCitationWithoutProvenance(t *testin
 	assert.Equal(t, "Politique interne 12", plan.Moves[0].After.SourceReference)
 }
 
+// The old and the new 6.3 have the same name. A framework exported at the current
+// version and imported from the file has no provenance, and must not move.
+func TestImportCatalog_Renumber_FrameworkFromAnExportedFileStays(t *testing.T) {
+	cat, _ := pkgcompliance.Get(iso27005Key)
+	fromFile := func(code, description string) domain.ComplianceControl {
+		for _, cc := range cat.Controls {
+			if cc.ReferenceCode == code {
+				if description == "" {
+					description = cc.Description
+				}
+				return domain.ComplianceControl{ReferenceCode: code, Name: cc.Name, Description: description, SourceReference: cc.SourceReference}
+			}
+		}
+		t.Fatal(code)
+		return domain.ComplianceControl{}
+	}
+	for name, rows := range map[string][]domain.ComplianceControl{
+		"text as shipped, 6.4 deleted since": {fromFile("6.3", "")},
+		"text edited, 6.4 held":              {fromFile("6.3", "Notre texte"), fromFile("6.4", "")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			plan, _, err := importISO27005(t, rows...)
+			require.NoError(t, err)
+			assert.Empty(t, plan.Moves)
+		})
+	}
+}
+
 // The tenant deleted the old 8.4 (Statement of Applicability). Today's 8.4 is
 // another item and is created; the deleted item, now 8.5, stays deleted.
 func TestImportCatalog_Renumber_DeletedRowFollowsItsItem(t *testing.T) {
@@ -151,12 +179,15 @@ func TestImportCatalog_Renumber_NothingToMove(t *testing.T) {
 }
 
 func TestImportCatalog_Renumber_Conflict_NeverGuesses(t *testing.T) {
+	ownCode := oldRow("8.4", "Producing a Statement of Applicability")
+	ownCode.ReferenceCode = "6.4"
 	for name, tc := range map[string]struct {
 		rows []domain.ComplianceControl
 		code string
 	}{
-		"new code taken by a hand-made row": {[]domain.ComplianceControl{oldRow("6.3", "Applying Risk Assessment"), {ReferenceCode: "6.4", Name: "Nos critères"}}, "6.4"},
-		"renamed row without provenance":    {[]domain.ComplianceControl{legacyRow("8.5", "Notre plan")}, "8.5"},
+		"new code taken by a hand-made row":   {[]domain.ComplianceControl{oldRow("6.3", "Applying Risk Assessment"), {ReferenceCode: "6.4", Name: "Nos critères"}}, "6.4"},
+		"new code kept by another moving row": {[]domain.ComplianceControl{oldRow("6.3", "Applying Risk Assessment"), ownCode}, "6.4"},
+		"renamed row without provenance":      {[]domain.ComplianceControl{legacyRow("8.5", "Notre plan")}, "8.5"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			plan, _, err := importISO27005(t, tc.rows...)

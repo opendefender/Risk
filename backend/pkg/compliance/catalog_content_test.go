@@ -205,3 +205,18 @@ func TestCatalogRows_HoldNoMarkup(t *testing.T) {
 		}
 	}
 }
+
+// The import plans crosswalk links on the codes held before a renumbering. Until it
+// plans them after, a renumbered catalogue must not have crosswalks (#1893, #1484).
+func TestRenumberedCatalogs_HaveNoCrosswalk(t *testing.T) {
+	for key, cat := range catalogs {
+		if len(cat.RenumberedSince("")) == 0 {
+			continue
+		}
+		for _, e := range AllCrosswalks() {
+			if e.SourceCatalog == key || e.TargetCatalog == key {
+				t.Errorf("%s is renumbered and has a crosswalk: plan links after the moves first", key)
+			}
+		}
+	}
+}
