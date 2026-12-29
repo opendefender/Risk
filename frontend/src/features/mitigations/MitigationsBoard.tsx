@@ -6,6 +6,7 @@
 // Table, and a Gantt timeline positioned by real start/due dates. Loading skeleton
 // + empty state on all three.
 
+import { CreateMitigationModal } from './CreateMitigationModal';
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -84,6 +85,7 @@ export function MitigationsBoard() {
   // "Auto-detected" badge appears without a manual reload.
   useMitigationEvents();
 
+  const [adding, setAdding] = useState(false);
   const cols: [Column, string, string][] = [
     ['todo', L.col_todo, 'var(--fg-muted)'],
     ['progress', L.col_doing, 'var(--high)'],
@@ -111,6 +113,7 @@ export function MitigationsBoard() {
 
   return (
     <PageFrame>
+      <CreateMitigationModal isOpen={adding} onClose={() => setAdding(false)} />
       <PageHeader
         title={L.mitiTitle}
         actions={
@@ -132,7 +135,7 @@ export function MitigationsBoard() {
               ))}
             </div>
             {canCreate && (
-              <Btn label={L.addPlan} icon={Plus} primary onClick={() => navigate('/risks')} />
+              <Btn label={L.addPlan} icon={Plus} primary onClick={() => setAdding(true)} />
             )}
           </>
         }
@@ -146,7 +149,11 @@ export function MitigationsBoard() {
             'Créez une mitigation depuis un risque pour lancer son traitement.',
             'Create a mitigation from a risk to start treating it.',
           )}
-          primaryAction={<Btn label={L.n_risks} onClick={() => navigate('/risks')} primary />}
+          primaryAction={
+            canCreate ? (
+              <Btn label={L.addPlan} icon={Plus} onClick={() => setAdding(true)} primary />
+            ) : undefined
+          }
         />
       ) : view === 'kanban' ? (
         <div className="overflow-x-auto -mx-1 px-1">
@@ -164,14 +171,16 @@ export function MitigationsBoard() {
                       {columns[key].length}
                     </span>
                   </div>
-                  <button
-                    onClick={() => navigate('/risks')}
-                    aria-label={L.addPlan}
-                    title={L.addPlan}
-                    className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-ink-muted hover:bg-hover transition-colors"
-                  >
-                    <Plus size={14} />
-                  </button>
+                  {canCreate && (
+                    <button
+                      onClick={() => setAdding(true)}
+                      aria-label={L.addPlan}
+                      title={L.addPlan}
+                      className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-ink-muted hover:bg-hover transition-colors"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  )}
                 </div>
                 {isLoading ? (
                   <div className="flex flex-col gap-2.5">
@@ -216,7 +225,7 @@ function KanbanCard({ c, onOpen }: { c: UiMiti; onOpen: () => void }) {
       onClick={onOpen}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="rounded-[11px] p-[13px] mb-2.5 cursor-pointer transition-all"
+      className="rounded-[11px] p-[13px] mb-2.5 cursor-pointer transition"
       style={{
         background: 'var(--bg-elevated)',
         border: `1px solid ${c.overdue ? 'color-mix(in srgb, var(--danger) 40%, transparent)' : 'var(--border)'}`,
@@ -611,7 +620,7 @@ function GanttView({
           {ticks.map((t, i) => (
             <span
               key={i}
-              className="absolute text-[10.5px] text-ink-muted"
+              className="absolute text-[11px] text-ink-muted"
               style={{
                 left: `${t.pct}%`,
                 transform: i === ticks.length - 1 ? 'translateX(-100%)' : 'none',
