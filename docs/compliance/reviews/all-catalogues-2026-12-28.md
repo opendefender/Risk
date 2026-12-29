@@ -3,7 +3,8 @@
 - **Reviewer:** an agent. **This is not a sign-off.** `Catalog.Review` stays `unreviewed` for
   all 17 catalogues until a qualified person signs (D-120, #1469).
 - **Date:** 2026-12-28, completed on 2026-12-29 with the official files the owner downloaded
-- **Scope:** the 17 importable catalogues, 918 controls before this change, 928 after.
+- **Scope:** the 17 catalogues importable on 2026-12-28, 918 controls before this change, 928 after.
+  `umoa-cyber-2026` (107 controls, #1891) came later and has its own record, `umoa-cyber-2026-12-28.md`.
 - **For the human reviewer:** [a-relire-2026-12-28.md](a-relire-2026-12-28.md) (in French).
 
 ## Result

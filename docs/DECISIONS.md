@@ -58,9 +58,25 @@ let a tenant paste text from its own licensed copy into its own controls.
    a framework with no catalogue key, loaded from an exported JSON file or imported before the key was
    recorded, can still be a copy. In such a file, a 6.3 whose text was edited and whose 6.4 was deleted
    cannot be told from an old one, and is renumbered.
-5. **Status.** All 17 catalogues stay `unreviewed` (D-120). This check is an agent's, not a sign-off.
+5. **Status.** The 17 catalogues checked stay `unreviewed` (D-120); `umoa-cyber-2026` (#1891) has its own record. This check is an agent's, not a sign-off.
 **Overturn** — revert the catalogue file and bump its content version. A framework already renumbered
 needs the reverse moves.
+
+### D-164 — UMOA cybersecurity circular: its own framework, suggested to the financial sector (#1891) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — for #1891, under D-089. Nothing irreversible and nothing that spends money.
+**Questions and choices**
+1. *Where the circular goes.* Options: add its rows to `bceao`; or a separate catalogue. **Separate**
+   (`umoa-cyber-2026`). The issuer is the Banking Commission and the subject is cybersecurity, not payments.
+   Art. 49 asks for a self-assessment on this circular alone, so it needs its own score.
+2. *Grain.* Options: one row per article; or one row per obligation that can be assessed on its own.
+   **Per obligation** (107 rows for 44 articles). An article such as 46 holds four deadlines, and a single
+   status would hide a missed one.
+3. *Whom onboarding suggests it to.* Options: every organisation in the eight UMOA countries, like `bceao`;
+   or the banking and finance sector only. **Banking and finance.** The circular binds nobody else (art. 1;
+   art. 2, points 11 and 26). Anyone can still import it.
+4. *Sign-off.* `unreviewed` (D-120). The record is `docs/compliance/reviews/umoa-cyber-2026-12-28.md`, ready for #1469.
+**Overturn** — the suggestion is one line in `backend/pkg/onboarding/templates.go`. Merging the rows into
+`bceao` would need new codes there and the retirement of this catalogue.
 
 ### D-162 — Product vision, and the order of the milestones after the launch (#1835) · decided 2026-12-26
 **Decided (owner, 2026-12-26)** — the vision below, the request for new issues and for milestones

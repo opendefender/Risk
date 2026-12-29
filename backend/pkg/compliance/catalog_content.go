@@ -241,6 +241,12 @@ var contentRevisions = map[string]contentRevision{
 		Added:   []string{"SOX-301"},
 		Changed: []string{"SOX-404", "SOX-802", "SOX-806", "SOX-906", "ITGC-AC", "ITGC-CM", "ITGC-OP", "ITGC-PD"},
 	}),
+	"umoa-cyber-2026": {
+		Version: "1.0.0",
+		Changelog: []ChangelogEntry{
+			{Version: "1.0.0", Date: "2026-12-28", Summary: "Initial content: Circulaire n°011-2026/CB/CS, articles 4 to 46 and 49 (#1891)"},
+		},
+	},
 }
 
 var semverPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)

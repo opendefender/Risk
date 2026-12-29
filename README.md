@@ -35,7 +35,7 @@
 A risk never lives alone. It touches an asset, depends on a control, sometimes comes from a vendor, and one day you have to show an auditor what was done about it. OpenDefender Risk keeps those links in one web application, for risk teams, CISOs, compliance officers and consultants.
 
 - **Risks you can explain.** `0.85 × 9.5 × 3.0 = 24.2 → Critical`: probability × impact × asset criticality. You can redo it by hand. Risks the system opens by itself (threat match, vulnerability rule, automation) do not get this formula when they are created.
-- **Compliance.** Seventeen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
+- **Compliance.** Eighteen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
 - **Evidence and audits.** Each file is hashed on upload and checked again on every download, and the audit trail detects tampering.
 - **Assets, vulnerabilities, incidents, vendors.** A register for each, next to the risks, with approvals and automation to follow up (vendors in Beta).
 - **Risk in money.** An estimated annual loss per risk, computed in XAF and shown in eight currencies (Beta).
@@ -101,6 +101,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Work with COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA and ANTIC Cameroon Loi 2010/012 | Beta | Text reformulated, not yet reviewed by a professional ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
+| Work with the UMOA Banking Commission's cybersecurity circular, n°011-2026/CB/CS, in force on 1 January 2027 | Beta | Same caveat. Deadlines are in the text of the controls; the product does not track the incident deadlines yet ([#1813](https://github.com/opendefender/Risk/issues/1813)), and the official self-assessment template is not included. | C-098 |
 | Import fourteen other frameworks, from ISO 27001 to DORA ([full list](#compliance-content)) | Beta | Same caveat. | C-024 |
 | Import your own framework from a JSON file | **GA** | 2 MiB and 2000 controls at most, all or nothing. No CSV, no OSCAL. | C-011 |
 | Export a framework as JSON | **GA** | JSON only. | C-012 |
@@ -209,12 +210,13 @@ What is missing or not proven today:
 Shipping a framework is not a certification, and OpenDefender Risk holds none.
 
 <details>
-<summary><b>The 17 frameworks, with edition, number of controls and scope</b></summary>
+<summary><b>The 18 frameworks, with edition, number of controls and scope</b></summary>
 
 | Catalogue | Edition | Controls | Scope | Key |
 |---|---|---|---|---|
 | COBAC (CEMAC) — internal control | R-2016/04 | 45 | Internal-control obligations | `cobac` |
 | BCEAO / UEMOA — payment systems | Règlement 15/2002/CM/UEMOA | 56 | The regulation and its instructions in force, incl. e-money as amended by Instruction n°020 (2026) | `bceao` |
+| UMOA — cybersecurity | Circulaire n°011-2026/CB/CS | 107 | Articles 4 to 46 and 49. Banks, credit, payment and e-money institutions, financial companies; not microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroon) — cybersecurity | Loi 2010/012 | 25 | Obligations of operators and certification authorities | `antic-cm` |
 | ISO/IEC 27001 | 2022 | 93 | Annex A controls | `iso27001-2022` |
 | ISO/IEC 27005 | 2022 | 28 | Process activities, clauses 5–10 | `iso27005-2022` |
@@ -315,6 +317,7 @@ The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` ro
 | C-093 | `backend/internal/application/reportjob/report_job_usecases_test.go` |
 | C-094 | `backend/internal/application/search/global_search_test.go` |
 | C-096 | `backend/internal/application/risk/get_score_working_test.go` |
+| C-098 | `backend/pkg/compliance/catalog_umoa_cyber_2026.go` · `backend/pkg/compliance/catalog_umoa_cyber_test.go` · `backend/pkg/onboarding/templates_test.go` (`TestSuggestedFrameworks_UMOACyberCircular`) |
 
 </details>
 
