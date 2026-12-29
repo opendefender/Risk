@@ -3131,8 +3131,8 @@ paths:
         into a framework already stamped with, or holding controls of, another one is
         refused with 409 and nothing is written. The import is one transaction. Controls
         held under a number the standard has since given to another item are renumbered in
-        place and listed in renumbered; they keep their status and evidence. This
-        call never puts a catalog in a second framework of the tenant.
+        place and listed in renumbered; they keep their status and evidence. It
+        refuses a catalog that another framework of the tenant is recorded as holding.
       operationId: importComplianceCatalog
       security: [{ bearerAuth: [] }]
       parameters:

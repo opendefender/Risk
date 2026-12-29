@@ -1180,7 +1180,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk-import a regulatory catalog's controls into a framework (admin only, M2)
-         * @description Idempotent — controls already present (matched by reference_code) are skipped and listed in skipped_codes, so calling this again after a catalog is extended only creates what's new. A framework holds one catalog: importing a different catalog into a framework already stamped with, or holding controls of, another one is refused with 409 and nothing is written. The import is one transaction. Controls held under a number the standard has since given to another item are renumbered in place and listed in renumbered; they keep their status and evidence. This call never puts a catalog in a second framework of the tenant.
+         * @description Idempotent — controls already present (matched by reference_code) are skipped and listed in skipped_codes, so calling this again after a catalog is extended only creates what's new. A framework holds one catalog: importing a different catalog into a framework already stamped with, or holding controls of, another one is refused with 409 and nothing is written. The import is one transaction. Controls held under a number the standard has since given to another item are renumbered in place and listed in renumbered; they keep their status and evidence. It refuses a catalog that another framework of the tenant is recorded as holding.
          */
         post: operations["importComplianceCatalog"];
         delete?: never;

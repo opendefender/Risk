@@ -55,7 +55,9 @@ let a tenant paste text from its own licensed copy into its own controls.
 4. **No duplicate framework — decided (owner, 2026-12-29).** A tenant holds a catalogue in one
    framework only; the server refuses a second (409 `catalog_already_imported`). This replaces the
    part of D-123 that allowed it. Pairs that already exist are neither merged nor deleted. Not covered:
-   a framework loaded from an exported JSON file carries no catalogue key, so it can still be a copy.
+   a framework with no catalogue key, loaded from an exported JSON file or imported before the key was
+   recorded, can still be a copy. In such a file, a 6.3 whose text was edited and whose 6.4 was deleted
+   cannot be told from an old one, and is renumbered.
 5. **Status.** All 17 catalogues stay `unreviewed` (D-120). This check is an agent's, not a sign-off.
 **Overturn** — revert the catalogue file and bump its content version. A framework already renumbered
 needs the reverse moves.

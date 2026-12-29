@@ -137,7 +137,8 @@ func renumberingBlockedError(frameworkName string, codes []string, catalog pkgco
 		Err: domain.ErrConflict,
 		Message: "la numérotation de « " + catalog.Name + " » a été corrigée, mais le référentiel « " + frameworkName +
 			" » contient des contrôles à vérifier d'abord : " + strings.Join(codes, ", ") +
-			". Notez leur statut et leurs preuves, supprimez-les, puis relancez l'import. Rien n'a été modifié",
+			". Donnez-leur un autre code par l'API ou, si vous les avez créés vous-même, notez leur statut et leurs preuves" +
+			" puis supprimez-les. Relancez ensuite l'import. Rien n'a été modifié",
 		Detail: "catalog " + catalog.Key + " content " + catalog.ContentVersion,
 		Code:   http.StatusConflict,
 		Reason: ReasonCatalogRenumbering,

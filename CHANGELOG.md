@@ -39,9 +39,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   risks: confirm the status of 8.6.3 and complete 8.6.2, which starts as not implemented. 8.4
   (comparison with Annex A) also starts as not implemented, although your 8.3 may already cover it.
   If a control cannot be moved with certainty, the import is refused, names it and changes nothing.
-- Importing a catalogue never puts it in a second framework of the organisation. Importing it again
-  updates the framework that has it, even renamed. Duplicates that already exist are kept: nothing
-  is merged or deleted. Loading an exported JSON file still creates its own framework (#1893).
+- Importing a catalogue updates the framework that already has it, even renamed, instead of
+  creating a second one. Two cases can still give a copy: loading an exported JSON file, and a
+  framework imported before the catalogue was recorded on it and renamed since. Duplicates that
+  already exist are kept: nothing is merged or deleted (#1893).
 - Risks opened by a threat match, a vulnerability rule or an automation now take their
   score from `probability x impact x asset criticality`, like a risk a person creates, and
   their band and level from that score instead of the source severity. The asset is linked
