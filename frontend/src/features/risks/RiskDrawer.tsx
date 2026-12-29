@@ -53,6 +53,7 @@ import {
   DrawerSmart,
   DrawerTimeline,
 } from './RiskDrawerSections';
+import { LinkedIncidents } from '../incidents/LinkedIncidents';
 import { DRAWER_TABS, type DrawerTab } from './riskDrawerTarget';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import {
@@ -597,6 +598,10 @@ function Overview({
 
       <div className={`${sectionLabel} mb-2`}>{t('riskRegister.drawer.controls')}</div>
       <Controls riskId={r.id} />
+
+      {/* #1933: the incidents in which this risk materialised. */}
+      <div className={`${sectionLabel} mb-2`}>{t('incidents.linked.title', 'Incidents')}</div>
+      <LinkedIncidents filter={{ risk_id: r.id }} className="mb-[18px]" />
 
       <div className="flex justify-between text-[12.5px] pt-3.5 border-t border-border-subtle">
         <span className="text-ink-soft">{t('riskRegister.drawer.nextReview')}</span>

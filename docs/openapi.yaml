@@ -3028,6 +3028,82 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+
+  /incidents/{id}/links:
+    put:
+      tags:
+        - Incidents
+      summary: Replace the risks, assets and controls an incident is linked to
+      description: >
+        Replaces each list that is present in the body; a list left out stays
+        as it is, and an empty list removes every link of that kind. Every id
+        is checked against the caller's organisation before anything is
+        written: a foreign id and an unknown id both answer 404 with the same
+        body, and nothing changes. Each added or removed link is recorded in
+        the incident timeline in the same transaction. Requires
+        `incidents:update`. The response is the incident with `links`, the
+        name of each linked record.
+      operationId: updateIncidentLinks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                risk_ids:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+                asset_ids:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+                control_ids:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Links replaced; the incident with its named links
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: An id that is not a UUID, or no list at all
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Missing `incidents:update`
+        '404':
+          description: >
+            The incident, or one of the ids, is not in the caller's
+            organisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /risks/{id}/smart-score:
     get:
       tags:

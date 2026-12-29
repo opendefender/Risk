@@ -1090,6 +1090,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/incidents/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the risks, assets and controls an incident is linked to
+         * @description Replaces each list that is present in the body; a list left out stays as it is, and an empty list removes every link of that kind. Every id is checked against the caller's organisation before anything is written: a foreign id and an unknown id both answer 404 with the same body, and nothing changes. Each added or removed link is recorded in the incident timeline in the same transaction. Requires `incidents:update`. The response is the incident with `links`, the name of each linked record.
+         */
+        put: operations["updateIncidentLinks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/risks/{id}/smart-score": {
         parameters: {
             query?: never;
@@ -9335,6 +9355,70 @@ export interface operations {
             };
             /** @description The new owner already owns it */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateIncidentLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    risk_ids?: string[];
+                    asset_ids?: string[];
+                    control_ids?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Links replaced; the incident with its named links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An id that is not a UUID, or no list at all */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing `incidents:update` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The incident, or one of the ids, is not in the caller's organisation */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
