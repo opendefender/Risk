@@ -57,14 +57,18 @@ Decided by the owner on a mockup, 2026-12-29.
 **Choice.** "Couches" opens first: one band per layer, from workstations down to
 data, then the assets no layer fits. Selecting an asset lights everything that stops
 with it, and a closed layer never hides a lit asset. "Univers" is the
-second view; its new look waits for the owner's approval. The list goes, since the
+second view: the same layers as orbits around the data, a planet per asset. Both sit on
+the same sky, night in the dark theme and day in the light one. The list goes, since the
 asset inventory already is one.
 
 - This replaces point D of D-069, where the list was the keyboard and
   screen-reader way through the graph. Each
   asset in "Couches" is now a button that says its type, criticality and number of
   links, which takes over that role.
-- The layout by network zone goes too: the layers replace it. The zone filter stays.
+- The layouts by force simulation go too, by network zone and free: the layers and
+  the orbits replace them, so the same estate always looks the same. An asset can
+  still be dragged. A layer with more assets than its orbit holds shows the others as a
+  belt of dots, so a large estate stays readable. The zone filter stays.
 
 ### D-173 — One visual style for every screen: white sheets, round buttons, figures in the interface face (#1333) · decided 2026-12-29
 
