@@ -14,6 +14,7 @@ import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
 import { useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
 import { IncidentProvenance } from './IncidentProvenance';
+import { IncidentLinksSection } from './IncidentLinksSection';
 import {
   SEV,
   STATUS,
@@ -328,6 +329,8 @@ export function IncidentDrawer({
                 />
               </label>
             )}
+
+            <IncidentLinksSection incidentId={incident.id} canWrite={canWrite} />
 
             {/* timeline */}
             <div className="mt-1">

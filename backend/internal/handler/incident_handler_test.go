@@ -58,6 +58,7 @@ func buildIncidentApp(t *testing.T, db *gorm.DB, tenantID uuid.UUID) *fiber.App 
 	g.Get("", h.ListIncidents)
 	g.Get("/:id", h.GetIncident)
 	g.Put("/:id", h.UpdateIncident)
+	g.Put("/:id/links", h.UpdateIncidentLinks)
 	g.Delete("/:id", h.DeleteIncident)
 	g.Get("/:id/timeline", h.GetIncidentTimeline)
 	g.Post("/:id/actions", h.CreateIncidentAction)

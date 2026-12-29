@@ -12,6 +12,8 @@ import {
   type CreateIncidentInput,
   type IncidentListParams,
   type UpdateIncidentInput,
+  type UpdateIncidentLinksInput,
+  type Incident,
   type PostMortemInput,
   type PostMortemView,
   type CreateIncidentActionInput,
@@ -33,6 +35,41 @@ export function useIncident(id: number | undefined) {
     queryKey: [...INCIDENTS_KEY, 'detail', id],
     queryFn: () => incidentService.get(id as number),
     enabled: !!id,
+  });
+}
+
+/**
+ * Replaces an incident's links from its sheet (#1933). Optimistic: the sheet
+ * shows the new lists at once, and the previous detail comes back if the
+ * server refuses.
+ */
+export function useUpdateIncidentLinks(id: number) {
+  const qc = useQueryClient();
+  const detailKey = [...INCIDENTS_KEY, 'detail', id];
+  return useMutation({
+    mutationFn: (input: UpdateIncidentLinksInput) => incidentService.updateLinks(id, input),
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: detailKey });
+      const previous = qc.getQueryData<Incident>(detailKey);
+      if (previous) {
+        qc.setQueryData<Incident>(detailKey, {
+          ...previous,
+          risk_ids: input.risk_ids ?? previous.risk_ids,
+          asset_ids: input.asset_ids ?? previous.asset_ids,
+          control_ids: input.control_ids ?? previous.control_ids,
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _input, ctx) => {
+      if (ctx?.previous) qc.setQueryData(detailKey, ctx.previous);
+    },
+    onSuccess: (fresh) => {
+      qc.setQueryData(detailKey, fresh);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: INCIDENTS_KEY });
+    },
   });
 }
 
