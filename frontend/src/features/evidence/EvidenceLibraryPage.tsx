@@ -376,12 +376,11 @@ export function EvidenceLibraryPage() {
       {creating ? (
         <CreateEvidenceModal
           onClose={() => setCreating(false)}
-          onSubmit={async (input) => {
-            await createEvidence.mutateAsync(input);
-            toast.success(tr('Preuve enregistrée', 'Evidence recorded'));
+          onSubmit={(input, options) => createEvidence.mutateAsync({ input, options })}
+          onRecorded={(count) => {
+            toast.success(t('evidence.upload.recorded', { count }));
             setCreating(false);
           }}
-          pending={createEvidence.isPending}
         />
       ) : null}
     </PageFrame>

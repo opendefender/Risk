@@ -21,7 +21,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { BrandWordmark, OpenRiskLogo } from '../../shared/Logo';
 import { authCopy, providerLabel, type OAuthErrorCode } from '../auth/authStrings';
-import { configuredOAuthProviders, oauthInvitationUrl } from '../auth/authService';
+import { configuredOAuthProviders, providerSignInUrl } from '../auth/authService';
 import { organizationService, type InvitationPreview } from './organizationService';
 
 type Tr = (fr: string, en: string) => string;
@@ -419,7 +419,7 @@ export function AcceptInvitationPage() {
                     {providers.map((p) => (
                       <a
                         key={p}
-                        href={oauthInvitationUrl(p, lang, token)}
+                        href={providerSignInUrl(p, lang, token)}
                         data-testid={`accept-with-${p}`}
                         className="flex-1 h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center hover:bg-hover transition-colors"
                         style={{

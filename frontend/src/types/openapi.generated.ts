@@ -330,7 +330,7 @@ export interface paths {
         };
         /**
          * List the OAuth2 providers this deployment can sign in with
-         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory). The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
+         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory), and `saml2` when SAML is configured. The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
          */
         get: operations["oauth2Providers"];
         put?: never;
@@ -409,8 +409,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Start a SAML sign-in (disabled)
-         * @description SAML sign-in is turned off (#866). Every request is answered with a 302 to /login?error=provider_not_configured&provider=saml2.
+         * Start a SAML sign-in
+         * @description Sends the browser to the identity provider and sets the cookie that ties the flow to it. While SAML is off, answers a 302 to /login?error=provider_not_configured&provider=saml2.
          */
         get: operations["saml2Login"];
         put?: never;
@@ -431,8 +431,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * SAML assertion consumer service (disabled)
-         * @description Refuses every assertion, well-formed or not (#866). It creates no user and no session, and answers a 302 to /login?error=provider_not_configured&provider=saml2.
+         * SAML assertion consumer service
+         * @description Receives the identity provider's signed response. It must answer a sign-in started in the same browser. A refused response opens no session; `error` is then `assertion_rejected`, `state_invalid`, `provider_error`, or a code of the OAuth2 callback.
          */
         post: operations["saml2Acs"];
         delete?: never;
@@ -450,7 +450,7 @@ export interface paths {
         };
         /**
          * SAML service provider metadata
-         * @description Built from SAML2_SP_ENTITY_ID and SAML2_ACS_URL. Served even though SAML sign-in is disabled (#866).
+         * @description Asks for signed assertions. While SAML is off, answers a 302 to /login?error=provider_not_configured&provider=saml2.
          */
         get: operations["saml2Metadata"];
         put?: never;
@@ -7113,7 +7113,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        providers: ("google" | "github" | "azure")[];
+                        providers: ("google" | "github" | "azure" | "saml2")[];
                     };
                 };
             };
@@ -7212,14 +7212,21 @@ export interface operations {
     };
     saml2Login: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Path of the app to open afterwards */
+                return_to?: string;
+                /** @description Language of the messages, fr or en */
+                lang?: string;
+                /** @description Token of the organisation invitation to accept */
+                invitation?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description To /login with `error=provider_not_configured` */
+            /** @description To the identity provider, or to /login or /invitations/accept with `error` */
             302: {
                 headers: {
                     Location?: string;
@@ -7237,9 +7244,16 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    SAMLResponse: string;
+                    RelayState: string;
+                };
+            };
+        };
         responses: {
-            /** @description To /login with `error=provider_not_configured` */
+            /** @description To the app with the session cookies, or to /login or /invitations/accept with `error` */
             302: {
                 headers: {
                     Location?: string;
@@ -7265,17 +7279,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/xml": string;
+                    "application/samlmetadata+xml": string;
                 };
             };
-            /** @description SAML2_SP_ENTITY_ID or SAML2_ACS_URL is not set */
-            400: {
+            /** @description SAML is off */
+            302: {
                 headers: {
+                    Location?: string;
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["AuthError"];
-                };
+                content?: never;
             };
             429: components["responses"]["QuotaExceeded"];
         };

@@ -128,6 +128,7 @@ describe('auth copy', () => {
       'password_account',
       'provider_conflict',
       'identity_changed',
+      'assertion_rejected',
       'seat_limit',
       'invitation_invalid',
       'invitation_mismatch',

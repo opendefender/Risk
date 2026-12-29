@@ -65,6 +65,14 @@ api.interceptors.request.use((config) => {
     }
   }
 
+  // A FormData body must not carry the instance's JSON content type: axios
+  // would then serialise the form to JSON, where a File becomes `{}` and its
+  // bytes are lost (#1924). Without the header the browser writes
+  // multipart/form-data itself, boundary included.
+  if (config.data instanceof FormData) {
+    config.headers.delete('Content-Type');
+  }
+
   return config;
 });
 
@@ -180,9 +188,10 @@ api.interceptors.response.use(
     if (error.response) {
       // The backend answered — the connection is fine even if the answer is 4xx.
       markApiSuccess();
-    } else {
+    } else if (!axios.isCancel(error)) {
       // No response at all: refused, timed out, DNS, CORS. That is a real
       // connection fault, and the only thing the status dot may go amber for.
+      // A request we cancelled ourselves says nothing about the connection.
       markApiFailure();
     }
 
