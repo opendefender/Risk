@@ -854,6 +854,22 @@ func main() {
 			<-ticker.C
 		}
 	}()
+	emailChangeRepo := repository.NewGormEmailChangeRepository(database.DB)
+	// #1916: a pending email change is read only inside its hourly cap's window
+	// and its link's life; past both the row is deleted. Hourly, idempotent.
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			cutoff := time.Now().Add(-domain.EmailChangeWindow)
+			if n, err := emailChangeRepo.DeleteExpiredBefore(context.Background(), cutoff); err != nil {
+				log.Printf("email change purge error: %v", err)
+			} else if n > 0 {
+				log.Printf("email change purge: deleted %d expired request(s)", n)
+			}
+			<-ticker.C
+		}
+	}()
 	oauthLinkRepo := repository.NewGormOAuthLinkRepository(database.DB)
 
 	// Initialize use cases. Login enforces MFA when the user has a verified secret,
@@ -980,6 +996,13 @@ func main() {
 		userRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
 	)).WithTrustedDevices(deviceCookies)
 
+	// Account email change (#1916, D-171).
+	emailChangeHandler := authhandler.NewEmailChangeHandler(
+		auth.NewRequestEmailChangeUseCase(userRepo, emailChangeRepo, passwordHasher, securityMailer),
+		auth.NewConfirmEmailChangeUseCase(userRepo, emailChangeRepo, tokenManager, securityMailer),
+		appBaseURL, authAudit,
+	)
+
 	// Session (device) management use cases + handler.
 	listSessionsUseCase := auth.NewListSessionsUseCase(sessionRepo)
 	revokeSessionUseCase := auth.NewRevokeSessionUseCase(sessionRepo)
@@ -1105,6 +1128,9 @@ func main() {
 	api.Post("/auth/password/forgot", authLimits.Reset, passwordHandler.ForgotPassword)
 	api.Post("/auth/password/reset", authLimits.Reset, passwordHandler.ResetPassword)
 	api.Post("/auth/password/check", authLimits.Check, passwordHandler.CheckPassword)
+	// Confirmation of an account email change (#1916): public, the link's token
+	// is the credential. Same per-IP bucket as the password reset.
+	api.Post("/auth/email/confirm", authLimits.Reset, emailChangeHandler.ConfirmChange)
 
 	// --- OAuth2 Routes ---
 	api.Get("/auth/oauth2/login/:provider", handlers.OAuth2Login)
@@ -1440,6 +1466,9 @@ func main() {
 	// behind the auth rate limiter so a wrong current password spends the same
 	// budget a failed sign-in does.
 	protected.Post("/auth/password/change", authLimits.Reauth, passwordHandler.ChangePassword)
+	// Account email change (#1916, D-171): re-proves the current password, sends
+	// a link to the new address. Acts on the session's own user.
+	protected.Post("/auth/email/change", authLimits.Reauth, emailChangeHandler.RequestChange)
 	protected.Delete("/auth/sessions/:id", sessionHandler.RevokeSession)
 
 	// Organization switching — list the orgs the user may enter, and switch into

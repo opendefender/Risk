@@ -55,6 +55,12 @@ const (
 	// ("wrong_current_password", "weak_password", "no_local_password").
 	AuditActionPasswordChange AuditAction = "password_change"
 
+	// AuditActionEmailChangeRequest and AuditActionEmailChange record the two legs
+	// of an account email change (#1916): the request (a link sent to the new
+	// address) and the confirmation that moved the address.
+	AuditActionEmailChangeRequest AuditAction = "email_change_request"
+	AuditActionEmailChange        AuditAction = "email_change"
+
 	// AuditActionRegister records a sign-up refused because the address already
 	// has an account (#686), and the refusals once that address is rate
 	// limited. The address is in the reason, hashed.
