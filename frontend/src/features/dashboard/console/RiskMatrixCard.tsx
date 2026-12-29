@@ -61,7 +61,7 @@ export function RiskMatrixCard({ className = '' }: { className?: string }) {
               </span>
             ))}
           </div>
-          <div className="flex justify-between text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted mt-1.5">
+          <div className="flex justify-between text-xs text-ink-muted mt-1.5">
             <span>{t('dashboard.matrix.probability')}</span>
             <span>{t('dashboard.matrix.impact')}</span>
           </div>
@@ -94,11 +94,8 @@ function Row({ p, counts }: { p: number; counts: Map<string, number> }) {
             to="/risks?view=matrix"
             title={title}
             aria-label={title}
-            className="h-[38px] rounded-[7px] flex items-center justify-center mono text-[13px] font-semibold text-ink hover:brightness-[1.15]"
-            style={{
-              background: tint(band.color, n ? 22 : 8),
-              border: `1px solid ${tint(band.color, n ? 40 : 16)}`,
-            }}
+            className="h-[38px] rounded-sm flex items-center justify-center mono text-[13px] font-medium text-ink transition-transform hover:scale-[1.04]"
+            style={{ background: tint(band.color, n ? 26 : 9) }}
           >
             {n || ''}
           </Link>

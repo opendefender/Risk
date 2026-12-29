@@ -102,7 +102,7 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
     <Panel testId="fin-lec" className="px-5 py-[18px] mb-4">
       <div className="flex justify-between items-start gap-5 flex-wrap">
         <div>
-          <h2 className="m-0 text-[13.5px] font-semibold text-ink">{t('financial.lec.title')}</h2>
+          <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('financial.lec.title')}</h2>
           <p className="m-0 mt-1 text-[12.5px] text-ink-soft">{t('financial.lec.sub')}</p>
         </div>
         {lec && (
@@ -111,8 +111,8 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
             title={canSet ? undefined : t('financial.lec.appetiteReadOnly')}
           >
             <span className="flex justify-between gap-3 text-[12.5px] whitespace-nowrap">
-              <span className="font-semibold text-ink">{t('financial.lec.appetite')}</span>
-              <span className="mono font-semibold text-ink" data-testid="fin-appetite-value">
+              <span className="font-medium text-ink">{t('financial.lec.appetite')}</span>
+              <span className="tabular-nums font-medium text-ink" data-testid="fin-appetite-value">
                 {fmtM(draft)} M {cur}
                 {stored == null && (
                   <span className="font-normal text-ink-muted">
@@ -157,7 +157,7 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
                   y={py(p) + 4}
                   textAnchor="end"
                   fontSize="11"
-                  className="mono"
+                  className="tabular-nums"
                   fill="var(--chart-label)"
                 >
                   {Math.round(p * 100)}%
@@ -171,7 +171,7 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
                 y="250"
                 textAnchor="middle"
                 fontSize="11"
-                className="mono"
+                className="tabular-nums"
                 fill="var(--chart-label)"
               >
                 {fmtM(v)} M
@@ -242,12 +242,12 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
           >
             <span className="flex items-center gap-2">
               <span className="w-3.5 h-0.5" style={{ background: C_INH }} />
-              {t('financial.lec.inherent')} <b className="mono font-semibold">{pct(pi)}</b>{' '}
+              {t('financial.lec.inherent')} <b className="tabular-nums font-medium">{pct(pi)}</b>{' '}
               {t('financial.lec.exceed', { amount: fmtM(draft) })}
             </span>
             <span className="flex items-center gap-2">
               <span className="w-3.5 h-0.5" style={{ background: C_RES }} />
-              {t('financial.lec.residual')} <b className="mono font-semibold">{pct(pr)}</b>
+              {t('financial.lec.residual')} <b className="tabular-nums font-medium">{pct(pr)}</b>
             </span>
           </div>
         </>

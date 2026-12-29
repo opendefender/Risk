@@ -142,10 +142,8 @@ export function ScoreStep() {
           style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
           data-testid="score-target"
         >
-          <div className="text-[11px] uppercase tracking-wide text-ink-muted">
-            {tr('Risque évalué', 'Risk being scored')}
-          </div>
-          <div className="text-[14px] font-semibold text-ink mt-0.5">{target.title}</div>
+          <div className="text-xs text-ink-muted">{tr('Risque évalué', 'Risk being scored')}</div>
+          <div className="text-[14px] font-medium text-ink mt-0.5">{target.title}</div>
         </div>
       ) : (
         // Adoption sits on step 2 and is skippable, so a tenant can legitimately
@@ -198,10 +196,11 @@ export function ScoreStep() {
             aria-live="polite"
             data-testid="score-readout"
           >
-            <div className="text-[11px] uppercase tracking-wide text-ink-muted">
-              {tr('Score', 'Score')}
-            </div>
-            <div className="text-[24px] font-bold tabular-nums" style={{ color: bandColor(band) }}>
+            <div className="text-xs text-ink-muted">{tr('Score', 'Score')}</div>
+            <div
+              className="text-[24px] font-medium tabular-nums"
+              style={{ color: bandColor(band) }}
+            >
               {nf.fixed(score, 2)}
             </div>
             <div className="text-[12px] text-ink-soft mt-0.5">
@@ -247,10 +246,10 @@ function Slider({
   return (
     <div className="mb-4">
       <div className="flex items-baseline justify-between mb-1.5">
-        <label htmlFor={id} className="text-[12.5px] font-semibold text-ink">
+        <label htmlFor={id} className="text-[12.5px] font-medium text-ink">
           {label}
         </label>
-        <span className="text-[12.5px] font-semibold text-ink-soft tabular-nums">{display}</span>
+        <span className="text-[12.5px] font-medium text-ink-soft tabular-nums">{display}</span>
       </div>
       <input
         id={id}
@@ -310,7 +309,7 @@ function Matrix({
                     key={impact}
                     data-testid={active ? 'matrix-cell-active' : undefined}
                     aria-current={active ? 'true' : undefined}
-                    className="h-9 rounded text-center align-middle text-[10.5px] font-semibold"
+                    className="h-9 rounded text-center align-middle text-[10.5px] font-medium"
                     style={{
                       background: active
                         ? bandColor(band)
@@ -457,7 +456,7 @@ function ResidualCard({
       style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
       data-testid="cover-residual"
     >
-      <div className="text-[13.5px] font-semibold text-ink mb-3 truncate">{risk.title}</div>
+      <div className="text-[13.5px] font-medium text-ink mb-3 truncate">{risk.title}</div>
 
       {risk.residual.coverage.measured ? (
         <>
@@ -521,9 +520,9 @@ function Figure({
 }) {
   return (
     <div data-testid={testId}>
-      <div className="text-[10.5px] uppercase tracking-wide text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div
-        className="text-[28px] font-bold tabular-nums leading-none"
+        className="text-[28px] font-medium tabular-nums leading-none"
         style={{
           color: muted ? 'var(--fg-secondary)' : (color ?? 'var(--fg-primary)'),
           transition: reduced ? 'none' : 'color .2s ease',

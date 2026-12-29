@@ -9,6 +9,7 @@
 import { Sun, Moon } from 'lucide-react';
 import { useUIStore, type Theme, type Variant } from '../../store/uiStore';
 import { ACCENT_LABELS, ACCENT_PRESETS } from '../../shared/accentPresets';
+import { changeTheme } from '../../shared/themeTransition';
 
 // Swatch colours only; the list of accents comes from shared/accentPresets.
 // The preview tokens in tokens.css (--swatch-*), which mirror each variant's
@@ -36,8 +37,8 @@ export function PersonalizeCard({ compact }: { compact?: boolean }) {
     const active = theme === t;
     return (
       <button
-        onClick={() => setTheme(t)}
-        className="flex-1 flex items-center justify-center gap-2 h-9 rounded-[10px] text-[12.5px] font-semibold transition-colors"
+        onClick={(e) => changeTheme(() => setTheme(t), e.currentTarget)}
+        className="flex-1 flex items-center justify-center gap-2 h-9 rounded-[10px] text-[12.5px] font-medium transition-colors"
         style={{
           background: active ? 'var(--accent-soft)' : 'var(--bg-hover)',
           color: active ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -52,16 +53,14 @@ export function PersonalizeCard({ compact }: { compact?: boolean }) {
   return (
     <div className={compact ? '' : 'space-y-4'}>
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-[.06em] text-ink-muted mb-2">
-          {tr('Thème', 'Theme')}
-        </div>
+        <div className="text-xs font-medium text-ink-muted mb-2">{tr('Thème', 'Theme')}</div>
         <div className="flex gap-2">
           {themeBtn('light', Sun, tr('Clair', 'Light'))}
           {themeBtn('dark', Moon, tr('Sombre', 'Dark'))}
         </div>
       </div>
       <div className={compact ? 'mt-3' : ''}>
-        <div className="text-[11px] font-semibold uppercase tracking-[.06em] text-ink-muted mb-2">
+        <div className="text-xs font-medium text-ink-muted mb-2">
           {tr('Couleur d’accent', 'Accent color')}
         </div>
         <div className="flex gap-2.5">
@@ -71,7 +70,7 @@ export function PersonalizeCard({ compact }: { compact?: boolean }) {
               <button
                 key={a.key}
                 onClick={() => setVariant(a.key)}
-                className="flex items-center gap-2 h-9 px-3 rounded-[10px] text-[12.5px] font-semibold transition-colors"
+                className="flex items-center gap-2 h-9 px-3 rounded-full text-[12.5px] font-medium transition-colors"
                 style={{
                   background: 'var(--bg-hover)',
                   border: `1px solid ${active ? a.color : 'transparent'}`,

@@ -62,7 +62,7 @@ export function AccessDenied({ permission, pathname }: AccessDeniedProps) {
           <Lock size={28} strokeWidth={1.7} />
         </div>
 
-        <h1 className="text-md font-semibold text-ink mb-2">
+        <h1 className="text-md font-medium text-ink mb-2">
           {tr('Vous n’avez pas accès à cette page', 'You do not have access to this page')}
         </h1>
 
@@ -79,12 +79,12 @@ export function AccessDenied({ permission, pathname }: AccessDeniedProps) {
           className="flex items-center justify-center gap-2 rounded-md px-3 py-2.5 mb-4"
           style={{ background: 'var(--bg-hover)', border: '1px solid var(--border)' }}
         >
-          <span className="text-2xs uppercase tracking-wide text-ink-muted shrink-0">
+          <span className="text-2xs text-ink-muted shrink-0">
             {tr('Permission requise', 'Required permission')}
           </span>
           <code
             data-testid="missing-permission"
-            className="mono text-xs font-semibold text-ink truncate"
+            className="mono text-xs font-medium text-ink truncate"
           >
             {permission}
           </code>
@@ -108,7 +108,7 @@ export function AccessDenied({ permission, pathname }: AccessDeniedProps) {
           <Btn label={tr('Retour', 'Go back')} icon={ArrowLeft} onClick={() => navigate(back)} />
           <Link
             to="/settings/members"
-            className="h-9 px-3.5 rounded-md text-sm font-semibold inline-flex items-center gap-[7px] transition-colors text-ink hover:bg-hover"
+            className="h-9 px-3.5 rounded-full text-sm font-medium inline-flex items-center gap-[7px] transition-colors text-ink hover:bg-hover"
             style={{ border: '1px solid var(--border-strong)' }}
           >
             {tr('Voir les administrateurs', 'View administrators')}

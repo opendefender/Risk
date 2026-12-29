@@ -99,11 +99,11 @@ export function PageHeader({
         {/* Wraps: on a phone the title takes the full width and the count and
             badge go under it, instead of squeezing the title (#1846). */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5" data-testid="page-title-row">
-          <h1 className="disp text-[28px] leading-[1.15] font-semibold tracking-display text-ink m-0 min-w-0 break-words">
+          <h1 className="disp text-[28px] leading-[1.15] font-medium tracking-display text-ink m-0 min-w-0 break-words">
             {title}
           </h1>
           {count != null && (
-            <span className="text-xs font-semibold text-ink-soft px-2.5 py-1 rounded-full bg-surface-3 whitespace-nowrap">
+            <span className="text-xs font-medium text-ink-soft px-2.5 py-1 rounded-full bg-surface-3 whitespace-nowrap">
               {count}
             </span>
           )}
@@ -195,7 +195,7 @@ export function Chip({
       onClick={onClick}
       data-testid={testId}
       aria-pressed={active}
-      className="h-(--control-h-sm) px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-fast ease-out"
+      className="h-(--control-h-sm) px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-fast ease-out"
       style={{
         border: `1px solid ${active ? 'transparent' : 'var(--border)'}`,
         background: active ? (color ? softFill(color, 16) : 'var(--accent-soft)') : 'transparent',
@@ -205,7 +205,7 @@ export function Chip({
       {label}
       {typeof count === 'number' && (
         <span
-          className="text-2xs font-bold px-1.5 rounded-full tabular-nums"
+          className="text-2xs font-medium px-1.5 rounded-full tabular-nums"
           style={{
             background: active ? softFill(color ?? 'var(--accent)', 20) : 'var(--surface-3)',
           }}
@@ -250,7 +250,7 @@ export function CritBadge({ crit }: { crit: Criticality }) {
   const col = critColor[crit];
   return (
     <span
-      className="inline-flex items-center gap-1 text-2xs font-semibold px-2 py-0.5 rounded-full"
+      className="inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full"
       style={{ color: col, background: softFill(col, 15) }}
     >
       <span
@@ -295,7 +295,7 @@ export function Avatar({
   return (
     <div
       title={title ?? initials}
-      className="rounded-full flex items-center justify-center font-bold shrink-0"
+      className="rounded-full flex items-center justify-center font-medium shrink-0"
       style={{
         width: size,
         height: size,
@@ -315,7 +315,7 @@ export function FwBadge({ fw }: { fw: string }) {
   const col = frameworkColor[fw] ?? 'var(--fg-secondary)';
   return (
     <span
-      className="text-2xs font-semibold px-2 py-0.5 rounded-sm"
+      className="text-2xs font-medium px-2 py-0.5 rounded-sm"
       style={{ color: col, background: softFill(col, 14) }}
     >
       {fw}
@@ -329,7 +329,7 @@ export function ScoreText({ score }: { score: number }) {
   // The reader's decimal separator: "9,5", not "9.5", on a French screen (#1868).
   const { fmt } = useI18n();
   return (
-    <span className="mono text-base font-bold tabular-nums text-ink">{fmt.fixed(score, 1)}</span>
+    <span className="mono text-base font-medium tabular-nums text-ink">{fmt.fixed(score, 1)}</span>
   );
 }
 
@@ -397,13 +397,15 @@ export function RadialGauge({
           strokeDashoffset={arcRevealed ? 1 - pct : 1}
           data-testid="radial-gauge-arc"
           style={{
-            filter: `drop-shadow(0 0 6px ${col})`,
             transition: 'stroke-dashoffset var(--dur-panel) var(--ease-out)',
           }}
         />
       </svg>
       <div className="absolute left-0 right-0 text-center" style={{ top: h * 0.34 }}>
-        <div className="disp mono font-bold text-ink leading-none" style={{ fontSize: size * 0.2 }}>
+        <div
+          className="disp mono font-medium text-ink leading-none"
+          style={{ fontSize: size * 0.2 }}
+        >
           {countUp ? (
             <SlotReel value={value} rollOnMount={fresh} formatOptions={formatOptions} />
           ) : (
@@ -481,7 +483,7 @@ export { EmptyState, type EmptyStateProps, type EmptyStateVariant } from './Empt
 /** Small honest badge for design-language screens not yet backed by live data. */
 export function PreviewBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-1 text-2xs font-semibold uppercase tracking-caps px-2 py-0.5 rounded-full text-accent bg-accent-soft">
+    <span className="inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full text-accent bg-accent-soft">
       {label}
     </span>
   );

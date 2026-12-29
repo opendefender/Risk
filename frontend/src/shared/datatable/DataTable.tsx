@@ -691,7 +691,7 @@ export function DataTable<T>({
           onClick={doExport}
           disabled={exporting}
           data-testid="table-export"
-          className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-[7px] transition-all hover:bg-hover disabled:opacity-60 shrink-0"
+          className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition-all hover:bg-hover disabled:opacity-60 shrink-0"
           style={{
             border: '1px solid var(--border-strong)',
             background: 'var(--bg-elevated)',
@@ -817,9 +817,7 @@ export function DataTable<T>({
           >
             {rest.map((col) => (
               <div key={col.key} className="min-w-0">
-                <dt className="text-[11px] font-semibold uppercase tracking-[.05em] text-ink-muted">
-                  {columnName(col)}
-                </dt>
+                <dt className="text-xs font-medium text-ink-muted">{columnName(col)}</dt>
                 <dd className="m-0">{col.render(row)}</dd>
               </div>
             ))}
@@ -888,7 +886,7 @@ export function DataTable<T>({
               type="button"
               onClick={onRetry}
               data-testid="table-retry"
-              className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold"
+              className="h-9 px-3.5 rounded-full text-[13px] font-medium"
               style={{
                 border: '1px solid var(--border-strong)',
                 background: 'var(--bg-elevated)',
@@ -919,7 +917,7 @@ export function DataTable<T>({
                 type="button"
                 onClick={() => api.clearFilters()}
                 data-testid="table-clear-filters"
-                className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold"
+                className="h-9 px-3.5 rounded-full text-[13px] font-medium"
                 style={{
                   border: '1px solid var(--border-strong)',
                   background: 'var(--bg-elevated)',
@@ -1006,7 +1004,7 @@ export function DataTable<T>({
                         onClick={() => api.toggleSort(key)}
                         data-testid={`sort-${col.key}`}
                         aria-label={name}
-                        className="inline-flex items-center gap-1 font-semibold uppercase tracking-[.05em]"
+                        className="inline-flex items-center gap-1 font-medium"
                         style={{
                           color: active ? 'var(--fg-primary)' : 'inherit',
                           fontSize: 'inherit',
@@ -1084,7 +1082,7 @@ export function DataTable<T>({
             <button
               type="button"
               onClick={clearSelection}
-              className="font-semibold underline"
+              className="font-medium underline"
               data-testid="select-scope-clear"
             >
               {L.clearSelection}
@@ -1093,7 +1091,7 @@ export function DataTable<T>({
             <button
               type="button"
               onClick={() => setAllMatching(true)}
-              className="font-semibold underline"
+              className="font-medium underline"
               data-testid="select-scope-all"
             >
               {L.selectAllMatching(resultCount)}
@@ -1102,12 +1100,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div
-        className="rounded-[14px] overflow-hidden"
-        style={{ border: '1px solid var(--border)', background: 'var(--bg-secondary)' }}
-      >
-        {body}
-      </div>
+      <div className="or-card overflow-hidden">{body}</div>
 
       {/* Pager. Rendered whenever there is anything to page through, so the user
           is never told "50 rows" while sitting on 1 284. */}
@@ -1142,12 +1135,12 @@ export function DataTable<T>({
               disabled={currentPage <= 1}
               aria-label={L.prev}
               data-testid="table-prev"
-              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
               style={{ border: '1px solid var(--border)' }}
             >
               <ChevronLeft size={15} />
             </button>
-            <span className="mono text-[12.5px] text-ink px-1.5" data-testid="table-page">
+            <span className="tabular-nums text-[12.5px] text-ink px-1.5" data-testid="table-page">
               {currentPage}/{pageCount}
             </span>
             <button
@@ -1156,7 +1149,7 @@ export function DataTable<T>({
               disabled={currentPage >= pageCount}
               aria-label={L.next}
               data-testid="table-next"
-              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
               style={{ border: '1px solid var(--border)' }}
             >
               <ChevronRight size={15} />

@@ -143,7 +143,7 @@ export const CreateMitigationModal = ({
             >
               <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-5">
                 <div>
-                  <h2 id="create-mitigation-title" className="text-2xl font-semibold text-ink">
+                  <h2 id="create-mitigation-title" className="text-2xl font-medium text-ink">
                     {t('mitigations.createTitle')}
                   </h2>
                   <p className="text-sm text-ink-muted">{t('mitigations.createSubtitle')}</p>
@@ -171,7 +171,7 @@ export const CreateMitigationModal = ({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="create-mitigation-description"
-                      className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted"
+                      className="text-xs font-medium text-ink-muted"
                     >
                       {t('mitigations.fieldDescription')}
                     </label>
@@ -191,7 +191,7 @@ export const CreateMitigationModal = ({
                     <div>
                       <label
                         htmlFor="create-mitigation-due-date"
-                        className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted"
+                        className="text-xs font-medium text-ink-muted"
                       >
                         {t('mitigations.fieldDeadline')}
                       </label>
@@ -205,7 +205,7 @@ export const CreateMitigationModal = ({
                     <div>
                       <label
                         htmlFor="create-mitigation-priority"
-                        className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted"
+                        className="text-xs font-medium text-ink-muted"
                       >
                         {t('mitigations.fieldPriority')}
                       </label>

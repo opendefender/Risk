@@ -155,7 +155,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
         className={cn(
           'group/nav relative flex items-center gap-[11px] h-[34px] px-2.5 mb-px rounded-[8px] text-[13px] transition-colors',
           active
-            ? 'bg-surface-3 text-fg-primary font-semibold'
+            ? 'bg-surface-3 text-fg-primary font-medium'
             : cn(
                 'text-fg-secondary font-medium hover:text-fg-primary',
                 !glide.enabled && 'hover:bg-surface-3',
@@ -201,7 +201,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             />
           ) : (
             <span
-              className="mono text-[10.5px] font-semibold min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
+              className="tabular-nums text-[10.5px] font-medium min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
               style={{
                 background: BADGE_TONE[item.badge.tone].bg,
                 color: BADGE_TONE[item.badge.tone].fg,
@@ -273,23 +273,28 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             )}
           </div>
 
-          {/* Quick action — only for a member who may create a risk (#739). */}
+          {/* Quick action — only for a member who may create a risk (#739).
+              Drawn like a nav entry: the accent fill belongs to the screen's
+              own primary action, not to the shell (#1333). */}
           {can('risks:create') && (
-            <div className={cn('px-[14px] pb-2.5', collapsed && 'px-2.5')}>
+            <div className="px-2.5 pb-1">
               <button
+                type="button"
                 data-tour="new-risk"
+                data-testid="sidebar-new-risk"
                 onClick={() => {
                   window.dispatchEvent(new CustomEvent('openrisk:new-risk'));
                   onMobileClose?.();
                 }}
-                className="w-full h-9 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-semibold transition-[filter,transform] hover:brightness-[1.08] active:translate-y-px"
-                style={{
-                  background: 'var(--accent-solid)',
-                  color: 'var(--fg-on-solid)',
-                }}
+                className={cn(
+                  'w-full h-[34px] flex items-center gap-[11px] px-2.5 rounded-[8px] text-[13px] font-medium',
+                  'text-fg-secondary hover:bg-surface-3 hover:text-fg-primary transition-colors',
+                  collapsed && 'justify-center px-0',
+                )}
                 title={`${L.newRisk} (N)`}
+                aria-label={L.newRisk}
               >
-                <Plus size={16} strokeWidth={2.2} />
+                <Plus size={17} strokeWidth={1.75} className="shrink-0 text-fg-muted" />
                 {!collapsed && <span>{L.newRisk}</span>}
               </button>
             </div>
@@ -330,7 +335,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
               return (
                 <div key={group.groupKey} className="mb-[14px]">
                   {!collapsed && (
-                    <div className="text-[10px] tracking-[0.09em] uppercase font-semibold text-ink-muted px-2.5 pb-1.5">
+                    <div className="text-xs font-medium text-ink-muted px-2.5 pb-1.5">
                       {L[group.groupKey]}
                     </div>
                   )}
@@ -359,7 +364,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   {bandLabel(measuredScore?.band, lang)}
                 </span>
                 <span
-                  className={`mono text-[12px] font-semibold${score === undefined ? ' text-ink-muted' : ''}`}
+                  className={`tabular-nums text-[12px] font-medium${score === undefined ? ' text-ink-muted' : ''}`}
                   style={score === undefined ? undefined : { color: scoreTextColor }}
                   data-testid="sidebar-score-value"
                 >
@@ -403,7 +408,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   }}
                 >
                   <div className="px-3 py-2.5 border-b border-border">
-                    <div className="text-[12.5px] font-semibold text-ink truncate">
+                    <div className="text-[12.5px] font-medium text-ink truncate">
                       {user?.full_name || user?.username || 'Admin'}
                     </div>
                     <div className="text-[11px] text-ink-muted truncate">{user?.email}</div>
@@ -457,7 +462,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                 />
                 {!collapsed && (
                   <div className="flex-1 min-w-0 text-left">
-                    <div className="text-[12px] font-semibold text-ink truncate">
+                    <div className="text-[12px] font-medium text-ink truncate">
                       {user?.full_name || user?.username || 'Admin'}
                     </div>
                     <SidebarRoleLabel />

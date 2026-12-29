@@ -356,7 +356,7 @@ export function GoalStep() {
               >
                 {active && <Check size={12} strokeWidth={3} />}
               </span>
-              <span className="text-[14px] font-semibold text-ink">{i18n(g.label_i18n, lang)}</span>
+              <span className="text-[14px] font-medium text-ink">{i18n(g.label_i18n, lang)}</span>
             </button>
           );
         })}
@@ -509,7 +509,7 @@ export function FrameworkStep() {
               }}
             >
               <div className="flex-1 min-w-0">
-                <div className="text-[14px] font-semibold text-ink">
+                <div className="text-[14px] font-medium text-ink">
                   {c.name} {c.version && <span className="text-ink-muted">· {c.version}</span>}
                 </div>
                 <div className="text-[12px] text-ink-soft mt-0.5 line-clamp-2">{c.description}</div>
@@ -519,7 +519,7 @@ export function FrameworkStep() {
                 data-testid={`import-${c.key}`}
                 disabled={done || pending}
                 onClick={() => runImport(c.key)}
-                className="h-9 px-3.5 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                className="h-9 px-3.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
                 style={
                   done
                     ? {

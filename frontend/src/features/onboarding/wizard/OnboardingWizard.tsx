@@ -27,6 +27,7 @@ import { BrandWordmark, OpenRiskLogo } from '../../../shared/Logo';
 import { useOnboardingState } from '../useActivation';
 import type { OnboardingStepKey } from '../../../services/activationService';
 import { WIZARD_STEPS, WIZARD_STEP_LABELS, stepPath } from './wizardSteps';
+import { changeTheme } from '../../../shared/themeTransition';
 
 export function OnboardingWizard() {
   const lang = useUIStore((s) => s.lang);
@@ -94,11 +95,11 @@ export function OnboardingWizard() {
             title={t('onboarding.tunnel.switchLanguage')}
           >
             <Languages size={16} aria-hidden="true" />
-            <span className="mono text-[12px] font-semibold uppercase">{lang}</span>
+            <span className="mono text-[12px] font-medium uppercase">{lang}</span>
           </button>
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={(e) => changeTheme(toggleTheme, e.currentTarget)}
             data-testid="wizard-theme-toggle"
             className="w-9 h-9 rounded-[10px] flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
@@ -163,7 +164,7 @@ export function OnboardingWizard() {
                   disabled={i > activeIndex}
                   onClick={() => navigate(stepPath(key))}
                   aria-current={active ? 'step' : undefined}
-                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold disabled:cursor-default"
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-medium disabled:cursor-default"
                   style={{
                     color: active
                       ? 'var(--accent)'
@@ -173,7 +174,7 @@ export function OnboardingWizard() {
                   }}
                 >
                   <span
-                    className="w-[18px] h-[18px] rounded-full inline-flex items-center justify-center text-[10px] font-bold"
+                    className="w-[18px] h-[18px] rounded-full inline-flex items-center justify-center text-[10px] font-medium"
                     style={{
                       background: done
                         ? 'color-mix(in srgb,var(--low) 20%,transparent)'
@@ -218,7 +219,7 @@ export function OnboardingWizard() {
                 onClick={() => void refetch()}
                 disabled={isFetching}
                 aria-busy={isFetching}
-                className="mt-4 px-4 py-2 rounded-lg text-[13px] font-semibold disabled:opacity-60 disabled:cursor-wait"
+                className="mt-4 px-4 py-2 rounded-lg text-[13px] font-medium disabled:opacity-60 disabled:cursor-wait"
                 style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
               >
                 {isFetching ? t('onboarding.tunnel.loading') : t('onboarding.tunnel.retry')}

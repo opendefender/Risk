@@ -87,7 +87,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
     return (
       <div className="rounded-3xl border border-dashed border-border bg-app p-4 text-center">
         <BookOpen size={20} className="mx-auto mb-2 text-ink-muted" />
-        <p className="text-[13px] font-semibold text-ink">
+        <p className="text-[13px] font-medium text-ink">
           {tr('Aucun référentiel importé', 'No framework imported yet')}
         </p>
         <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
@@ -101,7 +101,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
             type="button"
             onClick={onImportFramework}
             disabled={disabled}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Plus size={14} />
@@ -119,7 +119,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           {value.map((m, i) => (
             <span
               key={`${m.framework_id}-${m.control_id ?? 'fw'}`}
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium"
               style={{
                 background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
                 color: 'var(--accent-500)',
@@ -150,7 +150,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           }}
           disabled={disabled}
           aria-label={tr('Référentiel', 'Framework')}
-          className="rounded-2xl border border-border bg-elevated px-3 py-2.5 text-sm text-ink"
+          className="or-card px-3 py-2.5 text-sm text-ink"
         >
           <option value="">{tr('Référentiel…', 'Framework…')}</option>
           {frameworks.map((f) => (
@@ -166,7 +166,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           onChange={(e) => setControlId(e.target.value)}
           disabled={disabled || !frameworkId || controlsLoading}
           aria-label={tr('Contrôle', 'Control')}
-          className="rounded-2xl border border-border bg-elevated px-3 py-2.5 text-sm text-ink disabled:opacity-60"
+          className="or-card px-3 py-2.5 text-sm text-ink disabled:opacity-60"
         >
           {/* A framework-level link is a legitimate, honest answer: "this relates
               to ISO 27001, we have not pinned the clause yet". */}
@@ -182,7 +182,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           type="button"
           onClick={add}
           disabled={disabled || !frameworkId}
-          className="inline-flex items-center justify-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[12.5px] font-medium disabled:opacity-50"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {controlsLoading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
@@ -202,7 +202,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           type="button"
           onClick={onImportFramework}
           disabled={disabled}
-          className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline"
+          className="inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline"
         >
           {tr('Importer un autre référentiel', 'Import another framework')}
           <ExternalLink size={11} />

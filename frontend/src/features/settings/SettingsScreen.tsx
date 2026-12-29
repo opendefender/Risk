@@ -155,7 +155,7 @@ function ServerToggleRow({
       </div>
       <div className="flex items-center gap-2.5 shrink-0">
         <span
-          className="text-[11.5px] font-semibold transition-opacity"
+          className="text-[11.5px] font-medium transition-opacity"
           role="status"
           style={{
             color: state === 'error' ? 'var(--critical)' : 'var(--low)',
@@ -222,7 +222,7 @@ function EnforcedPolicyRow({ label, sub, tr }: { label: string; sub: string; tr:
         <div className="text-[12px] text-ink-soft mt-0.5 leading-snug">{sub}</div>
       </div>
       <span
-        className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.05em] px-2 py-1 rounded-full"
+        className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full"
         style={{ color: 'var(--low)', background: 'color-mix(in srgb,var(--low) 14%,transparent)' }}
       >
         <Shield size={12} /> {tr('Toujours actif', 'Always on')}
@@ -232,7 +232,7 @@ function EnforcedPolicyRow({ label, sub, tr }: { label: string; sub: string; tr:
 }
 
 const Title = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[14px] font-semibold text-ink mb-3.5">{children}</div>
+  <div className="text-[14px] font-medium text-ink mb-3.5">{children}</div>
 );
 
 /** Honest state for endpoints whose backing tables aren't provisioned yet. */
@@ -343,7 +343,7 @@ export function SettingsScreen() {
                 style={{
                   background: shownTab === k ? 'var(--accent-soft)' : 'transparent',
                   color: shownTab === k ? 'var(--fg-primary)' : 'var(--fg-secondary)',
-                  fontWeight: shownTab === k ? 600 : 500,
+                  fontWeight: shownTab === k ? 500 : 400,
                 }}
               >
                 <span
@@ -427,7 +427,7 @@ function CustomFieldsTab({ tr }: { tr: Tr }) {
                 </div>
               </div>
               {f.required && (
-                <span className="text-[11px] font-semibold" style={{ color: 'var(--high)' }}>
+                <span className="text-[11px] font-medium" style={{ color: 'var(--high)' }}>
                   {tr('requis', 'required')}
                 </span>
               )}
@@ -457,7 +457,7 @@ function OrgsTab({ tr }: { tr: Tr }) {
               style={{ border: '1px solid var(--border)' }}
             >
               <div
-                className="w-8 h-8 rounded-[9px] flex items-center justify-center text-[11px] font-bold"
+                className="w-8 h-8 rounded-[9px] flex items-center justify-center text-[11px] font-medium"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
                 {(t.name ?? '?').slice(0, 2).toUpperCase()}
@@ -518,7 +518,7 @@ function GeneralTab({ tr }: { tr: Tr }) {
         <div className="flex items-center gap-4 mb-5">
           <OrgLogo name={org.name || 'OR'} hasLogo={org.has_logo} size={56} radius={14} />
           <div className="min-w-0">
-            <div className="text-[16px] font-bold text-ink truncate">{org.name}</div>
+            <div className="text-[16px] font-medium text-ink truncate">{org.name}</div>
             <div className="mono text-[12px] text-ink-muted">{org.slug}</div>
           </div>
         </div>
@@ -645,9 +645,7 @@ function GeneralTab({ tr }: { tr: Tr }) {
 function ReadOnly({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
     <div>
-      <dt className="text-[11.5px] font-semibold text-ink-muted uppercase tracking-wide mb-1">
-        {label}
-      </dt>
+      <dt className="text-[11.5px] font-medium text-ink-muted mb-1">{label}</dt>
       <dd className="text-[13.5px] text-ink" style={{ opacity: muted ? 0.6 : 1 }}>
         {value}
       </dd>
@@ -659,7 +657,7 @@ function CountTile({ label, value, color }: { label: string; value: number; colo
   return (
     <div className="px-3.5 py-3 rounded-[11px]" style={{ border: '1px solid var(--border)' }}>
       <div
-        className="text-[22px] font-bold leading-none"
+        className="text-[22px] font-medium leading-none"
         style={{ color: color ?? 'var(--fg-primary)' }}
       >
         {value}
@@ -810,13 +808,13 @@ function IntegrationsTab({ tr }: { tr: Tr }) {
                 >
                   <Plug size={20} />
                 </div>
-                <div className="flex-1 text-[14px] font-semibold text-ink">{r.name}</div>
+                <div className="flex-1 text-[14px] font-medium text-ink">{r.name}</div>
                 <IntegrationState row={r} tr={tr} />
               </div>
               <div className="text-[12.5px] text-ink-soft leading-snug mb-3.5">{r.desc}</div>
               <button
                 onClick={() => navigate(r.where)}
-                className="w-full h-9 rounded-[10px] text-[12.5px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
+                className="w-full h-9 rounded-[10px] text-[12.5px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
                 style={{ border: '1px solid var(--border-strong)' }}
               >
                 {r.configured ? tr('Gérer', 'Manage') : tr('Configurer', 'Configure')}
@@ -840,7 +838,7 @@ function IntegrationsTab({ tr }: { tr: Tr }) {
               >
                 <Plug size={20} />
               </div>
-              <div className="flex-1 text-[14px] font-semibold text-ink">
+              <div className="flex-1 text-[14px] font-medium text-ink">
                 {tr('Sources de vulnérabilités', 'Vulnerability sources')}
               </div>
             </div>
@@ -856,7 +854,7 @@ function IntegrationsTab({ tr }: { tr: Tr }) {
             </div>
             <button
               onClick={() => navigate('/vulnerabilities')}
-              className="w-full h-9 rounded-[10px] text-[12.5px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
+              className="w-full h-9 rounded-[10px] text-[12.5px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)' }}
             >
               {scannersConfigured > 0
@@ -888,7 +886,7 @@ function IntegrationState({
   if (row.unknown) {
     return (
       <span
-        className="text-[11px] font-semibold px-2 py-1 rounded-full"
+        className="text-[11px] font-medium px-2 py-1 rounded-full"
         style={{
           color: 'var(--medium)',
           background: 'color-mix(in srgb,var(--medium) 14%,transparent)',
@@ -901,7 +899,7 @@ function IntegrationState({
   if (!row.configured) {
     return (
       <span
-        className="text-[11px] font-semibold px-2 py-1 rounded-full"
+        className="text-[11px] font-medium px-2 py-1 rounded-full"
         style={{ color: 'var(--fg-muted)', background: 'var(--bg-hover)' }}
       >
         {tr('Non connecté', 'Not connected')}
@@ -913,7 +911,7 @@ function IntegrationState({
   if (!row.enabled) {
     return (
       <span
-        className="text-[11px] font-semibold px-2 py-1 rounded-full"
+        className="text-[11px] font-medium px-2 py-1 rounded-full"
         style={{
           color: 'var(--medium)',
           background: 'color-mix(in srgb,var(--medium) 14%,transparent)',
@@ -925,7 +923,7 @@ function IntegrationState({
   }
   return (
     <span
-      className="text-[11px] font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1"
+      className="text-[11px] font-medium px-2 py-1 rounded-full inline-flex items-center gap-1"
       style={{ color: 'var(--low)', background: 'color-mix(in srgb,var(--low) 14%,transparent)' }}
     >
       <Check size={11} /> {tr('Actif', 'Active')}
@@ -1133,7 +1131,7 @@ function BillingTab({ tr: _tr }: { tr: Tr }) {
 function DangerTab({ L, tr: _tr }: { L: ReturnType<typeof useUIStrings>; tr: Tr }) {
   return (
     <div>
-      <div className="text-[15px] font-semibold mb-1.5" style={{ color: 'var(--critical)' }}>
+      <div className="text-[15px] font-medium mb-1.5" style={{ color: 'var(--critical)' }}>
         {L.s_danger}
       </div>
       <div className="text-[13px] text-ink-soft mb-[18px]">

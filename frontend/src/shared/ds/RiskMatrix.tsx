@@ -149,17 +149,14 @@ export function RiskMatrix({
         <thead>
           <tr>
             {/* Corner: labels the row-header column, which is the probability axis. */}
-            <th
-              scope="col"
-              className="w-8 text-2xs font-semibold uppercase tracking-caps text-fg-muted"
-            >
+            <th scope="col" className="w-8 text-2xs font-medium text-fg-muted">
               <SrOnly>{labels.probability}</SrOnly>
             </th>
             {BUCKETS.map((impact) => (
               <th
                 key={impact}
                 scope="col"
-                className="text-center text-2xs font-semibold text-fg-muted"
+                className="text-center text-2xs font-medium text-fg-muted"
               >
                 {impact}
               </th>
@@ -169,7 +166,7 @@ export function RiskMatrix({
         <tbody>
           {ROWS.map((probability) => (
             <tr key={probability}>
-              <th scope="row" className="w-8 text-center text-2xs font-semibold text-fg-muted">
+              <th scope="row" className="w-8 text-center text-2xs font-medium text-fg-muted">
                 {probability}
               </th>
               {BUCKETS.map((impact) => {
@@ -200,7 +197,7 @@ export function RiskMatrix({
                             type="button"
                             onClick={() => onSelect(item.id)}
                             aria-label={name}
-                            className="flex h-5 w-5 items-center justify-center rounded-full text-2xs font-bold text-fg-on-solid transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="flex h-5 w-5 items-center justify-center rounded-full text-2xs font-medium text-fg-on-solid transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             style={{ background: markerColour }}
                           >
                             <span aria-hidden="true">{item.marker}</span>
@@ -210,7 +207,7 @@ export function RiskMatrix({
                             key={item.id}
                             role="img"
                             aria-label={name}
-                            className="flex h-5 w-5 items-center justify-center rounded-full text-2xs font-bold text-fg-on-solid"
+                            className="flex h-5 w-5 items-center justify-center rounded-full text-2xs font-medium text-fg-on-solid"
                             style={{ background: markerColour }}
                           >
                             <span aria-hidden="true">{item.marker}</span>
@@ -219,7 +216,7 @@ export function RiskMatrix({
                       })}
                       {overflow > 0 && (
                         <span
-                          className="self-center text-2xs font-semibold"
+                          className="self-center text-2xs font-medium"
                           style={{ color: colour }}
                         >
                           {labels.more(overflow)}
@@ -233,9 +230,7 @@ export function RiskMatrix({
           ))}
         </tbody>
       </table>
-      <p className="mt-1 text-center text-2xs font-semibold uppercase tracking-caps text-fg-muted">
-        {labels.impact}
-      </p>
+      <p className="mt-1 text-center text-2xs font-medium text-fg-muted">{labels.impact}</p>
     </div>
   );
 }

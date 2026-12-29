@@ -35,6 +35,7 @@ import {
   type SearchResult,
   type SearchResultType,
 } from '../../services/searchService';
+import { changeTheme } from '../../shared/themeTransition';
 
 interface CmdItem {
   label: string;
@@ -196,7 +197,7 @@ export const CommandPalette = () => {
         label: theme === 'dark' ? L.themeToLight : L.themeToDark,
         icon: theme === 'dark' ? Sun : Moon,
         run: () => {
-          toggleTheme();
+          changeTheme(toggleTheme);
           close();
         },
       },
@@ -313,7 +314,7 @@ export const CommandPalette = () => {
         <div ref={listRef} className="p-1.5 overflow-y-auto max-h-[400px]">
           {groups.map((g) => (
             <div key={g.label}>
-              <div className="text-[10.5px] uppercase tracking-[0.06em] text-ink-muted font-semibold px-2.5 pt-2.5 pb-1.5">
+              <div className="text-xs text-ink-muted font-medium px-2.5 pt-2.5 pb-1.5">
                 {g.label}
               </div>
               {g.items.map((it) => {
@@ -346,7 +347,7 @@ export const CommandPalette = () => {
                     </span>
                     {it.badge && (
                       <span
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                        className="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0"
                         style={{
                           color: it.badge.tone,
                           background: `color-mix(in srgb, ${it.badge.tone} 16%, transparent)`,

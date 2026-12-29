@@ -57,7 +57,7 @@ export function RecentActivity({ className = '' }: { className?: string }) {
               {formatTime(locale, e.occurred_at)}
             </span>
             <span className="text-ink-soft min-w-0 break-words">
-              <b className="text-ink font-semibold">
+              <b className="text-ink font-medium">
                 {e.actor?.label ?? t('dashboard.activity.system')}
               </b>{' '}
               {e.target_url ? (

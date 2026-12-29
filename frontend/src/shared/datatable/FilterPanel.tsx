@@ -158,7 +158,7 @@ export function FilterPanel<T>({
         type="button"
         data-testid="filters-trigger"
         aria-expanded={open}
-        className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-[7px] transition-all hover:bg-hover shrink-0"
+        className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition-all hover:bg-hover shrink-0"
         style={{
           border: `1px solid ${active ? 'var(--accent)' : 'var(--border-strong)'}`,
           background: active ? 'var(--accent-soft)' : 'var(--bg-elevated)',
@@ -170,7 +170,7 @@ export function FilterPanel<T>({
         {active > 0 && (
           <span
             data-testid="filters-active-count"
-            className="mono text-[11px] font-bold px-1.5 rounded-full"
+            className="mono text-[11px] font-medium px-1.5 rounded-full"
             style={{ background: 'var(--accent)', color: 'var(--fg-inverse)' }}
           >
             {active}
@@ -205,7 +205,7 @@ export function FilterPanel<T>({
                   background: 'var(--bg-elevated)',
                 }}
               >
-                <span className="text-[13.5px] font-semibold text-ink">{labels.filters}</span>
+                <span className="text-[13.5px] font-medium text-ink">{labels.filters}</span>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -221,7 +221,7 @@ export function FilterPanel<T>({
                   const selected = api.state.filters[facet.key] ?? [];
                   return (
                     <fieldset key={facet.key} data-testid={`facet-${facet.key}`}>
-                      <legend className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5">
+                      <legend className="text-xs font-medium text-ink-muted mb-1.5">
                         {facet.label}
                       </legend>
                       <div className="flex flex-wrap gap-1.5">
@@ -235,7 +235,7 @@ export function FilterPanel<T>({
                               aria-checked={on}
                               data-testid={`facet-${facet.key}-${opt.value}`}
                               onClick={() => api.toggleFilter(facet.key, opt.value, facet.single)}
-                              className="h-[28px] px-2.5 rounded-full text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                              className="h-[28px] px-2.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors"
                               style={{
                                 border: `1px solid ${on ? 'transparent' : 'var(--border)'}`,
                                 background: on
@@ -259,7 +259,7 @@ export function FilterPanel<T>({
                   and (since #580) hand to their whole organisation. All three UI
                   states are rendered: loading, error, empty. */}
               <div className="px-4 py-3" style={{ borderTop: '1px solid var(--border)' }}>
-                <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2 flex items-center gap-1.5">
+                <div className="text-xs font-medium text-ink-muted mb-2 flex items-center gap-1.5">
                   <Star size={12} /> {labels.savedViews}
                 </div>
 
@@ -296,7 +296,7 @@ export function FilterPanel<T>({
                         type="button"
                         onClick={onRetryViews}
                         data-testid="saved-views-retry"
-                        className="mt-1 text-[11.5px] font-semibold hover:underline"
+                        className="mt-1 text-[11.5px] font-medium hover:underline"
                         style={{ color: 'var(--accent)' }}
                       >
                         {labels.saved.retry}
@@ -371,7 +371,7 @@ export function FilterPanel<T>({
                             </button>
                           ) : (
                             <span
-                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
+                              className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
                               style={{
                                 background: 'var(--accent-soft)',
                                 color: 'var(--accent-500)',
@@ -444,7 +444,7 @@ export function FilterPanel<T>({
                       type="submit"
                       disabled={!canSaveView || !viewName.trim()}
                       data-testid="saved-view-save"
-                      className="h-8 px-2.5 rounded-[8px] text-[12px] font-semibold disabled:opacity-40"
+                      className="h-8 px-2.5 rounded-[8px] text-[12px] font-medium disabled:opacity-40"
                       style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                     >
                       {labels.save}
@@ -495,7 +495,7 @@ export function FilterPanel<T>({
                 style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-elevated)' }}
               >
                 <span
-                  className="text-[12.5px] font-semibold text-ink"
+                  className="text-[12.5px] font-medium text-ink"
                   data-testid="filters-result-count"
                 >
                   {labels.results(resultCount)}
@@ -505,7 +505,7 @@ export function FilterPanel<T>({
                   onClick={() => api.clearFilters()}
                   disabled={!canSaveView}
                   data-testid="filters-reset"
-                  className="h-8 px-2.5 rounded-[8px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 hover:bg-hover"
+                  className="h-8 px-2.5 rounded-[8px] text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40 hover:bg-hover"
                   style={{ color: 'var(--fg-secondary)' }}
                 >
                   <RotateCcw size={13} /> {labels.reset}
@@ -549,7 +549,7 @@ export function ActiveFilterChips<T>({
           key={`${c.facetKey}:${c.value}`}
           type="button"
           onClick={() => onRemove(c.facetKey, c.value)}
-          className="h-[26px] px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1.5"
+          className="h-[26px] px-2.5 rounded-full text-[11.5px] font-medium inline-flex items-center gap-1.5"
           style={{
             background: `color-mix(in srgb, ${c.color ?? 'var(--accent)'} 14%, transparent)`,
             color: c.color ?? 'var(--accent)',
@@ -561,7 +561,7 @@ export function ActiveFilterChips<T>({
       <button
         type="button"
         onClick={onClear}
-        className="text-[11.5px] font-semibold text-ink-muted hover:text-ink px-1.5"
+        className="text-[11.5px] font-medium text-ink-muted hover:text-ink px-1.5"
       >
         {clearLabel}
       </button>

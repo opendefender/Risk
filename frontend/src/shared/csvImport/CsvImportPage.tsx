@@ -139,7 +139,7 @@ export const CsvImportPage = ({ config }: { config: CsvImportConfig }) => {
         >
           <ArrowLeft size={15} /> {config.back.label}
         </Link>
-        <h1 className="text-2xl font-semibold text-fg-primary mb-1">{config.title}</h1>
+        <h1 className="text-2xl font-medium text-fg-primary mb-1">{config.title}</h1>
         <p className="text-sm text-fg-secondary">{config.intro}</p>
       </div>
 

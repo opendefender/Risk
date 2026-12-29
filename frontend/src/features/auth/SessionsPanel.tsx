@@ -147,7 +147,7 @@ export function SessionsPanel() {
   return (
     <div data-testid="sessions-panel">
       <div className="mb-4">
-        <h2 className="text-[15px] font-semibold text-ink">{t.title}</h2>
+        <h2 className="text-[15px] font-medium text-ink">{t.title}</h2>
         <p className="text-[12.5px] text-ink-soft mt-0.5">{t.subtitle}</p>
       </div>
 
@@ -196,7 +196,7 @@ export function SessionsPanel() {
                     <span className="text-[13.5px] font-medium text-ink truncate">{s.device}</span>
                     {s.current && (
                       <span
-                        className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded"
+                        className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                       >
                         {t.thisDevice}
@@ -218,7 +218,7 @@ export function SessionsPanel() {
                     data-testid="revoke-session"
                     onClick={() => setConfirming(s)}
                     disabled={busyId === s.id}
-                    className="shrink-0 h-8 px-3 rounded-[9px] text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
+                    className="shrink-0 h-8 px-3 rounded-full text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
                     style={{ border: '1px solid var(--border-strong)', color: 'var(--critical)' }}
                   >
                     {busyId === s.id ? (
@@ -243,7 +243,7 @@ export function SessionsPanel() {
               data-testid="revoke-other-sessions"
               onClick={() => setConfirmingAll(true)}
               disabled={busyId === 'others'}
-              className="mt-4 h-9 px-3.5 rounded-[10px] text-[12.5px] font-semibold flex items-center gap-2 transition-colors"
+              className="mt-4 h-9 px-3.5 rounded-full text-[12.5px] font-medium flex items-center gap-2 transition-colors"
               style={{ border: '1px solid var(--border-strong)', color: 'var(--critical)' }}
             >
               {busyId === 'others' ? (

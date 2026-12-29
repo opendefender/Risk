@@ -1,7 +1,7 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// The get-started panel.
+// The get-started row of the dashboard queue (#1333).
 //
 // THIS COMPONENT HAS NO ACTIVATION LOGIC. It renders what GET /activation/state
 // returns — labels, hints, completion, deep links — and reports celebrations
@@ -16,263 +16,122 @@
 
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, ArrowRight, Sparkles, Loader2, LifeBuoy, X, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, LifeBuoy, X } from 'lucide-react';
 
 import { useUIStore } from '../../store/uiStore';
-import { i18n, type ActivationStep } from '../../services/activationService';
-import { useActivationState, useCelebrateActivation } from './useActivation';
+import { useI18n } from '../../hooks/useI18n';
+import { i18n, type ActivationState, type ActivationStep } from '../../services/activationService';
+import { nextActionableStep } from './useActivation';
+import { Button } from '../../shared/ds';
+import { QueueRow } from '../dashboard/console/QueueRow';
 import type { LocaleCode } from '../../i18n/locales';
 
-// #1848: once this share of the steps is done, the card opens folded to one row
-// so the dashboard's real overview is back on the first screen. 5 of 7 is the
-// point where the struck-through rows outnumber the useful ones three to one.
-const COLLAPSE_AT_RATIO = 5 / 7;
-
-export function OnboardingChecklist() {
+export function OnboardingQueueRow({ state }: { state: ActivationState }) {
   const navigate = useNavigate();
-  const lang = useUIStore((s) => s.lang);
-  const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-
-  // #438 criterion 15: the user may close this panel.
-  //
-  // This is the POST-TUNNEL checklist, and it is the opposite surface from the
-  // tunnel, which has no dismiss at all (criterion 1). Do not collapse the two:
-  // the tunnel blocks the app until it is finished, this one is a nudge on a
-  // dashboard the user has already earned.
-  //
-  // The preference is per user per device and lives in the UI store. It is NOT
-  // sent to the server: activation state is a server fact, but "I do not want to
-  // look at this panel" is not activation state, and writing it there would make
-  // hiding a panel a mutation of the tenant's activation record.
-  const hidden = useUIStore((s) => s.checklistHidden);
+  const { t, locale } = useI18n();
   const setHidden = useUIStore((s) => s.setChecklistHidden);
-
-  // #1848: unfolded on request only. Local state, not persisted: a folded card
-  // is the default past the threshold, and re-folding on the next visit is the
-  // point — the list is reachable in one click, the overview should not be.
+  // #1848: folded unless asked for, and not persisted, so the figures stay on
+  // the first screen on every visit.
   const [expanded, setExpanded] = useState(false);
   const stepsId = useId();
 
-  const { data: state, isLoading, isError } = useActivationState();
-
-  // The celebration is driven by the server's `celebrate` flag, once per step
-  // per user. Called unconditionally (hooks rule); it no-ops without data.
-  useCelebrateActivation(state, lang);
-
-  // Loading: a slim skeleton rather than a spinner, so the dashboard does not
-  // jump when the card arrives.
-  if (isLoading) {
-    return (
-      <div
-        className="rounded-[16px] p-5 mb-4"
-        style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
-        aria-busy="true"
-      >
-        <div className="flex items-center gap-2 text-[13px] text-ink-soft">
-          <Loader2 size={15} className="animate-spin" />
-          {tr('Chargement de votre progression…', 'Loading your progress…')}
-        </div>
-      </div>
-    );
-  }
-
-  // Error: stay quiet. A broken activation endpoint must not put an error banner
-  // at the top of someone's dashboard — the rest of the page is still true.
-  if (isError || !state || state.steps.length === 0) return null;
+  const current = nextActionableStep(state);
+  if (!current) return null;
 
   const done = state.steps.filter((s) => s.completed).length;
   const total = state.steps.length;
-  const complete = done === total;
-
-  // Closed by the user. Checked after the data hooks so the rules of hooks hold,
-  // and before the completion check so a closed panel costs no render either way.
-  if (hidden) return null;
-
-  // Everything done: the panel has served its purpose and disappears. Nothing is
-  // stored for THIS case — completion is a server fact, so it stays hidden on
-  // every device on its own.
-  if (complete) return null;
-
-  // The step to do next: the product's promise first if still open, else the
-  // first incomplete one.
-  const current =
-    state.steps.find((s) => s.primary && !s.completed) ?? state.steps.find((s) => !s.completed);
-
-  // The threshold reads the server's answer only; nothing is written back.
-  const collapsible = done / total >= COLLAPSE_AT_RATIO;
-  const collapsed = collapsible && !expanded;
-  const toggleLabel = collapsed
-    ? tr('Afficher les étapes', 'Show steps')
-    : tr('Replier', 'Collapse');
+  const hideLabel = t('dashboard.queue.onboarding.hide');
 
   return (
-    <section
-      className="rounded-[16px] p-5 mb-4"
-      style={{
-        background: 'var(--bg-elevated)',
-        border: '1px solid var(--border-strong)',
-        animation: 'or-fadeup var(--dur-slow) var(--ease-out)',
-      }}
-      aria-label={tr('Prise en main', 'Get started')}
-    >
-      <div className="flex items-start justify-between gap-4 mb-3.5">
-        {/* The subtitle stays in both states: it is one line, and it says why
-            the card is still here. */}
-        <div>
-          <div className="text-[15.5px] font-bold text-ink flex items-center gap-2">
-            <Sparkles size={16} style={{ color: 'var(--accent-500)' }} />
-            {tr('Prise en main', 'Get started')}
-          </div>
-          <div className="text-[13px] text-ink-soft mt-0.5">
-            {state.aha_reached_at
-              ? tr(
-                  'Votre posture est calculée sur vos propres données. Continuez.',
-                  'Your posture is computed on your own data. Keep going.',
-                )
-              : tr(
-                  'Quelques actions pour voir votre exposition réelle.',
-                  'A few actions to see your real exposure.',
-                )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="mono text-[12.5px] font-semibold text-ink-soft" aria-live="polite">
-            {done}/{total}
+    <>
+      <QueueRow
+        data-testid="checklist-next-step"
+        tag={
+          <span className="flex sm:flex-col gap-2 sm:gap-1">
+            {t('dashboard.queue.tag.onboarding')}
+            <span className="flex items-center gap-2 text-ink-muted">
+              <span
+                className="w-12 h-1 rounded-full overflow-hidden bg-surface-3"
+                role="progressbar"
+                aria-label={t('dashboard.queue.onboarding.progress')}
+                aria-valuenow={state.percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span className="block h-full bg-accent" style={{ width: `${state.percent}%` }} />
+              </span>
+              <span className="mono" aria-live="polite">
+                {done}/{total}
+              </span>
+            </span>
           </span>
-          {collapsible && (
-            <button
-              type="button"
+        }
+        title={i18n(current.label_i18n, locale)}
+        detail={i18n(current.hint_i18n, locale)}
+        actions={
+          <>
+            <Button variant="soft" size="sm" onClick={() => navigate(current.deep_link)}>
+              {t('dashboard.queue.onboarding.start')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={ChevronDown}
+              iconPosition="trailing"
+              className="[&_svg]:transition-transform [&[aria-expanded=true]_svg]:rotate-180"
               onClick={() => setExpanded((v) => !v)}
               data-testid="checklist-toggle"
-              aria-expanded={!collapsed}
+              aria-expanded={expanded}
               aria-controls={stepsId}
-              className="h-7 px-2 rounded-lg inline-flex items-center gap-1 text-[12px] font-semibold text-ink-soft"
-              style={{ background: 'transparent' }}
             >
-              {toggleLabel}
-              <ChevronDown
-                size={14}
-                aria-hidden="true"
-                style={{
-                  transform: collapsed ? 'none' : 'rotate(180deg)',
-                  transition: 'transform var(--dur-fast, .15s) var(--ease-out, ease)',
-                }}
-              />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setHidden(true)}
-            data-testid="checklist-close"
-            aria-label={tr('Masquer la liste de démarrage', 'Hide the getting-started list')}
-            title={tr('Masquer la liste de démarrage', 'Hide the getting-started list')}
-            className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-ink-soft"
-            style={{ background: 'transparent' }}
-          >
-            <X size={15} />
-          </button>
-        </div>
-      </div>
-
-      <div
-        className="h-1.5 rounded-full overflow-hidden mb-4"
-        style={{ background: 'var(--bg-hover)' }}
-        role="progressbar"
-        // A progressbar with no accessible name is announced as a bare
-        // percentage with nothing to say what it measures. Named, not
-        // aria-hidden: the number IS the useful part of this card.
-        aria-label={tr('Progression de la prise en main', 'Onboarding progress')}
-        aria-valuenow={state.percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div
-          className="h-full rounded-full"
-          style={{
-            width: `${state.percent}%`,
-            background: 'var(--accent)',
-            transition: 'width .5s var(--ease-out, ease)',
-          }}
-        />
-      </div>
-
-      <div id={stepsId}>
-        {collapsed ? (
-          current && (
-            <NextStepRow
-              label={i18n(current.label_i18n, lang)}
-              onGo={() => navigate(current.deep_link)}
-              nextLabel={tr('Étape suivante', 'Next step')}
-              ctaLabel={tr('Commencer', 'Start')}
+              {t('dashboard.queue.onboarding.allSteps', { count: total })}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={X}
+              onClick={() => setHidden(true)}
+              data-testid="checklist-close"
+              aria-label={hideLabel}
+              title={hideLabel}
             />
-          )
-        ) : (
-          <>
-            <ul className="flex flex-col gap-2 list-none p-0 m-0">
+          </>
+        }
+      />
+
+      <div id={stepsId} hidden={!expanded} className={expanded ? 'or-dash-open' : undefined}>
+        {expanded && (
+          <div className="px-5 pb-3 sm:pl-33">
+            <ul className="flex flex-col list-none p-0 m-0 divide-y divide-border-subtle">
               {state.steps.map((step) => (
                 <StepRow
                   key={step.key}
                   step={step}
-                  lang={lang}
-                  isCurrent={step.key === current?.key}
+                  lang={locale}
+                  isCurrent={step.key === current.key}
                   onGo={() => navigate(step.deep_link)}
-                  ctaLabel={tr('Commencer', 'Start')}
-                  nowLabel={tr('À faire maintenant', 'Do this next')}
+                  ctaLabel={t('dashboard.queue.onboarding.start')}
+                  nowLabel={t('dashboard.queue.onboarding.now')}
                 />
               ))}
             </ul>
 
             {/* The tour lives here rather than as a permanent header button: it
                 is a first-run aid, and someone who wants to replay it is already
-                looking at the getting-started card. */}
-            <button
-              type="button"
+                looking at the getting-started list. */}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={LifeBuoy}
+              className="mt-2"
               onClick={() => window.dispatchEvent(new CustomEvent('openrisk:tour'))}
-              className="mt-3 inline-flex items-center gap-1.5 text-[12px] self-start"
-              style={{ color: 'var(--fg-muted)' }}
             >
-              <LifeBuoy size={13} />
-              {tr('Revoir la visite guidée', 'Replay the product tour')}
-            </button>
-          </>
+              {t('dashboard.queue.onboarding.tour')}
+            </Button>
+          </div>
         )}
       </div>
-    </section>
-  );
-}
-
-// The folded card's single row: the next step and its call to action, nothing
-// struck through.
-function NextStepRow({
-  label,
-  onGo,
-  nextLabel,
-  ctaLabel,
-}: {
-  label: string;
-  onGo: () => void;
-  nextLabel: string;
-  ctaLabel: string;
-}) {
-  return (
-    <div
-      className="flex items-center gap-3 rounded-[12px] px-3 py-2"
-      style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }}
-      data-testid="checklist-next-step"
-    >
-      <div className="flex-1 min-w-0 text-[13px] text-ink">
-        <span className="text-ink-soft">{nextLabel} · </span>
-        <span className="font-semibold">{label}</span>
-      </div>
-      <button
-        type="button"
-        onClick={onGo}
-        className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[filter] hover:brightness-110"
-        style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-      >
-        {ctaLabel} <ArrowRight size={14} />
-      </button>
-    </div>
+    </>
   );
 }
 
@@ -296,73 +155,32 @@ function StepRow({
 
   return (
     <li
-      className="flex items-start gap-3 rounded-[12px] p-3 transition-colors"
-      style={{
-        background: isCurrent ? 'var(--accent-soft)' : 'transparent',
-        border: isCurrent ? '1px solid var(--accent-line)' : '1px solid transparent',
-        opacity: step.completed ? 0.66 : 1,
-      }}
+      className="flex items-start gap-3 py-2"
       data-testid={`activation-step-${step.key}`}
       data-completed={step.completed ? 'true' : 'false'}
     >
-      <div
-        className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0"
-        style={{
-          background: step.completed
-            ? 'color-mix(in srgb,var(--low) 18%,transparent)'
-            : 'var(--bg-hover)',
-          color: step.completed ? 'var(--low)' : isCurrent ? 'var(--accent)' : 'var(--fg-muted)',
-        }}
-        aria-hidden="true"
-      >
-        {step.completed ? (
-          <Check size={17} strokeWidth={2.5} />
-        ) : (
-          <span className="text-[13px] font-bold">{step.order}</span>
-        )}
-      </div>
+      <span className="w-5 shrink-0 text-xs text-ink-muted pt-0.5" aria-hidden="true">
+        {step.completed ? <Check size={14} className="text-ink-soft" /> : step.order}
+      </span>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-baseline gap-2 flex-wrap">
           <span
-            className="text-[13.5px] font-semibold text-ink"
-            style={{ textDecoration: step.completed ? 'line-through' : 'none' }}
+            className={`text-[13px] break-words ${
+              step.completed ? 'line-through text-ink-muted' : 'font-medium text-ink'
+            }`}
           >
             {label}
           </span>
-          {isCurrent && !step.completed && (
-            <span
-              className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
-              style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-            >
-              {nowLabel}
-            </span>
-          )}
+          {isCurrent && <span className="text-xs text-ink-soft">{nowLabel}</span>}
         </div>
-        {!step.completed && hint && (
-          <div className="text-[12.5px] text-ink-soft mt-0.5 leading-snug">{hint}</div>
-        )}
+        {!step.completed && hint && <div className="text-xs text-ink-muted">{hint}</div>}
       </div>
 
       {!step.completed && (
-        <button
-          onClick={onGo}
-          className="h-9 px-3.5 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[filter] hover:brightness-110"
-          style={
-            isCurrent
-              ? {
-                  background: 'var(--accent-solid)',
-                  color: 'var(--fg-on-solid)',
-                }
-              : {
-                  background: 'var(--bg-hover)',
-                  color: 'var(--fg-primary)',
-                  border: '1px solid var(--border-strong)',
-                }
-          }
-        >
-          {ctaLabel} <ArrowRight size={14} />
-        </button>
+        <Button variant="soft" size="sm" onClick={onGo}>
+          {ctaLabel}
+        </Button>
       )}
     </li>
   );

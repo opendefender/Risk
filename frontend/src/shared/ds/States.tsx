@@ -56,7 +56,7 @@ function StateShell({
       <div className={cn('mb-4 flex h-12 w-12 items-center justify-center rounded-lg', toneClass)}>
         <Icon size={22} strokeWidth={1.7} aria-hidden="true" />
       </div>
-      <p className="text-md font-semibold text-fg-primary">{title}</p>
+      <p className="text-md font-medium text-fg-primary">{title}</p>
       {description && (
         <p className="mt-1.5 max-w-[46ch] text-sm text-fg-secondary">{description}</p>
       )}
@@ -291,7 +291,7 @@ export function AuditEntry({
       </time>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-fg-secondary">
-          <span className="font-semibold text-fg-primary">{actor}</span> {action}
+          <span className="font-medium text-fg-primary">{actor}</span> {action}
           {target && <span className="font-medium text-fg-primary"> {target}</span>}
         </p>
         {detail && <div className="mt-1 text-2xs text-fg-muted">{detail}</div>}

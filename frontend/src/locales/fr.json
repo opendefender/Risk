@@ -1171,10 +1171,22 @@
         "other": "{count} contrôles mis en œuvre sur {applicable} applicables"
       },
       "level": {
-        "critical": { "one": "{count} critique", "other": "{count} critiques" },
-        "high": { "one": "{count} élevé", "other": "{count} élevés" },
-        "medium": { "one": "{count} modéré", "other": "{count} modérés" },
-        "low": { "one": "{count} faible", "other": "{count} faibles" }
+        "critical": {
+          "one": "{count} critique",
+          "other": "{count} critiques"
+        },
+        "high": {
+          "one": "{count} élevé",
+          "other": "{count} élevés"
+        },
+        "medium": {
+          "one": "{count} modéré",
+          "other": "{count} modérés"
+        },
+        "low": {
+          "one": "{count} faible",
+          "other": "{count} faibles"
+        }
       },
       "topRisks": "Vos expositions les plus fortes",
       "inherent": "Inhérent",
@@ -1358,7 +1370,7 @@
     },
     "exposure": {
       "label": "Exposition annualisée (ALE)",
-      "link": "CRQ",
+      "link": "Quantification",
       "unit": "M {currency}",
       "residual": "Résiduelle après plan",
       "p95": "Pire cas (P95)",
@@ -1426,7 +1438,8 @@
       "title": "Exposition de l'organisation sur {count} mois",
       "range": "de {from} à {to}",
       "building": "L'historique se construit jour après jour. Premier relevé : {date}.",
-      "aria": "Évolution mensuelle de l'exposition de l'organisation, de {from} en {fromMonth} à {to} en {toMonth}"
+      "aria": "Évolution mensuelle de l'exposition de l'organisation, de {from} en {fromMonth} à {to} en {toMonth}",
+      "ariaSingle": "Exposition de l’organisation en {month} : {value} sur 100"
     },
     "matrix": {
       "title": "Matrice des risques",
@@ -1443,7 +1456,7 @@
       "empty": "La matrice se remplit avec votre premier risque."
     },
     "priorities": {
-      "rssi": "À traiter en priorité",
+      "rssi": "Prochaines actions",
       "rm": "Risques et plans à faire avancer",
       "audit": "Contrôles et preuves à traiter",
       "exec": "Décisions et risques à suivre",
@@ -1464,7 +1477,59 @@
       "system": "OpenDefender Risk"
     },
     "retry": "Réessayer",
-    "loadError": "Impossible de charger ce bloc."
+    "loadError": "Impossible de charger ce bloc.",
+    "queue": {
+      "title": "À traiter",
+      "count": {
+        "one": "{count} élément",
+        "other": "{count} éléments"
+      },
+      "tag": {
+        "incident": "Incident",
+        "security": "Sécurité",
+        "onboarding": "Prise en main"
+      },
+      "source": {
+        "incidents": "les incidents",
+        "mfa": "l’état du MFA de votre compte",
+        "onboarding": "la prise en main"
+      },
+      "loadError": "Impossible de charger : {sources}.",
+      "mfa": {
+        "recommendedTitle": "Sécurisez votre compte",
+        "recommendedDetail": "L’authentification à deux facteurs protège votre compte même si votre mot de passe fuite.",
+        "graceTitle": "Le MFA sera requis pour votre compte",
+        "graceTitleDays": {
+          "one": "MFA requis pour votre compte dans {count} jour",
+          "other": "MFA requis pour votre compte dans {count} jours"
+        },
+        "graceDetail": "Votre rôle donne accès à des données et à des réglages sensibles.",
+        "expiringTitle": "Activez le MFA maintenant",
+        "expiringTitleDays": {
+          "one": "Activez le MFA : plus que {count} jour",
+          "other": "Activez le MFA : plus que {count} jours"
+        },
+        "expiringDetail": "Passé ce délai, l’accès sera bloqué jusqu’à l’activation du MFA.",
+        "expiringDetailImminent": "L’accès à OpenDefender Risk sera bloqué très prochainement tant que le MFA ne sera pas activé.",
+        "requiredTitle": "MFA requis",
+        "requiredDetail": "Le délai est écoulé. Activez une application d’authentification pour retrouver l’accès.",
+        "cta": "Activer le MFA",
+        "dismiss": "Masquer ce rappel"
+      },
+      "onboarding": {
+        "start": "Commencer",
+        "allSteps": {
+          "one": "L’étape",
+          "other": "Les {count} étapes"
+        },
+        "hide": "Masquer la liste de démarrage",
+        "progress": "Progression de la prise en main",
+        "now": "À faire maintenant",
+        "tour": "Revoir la visite guidée"
+      }
+    },
+    "newRisk": "Nouveau risque",
+    "noAccess": "Votre rôle n’y a pas accès"
   },
   "executive": {
     "title": "Tableau exécutif",
@@ -2807,7 +2872,10 @@
       "placeholderFr": "Période (ex. Juillet 2026)",
       "placeholderEn": "Période, en anglais (ex. July 2026)"
     },
-    "status": { "draft": "Brouillon", "approved": "Approuvé" },
+    "status": {
+      "draft": "Brouillon",
+      "approved": "Approuvé"
+    },
     "approve": {
       "action": "Approuver",
       "confirmTitle": "Approuver ce rapport ?",

@@ -235,7 +235,7 @@ function ChainSection({
 
   return (
     <section aria-labelledby="vendor-chain-title" className="mt-6">
-      <h2 id="vendor-chain-title" className="text-[15px] font-bold text-ink">
+      <h2 id="vendor-chain-title" className="text-[15px] font-medium text-ink">
         {t('vendors.chain.title')} ({chain.links.length})
       </h2>
       <p className="text-[12.5px] text-ink-muted mb-3">{t('vendors.chain.subtitle')}</p>
@@ -259,7 +259,7 @@ function ChainSection({
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={drawerHref(here, 'asset', l.asset.id)}
-                          className="text-[14px] font-semibold text-ink underline-offset-2 hover:underline break-words"
+                          className="text-[14px] font-medium text-ink underline-offset-2 hover:underline break-words"
                         >
                           {l.asset.name}
                         </Link>
@@ -286,7 +286,7 @@ function ChainSection({
 
                   {!pending && (
                     <div className="mt-3">
-                      <p className="text-[12px] font-semibold text-ink-soft mb-1">
+                      <p className="text-[12px] font-medium text-ink-soft mb-1">
                         {t('vendors.chain.risks')} ({l.risks.length})
                       </p>
                       {l.risks.length === 0 ? (
@@ -397,7 +397,7 @@ function AddLinkForm({ link }: { link: LinkMutation }) {
 
   return (
     <Card className="p-4 mt-3">
-      <h3 className="text-[14px] font-bold text-ink mb-3">{t('vendors.chain.addTitle')}</h3>
+      <h3 className="text-[14px] font-medium text-ink mb-3">{t('vendors.chain.addTitle')}</h3>
 
       {isLoading ? (
         <div
@@ -418,7 +418,7 @@ function AddLinkForm({ link }: { link: LinkMutation }) {
       ) : eligible.length === 0 ? (
         <p className="text-[13.5px] text-ink-soft">
           {t('vendors.chain.noEligibleAsset')}{' '}
-          <Link to="/assets" className="font-semibold text-accent underline">
+          <Link to="/assets" className="font-medium text-accent underline">
             {t('vendors.chain.goToInventory')}
           </Link>
         </p>
@@ -531,7 +531,7 @@ function AssessmentsSection({
 
   return (
     <section aria-labelledby="vendor-assessments-title" className="mt-8">
-      <h2 id="vendor-assessments-title" className="text-[15px] font-bold text-ink mb-3">
+      <h2 id="vendor-assessments-title" className="text-[15px] font-medium text-ink mb-3">
         {t('vendors.assessments.title')}
         {list.data ? ` (${items.length})` : ''}
       </h2>
@@ -584,7 +584,7 @@ function AssessmentsSection({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-ink break-words">{nameOf(a)}</span>
+                        <span className="font-medium text-ink break-words">{nameOf(a)}</span>
                         <Badge intent={statusIntent(a.status)} dot>
                           {labels.status(a.status)}
                         </Badge>
@@ -603,7 +603,7 @@ function AssessmentsSection({
                       <Link
                         to={`/vendors/${vendorId}/assessments/${a.id}`}
                         aria-label={t('vendors.assessments.reviewLabel', { date: sent })}
-                        className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-accent underline-offset-2 hover:underline"
+                        className="inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium text-accent underline-offset-2 hover:underline"
                       >
                         {t('vendors.assessments.review')}
                       </Link>
@@ -707,7 +707,7 @@ function DeliveryNotice({
   return (
     <Card className="p-4 mt-4">
       <div role="status" className="flex flex-col gap-1">
-        <p className="text-[14px] font-semibold text-ink">{headline}</p>
+        <p className="text-[14px] font-medium text-ink">{headline}</p>
         {kind === 'resend' && (
           <p className="text-[13px] text-ink-soft">{t('vendors.delivery.resentNote')}</p>
         )}

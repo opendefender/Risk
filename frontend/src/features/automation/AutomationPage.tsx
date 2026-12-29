@@ -27,13 +27,13 @@ import {
   Pause,
   PlayCircle,
   RotateCcw,
-  Sparkles,
   Webhook,
   Smartphone,
   CheckCircle2,
   XCircle,
   Loader2,
   HelpCircle,
+  LayoutTemplate,
 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
 import { Collapse, TabPanel, Tabs } from '../../shared/ds';
@@ -238,7 +238,7 @@ function RulesView({
             canWrite ? (
               <Btn
                 label={tr('Partir d’un modèle', 'Start from a template')}
-                icon={Sparkles}
+                icon={LayoutTemplate}
                 primary
                 onClick={() => setShowTemplates(true)}
               />
@@ -318,7 +318,7 @@ function RulesView({
             .map(([k, n, color, label]) => (
               <span
                 key={k}
-                className="px-2 py-0.5 rounded-[7px] font-semibold"
+                className="px-2 py-0.5 rounded-[7px] font-medium"
                 style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
               >
                 {n} {label}
@@ -327,10 +327,10 @@ function RulesView({
           {canWrite && (
             <button
               onClick={() => setShowTemplates(true)}
-              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-semibold"
+              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium"
               style={{ color: 'var(--accent-500)' }}
             >
-              <Sparkles size={13} /> {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
+              <LayoutTemplate size={13} /> {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
             </button>
           )}
         </div>
@@ -350,11 +350,11 @@ function RulesView({
             <div className="flex items-start gap-3 flex-wrap">
               <div className="flex-1 min-w-[240px]">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[14px] font-bold text-ink">{r.name}</span>
+                  <span className="text-[14px] font-medium text-ink">{r.name}</span>
                   {health && (
                     <span
                       title={live?.health_detail}
-                      className="h-5 px-2 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1.5"
+                      className="h-5 px-2 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1.5"
                       style={{
                         background: `color-mix(in srgb, ${health.color} 14%, transparent)`,
                         color: health.color,
@@ -390,7 +390,7 @@ function RulesView({
                 {/* Workflow chain: trigger → actions */}
                 <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
                   <span
-                    className="h-7 px-2.5 rounded-[8px] text-[11.5px] font-semibold inline-flex items-center gap-1.5"
+                    className="h-7 px-2.5 rounded-[8px] text-[11.5px] font-medium inline-flex items-center gap-1.5"
                     style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                   >
                     <TIcon size={12} /> {pick(t.label, lang)}
@@ -421,7 +421,7 @@ function RulesView({
                 <button
                   title={tr('Tester sans rien exécuter', 'Test without running anything')}
                   onClick={() => setTesting(r)}
-                  className="h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 text-[12px] font-semibold"
+                  className="h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 text-[12px] font-medium"
                   style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
                 >
                   <FlaskConical size={14} /> {tr('Tester', 'Test')}
@@ -523,9 +523,9 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
           <div>
             <h2
               id="automation-templates-title"
-              className="text-[15px] font-bold text-ink inline-flex items-center gap-2"
+              className="text-[15px] font-medium text-ink inline-flex items-center gap-2"
             >
-              <Sparkles size={16} style={{ color: 'var(--accent-500)' }} aria-hidden="true" />
+              <LayoutTemplate size={16} style={{ color: 'var(--accent-500)' }} aria-hidden="true" />
               {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
             </h2>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
@@ -545,7 +545,7 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
             <Card key={template.key} style={{ padding: '14px 16px' }}>
               <div className="flex items-start gap-3 flex-wrap">
                 <div className="flex-1 min-w-[240px]">
-                  <div className="text-[13.5px] font-bold text-ink">
+                  <div className="text-[13.5px] font-medium text-ink">
                     {lang === 'fr' ? template.name : template.name_en}
                   </div>
                   <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
@@ -599,10 +599,10 @@ function SLAView() {
 
   const kpi = (label: string, value: number, color: string, Icon: typeof Timer) => (
     <Card style={{ padding: '14px 16px', flex: 1, minWidth: 130 }}>
-      <div className="flex items-center gap-2 text-ink-muted text-[11px] font-semibold uppercase tracking-[.04em]">
+      <div className="flex items-center gap-2 text-ink-muted text-[11px] font-medium">
         <Icon size={13} style={{ color }} /> {label}
       </div>
-      <div className="mono text-[24px] font-bold mt-1" style={{ color }}>
+      <div className="tabular-nums text-[24px] font-medium mt-1" style={{ color }}>
         {value}
       </div>
     </Card>
@@ -634,13 +634,11 @@ function SLAView() {
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]" style={{ minWidth: 640 }}>
               <thead>
-                <tr className="text-ink-muted text-[11px] uppercase tracking-[.04em]">
-                  <th className="text-left font-semibold px-3 py-2">{tr('Sujet', 'Subject')}</th>
-                  <th className="text-left font-semibold px-3 py-2">
-                    {tr('Sévérité', 'Severity')}
-                  </th>
-                  <th className="text-left font-semibold px-3 py-2">{tr('Statut', 'Status')}</th>
-                  <th className="text-left font-semibold px-3 py-2 w-[42%]">
+                <tr className="text-ink-muted text-[11px]">
+                  <th className="text-left font-medium px-3 py-2">{tr('Sujet', 'Subject')}</th>
+                  <th className="text-left font-medium px-3 py-2">{tr('Sévérité', 'Severity')}</th>
+                  <th className="text-left font-medium px-3 py-2">{tr('Statut', 'Status')}</th>
+                  <th className="text-left font-medium px-3 py-2 w-[42%]">
                     {tr('Échéance', 'Deadline')}
                   </th>
                 </tr>
@@ -673,7 +671,7 @@ function SLAView() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className="h-5 px-2 rounded-full text-[10.5px] font-semibold uppercase"
+                          className="h-5 px-2 rounded-full text-[10.5px] font-medium capitalize"
                           style={{
                             background: 'var(--bg-hover)',
                             color: SEVERITY_COLOR[t.severity] ?? 'var(--fg-secondary)',
@@ -684,7 +682,7 @@ function SLAView() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className="h-5 px-2 rounded-full text-[10.5px] font-semibold inline-flex items-center"
+                          className="h-5 px-2 rounded-full text-[10.5px] font-medium inline-flex items-center"
                           style={{ background: 'var(--bg-hover)', color: sm.color }}
                         >
                           {pick(sm.label, lang)}
@@ -789,12 +787,12 @@ function HistoryView() {
                   style={{ transform: open ? 'rotate(90deg)' : 'none' }}
                 />
                 <span
-                  className="h-5 px-2 rounded-full text-[10.5px] font-semibold"
+                  className="h-5 px-2 rounded-full text-[10.5px] font-medium"
                   style={{ background: 'var(--bg-hover)', color: sm.color }}
                 >
                   {pick(sm.label, lang)}
                 </span>
-                <span className="text-[13px] font-semibold text-ink truncate">{e.rule_name}</span>
+                <span className="text-[13px] font-medium text-ink truncate">{e.rule_name}</span>
                 {e.step_summary && (
                   <span className="text-[11px] text-ink-muted shrink-0">{e.step_summary}</span>
                 )}
@@ -839,7 +837,7 @@ function HistoryView() {
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
                   <p
-                    className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                    className="text-[11px] font-medium mb-1"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Entrée', 'Input')}
@@ -853,7 +851,7 @@ function HistoryView() {
                 </div>
                 <div>
                   <p
-                    className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                    className="text-[11px] font-medium mb-1"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Sortie', 'Output')}
@@ -871,7 +869,7 @@ function HistoryView() {
                   <div key={i} className="flex items-start gap-2 text-[12px]">
                     <span className="mono text-[10.5px] w-4 text-ink-muted">{i + 1}</span>
                     <span
-                      className="font-semibold shrink-0"
+                      className="font-medium shrink-0"
                       style={{ color: stepColor(st.status), minWidth: 96 }}
                     >
                       {st.action}
@@ -1234,9 +1232,9 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
                 <span className="w-[13px]" />
               )}
               <Icon size={16} className="text-ink-soft" />
-              <span className="text-[13px] font-semibold text-ink">{title}</span>
+              <span className="text-[13px] font-medium text-ink">{title}</span>
               <span
-                className="h-5 px-2 rounded-full text-[10.5px] font-semibold"
+                className="h-5 px-2 rounded-full text-[10.5px] font-medium"
                 style={{
                   background: configured(key)
                     ? 'color-mix(in srgb, var(--low) 14%, transparent)'
@@ -1251,7 +1249,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               <button
                 onClick={() => runTest(key)}
                 disabled={isTesting}
-                className="ml-auto h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-semibold"
+                className="ml-auto h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium"
                 style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
               >
                 {isTesting ? (

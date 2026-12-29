@@ -122,7 +122,7 @@ export function ModalShell({
           >
             {icon}
           </div>
-          <div className="disp text-[17px] font-bold text-ink flex-1">{title}</div>
+          <div className="disp text-[17px] font-medium text-ink flex-1">{title}</div>
           <button
             type="button"
             onClick={onClose}
@@ -166,7 +166,7 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+      <span className="text-[11px] font-medium text-ink-muted">
         {label} {required && <span style={{ color: 'var(--critical)' }}>*</span>}
       </span>
       <input
@@ -206,7 +206,7 @@ export function SelectField({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+      <span className="text-[11px] font-medium text-ink-muted">
         {label} {required && <span style={{ color: 'var(--critical)' }}>*</span>}
       </span>
       <select
@@ -238,9 +238,7 @@ export function TextArea({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-        {label}
-      </span>
+      <span className="text-[11px] font-medium text-ink-muted">{label}</span>
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -268,7 +266,7 @@ export function FooterButtons({
       <button
         type="button"
         onClick={onCancel}
-        className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink-soft hover:text-ink transition-colors"
+        className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
         style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
       >
         {tr('Annuler', 'Cancel')}
@@ -276,7 +274,7 @@ export function FooterButtons({
       <button
         type="submit"
         disabled={pending}
-        className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
+        className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
         style={{ border: 'none', background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
       >
         {pending && <Loader2 size={15} className="animate-spin" />}
@@ -436,7 +434,7 @@ export function ImportFrameworkDialog({
         <button
           type="button"
           onClick={onClose}
-          className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink-soft hover:text-ink transition-colors"
+          className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
         >
           {tr('Fermer', 'Close')}
@@ -480,13 +478,13 @@ export function ImportFrameworkDialog({
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13.5px] font-semibold text-ink truncate">
+                    <span className="text-[13.5px] font-medium text-ink truncate">
                       {catalog.name}
                       {catalog.version ? ` ${catalog.version}` : ''}
                     </span>
                     {!catalog.available && (
                       <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-muted"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-ink-muted"
                         style={{ background: 'var(--bg-hover)' }}
                       >
                         <Clock size={10} />
@@ -507,7 +505,7 @@ export function ImportFrameworkDialog({
                   type="button"
                   disabled={!catalog.available || importCatalog.isPending}
                   onClick={() => handleImport(catalog)}
-                  className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold shrink-0 inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
+                  className="h-8 px-3 rounded-full text-[12.5px] font-medium shrink-0 inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
                   style={{
                     border: '1px solid var(--border-strong)',
                     background: 'var(--bg-elevated)',

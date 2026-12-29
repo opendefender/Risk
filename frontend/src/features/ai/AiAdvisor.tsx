@@ -8,7 +8,7 @@
 // ANTHROPIC_API_KEY is set, deterministic template otherwise (badge shows which).
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, MessageCircle } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAskAssistant, useAIStatus } from './useAi';
 import type { ChatTurn, KnowledgeSnippet } from './aiService';
@@ -110,7 +110,7 @@ export function AiAdvisor() {
         style={{ borderBottom: '1px solid var(--border)' }}
       >
         <span
-          className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+          className="text-[11px] font-medium px-2.5 py-1 rounded-full"
           style={{
             background: llmOn ? 'var(--accent-soft)' : 'var(--bg-elevated)',
             color: llmOn ? 'var(--accent)' : 'var(--ink-muted)',
@@ -134,7 +134,7 @@ export function AiAdvisor() {
                   className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-accent-strong shrink-0"
                   style={{ background: 'var(--accent-soft)' }}
                 >
-                  <Sparkles size={18} />
+                  <MessageCircle size={18} />
                 </div>
                 <div className="min-w-0">
                   <div
@@ -178,7 +178,7 @@ export function AiAdvisor() {
                 className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-accent-strong shrink-0"
                 style={{ background: 'var(--accent-soft)' }}
               >
-                <Sparkles size={18} />
+                <MessageCircle size={18} />
               </div>
               <div className="flex items-center gap-2 text-[13px] text-ink-muted pt-1">
                 <Loader2 size={15} className="animate-spin" />

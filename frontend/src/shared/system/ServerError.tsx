@@ -29,14 +29,14 @@ export function ServerError({ errorId, onRetry }: ServerErrorProps) {
         <>
           <button
             onClick={() => (onRetry ? onRetry() : window.location.reload())}
-            className="h-10 px-5 rounded-[11px] inline-flex items-center gap-2 text-[13.5px] font-semibold text-fg-primary"
+            className="h-10 px-5 rounded-full inline-flex items-center gap-2 text-[13.5px] font-medium text-fg-primary"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <RefreshCw size={16} /> {tr('Réessayer', 'Try again')}
           </button>
           <a
             href="/"
-            className="h-10 px-4 rounded-[11px] inline-flex items-center gap-2 text-[13.5px] font-semibold"
+            className="h-10 px-4 rounded-full inline-flex items-center gap-2 text-[13.5px] font-medium"
             style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
           >
             <Home size={16} /> {tr('Tableau de bord', 'Dashboard')}

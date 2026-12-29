@@ -69,7 +69,7 @@ export function SimulationsPage() {
         />
 
         <div className="px-6">
-          <div className="text-[13px] font-semibold text-ink mb-3">
+          <div className="text-[13px] font-medium text-ink mb-3">
             {tr('En attendant', 'In the meantime')}
           </div>
           <div
@@ -89,7 +89,7 @@ export function SimulationsPage() {
                 >
                   <Icon size={17} />
                 </div>
-                <div className="text-[13.5px] font-semibold text-ink mb-1">{title}</div>
+                <div className="text-[13.5px] font-medium text-ink mb-1">{title}</div>
                 <div className="text-[12px] text-ink-soft leading-relaxed">{desc}</div>
               </button>
             ))}

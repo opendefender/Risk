@@ -43,7 +43,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
       </span>
 
       <span className="flex-1 min-w-0">
-        <span className="block text-[13.5px] font-semibold text-ink truncate">{item.title}</span>
+        <span className="block text-[13.5px] font-medium text-ink truncate">{item.title}</span>
         <span className="block text-[12px] text-ink-muted mt-0.5 truncate">
           {actionFacts(item, t)}
         </span>
@@ -55,7 +55,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
         to={href}
         data-testid="action-center-open"
         aria-label={`${cta} — ${item.title}`}
-        className="h-8 px-3 rounded-[9px] border border-border-control bg-surface-2 text-ink text-[12.5px] font-semibold flex items-center whitespace-nowrap hover:bg-surface-3 transition-colors"
+        className="h-8 px-3 rounded-full border border-border-control bg-surface-2 text-ink text-[12.5px] font-medium flex items-center whitespace-nowrap hover:bg-surface-3 transition-colors"
       >
         {cta}
       </Link>

@@ -129,13 +129,13 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
         style={{ boxShadow: 'var(--elev-3)' }}
       >
         <div className="flex items-center justify-between px-3.5 py-3 border-b border-border-subtle">
-          <span id={titleId} className="text-[13px] font-semibold text-ink">
+          <span id={titleId} className="text-[13px] font-medium text-ink">
             {L.notifTitle}
           </span>
           {items.some((it) => it.unread) && (
             <button
               onClick={() => markAllRead.mutate()}
-              className="text-[12px] font-semibold text-accent-strong px-1.5 py-1 rounded-[6px] hover:bg-accent-soft transition-colors"
+              className="text-[12px] font-medium text-accent-strong px-1.5 py-1 rounded-[6px] hover:bg-accent-soft transition-colors"
             >
               {L.notifAll}
             </button>
@@ -154,7 +154,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 <button
                   key={c}
                   onClick={() => setFilter(c)}
-                  className="shrink-0 h-[26px] px-2.5 rounded-full text-[11.5px] font-semibold transition-colors"
+                  className="shrink-0 h-[26px] px-2.5 rounded-full text-[11.5px] font-medium transition-colors"
                   style={{
                     background: active ? 'var(--accent-soft)' : 'var(--bg-hover)',
                     color: active ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -232,7 +232,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     <div
                       className={cn(
                         'text-[13px] leading-[1.35] text-ink',
-                        it.unread ? 'font-semibold' : 'font-medium',
+                        it.unread ? 'font-medium' : 'font-normal',
                       )}
                     >
                       {it.title}
@@ -245,7 +245,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     <div className="text-[11px] text-ink-muted mt-1 flex items-center gap-1.5">
                       {it.time}
                       <span
-                        className="px-1.5 py-px rounded-full text-[10px] font-semibold"
+                        className="px-1.5 py-px rounded-full text-[10px] font-medium"
                         style={{
                           color: categoryMeta(it.category).color,
                           background: `color-mix(in srgb, ${categoryMeta(it.category).color} 14%, transparent)`,
@@ -269,7 +269,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
         <Link
           to="/activity"
           onClick={onClose}
-          className="block text-center p-2.5 text-[12.5px] font-semibold text-accent-strong hover:bg-surface-3 transition-colors"
+          className="block text-center p-2.5 text-[12.5px] font-medium text-accent-strong hover:bg-surface-3 transition-colors"
         >
           {L.notifSeeAll}
         </Link>

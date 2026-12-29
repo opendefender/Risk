@@ -84,7 +84,7 @@ export function ResetPasswordScreen() {
           >
             <CheckCircle2 size={22} />
           </div>
-          <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.resetDoneTitle}</h1>
+          <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.resetDoneTitle}</h1>
           <p className="text-[14px] text-ink-soft leading-relaxed mb-6">{copy.resetDoneBody}</p>
           <button
             type="button"
@@ -104,7 +104,7 @@ export function ResetPasswordScreen() {
     <AuthLayout>
       <form onSubmit={submit} noValidate>
         <div style={cascade(0, reduced)}>
-          <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.resetTitle}</h1>
+          <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.resetTitle}</h1>
           <p className="text-[14px] text-ink-soft mb-[26px] leading-relaxed">
             {copy.resetSubtitle}
           </p>
@@ -183,7 +183,7 @@ export function ResetPasswordScreen() {
           className="text-center text-[13px] text-ink-soft mt-[18px]"
           style={cascade(4, reduced)}
         >
-          <Link to="/login" className="font-semibold">
+          <Link to="/login" className="font-medium">
             {copy.backToSignIn}
           </Link>
         </div>

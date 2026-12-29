@@ -42,7 +42,7 @@ const ACTIONS: AutomationActionType[] = [
 const CHANNELS: NotifyChannel[] = ['in_app', 'email', 'slack', 'teams'];
 const SEVERITIES = ['', 'low', 'medium', 'high', 'critical'];
 
-const lbl = 'text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5';
+const lbl = 'text-[11px] font-medium text-ink-muted mb-1.5';
 const inputCls = 'w-full h-9 px-3 rounded-[9px] text-[13px] text-ink bg-transparent outline-none';
 const inputStyle = {
   border: '1px solid var(--border-strong)',
@@ -209,7 +209,7 @@ export function RuleEditorModal({
           {/* A dialog's name should come from a heading, not a styled div. */}
           <h2
             id="rule-editor-title"
-            className="flex items-center gap-2 text-[15px] font-bold text-ink"
+            className="flex items-center gap-2 text-[15px] font-medium text-ink"
           >
             <Workflow size={17} aria-hidden="true" />{' '}
             {rule
@@ -290,7 +290,7 @@ export function RuleEditorModal({
                       }}
                     />
                     <div>
-                      <div className="text-[12.5px] font-semibold text-ink">
+                      <div className="text-[12.5px] font-medium text-ink">
                         {pick(meta.label, lang)}
                       </div>
                       <div className="text-[11px] text-ink-muted">{pick(meta.hint, lang)}</div>
@@ -389,7 +389,7 @@ export function RuleEditorModal({
                     <div className="flex items-center gap-2">
                       <span className="mono text-[11px] text-ink-muted w-4">{i + 1}</span>
                       <Icon size={15} style={{ color: meta.color }} />
-                      <span className="text-[12.5px] font-semibold text-ink flex-1">
+                      <span className="text-[12.5px] font-medium text-ink flex-1">
                         {pick(meta.label, lang)}
                       </span>
                       <button

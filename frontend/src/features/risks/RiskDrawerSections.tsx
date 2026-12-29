@@ -19,9 +19,9 @@ import {
   Route as RouteIcon,
   Coins,
   SlidersHorizontal,
-  Sparkles,
   Loader2,
   Bug,
+  ListChecks,
 } from 'lucide-react';
 import { Btn, SkeletonRows, EmptyState, ErrorState } from '../../shared/ui';
 import { ProgressState } from '../../shared/ProgressState';
@@ -201,10 +201,10 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
   return (
     <div className="py-5 px-[22px] flex flex-col gap-4">
       <div className="flex items-center gap-2.5 flex-wrap">
-        <span className="mono text-[13px] font-bold text-ink">{data.cve_id}</span>
+        <span className="mono text-[13px] font-medium text-ink">{data.cve_id}</span>
         {data.cvss_v3 > 0 && (
           <span
-            className="mono text-[12px] font-semibold px-2 py-0.5 rounded"
+            className="mono text-[12px] font-medium px-2 py-0.5 rounded"
             style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
           >
             CVSS {nf.fixed(data.cvss_v3, 1)}
@@ -212,7 +212,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
         )}
         {data.cisa_known && (
           <span
-            className="text-[11px] font-bold uppercase tracking-[.05em] px-2 py-0.5 rounded-full"
+            className="text-[11px] font-medium px-2 py-0.5 rounded-full"
             style={{
               color: 'var(--critical)',
               background: 'color-mix(in srgb,var(--critical) 14%,transparent)',
@@ -260,9 +260,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[11.5px] font-semibold text-ink-muted uppercase tracking-wide mb-1">
-        {label}
-      </div>
+      <div className="text-[11.5px] font-medium text-ink-muted mb-1">{label}</div>
       <div className="text-[13px] text-ink leading-relaxed">{value}</div>
     </div>
   );
@@ -293,12 +291,19 @@ export function DrawerAI({ r }: { r: UiRisk }) {
     medium: 'var(--high)',
     low: 'var(--accent)',
   };
+  // The plan carries lowercase enums; an unknown one is shown capitalised.
+  const L = useUIStrings();
+  const priorityLabel = (value: string) => {
+    const labels: Record<string, string> = { high: L.high, medium: L.medium, low: L.low };
+    const key = value.toLowerCase();
+    return labels[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+  };
 
   return (
     <div className="py-5 px-[22px]">
       <div className="flex items-start gap-2 mb-4">
         <div className="flex-1">
-          <div className="text-[14px] font-semibold text-ink mb-1">
+          <div className="text-[14px] font-medium text-ink mb-1">
             {llm
               ? tr('Plan de traitement assisté par IA', 'AI-assisted treatment plan')
               : tr('Plan de traitement suggéré', 'Suggested treatment plan')}
@@ -320,10 +325,10 @@ export function DrawerAI({ r }: { r: UiRisk }) {
       <button
         onClick={() => plan.mutate({ riskId: r.id, locale })}
         disabled={plan.isPending}
-        className="w-full h-11 rounded-[12px] flex items-center justify-center gap-2 text-fg-primary text-[13.5px] font-semibold disabled:opacity-60"
+        className="w-full h-11 rounded-[12px] flex items-center justify-center gap-2 text-fg-primary text-[13.5px] font-medium disabled:opacity-60"
         style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
       >
-        {plan.isPending ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
+        {plan.isPending ? <Loader2 size={17} className="animate-spin" /> : <ListChecks size={17} />}
         {plan.isPending
           ? tr('Génération…', 'Generating…')
           : res
@@ -359,18 +364,18 @@ export function DrawerAI({ r }: { r: UiRisk }) {
           style={{ animation: 'or-fadeup var(--dur-slow) var(--ease-out)' }}
         >
           <div>
-            <div className="text-[11px] font-semibold text-ink-muted uppercase tracking-wide mb-1.5">
+            <div className="text-xs font-medium text-ink-muted mb-1.5">
               {tr('Synthèse', 'Summary')}
             </div>
             <div className="text-[13px] text-ink leading-relaxed">{res.plan.summary}</div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wide">
+            <span className="text-xs font-medium text-ink-muted">
               {tr('Stratégie', 'Strategy')}
             </span>
             <span
-              className="text-[12px] font-semibold px-2.5 py-1 rounded-full"
+              className="text-[12px] font-medium px-2.5 py-1 rounded-full"
               style={{
                 background: 'var(--accent-soft)',
                 color: 'var(--accent-500)',
@@ -382,7 +387,7 @@ export function DrawerAI({ r }: { r: UiRisk }) {
           </div>
 
           <div>
-            <div className="text-[11px] font-semibold text-ink-muted uppercase tracking-wide mb-2">
+            <div className="text-xs font-medium text-ink-muted mb-2">
               {tr('Plan d’actions', 'Action plan')}
             </div>
             <div className="space-y-2.5">
@@ -394,17 +399,17 @@ export function DrawerAI({ r }: { r: UiRisk }) {
                 >
                   <div className="flex items-center gap-2 mb-1">
                     <span
-                      className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-fg-primary shrink-0"
+                      className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-medium text-fg-primary shrink-0"
                       style={{ background: prioColor[a.priority] ?? 'var(--accent)' }}
                     >
                       {i + 1}
                     </span>
-                    <span className="text-[13px] font-semibold text-ink flex-1">{a.title}</span>
+                    <span className="text-[13px] font-medium text-ink flex-1">{a.title}</span>
                     <span
-                      className="text-[10.5px] font-semibold uppercase"
+                      className="text-xs font-medium"
                       style={{ color: prioColor[a.priority] ?? 'var(--accent)' }}
                     >
-                      {a.priority}
+                      {priorityLabel(a.priority)}
                     </span>
                   </div>
                   <div className="text-[12.5px] text-ink-soft leading-relaxed pl-7">
@@ -431,7 +436,7 @@ export function DrawerAI({ r }: { r: UiRisk }) {
                 that promised AI. */}
             <span className="pt-2 inline-block" data-testid="treatment-plan-source">
               {tr('Généré par', 'Generated by')} :{' '}
-              <span className="font-semibold">
+              <span className="font-medium">
                 {res.generated_by === 'template'
                   ? tr(
                       'modèle local à base de règles, sans IA générative',
@@ -463,9 +468,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
 
   const field = (lbl: string, val: string) => (
     <div className="mb-4">
-      <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5">
-        {lbl}
-      </div>
+      <div className="text-xs font-medium text-ink-muted mb-1.5">{lbl}</div>
       <div className="text-[13.5px] text-ink">{val}</div>
     </div>
   );
@@ -516,7 +519,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       {/* Ownership — three slots, one picker, available right here rather than
           behind an edit modal. */}
       <div className="mb-5">
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2">
+        <div className="text-xs font-medium text-ink-muted mb-2">
           {tr('Responsabilités', 'Ownership')}
         </div>
         <OwnershipFields
@@ -529,9 +532,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
 
       {/* Compliance references — real controls, each one clickable through. */}
       <div className="mb-5">
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2">
-          {L.col_fw}
-        </div>
+        <div className="text-xs font-medium text-ink-muted mb-2">{L.col_fw}</div>
         {(mappings ?? []).length === 0 ? (
           <p className="text-[12.5px] text-ink-muted mb-2">
             {tr(
@@ -544,7 +545,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
             {(mappings ?? []).map((m) => (
               <span
                 key={m.id}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium"
                 style={{
                   background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
                   color: 'var(--accent-500)',
@@ -583,7 +584,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
               <button
                 type="button"
                 onClick={addMappings}
-                className="mt-2 rounded-full px-3 py-1.5 text-[12px] font-semibold"
+                className="mt-2 rounded-full px-3 py-1.5 text-[12px] font-medium"
                 style={{
                   background: 'var(--accent-solid)',
                   color: 'var(--fg-on-solid)',
@@ -602,7 +603,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       {mitiCount > 0 ? (
         <button
           onClick={() => navigate(`/risks/mitigations?risk_id=${r.id}`)}
-          className="mt-2 w-full h-10 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-semibold transition-all hover:brightness-110"
+          className="mt-2 w-full h-10 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-medium transition-all hover:brightness-110"
           style={{
             background: 'var(--bg-elevated)',
             border: '1px solid var(--border-strong)',
@@ -615,7 +616,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       ) : (
         <button
           onClick={onCreateMiti}
-          className="mt-2 w-full h-10 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-semibold text-fg-on-solid transition-all hover:brightness-110"
+          className="mt-2 w-full h-10 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid transition-all hover:brightness-110"
           style={{ background: 'var(--accent-solid)' }}
         >
           <ShieldCheck size={16} /> {L.createMiti}
@@ -666,7 +667,7 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
       <SmartRiskRadar data={data} lang={lang} />
       <button
         onClick={() => navigate('/risks/weighting')}
-        className="mt-4 w-full h-9 rounded-[10px] flex items-center justify-center gap-2 text-[12.5px] font-semibold transition-all hover:bg-hover"
+        className="mt-4 w-full h-9 rounded-[10px] flex items-center justify-center gap-2 text-[12.5px] font-medium transition-all hover:bg-hover"
         style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
       >
         <SlidersHorizontal size={15} /> {tr('Configurer les pondérations', 'Configure weights')}
@@ -705,7 +706,7 @@ export function PhasePill({ phase, lang }: { phase: RiskPhase; lang: LocaleCode 
   };
   return (
     <span
-      className="inline-flex items-center gap-1.5 h-[22px] px-2.5 rounded-full text-[11.5px] font-semibold"
+      className="inline-flex items-center gap-1.5 h-[22px] px-2.5 rounded-full text-[11.5px] font-medium"
       style={{ color: col, background: 'var(--accent-soft)' }}
     >
       <RouteIcon size={12} /> {labels[phase]?.[lang === 'fr' ? 0 : 1] ?? phase}
@@ -837,17 +838,15 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
       className="rounded-[10px] p-2.5"
       style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
     >
-      <div className="text-[10px] uppercase tracking-[.05em] text-ink-muted">{label}</div>
-      <div className="mono text-[14px] font-bold mt-0.5" style={{ color: tone ?? 'var(--ink)' }}>
+      <div className="text-xs text-ink-muted">{label}</div>
+      <div className="mono text-[14px] font-medium mt-0.5" style={{ color: tone ?? 'var(--ink)' }}>
         {value}
       </div>
     </div>
   );
   const field = (label: string, val: string, set: (v: string) => void, step?: string) => (
     <label className="block">
-      <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-        {label}
-      </span>
+      <span className="text-xs font-medium text-ink-muted">{label}</span>
       <input
         value={val}
         onChange={(e) => set(e.target.value)}
@@ -878,10 +877,11 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
             background: 'color-mix(in srgb,var(--accent) 6%,transparent)',
           }}
         >
-          <div className="text-[10.5px] uppercase tracking-[.06em] text-ink-muted">
-            ALE ({money.currency})
-          </div>
-          <div className="mono text-[20px] font-bold text-ink mt-1" data-testid="fin-drawer-ale">
+          <div className="text-xs text-ink-muted">ALE ({money.currency})</div>
+          <div
+            className="tabular-nums text-[20px] font-medium text-ink mt-1"
+            data-testid="fin-drawer-ale"
+          >
             {fmtAmount(display?.ale, fin?.ale.xaf ?? raw.ale_xaf)}
           </div>
         </div>
@@ -889,8 +889,8 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           className="rounded-[12px] p-4"
           style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
         >
-          <div className="text-[10.5px] uppercase tracking-[.06em] text-ink-muted">ALE (USD)</div>
-          <div className="mono text-[20px] font-bold text-ink mt-1">
+          <div className="text-xs text-ink-muted">ALE (USD)</div>
+          <div className="tabular-nums text-[20px] font-medium text-ink mt-1">
             {fmtUSD(fin?.ale.usd ?? raw.ale_usd)}
           </div>
         </div>
@@ -945,7 +945,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
               data-testid="fin-drawer-band"
             >
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] uppercase tracking-[.05em] text-ink-muted">
+                <span className="text-xs text-ink-muted">
                   {t('riskRegister.drawer.financialBand')}
                 </span>
                 {fin.methodology && (
@@ -958,7 +958,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
                   </button>
                 )}
               </div>
-              <div className="mono text-[13px] font-semibold text-ink">
+              <div className="mono text-[13px] font-medium text-ink">
                 {fmtAmount(fin.distribution.p10)} · {fmtAmount(fin.distribution.p50)} ·{' '}
                 {fmtAmount(fin.distribution.p90)}
               </div>
@@ -976,7 +976,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
               <button
                 type="button"
                 onClick={() => navigate('/settings?tab=billing')}
-                className="mt-1.5 text-[12px] font-semibold text-accent-strong hover:underline"
+                className="mt-1.5 text-[12px] font-medium text-accent-strong hover:underline"
               >
                 {t('riskRegister.drawer.financialBandUnlock', { plan: 'Pro' })}
               </button>
@@ -1001,9 +1001,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           className="rounded-[12px] p-3.5"
           style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-[.05em] text-ink-muted mb-2">
-            {tr('Pertes', 'Losses')}
-          </div>
+          <div className="text-xs font-medium text-ink-muted mb-2">{tr('Pertes', 'Losses')}</div>
           {/* The cards above show the display currency; what is typed here is stored
               in XAF. Said once, only when the two differ. */}
           {money.code !== 'XAF' && (
@@ -1020,13 +1018,13 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
             {field(tr(`Amendes (${unit})`, `Fines (${unit})`), fn, setFn)}
             {field(tr(`Autre coût direct (${unit})`, `Other direct cost (${unit})`), oc, setOc)}
           </div>
-          <div className="text-[11px] font-semibold uppercase tracking-[.05em] text-ink-muted mb-2">
+          <div className="text-xs font-medium text-ink-muted mb-2">
             {tr('Remédiation (ROSI)', 'Remediation (ROSI)')}
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3 items-end">
             {field(tr(`Coût de remédiation (${unit})`, `Remediation cost (${unit})`), rc, setRc)}
             <label className="block">
-              <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+              <span className="flex items-center justify-between text-xs font-medium text-ink-muted">
                 {tr('Efficacité', 'Effectiveness')}
                 <span className="mono text-ink">{Math.round(eff * 100)}%</span>
               </span>
@@ -1044,7 +1042,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           <button
             disabled={busy}
             onClick={save}
-            className="w-full h-10 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-semibold text-fg-on-solid disabled:opacity-60"
+            className="w-full h-10 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Coins size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}

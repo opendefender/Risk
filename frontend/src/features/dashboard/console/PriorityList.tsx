@@ -61,10 +61,7 @@ export function PriorityList({
           <BlockError onRetry={refetch} />
         </div>
       ) : shown.length === 0 ? (
-        <div
-          className="px-5 pb-3 border-t border-border-subtle"
-          data-testid="dash-priorities-empty"
-        >
+        <div className="px-5 pb-3" data-testid="dash-priorities-empty">
           <BlockEmpty>{t('dashboard.priorities.empty')}</BlockEmpty>
         </div>
       ) : (
@@ -76,7 +73,7 @@ export function PriorityList({
               to={href}
               data-testid="dash-priority-item"
               data-action-type={a.type}
-              className="flex items-center gap-3 px-5 py-[11px] border-t border-border-subtle hover:bg-surface-2 transition-colors"
+              className="relative flex items-center gap-3 px-5 py-[11px] before:absolute before:left-12 before:right-5 before:top-0 before:h-px before:bg-border-subtle first-of-type:before:hidden hover:bg-surface-3 transition-colors"
             >
               <Icon
                 size={16}

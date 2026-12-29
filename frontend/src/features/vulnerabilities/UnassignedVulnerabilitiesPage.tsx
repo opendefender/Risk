@@ -85,10 +85,7 @@ export default function UnassignedVulnerabilitiesPage() {
       {isLoading ? (
         <SkeletonRows rows={6} />
       ) : isError ? (
-        <div
-          className="rounded-2xl border p-6 text-center"
-          style={{ borderColor: 'var(--border)' }}
-        >
+        <div className="or-card p-6 text-center">
           <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
             La liste n'a pas pu être chargée.
           </p>
@@ -159,7 +156,7 @@ function Section({
   return (
     <section>
       <h2
-        className="mb-1 flex items-center gap-2 text-[14px] font-semibold"
+        className="mb-1 flex items-center gap-2 text-[14px] font-medium"
         style={{ color: 'var(--fg-primary)' }}
       >
         <Icon size={16} />
@@ -220,17 +217,14 @@ function VulnRow({
   const sev = SEVERITY_META[vuln.severity]?.color ?? 'var(--fg-muted)';
 
   return (
-    <div
-      className="rounded-xl border"
-      style={{ borderColor: 'var(--border)', background: 'var(--surface-1)' }}
-    >
+    <div className="or-card">
       <button
         type="button"
         onClick={onToggle}
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
       >
         <span
-          className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+          className="rounded px-1.5 py-0.5 text-[10px] font-medium capitalize"
           style={{ background: sev, color: 'var(--fg-inverse)' }}
         >
           {vuln.severity}
@@ -281,7 +275,7 @@ function VulnRow({
                       </div>
                     </div>
                     <span
-                      className="mono shrink-0 text-[12px] font-semibold"
+                      className="mono shrink-0 text-[12px] font-medium"
                       style={{ color: 'var(--fg-secondary)' }}
                     >
                       {Math.round(c.confidence * 100)} %

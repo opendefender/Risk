@@ -94,7 +94,7 @@ export function ColumnsMenu<T>({
         aria-expanded={open}
         aria-label={labels.columns}
         title={labels.columns}
-        className="h-9 w-9 rounded-[10px] inline-flex items-center justify-center transition-colors hover:bg-hover shrink-0"
+        className="h-9 w-9 rounded-full inline-flex items-center justify-center transition-colors hover:bg-hover shrink-0"
         style={{
           border: '1px solid var(--border-strong)',
           background: 'var(--bg-elevated)',
@@ -124,9 +124,7 @@ export function ColumnsMenu<T>({
               aria-label={labels.columns}
               {...getFloatingProps()}
             >
-              <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-                {labels.columns}
-              </div>
+              <div className="px-2 py-1.5 text-xs font-medium text-ink-muted">{labels.columns}</div>
               {ordered.map((col, i) => {
                 const isHidden = hidden.includes(col.key);
                 const lockable = col.hideable === false;
@@ -175,7 +173,7 @@ export function ColumnsMenu<T>({
               <button
                 type="button"
                 onClick={onReset}
-                className="mt-1 w-full h-8 rounded-[8px] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-hover"
+                className="mt-1 w-full h-8 rounded-[8px] text-[12px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-hover"
                 style={{ color: 'var(--fg-secondary)' }}
               >
                 <RotateCcw size={13} /> {labels.reset}

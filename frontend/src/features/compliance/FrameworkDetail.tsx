@@ -204,7 +204,7 @@ export function FrameworkDetail() {
               <span
                 tabIndex={0}
                 data-testid="framework-catalog-version"
-                className="inline-flex flex-wrap items-center gap-x-1.5 max-w-full text-xs font-semibold text-ink-soft px-2.5 py-1 rounded-[12px] bg-surface-3 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex flex-wrap items-center gap-x-1.5 max-w-full text-xs font-medium text-ink-soft px-2.5 py-1 rounded-[12px] bg-surface-3 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {fw.catalog_version
                   ? t('compliance.catalogVersion.known', { version: fw.catalog_version })
@@ -257,7 +257,9 @@ export function FrameworkDetail() {
               </div>
             ) : progressData ? (
               <RingGauge value={pct} size={84} color={col} thickness={8}>
-                <span className="mono text-[18px] font-bold text-ink">{fmt.coverage(pct)}</span>
+                <span className="tabular-nums text-[18px] font-medium text-ink">
+                  {fmt.coverage(pct)}
+                </span>
               </RingGauge>
             ) : (
               <div
@@ -266,7 +268,10 @@ export function FrameworkDetail() {
                 className="flex flex-col items-center justify-center text-center"
                 style={{ width: 84, minHeight: 84 }}
               >
-                <span className="mono text-[18px] font-bold text-ink-soft" aria-hidden="true">
+                <span
+                  className="tabular-nums text-[18px] font-medium text-ink-soft"
+                  aria-hidden="true"
+                >
                   —
                 </span>
                 <span className="text-[11px] text-ink-soft">
@@ -286,7 +291,7 @@ export function FrameworkDetail() {
                   >
                     <span className="w-2 h-2 rounded-full" style={{ background: meta(s).color }} />
                     {tr(meta(s).fr, meta(s).en)} ·{' '}
-                    <span className="mono font-semibold text-ink">{counts[s] ?? 0}</span>
+                    <span className="mono font-medium text-ink">{counts[s] ?? 0}</span>
                   </span>
                 ))}
               </div>
@@ -331,7 +336,7 @@ export function FrameworkDetail() {
                   ].map((t) => (
                     <th
                       key={t}
-                      className="text-left text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted px-3 pb-[11px]"
+                      className="text-left text-[11px] font-medium text-ink-muted px-3 pb-[11px]"
                     >
                       {t}
                     </th>
@@ -345,7 +350,7 @@ export function FrameworkDetail() {
                 {filtered.map((c) => (
                   <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td className="px-3 py-3 align-top">
-                      <span className="mono text-[12px] font-semibold text-ink whitespace-nowrap">
+                      <span className="mono text-[12px] font-medium text-ink whitespace-nowrap">
                         {c.reference_code}
                       </span>
                     </td>
@@ -375,7 +380,7 @@ export function FrameworkDetail() {
                           })}
                           disabled={!canUpdate}
                           onChange={(e) => setStatus(c, e.target.value as ControlStatus)}
-                          className="appearance-none text-[12px] font-semibold rounded-full pl-6 pr-6 py-1.5 outline-none disabled:opacity-70 disabled:cursor-not-allowed"
+                          className="appearance-none text-[12px] font-medium rounded-full pl-6 pr-6 py-1.5 outline-none disabled:opacity-70 disabled:cursor-not-allowed"
                           style={{
                             color: meta(c.status).color,
                             background: `color-mix(in srgb,${meta(c.status).color} 12%,transparent)`,
@@ -449,7 +454,7 @@ function EvidenceButton({ count, onClick }: { count: number; onClick: () => void
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] text-[12px] font-semibold whitespace-nowrap shrink-0 transition-all hover:brightness-110"
+      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 transition-all hover:brightness-110"
       style={
         has
           ? {
@@ -524,10 +529,12 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
         <div className="px-[22px] pt-5 pb-4" style={{ borderBottom: '1px solid var(--border)' }}>
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <div className="mono text-[12px] font-semibold text-ink-muted mb-1">
+              <div className="mono text-[12px] font-medium text-ink-muted mb-1">
                 {control.reference_code}
               </div>
-              <div className="disp text-[16px] font-bold text-ink leading-snug">{control.name}</div>
+              <div className="disp text-[16px] font-medium text-ink leading-snug">
+                {control.name}
+              </div>
             </div>
             <button
               onClick={onClose}
@@ -544,7 +551,7 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
 
         <div className="flex-1 overflow-y-auto p-[22px]">
           {/* uploader */}
-          <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2.5">
+          <div className="text-[11px] font-medium text-ink-muted mb-2.5">
             {tr('Importer une preuve', 'Upload evidence')}
           </div>
           <input
@@ -582,7 +589,7 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
           </button>
 
           {/* list */}
-          <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mt-6 mb-2.5">
+          <div className="text-[11px] font-medium text-ink-muted mt-6 mb-2.5">
             {tr('Preuves', 'Evidence')} · {visibleEvidences.length}
           </div>
           {isLoading ? (

@@ -228,7 +228,7 @@ export function AcceptInvitationPage() {
               >
                 <AlertTriangle size={24} />
               </span>
-              <h1 className="text-[17px] font-bold text-ink mb-2">
+              <h1 className="text-[17px] font-medium text-ink mb-2">
                 {tr('Invitation indisponible', 'Invitation unavailable')}
               </h1>
               <p role="alert" className="text-[13.5px] text-ink-soft leading-relaxed mb-5">
@@ -236,7 +236,7 @@ export function AcceptInvitationPage() {
               </p>
               <button
                 onClick={() => navigate('/login')}
-                className="w-full h-[42px] rounded-[10px] text-[14px] font-semibold"
+                className="w-full h-[42px] rounded-[10px] text-[14px] font-medium"
                 style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-primary)' }}
               >
                 {tr('Aller à la connexion', 'Go to sign in')}
@@ -256,7 +256,7 @@ export function AcceptInvitationPage() {
               >
                 <CheckCircle2 size={24} />
               </span>
-              <h1 className="text-[17px] font-bold text-ink mb-2">
+              <h1 className="text-[17px] font-medium text-ink mb-2">
                 {tr('Bienvenue !', 'Welcome!')}
               </h1>
               <p className="text-[13.5px] text-ink-soft leading-relaxed mb-5">
@@ -267,7 +267,7 @@ export function AcceptInvitationPage() {
               </p>
               <button
                 onClick={() => navigate('/')}
-                className="w-full h-[42px] rounded-[10px] text-[14px] font-semibold inline-flex items-center justify-center gap-2"
+                className="w-full h-[42px] rounded-[10px] text-[14px] font-medium inline-flex items-center justify-center gap-2"
                 style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
               >
                 {tr('Ouvrir OpenDefender Risk', 'Open OpenDefender Risk')} <ArrowRight size={16} />
@@ -286,7 +286,7 @@ export function AcceptInvitationPage() {
                   <Building2 size={21} />
                 </span>
                 <div className="min-w-0">
-                  <h1 className="text-[16px] font-bold text-ink truncate">
+                  <h1 className="text-[16px] font-medium text-ink truncate">
                     {preview.organization_name}
                   </h1>
                   <div className="text-[12.5px] text-ink-soft">
@@ -335,7 +335,7 @@ export function AcceptInvitationPage() {
                 {preview.requires_signup && (
                   <>
                     <label
-                      className="block text-[12px] font-semibold text-ink-soft mb-1.5"
+                      className="block text-[12px] font-medium text-ink-soft mb-1.5"
                       htmlFor="acc-name"
                     >
                       {tr('Votre nom complet', 'Your full name')}
@@ -353,7 +353,7 @@ export function AcceptInvitationPage() {
                       }}
                     />
                     <label
-                      className="block text-[12px] font-semibold text-ink-soft mb-1.5"
+                      className="block text-[12px] font-medium text-ink-soft mb-1.5"
                       htmlFor="acc-pw"
                     >
                       {tr('Choisissez un mot de passe', 'Choose a password')}
@@ -394,7 +394,7 @@ export function AcceptInvitationPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[44px] rounded-[10px] text-[14px] font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full h-[44px] rounded-[10px] text-[14px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
                 >
                   {submitting && <Loader2 size={15} className="animate-spin" />}
@@ -421,7 +421,7 @@ export function AcceptInvitationPage() {
                         key={p}
                         href={oauthInvitationUrl(p, lang, token)}
                         data-testid={`accept-with-${p}`}
-                        className="flex-1 h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center hover:bg-hover transition-colors"
+                        className="flex-1 h-11 rounded-[11px] text-[12.5px] font-medium text-ink flex items-center justify-center hover:bg-hover transition-colors"
                         style={{
                           border: '1px solid var(--border-strong)',
                           background: 'var(--bg-elevated)',

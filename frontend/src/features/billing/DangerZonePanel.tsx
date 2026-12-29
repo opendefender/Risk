@@ -68,7 +68,7 @@ export function DangerZonePanel() {
         }}
       >
         <div
-          className="flex items-center gap-2 text-[15px] font-semibold mb-2"
+          className="flex items-center gap-2 text-[15px] font-medium mb-2"
           style={{ color: 'var(--critical)' }}
         >
           <AlertTriangle size={18} /> Suppression programmée
@@ -84,7 +84,7 @@ export function DangerZonePanel() {
         <button
           onClick={cancel}
           disabled={cancelDeletion.isPending}
-          className="h-[38px] px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary disabled:opacity-50"
+          className="h-[38px] px-4 rounded-full text-[13px] font-medium text-fg-primary disabled:opacity-50"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           Annuler la suppression
@@ -96,18 +96,15 @@ export function DangerZonePanel() {
   return (
     <div className="space-y-4">
       {/* Export */}
-      <div
-        className="rounded-[16px] p-5"
-        style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-      >
-        <div className="text-[13px] font-semibold text-ink mb-1">Exporter vos données</div>
+      <div className="or-card p-5">
+        <div className="text-[13px] font-medium text-ink mb-1">Exporter vos données</div>
         <div className="text-[12.5px] text-ink-soft mb-3 max-w-[60ch]">
           Téléchargez une archive JSON complète de votre organisation (risques, actifs, conformité,
           incidents…). Un export est aussi généré automatiquement avant toute suppression.
         </div>
         <a
           href={orgDeletionService.exportUrl}
-          className="inline-flex items-center gap-2 h-9 px-4 rounded-[10px] text-[13px] font-semibold"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-medium"
           style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
         >
           <Download size={15} /> Exporter mon organisation
@@ -123,7 +120,7 @@ export function DangerZonePanel() {
           background: 'color-mix(in srgb,var(--critical) 5%,transparent)',
         }}
       >
-        <div className="text-[15px] font-semibold mb-1.5" style={{ color: 'var(--critical)' }}>
+        <div className="text-[15px] font-medium mb-1.5" style={{ color: 'var(--critical)' }}>
           Supprimer l'organisation
         </div>
         <div className="text-[13px] text-ink-soft mb-4 max-w-[60ch]">
@@ -165,7 +162,7 @@ export function DangerZonePanel() {
           data-testid="delete-org-submit"
           onClick={submit}
           disabled={!nameOk || request.isPending}
-          className="h-[38px] px-4 rounded-[10px] text-[13px] font-semibold disabled:opacity-50 disabled:pointer-events-none"
+          className="h-[38px] px-4 rounded-full text-[13px] font-medium disabled:opacity-50 disabled:pointer-events-none"
           style={{
             border: '1px solid color-mix(in srgb, var(--danger) 50%, transparent)',
             color: 'var(--critical)',

@@ -628,7 +628,7 @@ export default function TopologyView() {
       </div>
 
       <div className="flex flex-wrap gap-4 items-stretch">
-        <section className="flex-[2_1_600px] min-w-0 rounded-[14px] border border-border-subtle bg-surface-1 overflow-hidden flex flex-col">
+        <section className="flex-[2_1_600px] min-w-0 or-card overflow-hidden flex flex-col">
           <TabPanel tabsId="topo-view" id={view} active>
             {isLoading ? (
               <div className="p-5">
@@ -795,7 +795,7 @@ export default function TopologyView() {
               }
             />
           ) : isLoading ? (
-            <div className="bg-surface-1 border border-border-subtle rounded-[14px] p-5">
+            <div className="or-card p-5">
               <BlockSkeleton lines={5} height={28} />
             </div>
           ) : data ? (
@@ -968,7 +968,7 @@ function DisplaySettings({
   setCritFilter: (f: Set<string>) => void;
 }) {
   const { t } = useI18n();
-  const group = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted mb-1.5';
+  const group = 'text-[10.5px] font-medium text-ink-muted mb-1.5';
   return (
     <div className="grid gap-3 p-3 w-[300px]" data-testid="topo-display">
       <div>
@@ -1053,7 +1053,7 @@ function Opt({
       aria-pressed={on}
       onClick={onClick}
       data-testid={testId}
-      className={`h-7 px-2.5 rounded-full border text-[12px] font-semibold ${
+      className={`h-7 px-2.5 rounded-full border text-[12px] font-medium ${
         on
           ? 'bg-surface-3 border-border-strong text-ink'
           : 'border-border-default text-ink-soft hover:border-border-strong'

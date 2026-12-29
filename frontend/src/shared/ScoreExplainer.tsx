@@ -120,7 +120,7 @@ export function ScoreExplainer({
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <div className="text-[15.5px] font-bold text-ink">
+          <div className="text-[15.5px] font-medium text-ink">
             {tr('Comment ce score est calculé', 'How this score is computed')}
           </div>
           <div className="text-[12.5px] text-ink-soft mt-0.5">
@@ -167,9 +167,9 @@ export function ScoreExplainer({
           style={{ background: 'var(--bg-hover)' }}
         >
           {tr('Les mitigations appliquées retirent ', 'Applied mitigations remove ')}
-          <span className="mono font-semibold text-ink">{nf.fixed(treated, 1)}</span>
+          <span className="tabular-nums font-medium text-ink">{nf.fixed(treated, 1)}</span>
           {tr(' points, soit ', ' points, i.e. ')}
-          <span className="mono font-semibold text-ink">
+          <span className="tabular-nums font-medium text-ink">
             {Math.round(score.mitigation_effectiveness * 100)}%
           </span>
           {tr(" de l'exposition.", ' of the exposure.')}
@@ -177,7 +177,7 @@ export function ScoreExplainer({
       )}
 
       {/* Contributions */}
-      <div className="text-[11px] font-bold uppercase tracking-wide text-ink-muted mb-2">
+      <div className="text-xs font-medium text-ink-muted mb-2">
         {tr('Contribution de chaque facteur', 'Contribution of each factor')}
       </div>
       <ul className="list-none p-0 m-0 flex flex-col gap-2.5 mb-4">
@@ -191,15 +191,17 @@ export function ScoreExplainer({
         className="flex items-center justify-between rounded-[10px] px-3 py-2 mb-4 text-[13px]"
         style={{ background: 'var(--bg-hover)' }}
       >
-        <span className="font-semibold text-ink">
+        <span className="font-medium text-ink">
           {tr('Total (risque inhérent)', 'Total (inherent risk)')}
         </span>
-        <span className="mono font-bold text-ink">{nf.fixed(score.inherent, 1)} / 100</span>
+        <span className="tabular-nums font-medium text-ink">
+          {nf.fixed(score.inherent, 1)} / 100
+        </span>
       </div>
 
       {missing.length > 0 && (
         <div className="mb-4">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-ink-muted mb-1.5">
+          <div className="text-xs font-medium text-ink-muted mb-1.5">
             {tr('Non mesuré', 'Not measured')}
           </div>
           <ul className="list-none p-0 m-0 flex flex-col gap-1">
@@ -226,14 +228,14 @@ export function ScoreExplainer({
       {/* Assumptions */}
       {Object.keys(score.inputs ?? {}).length > 0 && (
         <details className="mb-3">
-          <summary className="text-[12.5px] font-semibold text-ink cursor-pointer">
+          <summary className="text-[12.5px] font-medium text-ink cursor-pointer">
             {tr('Hypothèses utilisées', 'Assumptions used')}
           </summary>
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
             {Object.entries(score.inputs).map(([key, value]) => (
               <div key={key} className="contents">
                 <dt className="text-ink-muted truncate">{key}</dt>
-                <dd className="mono text-ink text-right m-0">{formatInput(value)}</dd>
+                <dd className="tabular-nums text-ink text-right m-0">{formatInput(value)}</dd>
               </div>
             ))}
           </dl>
@@ -244,13 +246,13 @@ export function ScoreExplainer({
       <div className="text-[11.5px] text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1">
         <span>
           {tr('Calculé le ', 'Computed ')}
-          <span className="mono">{formatDate(score.computed_at, lang)}</span>
+          <span className="tabular-nums">{formatDate(score.computed_at, lang)}</span>
         </span>
         <span>
           {tr('Formule ', 'Formula ')}
-          <span className="mono">v{score.formula_version}</span>
+          <span className="tabular-nums">v{score.formula_version}</span>
         </span>
-        <span className="mono">{score.scope}</span>
+        <span className="tabular-nums">{score.scope}</span>
       </div>
     </div>
   );
@@ -299,13 +301,13 @@ function ScoreCard({
     >
       <div className="text-[11.5px] text-ink-muted">{label}</div>
       <div className="flex items-baseline gap-1.5 mt-0.5">
-        <span className="mono text-[22px] font-bold" style={{ color }}>
+        <span className="tabular-nums text-[22px] font-medium" style={{ color }}>
           {nf.fixed(value, 1)}
         </span>
         <span className="text-[11px] text-ink-muted">/ 100</span>
       </div>
       {/* The band is the SERVER's, printed as received — never derived here. */}
-      <div className="text-[11.5px] font-semibold mt-0.5" style={{ color }}>
+      <div className="text-[11.5px] font-medium mt-0.5" style={{ color }}>
         {bandLabel(band, lang)}
       </div>
       <div className="text-[10.5px] text-ink-muted mt-0.5">{hint}</div>
@@ -318,16 +320,16 @@ function FactorBar({ factor, max, lang }: { factor: ScoreFactor; max: number; la
   return (
     <li data-testid={`score-factor-${factor.factor}`}>
       <div className="flex items-baseline justify-between gap-2 mb-1">
-        <span className="text-[12.5px] font-semibold text-ink flex items-center gap-1.5">
+        <span className="text-[12.5px] font-medium text-ink flex items-center gap-1.5">
           <CheckCircle2 size={12} className="text-ink-muted" />
           {factorLabel(factor.factor, lang)}
         </span>
-        <span className="mono text-[11.5px] text-ink-soft shrink-0">
+        <span className="tabular-nums text-[11.5px] text-ink-soft shrink-0">
           {factor.factor === CRITICAL_INCIDENT_FLOOR ? (
             // An adjustment, not a weighted factor: the score is held at the floor.
             <>
               {lang === 'fr' ? 'min.' : 'min'} {factor.raw.toFixed(0)} → +
-              <span className="font-bold text-ink">
+              <span className="font-medium text-ink">
                 {formatFixed(lang, factor.contribution, 1)}
               </span>
             </>
@@ -335,7 +337,7 @@ function FactorBar({ factor, max, lang }: { factor: ScoreFactor; max: number; la
             <>
               {/* The arithmetic, shown: weight × raw = contribution. */}
               {Math.round(factor.weight * 100)}% × {factor.raw.toFixed(0)} ={' '}
-              <span className="font-bold text-ink">
+              <span className="font-medium text-ink">
                 {formatFixed(lang, factor.contribution, 1)}
               </span>
             </>

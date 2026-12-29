@@ -122,7 +122,7 @@ export function PostMortemPanel({
     rows?: number;
   }) => (
     <label className="block">
-      <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+      <span className="text-[12px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
         {label}
       </span>
       <span className="block text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
@@ -171,7 +171,7 @@ export function PostMortemPanel({
           <div>
             <h2
               id="post-mortem-title"
-              className="text-[15px] font-bold inline-flex items-center gap-2"
+              className="text-[15px] font-medium inline-flex items-center gap-2"
               style={{ color: 'var(--fg-primary)' }}
             >
               <ClipboardList size={16} style={{ color: 'var(--accent-500)' }} />
@@ -290,7 +290,7 @@ export function PostMortemPanel({
               <div>
                 <div className="flex items-center justify-between">
                   <span
-                    className="text-[12px] font-semibold"
+                    className="text-[12px] font-medium"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Chronologie', 'Timeline')}
@@ -298,7 +298,7 @@ export function PostMortemPanel({
                   {!published && (
                     <button
                       onClick={addTimelineEntry}
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Plus size={13} /> {tr('Ajouter un moment', 'Add a moment')}
@@ -369,7 +369,7 @@ export function PostMortemPanel({
               <div>
                 <div className="flex items-center justify-between">
                   <span
-                    className="text-[12px] font-semibold"
+                    className="text-[12px] font-medium"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Actions correctives', 'Corrective actions')}
@@ -377,7 +377,7 @@ export function PostMortemPanel({
                   {!published && (
                     <button
                       onClick={addAction}
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Plus size={13} /> {tr('Ajouter', 'Add')}
@@ -462,7 +462,7 @@ export function PostMortemPanel({
                               {tr('Suivi comme plan de mitigation', 'Tracked as a mitigation plan')}
                               <a
                                 href={`/mitigations?focus=${a.mitigation_id}`}
-                                className="inline-flex items-center gap-0.5 font-semibold"
+                                className="inline-flex items-center gap-0.5 font-medium"
                                 style={{ color: 'var(--accent-500)' }}
                               >
                                 {tr('ouvrir', 'open')} <ArrowRight size={11} />

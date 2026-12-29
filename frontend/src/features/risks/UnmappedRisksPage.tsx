@@ -87,7 +87,7 @@ export function UnmappedRisksPage() {
               <li key={r.id}>
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <span
-                    className="mono w-12 shrink-0 text-right text-[15px] font-bold"
+                    className="tabular-nums w-12 shrink-0 text-right text-[15px] font-medium"
                     style={{
                       color: critColor[(r.criticality?.toLowerCase() as Criticality) ?? 'low'],
                     }}
@@ -98,7 +98,7 @@ export function UnmappedRisksPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/risks?focus=${r.id}`)}
-                    className="min-w-0 flex-1 truncate text-left text-[13.5px] font-semibold text-ink hover:text-accent-strong"
+                    className="min-w-0 flex-1 truncate text-left text-[13.5px] font-medium text-ink hover:text-accent-strong"
                   >
                     {r.title}
                   </button>
@@ -106,7 +106,7 @@ export function UnmappedRisksPage() {
                     <button
                       type="button"
                       onClick={() => setOpenId(openId === r.id ? null : r.id)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-semibold text-ink-soft hover:border-accent"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:border-accent"
                     >
                       <Link2 size={13} />
                       {openId === r.id ? tr('Fermer', 'Close') : tr('Rattacher', 'Map')}
@@ -183,7 +183,7 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
           type="button"
           onClick={save}
           disabled={drafts.length === 0 || create.isPending}
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium disabled:opacity-50"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {create.isPending ? (

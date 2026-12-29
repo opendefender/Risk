@@ -88,7 +88,7 @@ export function useRiskColumns({
         render: (r) => {
           const pi = formatPI(locale, r.prob, r.impact);
           return (
-            <span className="mono text-[14px] text-ink whitespace-nowrap" title={pi}>
+            <span className="tabular-nums text-[14px] text-ink whitespace-nowrap" title={pi}>
               {formatScoreOf30(locale, r.score)}
               <span className="sr-only"> ({pi})</span>
             </span>
@@ -159,7 +159,7 @@ export function useRiskColumns({
               render: (r: UiRisk): ReactNode =>
                 r.ale ? (
                   <span
-                    className="mono text-[13px] font-semibold text-ink whitespace-nowrap"
+                    className="mono text-[13px] font-medium text-ink whitespace-nowrap"
                     title={r.aleFromReference ? t('riskRegister.col.aleReferenceHint') : undefined}
                   >
                     {millions(money.toDisplay(r.ale), locale)}
@@ -209,9 +209,9 @@ export function useRiskColumns({
                 : '—';
               const tone =
                 s.kind === 'overdue'
-                  ? 'text-danger-text font-semibold'
+                  ? 'text-danger-text font-medium'
                   : s.kind === 'soon'
-                    ? 'text-warning-text font-semibold'
+                    ? 'text-warning-text font-medium'
                     : 'text-ink-soft';
               return (
                 <span

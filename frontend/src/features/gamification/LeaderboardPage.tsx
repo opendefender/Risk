@@ -13,7 +13,7 @@
 // card, on every tenant. Blurring invented people behind an upsell does not
 // make them less invented, so the fixtures are gone rather than obscured.
 
-import { Trophy, Sparkles } from 'lucide-react';
+import { Trophy, Award } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router';
 import { PageFrame, PageHeader, Card, Btn, PreviewBadge } from '../../shared/ui';
@@ -76,7 +76,7 @@ export function LeaderboardPage() {
           primaryAction={
             <Btn
               label={tr('M’avertir au lancement', 'Notify me at launch')}
-              icon={Sparkles}
+              icon={Award}
               primary
               onClick={() =>
                 toast(
@@ -92,7 +92,7 @@ export function LeaderboardPage() {
         />
 
         <div className="px-6">
-          <div className="text-[13px] font-semibold text-ink mb-3">
+          <div className="text-[13px] font-medium text-ink mb-3">
             {tr('Comment les points seront gagnés', 'How points will be earned')}
           </div>
           <div className="flex flex-col gap-2">

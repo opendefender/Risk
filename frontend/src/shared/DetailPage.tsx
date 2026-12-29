@@ -68,7 +68,7 @@ export function DetailPage({
         goBack();
       }}
       data-testid="detail-back"
-      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink mb-3 transition-colors"
+      className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3 transition-colors"
     >
       <ArrowLeft size={15} /> {backLabel ?? tr('Retour', 'Back')}
     </a>
@@ -110,7 +110,7 @@ export function DetailPage({
           <>
             <div className="flex items-start justify-between flex-wrap gap-3 mb-5">
               <div className="min-w-0">
-                <h1 className="disp text-[22px] font-bold tracking-tight text-ink truncate">
+                <h1 className="disp text-[22px] font-medium tracking-tight text-ink truncate">
                   {title}
                 </h1>
                 {subtitle && (
@@ -133,7 +133,7 @@ export function DetailPage({
 export function DetailField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-      <div className="text-[11px] uppercase tracking-wide text-ink-muted mb-1">{label}</div>
+      <div className="text-xs text-ink-muted mb-1">{label}</div>
       <div className="text-[13.5px] text-ink">
         {children || <span className="text-ink-muted">—</span>}
       </div>

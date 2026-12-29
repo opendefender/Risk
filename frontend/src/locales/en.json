@@ -1171,10 +1171,22 @@
         "other": "{count} controls implemented of {applicable} applicable"
       },
       "level": {
-        "critical": { "one": "{count} critical", "other": "{count} critical" },
-        "high": { "one": "{count} high", "other": "{count} high" },
-        "medium": { "one": "{count} medium", "other": "{count} medium" },
-        "low": { "one": "{count} low", "other": "{count} low" }
+        "critical": {
+          "one": "{count} critical",
+          "other": "{count} critical"
+        },
+        "high": {
+          "one": "{count} high",
+          "other": "{count} high"
+        },
+        "medium": {
+          "one": "{count} medium",
+          "other": "{count} medium"
+        },
+        "low": {
+          "one": "{count} low",
+          "other": "{count} low"
+        }
       },
       "topRisks": "Your largest exposures",
       "inherent": "Inherent",
@@ -1358,7 +1370,7 @@
     },
     "exposure": {
       "label": "Annualised exposure (ALE)",
-      "link": "CRQ",
+      "link": "Quantification",
       "unit": "M {currency}",
       "residual": "Residual after plan",
       "p95": "Worst case (P95)",
@@ -1426,7 +1438,8 @@
       "title": "Organisation exposure over {count} months",
       "range": "from {from} to {to}",
       "building": "The history builds up day by day. First reading: {date}.",
-      "aria": "Monthly organisation exposure, from {from} in {fromMonth} to {to} in {toMonth}"
+      "aria": "Monthly organisation exposure, from {from} in {fromMonth} to {to} in {toMonth}",
+      "ariaSingle": "Organisation exposure in {month}: {value} out of 100"
     },
     "matrix": {
       "title": "Risk matrix",
@@ -1443,7 +1456,7 @@
       "empty": "The matrix fills in with your first risk."
     },
     "priorities": {
-      "rssi": "Top priorities",
+      "rssi": "Next actions",
       "rm": "Risks and plans to move forward",
       "audit": "Controls and evidence to handle",
       "exec": "Decisions and risks to follow",
@@ -1464,7 +1477,59 @@
       "system": "OpenDefender Risk"
     },
     "retry": "Retry",
-    "loadError": "Could not load this block."
+    "loadError": "Could not load this block.",
+    "queue": {
+      "title": "To do",
+      "count": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "tag": {
+        "incident": "Incident",
+        "security": "Security",
+        "onboarding": "Get started"
+      },
+      "source": {
+        "incidents": "incidents",
+        "mfa": "your account’s MFA status",
+        "onboarding": "onboarding progress"
+      },
+      "loadError": "Could not load: {sources}.",
+      "mfa": {
+        "recommendedTitle": "Secure your account",
+        "recommendedDetail": "Two-factor authentication protects your account even if your password leaks.",
+        "graceTitle": "MFA will be required for your account",
+        "graceTitleDays": {
+          "one": "MFA required for your account in {count} day",
+          "other": "MFA required for your account in {count} days"
+        },
+        "graceDetail": "Your role grants access to sensitive data and settings.",
+        "expiringTitle": "Enable MFA now",
+        "expiringTitleDays": {
+          "one": "Enable MFA: {count} day left",
+          "other": "Enable MFA: {count} days left"
+        },
+        "expiringDetail": "After that, access is blocked until MFA is enabled.",
+        "expiringDetailImminent": "Access to OpenDefender Risk will be blocked shortly until MFA is enabled.",
+        "requiredTitle": "MFA required",
+        "requiredDetail": "The grace period has ended. Enroll an authenticator to restore access.",
+        "cta": "Enable MFA",
+        "dismiss": "Dismiss this reminder"
+      },
+      "onboarding": {
+        "start": "Start",
+        "allSteps": {
+          "one": "The step",
+          "other": "All {count} steps"
+        },
+        "hide": "Hide the getting-started list",
+        "progress": "Onboarding progress",
+        "now": "Do this next",
+        "tour": "Replay the product tour"
+      }
+    },
+    "newRisk": "New risk",
+    "noAccess": "Your role cannot see this"
   },
   "executive": {
     "title": "Executive view",
@@ -2807,7 +2872,10 @@
       "placeholderFr": "Period, in French (e.g. Juillet 2026)",
       "placeholderEn": "Period (e.g. July 2026)"
     },
-    "status": { "draft": "Draft", "approved": "Approved" },
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved"
+    },
     "approve": {
       "action": "Approve",
       "confirmTitle": "Approve this report?",

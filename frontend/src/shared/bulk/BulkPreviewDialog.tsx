@@ -195,7 +195,7 @@ function PhaseBody({
       >
         <TriangleAlert size={18} aria-hidden="true" style={{ color: 'var(--high)' }} />
         <div className="text-[13px] leading-relaxed">
-          <p className="font-semibold">
+          <p className="font-medium">
             {t('bulk.refused', 'The selection changed since the preview')}
           </p>
           <p className="text-ink-muted">
@@ -296,9 +296,7 @@ function ChangeList({ changes, affected }: { changes: BulkSampleChange[]; affect
 
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-        {t('bulk.changesTitle', 'What changes')}
-      </p>
+      <p className="text-xs font-medium text-ink-muted">{t('bulk.changesTitle', 'What changes')}</p>
       <ul
         data-testid="bulk-preview-changes"
         className="flex flex-col gap-1 max-h-56 overflow-y-auto rounded-lg p-1"
@@ -338,7 +336,7 @@ function ChangeSummary({ change }: { change: BulkSampleChange }) {
 
   if (fields.length === 0) {
     return (
-      <span className="shrink-0 font-semibold" style={{ color: 'var(--critical)' }}>
+      <span className="shrink-0 font-medium" style={{ color: 'var(--critical)' }}>
         {t('bulk.willBeDeleted', 'deleted')}
       </span>
     );
@@ -377,12 +375,10 @@ function Figure({
 }) {
   return (
     <div className="rounded-lg px-2.5 py-2" style={{ background: 'var(--bg-subtle)' }}>
-      <dt className="text-[10.5px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium text-ink-muted">{label}</dt>
       <dd
         data-testid={testId}
-        className="mono text-[20px] font-bold"
+        className="tabular-nums text-[20px] font-medium"
         style={{ color: emphasis ? 'var(--accent)' : 'var(--fg-primary)' }}
       >
         {value}

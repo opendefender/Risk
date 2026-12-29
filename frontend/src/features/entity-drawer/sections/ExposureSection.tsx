@@ -103,7 +103,7 @@ export function ExposureSection({
   return (
     <div className="grid gap-5" data-testid="exposure-section">
       <section>
-        <h3 className="m-0 mb-2 text-[11px] uppercase tracking-[.06em] font-semibold text-ink-muted">
+        <h3 className="m-0 mb-2 text-[11px] font-medium text-ink-muted">
           {t('assetAnalysis.reading')}
         </h3>
         <ul className="m-0 p-0 list-none grid gap-1.5" data-testid="exposure-reading">
@@ -129,7 +129,7 @@ export function ExposureSection({
               data.by_severity[s] ? (
                 <span
                   key={s}
-                  className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[11.5px] font-semibold bg-surface-2 text-ink"
+                  className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[11.5px] font-medium bg-surface-2 text-ink"
                 >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: SEV_COLOR[s] }} />
                   {t(`assetAnalysis.sev.${s}`)} <span className="mono">{data.by_severity[s]}</span>
@@ -149,12 +149,12 @@ export function ExposureSection({
           }}
           data-testid="exposure-next"
         >
-          <div className="text-[11px] uppercase tracking-[.06em] font-semibold text-ink-muted mb-1.5">
+          <div className="text-[11px] font-medium text-ink-muted mb-1.5">
             {t('assetAnalysis.next')}
           </div>
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <div className="text-[13.5px] font-semibold text-ink">
+              <div className="text-[13.5px] font-medium text-ink">
                 {next.cve_id && <span className="mono mr-2">{next.cve_id}</span>}
                 {next.title}
               </div>
@@ -174,7 +174,7 @@ export function ExposureSection({
 
       {data.vulnerabilities.length > 0 && (
         <section>
-          <h3 className="m-0 mb-1 text-[11px] uppercase tracking-[.06em] font-semibold text-ink-muted">
+          <h3 className="m-0 mb-1 text-[11px] font-medium text-ink-muted">
             {t('assetAnalysis.openVulns', { count: data.open })}
           </h3>
           <ul className="m-0 p-0 list-none" data-testid="exposure-vulns">
@@ -195,7 +195,7 @@ export function ExposureSection({
 
       {data.risks.length > 0 && (
         <section>
-          <h3 className="m-0 mb-1 text-[11px] uppercase tracking-[.06em] font-semibold text-ink-muted">
+          <h3 className="m-0 mb-1 text-[11px] font-medium text-ink-muted">
             {t('assetAnalysis.risks')}
           </h3>
           <ul className="m-0 p-0 list-none" data-testid="exposure-risks">
@@ -207,7 +207,7 @@ export function ExposureSection({
                   className="w-full flex items-center gap-3 py-2 text-left hover:bg-surface-2 rounded-[8px] px-1"
                 >
                   <span className="flex-1 min-w-0 truncate text-[13px] text-ink">{r.title}</span>
-                  <span className="mono text-[12.5px] font-semibold text-ink">
+                  <span className="mono text-[12.5px] font-medium text-ink">
                     {formatNumber(locale, r.score, { maximumFractionDigits: 1 })}
                   </span>
                   <CritBadge crit={(r.criticality || 'low') as Criticality} />
@@ -246,12 +246,12 @@ function VulnRow({ v, onOpen }: { v: Vuln; onOpen: () => void }) {
         </span>
         <span className="flex items-center gap-1.5 justify-end">
           {v.kev && (
-            <span className="text-[10.5px] font-bold tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
+            <span className="text-[10.5px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
               {t('assetAnalysis.kev')}
             </span>
           )}
           {v.overdue && (
-            <span className="text-[10.5px] font-semibold px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
+            <span className="text-[10.5px] font-medium px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
               {t('assetAnalysis.overdueChip')}
             </span>
           )}
@@ -315,13 +315,11 @@ export function ExposureDigest({
       data-testid="exposure-digest"
     >
       <div className="flex items-center justify-between gap-3 mb-1.5">
-        <span className="text-[11px] uppercase tracking-[.06em] font-semibold text-ink-muted">
-          {t('assetAnalysis.digest')}
-        </span>
+        <span className="text-[11px] font-medium text-ink-muted">{t('assetAnalysis.digest')}</span>
         <button
           type="button"
           onClick={onMore}
-          className="text-[12px] font-semibold text-accent hover:underline"
+          className="text-[12px] font-medium text-accent hover:underline"
         >
           {t('assetAnalysis.seeAnalysis')}
         </button>

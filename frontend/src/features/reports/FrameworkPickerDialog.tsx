@@ -59,7 +59,7 @@ export function FrameworkPickerDialog({ frameworks, busy, onClose, onPick }: Pro
           className="shrink-0 flex items-center justify-between px-5 py-4"
           style={{ borderBottom: '1px solid var(--border)' }}
         >
-          <span className="text-[15px] font-semibold text-ink">
+          <span className="text-[15px] font-medium text-ink">
             {tr('Quel référentiel ?', 'Which framework?')}
           </span>
           <button

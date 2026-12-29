@@ -151,7 +151,7 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                   <div className="rounded-2xl bg-primary/10 p-2 text-primary">
                     <Server size={20} />
                   </div>
-                  <h2 id="create-asset-title" className="text-xl font-semibold text-ink">
+                  <h2 id="create-asset-title" className="text-xl font-medium text-ink">
                     {t('assets.createAsset')}
                   </h2>
                 </div>
@@ -193,7 +193,7 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                     <div className="space-y-1.5">
                       <label
                         htmlFor="create-asset-type"
-                        className="text-xs font-medium text-ink-muted uppercase tracking-wider"
+                        className="text-xs font-medium text-ink-muted"
                       >
                         {t('assets.form.type')}
                       </label>
@@ -217,7 +217,7 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                     <div className="space-y-1.5">
                       <label
                         htmlFor="create-asset-criticality"
-                        className="text-xs font-medium text-ink-muted uppercase tracking-wider"
+                        className="text-xs font-medium text-ink-muted"
                       >
                         {t('assets.form.criticality')}
                       </label>

@@ -131,7 +131,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
         className="grid gap-4"
         style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}
       >
-        <legend className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted mb-3">
+        <legend className="text-[12px] font-medium text-ink-muted mb-3">
           {tr('Identité', 'Identity')}
         </legend>
         <Field
@@ -180,7 +180,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
         className="grid gap-4"
         style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}
       >
-        <legend className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted mb-3">
+        <legend className="text-[12px] font-medium text-ink-muted mb-3">
           {tr('Régionalisation', 'Regional settings')}
         </legend>
         <Field
@@ -231,7 +231,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
         className="grid gap-4"
         style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}
       >
-        <legend className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted mb-3">
+        <legend className="text-[12px] font-medium text-ink-muted mb-3">
           {tr('Identité visuelle', 'Branding')}
         </legend>
         <Field
@@ -253,7 +253,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
       </fieldset>
 
       <fieldset className="grid gap-2">
-        <legend className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted mb-3">
+        <legend className="text-[12px] font-medium text-ink-muted mb-3">
           {tr('Données envoyées', 'Data sent out')}
         </legend>
         <Switch

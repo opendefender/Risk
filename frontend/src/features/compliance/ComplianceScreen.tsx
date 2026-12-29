@@ -170,13 +170,13 @@ export function ComplianceScreen() {
           <Card style={{ padding: '22px 24px', marginBottom: 16 }}>
             <div className="flex items-center gap-6 flex-wrap">
               <RingGauge value={overall} size={128} color={overallColor}>
-                <span className="disp mono text-[32px] font-bold text-ink">
+                <span className="disp tabular-nums text-[32px] font-medium text-ink">
                   {fmt.coverage(overall)}
                 </span>
                 <span className="text-[11px] text-ink-muted">{tr('conforme', 'compliant')}</span>
               </RingGauge>
               <div className="flex-1 min-w-[280px]">
-                <div className="disp text-[19px] font-bold text-ink mb-1.5">
+                <div className="disp text-[19px] font-medium text-ink mb-1.5">
                   {tr('Posture de conformité', 'Compliance posture')}
                 </div>
                 <div className="text-[13.5px] text-ink-soft leading-relaxed mb-3.5 max-w-[520px]">
@@ -235,13 +235,13 @@ export function ComplianceScreen() {
                     className="w-full flex items-center gap-3.5 mb-3.5 text-left group"
                   >
                     <RingGauge value={f.pct} size={56} color={col} thickness={6}>
-                      <span className="mono text-[13px] font-bold text-ink">
+                      <span className="mono text-[13px] font-medium text-ink">
                         {fmt.coverage(f.pct)}
                       </span>
                     </RingGauge>
                     <div className="flex-1 min-w-0">
                       <div
-                        className="text-[14px] font-semibold text-ink truncate group-hover:text-accent-strong-strong transition-colors"
+                        className="text-[14px] font-medium text-ink truncate group-hover:text-accent-strong-strong transition-colors"
                         title={f.name}
                       >
                         {f.name}
@@ -258,7 +258,7 @@ export function ComplianceScreen() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => navigate(`/compliance/frameworks/${f.id}`)}
-                      className="flex-1 h-8 rounded-[9px] text-[12.5px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
+                      className="flex-1 h-8 rounded-[9px] text-[12.5px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
                       style={{ border: '1px solid var(--border-strong)' }}
                     >
                       {tr('Voir les contrôles', 'View controls')}
@@ -266,7 +266,7 @@ export function ComplianceScreen() {
                     <button
                       onClick={() => download(f)}
                       disabled={generate.isPending}
-                      className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors disabled:opacity-60"
+                      className="h-8 px-3 rounded-full text-[12.5px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors disabled:opacity-60"
                       style={{ border: '1px solid var(--border-strong)' }}
                       title={L.exportPdf}
                     >
@@ -275,7 +275,7 @@ export function ComplianceScreen() {
                     {canDelete && (
                       <button
                         onClick={() => remove(f)}
-                        className="h-8 px-3 rounded-[9px] inline-flex items-center justify-center transition-colors hover:brightness-110"
+                        className="h-8 px-3 rounded-full inline-flex items-center justify-center transition-colors hover:brightness-110"
                         style={{
                           border: '1px solid color-mix(in srgb,var(--critical) 30%,transparent)',
                           background: 'color-mix(in srgb,var(--critical) 10%,transparent)',
@@ -358,7 +358,7 @@ function HubLink({
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-2 h-8 px-3 rounded-[10px] text-[12.5px] font-semibold text-ink-soft hover:text-ink transition-colors"
+      className="inline-flex items-center gap-2 h-8 px-3 rounded-full text-[12.5px] font-medium text-ink-soft hover:text-ink transition-colors"
       style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
     >
       <Icon size={14} />

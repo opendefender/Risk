@@ -54,7 +54,7 @@ function valuesOf(p: MyProfile): ProfileValues {
 }
 
 const Title = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[14px] font-semibold text-ink mb-3.5">{children}</div>
+  <div className="text-[14px] font-medium text-ink mb-3.5">{children}</div>
 );
 
 export function ProfileTab({ tr }: { tr: Tr }) {

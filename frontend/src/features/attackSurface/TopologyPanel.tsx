@@ -31,7 +31,7 @@ import { useAssetAnalysis } from '../entity-drawer/useEntityDrawer';
 import type { ExposurePathLike } from './topologyModel';
 import type { TopologyNode } from './topologyTypes';
 
-const panel = 'bg-surface-1 border border-border-subtle rounded-[14px] px-5 py-[18px]';
+const panel = 'or-card px-5 py-[18px]';
 
 /* --------------------------------------------------------------- paths */
 
@@ -73,7 +73,7 @@ export function PathsPanel({
       : t('topology.pathsSummary', { count: paths.length, hops: maxHops, max: 4 });
   return (
     <section className={panel} data-testid="topo-paths">
-      <h2 className="m-0 text-[13.5px] font-semibold text-ink">{t('topology.pathsTitle')}</h2>
+      <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('topology.pathsTitle')}</h2>
       <p className="m-0 mt-1.5 mb-3.5 text-[12.5px] leading-[1.55] text-ink-soft">{summary}</p>
 
       {canEdit && (!anyExposed || !anyEdges) && (
@@ -118,7 +118,7 @@ export function PathsPanel({
                 }`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="mono text-[11px] font-semibold uppercase text-ink-muted">
+                  <span className="mono text-[11px] font-medium text-ink-muted">
                     {t('topology.pathN', { n: i + 1 })}
                   </span>
                   <span className="mono text-[11px] px-1.5 py-0.5 rounded bg-surface-2 text-ink-soft">
@@ -137,7 +137,7 @@ export function PathsPanel({
                         <span
                           className={`px-1.5 py-0.5 rounded-full ${
                             last
-                              ? 'bg-surface-3 text-ink font-semibold'
+                              ? 'bg-surface-3 text-ink font-medium'
                               : 'bg-surface-2 text-ink-soft'
                           }`}
                         >
@@ -150,7 +150,7 @@ export function PathsPanel({
                 {(target.kev > 0 || target.vulns > 0) && (
                   <span className="flex gap-1.5 mt-1.5 text-[11px]">
                     {target.kev > 0 && (
-                      <span className="font-bold px-1.5 py-0.5 rounded bg-danger-surface text-danger-text">
+                      <span className="font-medium px-1.5 py-0.5 rounded bg-danger-surface text-danger-text">
                         {t('topology.kevOnTarget', { count: target.kev })}
                       </span>
                     )}
@@ -211,14 +211,14 @@ export function NodePanel({
   const [editing, setEditing] = useState(startEditing);
   const crit = ((node.criticality ?? 'LOW') as string).toLowerCase() as Criticality;
 
-  const heading = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted';
+  const heading = 'text-[10.5px] font-medium text-ink-muted';
 
   return (
     <section className={panel} data-testid="topo-node">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           {slug && <div className="mono text-[11px] text-ink-muted truncate">{slug}</div>}
-          <h2 className="m-0 mt-1 text-[19px] font-semibold text-ink leading-tight">{node.name}</h2>
+          <h2 className="m-0 mt-1 text-[19px] font-medium text-ink leading-tight">{node.name}</h2>
           <div className="text-[12.5px] text-ink-soft mt-0.5">
             {[node.type, zoneLabel].filter(Boolean).join(' · ')}
           </div>

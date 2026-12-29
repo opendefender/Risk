@@ -79,10 +79,10 @@ export function CveDetailDrawer({
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="mono text-[15px] font-bold text-ink">{cveId}</h2>
+              <h2 className="mono text-[15px] font-medium text-ink">{cveId}</h2>
               {v?.cisa_known && (
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded"
+                  className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
                   style={{
                     background: 'color-mix(in srgb, var(--critical) 16%, transparent)',
                     color: 'var(--critical)',
@@ -95,7 +95,7 @@ export function CveDetailDrawer({
             {v && (
               <p className="text-[12px] text-ink-muted mt-0.5">
                 {tr('Sévérité', 'Severity')} {v.severity || '—'} · CVSS{' '}
-                <span className="mono font-semibold" style={{ color: critColor[crit] }}>
+                <span className="mono font-medium" style={{ color: critColor[crit] }}>
                   {v.cvss_v3 > 0 ? nf.fixed(v.cvss_v3, 1) : '—'}
                 </span>
               </p>
@@ -155,7 +155,7 @@ export function CveDetailDrawer({
                     {[...(v.mitre_tactics ?? []), ...(v.mitre_techniques ?? [])].map((t) => (
                       <span
                         key={t}
-                        className="mono text-[11px] font-semibold px-2 py-0.5 rounded"
+                        className="mono text-[11px] font-medium px-2 py-0.5 rounded"
                         style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                       >
                         {t}
@@ -194,7 +194,7 @@ export function CveDetailDrawer({
                 href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cveId)}`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold"
+                className="inline-flex items-center gap-1.5 text-[12.5px] font-medium"
                 style={{ color: 'var(--accent-500)' }}
               >
                 {tr('Voir sur le NVD', 'View on the NVD')} <ExternalLink size={13} />
@@ -210,9 +210,7 @@ export function CveDetailDrawer({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="text-[11px] font-semibold uppercase tracking-[.06em] text-ink-muted mb-1.5">
-        {title}
-      </h3>
+      <h3 className="text-[11px] font-medium text-ink-muted mb-1.5">{title}</h3>
       {children}
     </section>
   );

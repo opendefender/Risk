@@ -43,20 +43,18 @@ export function MethodologyModal({ m, onClose }: { m: Methodology; onClose: () =
           {rows.map((r) => (
             <div key={r.k} className="flex items-start justify-between gap-4">
               <span className="text-ink-muted">{r.k}</span>
-              <span className="text-ink text-right mono">{r.v}</span>
+              <span className="text-ink text-right tabular-nums">{r.v}</span>
             </div>
           ))}
         </div>
 
-        <div className="text-[11px] uppercase tracking-[.05em] text-ink-muted mb-2">
-          {t('financial.methodology.inputs')}
-        </div>
+        <div className="text-[11px] text-ink-muted mb-2">{t('financial.methodology.inputs')}</div>
         <table className="w-full mb-4">
           <tbody>
             {m.inputs.map((inp) => (
               <tr key={inp.key} className="border-t border-border-subtle">
                 <td className="py-1.5 pr-2 text-ink-soft">{inp.label}</td>
-                <td className="py-1.5 text-right mono text-ink">
+                <td className="py-1.5 text-right tabular-nums text-ink">
                   {formatNumber(locale, inp.value)}{' '}
                   <span className="text-ink-muted">{inp.unit}</span>
                 </td>
@@ -68,7 +66,7 @@ export function MethodologyModal({ m, onClose }: { m: Methodology; onClose: () =
           </tbody>
         </table>
 
-        <div className="text-[11px] uppercase tracking-[.05em] text-ink-muted mb-2">
+        <div className="text-[11px] text-ink-muted mb-2">
           {t('financial.methodology.assumptions')}
         </div>
         <ul className="list-disc pl-5 grid gap-1 text-ink-soft mb-3">

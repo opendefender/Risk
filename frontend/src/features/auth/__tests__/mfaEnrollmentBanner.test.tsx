@@ -12,9 +12,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { MFAEnrollmentBanner } from '../MFAEnrollmentBanner';
+import { ActionQueue } from '../../dashboard/console/ActionQueue';
 import { daysUntilDeadline, shouldPromptEnrollment, type MFAStatus } from '../mfaPolicyService';
 
 // --- mocks -----------------------------------------------------------------
@@ -35,6 +36,22 @@ vi.mock('../MFAEnrollmentDialog', () => ({
 
 // --- fixtures --------------------------------------------------------------
 
+// The row is rendered by the dashboard queue; its other sources have nothing.
+vi.mock('../../onboarding/useActivation', async () => {
+  const actual = await vi.importActual<typeof import('../../onboarding/useActivation')>(
+    '../../onboarding/useActivation',
+  );
+  return {
+    ...actual,
+    useActivationState: () => ({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  };
+});
+
 function status(over: Partial<MFAStatus> = {}): MFAStatus {
   return {
     state: 'recommended',
@@ -51,7 +68,9 @@ function renderBanner() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MFAEnrollmentBanner />
+      <MemoryRouter>
+        <ActionQueue />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

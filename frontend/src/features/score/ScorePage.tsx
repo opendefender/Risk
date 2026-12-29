@@ -43,7 +43,7 @@ export function ScorePage() {
         style={{ animation: 'or-fadeup var(--dur-slow) var(--ease-out)' }}
       >
         <header className="mb-5">
-          <h1 className="disp text-[22px] font-bold text-ink flex items-center gap-2">
+          <h1 className="disp text-[22px] font-medium text-ink flex items-center gap-2">
             <ShieldAlert size={20} style={{ color: 'var(--accent-500)' }} />
             {t('common.orgExposure.name')}
           </h1>
@@ -80,7 +80,7 @@ export function ScorePage() {
               primaryAction={
                 <button
                   onClick={() => navigate('/risks')}
-                  className="h-10 px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-2"
+                  className="h-10 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-2"
                   style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
                 >
                   {tr('Ouvrir le registre des risques', 'Open the risk register')}
@@ -111,20 +111,14 @@ export function ScorePage() {
                   band={score.residual_band}
                   lang={lang}
                 />
-                <div
-                  className="rounded-[14px] p-4 sm:col-span-2"
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-strong)',
-                  }}
-                >
+                <div className="or-card p-4 sm:col-span-2">
                   <div className="text-[12px] text-ink-muted">
                     {tr(
                       'Réduction obtenue par les mitigations',
                       'Reduction achieved by mitigations',
                     )}
                   </div>
-                  <div className="mono text-[20px] font-bold text-ink mt-0.5">
+                  <div className="tabular-nums text-[20px] font-medium text-ink mt-0.5">
                     {Math.round(score.mitigation_effectiveness * 100)}%
                   </div>
                   <div className="text-[11.5px] text-ink-muted mt-1 leading-snug">
@@ -138,17 +132,14 @@ export function ScorePage() {
             </div>
 
             {/* The full explanation, opened out rather than hidden behind an icon. */}
-            <div
-              className="rounded-[16px] overflow-hidden"
-              style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
-            >
+            <div className="or-card overflow-hidden">
               <ScoreExplainer score={score} inline />
             </div>
 
             {model && (
               <div className="text-[11.5px] text-ink-muted mt-3">
                 {tr('Échelle ', 'Scale ')}
-                <span className="mono">
+                <span className="tabular-nums">
                   {model.min_value}–{model.max_value}
                 </span>
                 {' · '}
@@ -156,7 +147,7 @@ export function ScorePage() {
                   <span key={b.band}>
                     {i > 0 && ' · '}
                     <span style={{ color: bandColor(b.band) }}>{bandLabel(b.band, lang)}</span>{' '}
-                    <span className="mono">
+                    <span className="tabular-nums">
                       {b.min}–{b.max}
                       {b.max_inclusive ? ']' : '['}
                     </span>
@@ -167,7 +158,7 @@ export function ScorePage() {
 
             <button
               onClick={() => navigate('/risks')}
-              className="mt-5 h-10 px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-2"
+              className="mt-5 h-10 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-2"
               style={{
                 background: 'var(--accent-solid)',
                 color: 'var(--fg-on-solid)',
@@ -199,18 +190,15 @@ function Metric({
   const { fmt: nf } = useI18n();
   const color = bandColor(band);
   return (
-    <div
-      className="rounded-[14px] p-4"
-      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
-    >
+    <div className="or-card p-4">
       <div className="text-[12px] text-ink-muted">{label}</div>
       <div className="flex items-baseline gap-1.5 mt-0.5">
-        <span className="mono text-[26px] font-bold" style={{ color }}>
+        <span className="tabular-nums text-[26px] font-medium" style={{ color }}>
           {nf.fixed(value, 1)}
         </span>
         <span className="text-[11px] text-ink-muted">/ 100</span>
       </div>
-      <div className="text-[12px] font-semibold mt-0.5" style={{ color }}>
+      <div className="text-[12px] font-medium mt-0.5" style={{ color }}>
         {bandLabel(band, lang)}
       </div>
       <div className="text-[11px] text-ink-muted mt-0.5">{hint}</div>

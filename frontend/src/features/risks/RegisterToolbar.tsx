@@ -35,7 +35,7 @@ export function QuickViews({
       data-testid="risk-views"
       // max-w-full + overflow: on a phone the views scroll inside the control
       // instead of pushing the whole page sideways (#1846).
-      className="inline-flex shrink-0 max-w-full overflow-x-auto gap-0.5 p-0.5 rounded-lg bg-surface-0 border border-border-subtle"
+      className="inline-flex shrink-0 max-w-full overflow-x-auto gap-0.5 p-0.5 rounded-lg bg-surface-3"
     >
       {RISK_VIEWS.map((v) => {
         const on = value === v;
@@ -53,7 +53,7 @@ export function QuickViews({
           >
             {t(`riskRegister.view.${v}`)}
             {typeof n === 'number' ? (
-              <span className="mono text-[11px] text-ink-muted">{n}</span>
+              <span className="tabular-nums text-[11px] text-ink-muted">{n}</span>
             ) : loading ? (
               <span aria-hidden="true" className="or-skeleton h-3 w-4 rounded-[4px]" />
             ) : null}
@@ -64,13 +64,13 @@ export function QuickViews({
   );
 }
 
-/** A tab label with its count as plain muted mono text, as designed (not a badge). */
+/** A tab label with its count as plain muted tabular-nums text, as designed (not a badge). */
 export function TabLabel({ text, count }: { text: string; count?: number }) {
   return (
     <>
       {text}
       {typeof count === 'number' && (
-        <span className="mono text-[11px] font-medium text-ink-muted">{count}</span>
+        <span className="tabular-nums text-[11px] font-medium text-ink-muted">{count}</span>
       )}
     </>
   );
@@ -89,7 +89,7 @@ export function LayoutSwitch({
     <div
       role="group"
       aria-label={t('riskRegister.layout.label')}
-      className="inline-flex gap-0.5 p-0.5 rounded-lg bg-surface-0 border border-border-subtle"
+      className="inline-flex gap-0.5 p-0.5 rounded-lg bg-surface-3"
     >
       {modes.map((id) => {
         const on = layout === id;

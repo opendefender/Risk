@@ -66,14 +66,14 @@ export function ForgotPasswordScreen() {
           >
             <MailCheck size={22} />
           </div>
-          <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.forgotSentTitle}</h1>
+          <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.forgotSentTitle}</h1>
           {/* Phrased conditionally on purpose — see the backend's uniform
               acknowledgement. "We sent you an email" would be a lie half the
               time, and someone who mistyped their address would wait forever. */}
           <p className="text-[14px] text-ink-soft leading-relaxed mb-6">{copy.forgotSentBody}</p>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft hover:text-ink transition-colors"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
           >
             <ArrowLeft size={15} />
             {copy.backToSignIn}
@@ -87,7 +87,7 @@ export function ForgotPasswordScreen() {
     <AuthLayout>
       <form onSubmit={submit} noValidate>
         <div style={cascade(0, reduced)}>
-          <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.forgotTitle}</h1>
+          <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.forgotTitle}</h1>
           <p className="text-[14px] text-ink-soft mb-[26px] leading-relaxed">
             {copy.forgotSubtitle}
           </p>

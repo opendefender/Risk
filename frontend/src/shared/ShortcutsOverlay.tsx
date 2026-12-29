@@ -92,7 +92,7 @@ export function ShortcutsOverlay({
           >
             <Keyboard size={18} />
           </div>
-          <div className="flex-1 text-[15px] font-bold text-ink">
+          <div className="flex-1 text-[15px] font-medium text-ink">
             {fr ? 'Raccourcis clavier' : 'Keyboard shortcuts'}
           </div>
           <button
@@ -107,9 +107,7 @@ export function ShortcutsOverlay({
         <div className="p-5 flex flex-col gap-5">
           {sections(fr).map((sec) => (
             <div key={sec.title}>
-              <div className="text-[11px] text-ink-muted uppercase tracking-wide font-semibold mb-2">
-                {sec.title}
-              </div>
+              <div className="text-xs text-ink-muted font-medium mb-2">{sec.title}</div>
               <div className="flex flex-col gap-1">
                 {sec.rows.map((row) => (
                   <div

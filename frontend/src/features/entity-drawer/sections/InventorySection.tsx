@@ -28,7 +28,7 @@ export function InventorySection({ assetId, enabled }: { assetId: string; enable
 
   return (
     <section data-testid="inventory-section">
-      <h3 className="m-0 mb-2 text-[11px] uppercase tracking-[.06em] font-semibold text-ink-muted">
+      <h3 className="m-0 mb-2 text-[11px] font-medium text-ink-muted">
         {t('hostInventory.title')}
       </h3>
       {q.isLoading ? (
@@ -63,7 +63,7 @@ function InventoryLine({ inv }: { inv: HostInventory }) {
       data-testid={`inventory-${inv.host_key}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <span className="mono text-ink font-semibold truncate">{inv.hostname || inv.host_key}</span>
+        <span className="mono text-ink font-medium truncate">{inv.hostname || inv.host_key}</span>
         <span className="text-ink-muted whitespace-nowrap">
           {inv.os} {inv.os_version}
         </span>

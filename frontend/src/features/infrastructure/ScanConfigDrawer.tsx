@@ -132,7 +132,7 @@ export function ScanConfigDrawer({
               <meta.icon size={18} strokeWidth={1.8} />
             </div>
             <div>
-              <h2 id="scan-config-title" className="text-[15px] font-semibold text-ink">
+              <h2 id="scan-config-title" className="text-[15px] font-medium text-ink">
                 {tr('Nouvelle configuration', 'New scan config')}
               </h2>
               <div className="text-[12px] text-ink-soft">{meta.short}</div>
@@ -276,7 +276,7 @@ export function ScanConfigDrawer({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-semibold text-ink-soft">{label}</span>
+      <span className="text-[12px] font-medium text-ink-soft">{label}</span>
       {children}
     </label>
   );

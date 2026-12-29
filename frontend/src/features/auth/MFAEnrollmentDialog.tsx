@@ -154,7 +154,7 @@ export function MFAEnrollmentDialog({
           >
             <ShieldCheck size={18} />
           </div>
-          <div id="mfa-enrol-title" className="disp text-[17px] font-bold text-ink flex-1">
+          <div id="mfa-enrol-title" className="disp text-[17px] font-medium text-ink flex-1">
             {tr('Activer le MFA', 'Enable MFA')}
           </div>
           <button
@@ -253,7 +253,7 @@ export function MFAEnrollmentDialog({
 
               {setup.backup_codes?.length > 0 && (
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5">
+                  <div className="text-xs text-ink-muted mb-1.5">
                     {tr('Codes de secours', 'Backup codes')}
                   </div>
                   <p className="text-[12px] text-ink-soft mb-2 leading-relaxed">
@@ -285,7 +285,7 @@ export function MFAEnrollmentDialog({
                   an implicit association that would be fragile to a future
                   refactor un-nesting the input. */}
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+                <span className="text-xs text-ink-muted">
                   {tr('Code à 6 chiffres', '6-digit code')}
                 </span>
                 <OtpField
@@ -325,7 +325,7 @@ export function MFAEnrollmentDialog({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink-soft hover:text-ink transition-colors"
+            className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           >
             {tr('Plus tard', 'Later')}
@@ -333,7 +333,7 @@ export function MFAEnrollmentDialog({
           <button
             type="submit"
             disabled={busy || phase !== 'scan' || code.trim().length < 6}
-            className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
+            className="h-9 px-4 rounded-[10px] text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
             style={{
               border: 'none',
               background: 'var(--accent-solid)',

@@ -56,7 +56,7 @@ export function EvidenceDrawer({
       >
         <header className="sticky top-0 bg-surface border-b border-line px-5 py-4 flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 id="evidence-drawer-title" className="text-ink font-semibold text-[15px] truncate">
+            <h2 id="evidence-drawer-title" className="text-ink font-medium text-[15px] truncate">
               {isLoading ? tr('Chargement…', 'Loading…') : evidence?.title}
             </h2>
             {evidence && meta ? (

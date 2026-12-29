@@ -242,7 +242,9 @@ export function InventoryPage() {
         align: 'right',
         sortValue: (a) => a.risks?.length ?? 0,
         exportValue: (a) => a.risks?.length ?? 0,
-        render: (a) => <span className="mono font-semibold text-ink">{a.risks?.length ?? 0}</span>,
+        render: (a) => (
+          <span className="tabular-nums font-medium text-ink">{a.risks?.length ?? 0}</span>
+        ),
       },
       {
         key: 'vulns',
@@ -261,10 +263,12 @@ export function InventoryPage() {
           const n = e?.open_vulnerabilities ?? 0;
           return (
             <span className="whitespace-nowrap" data-testid="inv-vulns">
-              <span className={`mono font-semibold ${n ? 'text-ink' : 'text-ink-muted'}`}>{n}</span>
+              <span className={`tabular-nums font-medium ${n ? 'text-ink' : 'text-ink-muted'}`}>
+                {n}
+              </span>
               {(e?.kev_open ?? 0) > 0 && (
                 <span
-                  className="ml-1.5 text-[10px] font-bold tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
+                  className="ml-1.5 text-[10px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
                   title={t('inventory.kevTitle')}
                 >
                   {t('inventory.kev')}
@@ -319,7 +323,7 @@ export function InventoryPage() {
         render: (a) => {
           const sc = scoreOf(a);
           return sc != null ? (
-            <span className="mono font-semibold text-ink">{nf.fixed(sc, 1)}</span>
+            <span className="tabular-nums font-medium text-ink">{nf.fixed(sc, 1)}</span>
           ) : (
             <span className="text-ink-muted">—</span>
           );
@@ -505,14 +509,14 @@ export function InventoryPage() {
                   onClick={() => setKevOnly((v) => !v)}
                   title={t('inventory.kevTitle')}
                   data-testid="inv-kev-only"
-                  className={`h-9 px-3 rounded-[10px] border text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                  className={`h-9 px-3 rounded-[10px] border text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                     kevOnly
                       ? 'bg-danger-surface border-danger-text text-danger-text'
                       : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
                   }`}
                 >
                   {t('inventory.kevOnly')}
-                  <span className="mono text-[11px]">{kevAssets}</span>
+                  <span className="tabular-nums text-[11px]">{kevAssets}</span>
                 </button>
               )}
               <Button

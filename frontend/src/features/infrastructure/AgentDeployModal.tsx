@@ -88,7 +88,7 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
           className="flex items-center justify-between px-5 py-4"
           style={{ borderBottom: '1px solid var(--border)' }}
         >
-          <h2 id="agent-deploy-title" className="text-[15px] font-semibold text-ink">
+          <h2 id="agent-deploy-title" className="text-[15px] font-medium text-ink">
             {tr('Déployer un Agent', 'Deploy an Agent')}
           </h2>
           <button
@@ -108,7 +108,7 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
             )}
           </p>
 
-          <div className="text-[12px] font-semibold text-ink-soft">
+          <div className="text-[12px] font-medium text-ink-soft">
             {tr('Télécharger pour', 'Download for')} <span className="text-ink">{config.name}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -143,10 +143,10 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
                   strokeWidth={1.7}
                   style={{ color: o.key === os ? 'var(--accent)' : 'var(--fg-secondary)' }}
                 />
-                <span className="text-[12.5px] font-semibold text-ink">{o.label}</span>
+                <span className="text-[12.5px] font-medium text-ink">{o.label}</span>
                 {o.key === os && (
                   <span
-                    className="ml-auto text-[10px] font-bold uppercase"
+                    className="ml-auto text-[10px] font-medium"
                     style={{ color: 'var(--accent-500)' }}
                   >
                     {tr('détecté', 'detected')}
@@ -169,12 +169,12 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
             <>
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-semibold text-ink-soft">
+                  <span className="text-[12px] font-medium text-ink-soft">
                     {tr("Jeton d'enrôlement (valide 24h)", 'Registration token (valid 24h)')}
                   </span>
                   <button
                     onClick={() => copy('token', data.registration_token)}
-                    className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold"
+                    className="inline-flex items-center gap-1.5 text-[11.5px] font-medium"
                     style={{ color: 'var(--accent-500)' }}
                   >
                     {copied === 'token' ? <Check size={13} /> : <Copy size={13} />}
@@ -190,7 +190,7 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-ink-soft">
+                <span className="text-[12px] font-medium text-ink-soft">
                   {tr('Lancer via Docker', 'Run with Docker')}
                 </span>
                 <div className="relative">

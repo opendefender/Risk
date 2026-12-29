@@ -577,7 +577,7 @@ export function RiskRegisterPage() {
       <button
         type="button"
         onClick={() => void summary.refetch()}
-        className="font-semibold text-accent-strong hover:underline"
+        className="font-medium text-accent-strong hover:underline"
       >
         {t('riskRegister.retry')}
       </button>
@@ -609,8 +609,10 @@ export function RiskRegisterPage() {
       description={canCreate ? t('riskRegister.empty.body') : t('riskRegister.empty.readOnly')}
       primaryAction={
         canCreate ? (
+          // Secondary: the header already carries this action as the screen's
+          // one accent button.
           <Button
-            variant="primary"
+            variant="secondary"
             icon={Plus}
             onClick={() => window.dispatchEvent(new CustomEvent('openrisk:new-risk'))}
           >
@@ -647,7 +649,7 @@ export function RiskRegisterPage() {
         <button
           type="button"
           onClick={() => void summary.refetch()}
-          className="shrink-0 text-[12px] font-semibold text-accent-strong hover:underline"
+          className="shrink-0 text-[12px] font-medium text-accent-strong hover:underline"
         >
           {t('riskRegister.counts.retry')}
         </button>
@@ -657,6 +659,7 @@ export function RiskRegisterPage() {
   const exportButton = (
     <Button
       variant="secondary"
+      className="border-border-strong"
       icon={Download}
       disabled={shown === 0 || exporting}
       loading={exporting}
@@ -674,10 +677,10 @@ export function RiskRegisterPage() {
     <PageFrame wide>
       <PageHeader
         title={t('riskRegister.title')}
-        // The V2 count is quiet muted mono text beside the title, not a pill.
+        // The V2 count is quiet muted text beside the title, not a pill.
         badge={
           summary.data?.views?.all !== undefined ? (
-            <span className="mono text-[13px] text-ink-muted" data-testid="risk-total">
+            <span className="tabular-nums text-[13px] text-ink-muted" data-testid="risk-total">
               {formatNumber(locale, summary.data.views.all)}
             </span>
           ) : null
@@ -688,7 +691,7 @@ export function RiskRegisterPage() {
             <LayoutSwitch layout={layout} onChange={setLayout} />
             {canCreate && (
               <Button
-                variant="secondary"
+                variant="ghost"
                 icon={ListChecks}
                 onClick={() => navigate('/risks/model')}
                 data-testid="risk-from-model"
@@ -697,7 +700,7 @@ export function RiskRegisterPage() {
               </Button>
             )}
             {canCreate && (
-              <Button variant="secondary" icon={Upload} onClick={() => navigate('/risks/import')}>
+              <Button variant="ghost" icon={Upload} onClick={() => navigate('/risks/import')}>
                 {t('riskRegister.import')}
               </Button>
             )}
@@ -912,13 +915,13 @@ function NoMatch({ onReset }: { onReset: () => void }) {
   const { t } = useI18n();
   return (
     <div className="px-6 py-12 text-center" data-testid="risk-nomatch">
-      <div className="text-[14px] font-semibold text-ink">{t('riskRegister.noMatch.title')}</div>
+      <div className="text-[14px] font-medium text-ink">{t('riskRegister.noMatch.title')}</div>
       <div className="text-[13px] text-ink-muted mt-1">
         {t('riskRegister.noMatch.body')}{' '}
         <button
           type="button"
           onClick={onReset}
-          className="font-semibold text-accent-strong underline"
+          className="font-medium text-accent-strong underline"
         >
           {t('riskRegister.noMatch.reset')}
         </button>

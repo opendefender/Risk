@@ -145,7 +145,7 @@ export function ChangePasswordCard() {
   return (
     <section aria-labelledby="change-password-title" data-testid="change-password-card">
       <div className="flex items-center justify-between mb-3.5">
-        <h3 id="change-password-title" className="text-[14px] font-semibold text-ink">
+        <h3 id="change-password-title" className="text-[14px] font-medium text-ink">
           {t('accountSecurity.title')}
         </h3>
         {managedByIdp === null && !hasPassword.isLoading && toggle}

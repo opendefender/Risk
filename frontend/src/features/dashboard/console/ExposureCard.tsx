@@ -8,6 +8,7 @@
 
 import { Link } from 'react-router';
 import { useI18n } from '../../../hooks/useI18n';
+import { usePermissions } from '../../../hooks/usePermissions';
 import { useFeatureAtLeast } from '../../billing/useEntitlements';
 import { useFinancialSummary } from '../../financial/useFinancial';
 import { currencyLabel, millions, toDisplay } from '../../financial/money';
@@ -31,7 +32,11 @@ export function ExposureCard({ className = '' }: { className?: string }) {
   const { t, locale } = useI18n();
   // The portfolio exposure is Monte-Carlo (Pro+, D-078).
   const feature = useFeatureAtLeast('financial_quantification', 'on', 'pro');
-  const summary = useFinancialSummary(!feature.loading && feature.enabled);
+  // GET /analytics/financial asks for risks:read. A member without it is told
+  // so, rather than shown a retry that can only fail again.
+  const { can } = usePermissions();
+  const denied = !can('risks:read');
+  const summary = useFinancialSummary(!denied && !feature.loading && feature.enabled);
   const locked = !feature.loading && !feature.enabled;
   const data = locked ? undefined : summary.data;
   const currency = currencyLabel(data?.currency);
@@ -41,10 +46,14 @@ export function ExposureCard({ className = '' }: { className?: string }) {
     <Panel testId="dash-exposure" className={`p-5 flex flex-col ${className}`}>
       <div className="flex justify-between items-center">
         <Eyebrow>{t('dashboard.exposure.label')}</Eyebrow>
-        <HeaderLink to="/analytics/financial">{t('dashboard.exposure.link')}</HeaderLink>
+        {!denied && (
+          <HeaderLink to="/analytics/financial">{t('dashboard.exposure.link')}</HeaderLink>
+        )}
       </div>
 
-      {locked ? (
+      {denied ? (
+        <BlockEmpty>{t('dashboard.noAccess')}</BlockEmpty>
+      ) : locked ? (
         <div className="mt-4">
           <BlockEmpty>
             {t('dashboard.exposure.locked', {
@@ -53,7 +62,7 @@ export function ExposureCard({ className = '' }: { className?: string }) {
           </BlockEmpty>
           <Link
             to="/settings?tab=billing"
-            className="text-[12.5px] font-semibold text-accent-strong hover:underline"
+            className="text-[12.5px] font-medium text-accent-strong hover:underline"
           >
             {t('dashboard.exposure.lockedCta')}
           </Link>
@@ -70,7 +79,7 @@ export function ExposureCard({ className = '' }: { className?: string }) {
         <>
           <div className="flex items-baseline gap-2 mt-2.5">
             <span
-              className="mono text-[44px] font-semibold leading-none tracking-[-0.03em] text-ink"
+              className="tabular-nums text-[44px] font-medium leading-none tracking-[-0.03em] text-ink"
               data-testid="dash-ale"
             >
               {millions(disp(data.total_ale.xaf), locale)}
@@ -87,10 +96,10 @@ export function ExposureCard({ className = '' }: { className?: string }) {
             })}
           />
 
-          <div className="mt-auto pt-[18px] grid gap-2 text-[12.5px]">
+          <div className="pt-3 grid gap-2 text-[12.5px]">
             <div className="flex justify-between border-t border-border-subtle pt-2.5">
               <span className="text-ink-soft">{t('dashboard.exposure.residual')}</span>
-              <span className="mono font-semibold text-ink">
+              <span className="mono font-medium text-ink">
                 {t('dashboard.exposure.millions', {
                   value: millions(disp(data.total_ale_after.xaf), locale),
                 })}
@@ -98,7 +107,7 @@ export function ExposureCard({ className = '' }: { className?: string }) {
             </div>
             <div className="flex justify-between">
               <span className="text-ink-soft">{t('dashboard.exposure.p95')}</span>
-              <span className="mono font-semibold text-ink">
+              <span className="mono font-medium text-ink">
                 {data.portfolio_loss.p95
                   ? t('dashboard.exposure.millions', {
                       value: millions(data.portfolio_loss.p95.value, locale),
@@ -118,7 +127,7 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
   return (
     <>
       <div
-        className="flex h-2 rounded-[8px] overflow-hidden mt-[18px] gap-[2px]"
+        className="or-dash-bar flex h-2 rounded-[8px] overflow-hidden mt-[18px] gap-[2px]"
         aria-hidden="true"
       >
         {buckets.map((b) => (
@@ -129,12 +138,14 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
           />
         ))}
       </div>
-      <div className="flex gap-3.5 flex-wrap mt-2">
+      <div className="flex flex-1 flex-col justify-evenly gap-1.5 mt-3">
         {buckets.map((b) => (
-          <span key={b.key} className="flex items-center gap-1.5 text-[11.5px] text-ink-soft">
+          <span key={b.key} className="flex items-center gap-2 text-[12.5px] text-ink-soft">
             <span className="w-2 h-2 rounded-[2px]" style={{ background: b.color }} />
-            {t(`dashboard.band.${b.key}`)}{' '}
-            <span className="mono text-ink-muted">{millions(b.value, locale)}</span>
+            {t(`dashboard.band.${b.key}`)}
+            <span className="mono text-ink ml-auto">
+              {t('dashboard.exposure.millions', { value: millions(b.value, locale) })}
+            </span>
           </span>
         ))}
       </div>

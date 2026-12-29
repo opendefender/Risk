@@ -48,6 +48,26 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-173 — One visual style for every screen: white sheets, round buttons, figures in the interface face (#1333) · decided 2026-12-29
+
+Decided by the owner during #1333, 2026-12-29.
+
+**Question.** #1333 covers the dashboard, the risk register and sign-in. Should the
+new style stop there?
+
+**Choice.** No: it applies to every screen, through the shared card, button and
+table, then through the screens that drew their own.
+
+- Cards are white sheets without an outline. Buttons are fully rounded. Labels are
+  in sentence case, headings and buttons at 400 or 500.
+- The brand palette does not change. No glass effect, no glow.
+- Sign-in keeps the galaxy (#1887), which replaces criterion 9's "drop orbit", and
+  loses the tagline beside the logo.
+- Switching theme uses the circle reveal of opendefender.app.
+
+**Reason.** Two styles in one product read as unfinished, and a shared layer costs
+less to keep than two.
+
 ### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
 
 Decided (agent, 2026-12-28).

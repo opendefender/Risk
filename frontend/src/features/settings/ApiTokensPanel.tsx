@@ -239,7 +239,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           className="mb-4 rounded-[12px] p-4"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
         >
-          <h3 id="api-token-reveal-title" className="text-[13.5px] font-semibold text-ink">
+          <h3 id="api-token-reveal-title" className="text-[13.5px] font-medium text-ink">
             {tr(
               `Copiez le jeton « ${revealed.name} » maintenant`,
               `Copy the “${revealed.name}” token now`,

@@ -84,7 +84,7 @@ export function AuditDetailPage() {
         audit && status ? (
           <>
             <span
-              className="text-[11.5px] font-semibold px-2 py-[3px] rounded-md"
+              className="text-[11.5px] font-medium px-2 py-[3px] rounded-md"
               style={{
                 color: status.color,
                 background: `color-mix(in srgb, ${status.color} 14%, transparent)`,
@@ -155,7 +155,7 @@ export function AuditDetailPage() {
 
           {canWrite && (
             <div className="mt-5">
-              <div className="text-[13px] font-semibold text-ink mb-2.5">
+              <div className="text-[13px] font-medium text-ink mb-2.5">
                 {tr('Statut', 'Status')}
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -166,7 +166,7 @@ export function AuditDetailPage() {
                     <button
                       key={s}
                       onClick={() => !active && setStatus(s)}
-                      className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold transition-colors"
+                      className="h-8 px-3 rounded-full text-[12.5px] font-medium transition-colors"
                       style={{
                         color: active ? 'var(--fg-on-solid)' : m.color,
                         background: active
@@ -185,7 +185,7 @@ export function AuditDetailPage() {
           <div className="mt-5">
             <Link
               to="/compliance/remediation"
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
             >
               <FileText size={14} /> {tr('Voir les plans de remédiation', 'View remediation plans')}
             </Link>

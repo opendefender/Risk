@@ -87,7 +87,7 @@ export function ActivityPage() {
                 aria-pressed={on}
                 onClick={() => setFilter(f)}
                 data-testid={`act-filter-${f || 'all'}`}
-                className={`h-[30px] px-3 rounded-full border text-[12.5px] font-semibold transition-colors ${
+                className={`h-[30px] px-3 rounded-full border text-[12.5px] font-medium transition-colors ${
                   on
                     ? 'bg-surface-3 border-border-strong text-ink'
                     : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
@@ -116,7 +116,7 @@ export function ActivityPage() {
           <>
             {days.map((d) => (
               <section key={d.day} className="mb-6" data-testid="act-day">
-                <h2 className="m-0 mb-1.5 text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted">
+                <h2 className="m-0 mb-1.5 text-[10.5px] font-medium text-ink-muted">
                   {dayLabel(d.day, d.events[0].occurred_at)}
                 </h2>
                 <ol className="list-none m-0 p-0 border-l border-border-default ml-[15px]">
@@ -182,14 +182,14 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
   return (
     <li className="flex gap-3 items-start py-2 -ml-4" data-testid="act-entry">
       <span
-        className="w-[31px] h-[31px] rounded-full bg-surface-1 border border-border-default flex items-center justify-center shrink-0 text-[10.5px] font-semibold text-ink-soft"
+        className="w-[31px] h-[31px] rounded-full bg-surface-1 border border-border-default flex items-center justify-center shrink-0 text-[10.5px] font-medium text-ink-soft"
         aria-hidden="true"
         data-testid={system ? 'act-avatar-system' : 'act-avatar'}
       >
         {system ? <OpenRiskLogo size={15} className="text-accent" title="" /> : initialsOf(who)}
       </span>
       <span className="flex-1 min-w-0 text-[13px] leading-normal pt-[5px] text-ink-soft break-words">
-        <b className="text-ink font-semibold">{who}</b> {t(keys.verb)}
+        <b className="text-ink font-medium">{who}</b> {t(keys.verb)}
         {noun ? ` ${noun}` : ''} {objectNode}
       </span>
       <time

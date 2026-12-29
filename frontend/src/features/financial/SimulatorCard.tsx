@@ -55,14 +55,14 @@ export function SimulatorCard({
     <Panel testId="fin-simulator" className="px-5 py-[18px]">
       <div className="flex items-center gap-2 mb-1">
         <FlaskConical size={16} className="text-accent" aria-hidden="true" />
-        <h2 className="m-0 text-[13.5px] font-semibold text-ink">{t('financial.sim.title')}</h2>
+        <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('financial.sim.title')}</h2>
       </div>
       <p className="m-0 mb-4 text-[12px] text-ink-muted">{t('financial.sim.sub')}</p>
 
       <div className="grid gap-4 md:grid-cols-[1fr_1fr] items-start">
         <div className="grid gap-3">
           <label className="grid gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+            <span className="text-[11px] font-medium text-ink-muted">
               {t('financial.sim.risk')}
             </span>
             <Listbox
@@ -73,7 +73,7 @@ export function SimulatorCard({
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+            <span className="text-[11px] font-medium text-ink-muted">
               {t('financial.sim.measure')}
             </span>
             <input
@@ -84,9 +84,9 @@ export function SimulatorCard({
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+            <span className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
               {t('financial.sim.budget')}
-              <span className="mono text-ink normal-case">{money(cost)}</span>
+              <span className="tabular-nums text-ink normal-case">{money(cost)}</span>
             </span>
             <input
               type="range"
@@ -99,9 +99,9 @@ export function SimulatorCard({
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+            <span className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
               {t('financial.sim.effectiveness')}
-              <span className="mono text-ink">{Math.round(eff * 100)} %</span>
+              <span className="tabular-nums text-ink">{Math.round(eff * 100)} %</span>
             </span>
             <input
               type="range"
@@ -193,7 +193,7 @@ function SimResult({
           ROSI
         </span>
         <span
-          className="mono text-[22px] font-semibold"
+          className="tabular-nums text-[22px] font-medium"
           style={{
             color: a.rosi_computable
               ? a.rosi >= 0
@@ -224,7 +224,7 @@ function SimResult({
       <div className="mt-3 flex items-center justify-between text-[11.5px] text-ink-muted">
         <span>
           {t('financial.sim.avoided')}{' '}
-          <span className="text-ink font-semibold">{money(reduction)}</span>
+          <span className="text-ink font-medium">{money(reduction)}</span>
         </span>
         {a.methodology && (
           <button
@@ -258,7 +258,7 @@ function SimBar({
     <div>
       <div className="flex items-center justify-between mb-1">
         <span className="text-[11.5px] text-ink-soft">{label}</span>
-        <span className="mono text-[12px] font-semibold text-ink">{text}</span>
+        <span className="tabular-nums text-[12px] font-medium text-ink">{text}</span>
       </div>
       <div
         className="h-2 rounded-full overflow-hidden"

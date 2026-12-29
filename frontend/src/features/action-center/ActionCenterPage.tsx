@@ -133,7 +133,7 @@ export function ActionCenterPage() {
                   aria-pressed={on}
                   onClick={() => setFilter(f)}
                   data-testid={`action-filter-${f}`}
-                  className={`h-[30px] px-3 rounded-full border text-[12.5px] font-semibold flex items-center gap-1.5 transition-colors hover:border-border-strong ${
+                  className={`h-[30px] px-3 rounded-full border text-[12.5px] font-medium flex items-center gap-1.5 transition-colors hover:border-border-strong ${
                     on
                       ? 'bg-surface-3 border-border-strong text-ink'
                       : 'bg-transparent border-border-default text-ink-soft'
@@ -173,7 +173,7 @@ export function ActionCenterPage() {
             className="px-6 py-14 text-center border border-dashed border-border-default rounded-[14px]"
           >
             <CircleCheck size={28} className="mx-auto text-success-text" aria-hidden="true" />
-            <div className="text-[15px] font-semibold text-ink mt-2.5">
+            <div className="text-[15px] font-medium text-ink mt-2.5">
               {page > 1
                 ? t('actionCenter.emptyPageTitle')
                 : nothingAtAll
@@ -195,7 +195,7 @@ export function ActionCenterPage() {
             <section key={g} className="mb-[22px]" data-testid={`action-group-${g}`}>
               <div className="flex items-center gap-2 mb-2">
                 <h2
-                  className="m-0 text-[10.5px] tracking-[0.06em] uppercase font-semibold"
+                  className="m-0 text-[10.5px] font-medium"
                   style={{ color: g === 'late' ? 'var(--danger-text)' : 'var(--fg-muted)' }}
                 >
                   {t(`actionCenter.groups.${g}`)}
@@ -203,7 +203,7 @@ export function ActionCenterPage() {
                 <span className="mono text-[11px] text-ink-muted">{list.length}</span>
               </div>
               <ul
-                className="m-0 p-0 list-none bg-surface-1 border border-border-subtle rounded-[14px] overflow-hidden"
+                className="m-0 p-0 list-none or-card overflow-hidden"
                 data-testid="action-center-list"
               >
                 {list.map((row) => (

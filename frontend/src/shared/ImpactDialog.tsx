@@ -78,13 +78,11 @@ export function ImpactDialog({
         </>
       }
     >
-      <p className="mb-2 text-sm font-semibold text-fg-primary">{subject}</p>
+      <p className="mb-2 text-sm font-medium text-fg-primary">{subject}</p>
 
       {impacts.length > 0 ? (
         <>
-          <p className="mb-2 text-2xs font-semibold uppercase tracking-caps text-fg-muted">
-            Conséquences
-          </p>
+          <p className="mb-2 text-2xs font-medium text-fg-muted">Conséquences</p>
           <ul className="mb-4 flex flex-col gap-1.5">
             {impacts.map((it, i) => (
               <li key={i} className="flex items-center gap-2.5 rounded-md bg-surface-3 px-3 py-2">
@@ -107,9 +105,7 @@ export function ImpactDialog({
 
       {alternatives.length > 0 && (
         <div>
-          <p className="mb-2 text-2xs font-semibold uppercase tracking-caps text-fg-muted">
-            Alternatives
-          </p>
+          <p className="mb-2 text-2xs font-medium text-fg-muted">Alternatives</p>
           <div className="flex flex-col gap-2">
             {alternatives.map((alt, i) => (
               <button
@@ -119,7 +115,7 @@ export function ImpactDialog({
                 disabled={loading}
                 className="rounded-md border border-control bg-surface-1 px-3 py-2.5 text-left transition-colors duration-fast ease-out hover:bg-surface-3 disabled:opacity-60"
               >
-                <span className="block text-sm font-semibold text-fg-primary">{alt.label}</span>
+                <span className="block text-sm font-medium text-fg-primary">{alt.label}</span>
                 {alt.description && (
                   <span className="mt-0.5 block text-xs text-fg-secondary">{alt.description}</span>
                 )}

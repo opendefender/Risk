@@ -118,7 +118,7 @@ export default function AssetSchemaSettings() {
   return (
     <div className="p-6 space-y-5">
       <header>
-        <h1 className="text-xl font-semibold" style={{ color: 'var(--fg-primary)' }}>
+        <h1 className="text-xl font-medium" style={{ color: 'var(--fg-primary)' }}>
           Attributs par catégorie d'actif
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>

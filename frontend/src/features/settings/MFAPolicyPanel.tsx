@@ -99,7 +99,7 @@ export function MFAPolicyPanel() {
 
   return (
     <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-      <div className="text-[15px] font-semibold text-ink mb-1.5">
+      <div className="text-[15px] font-medium text-ink mb-1.5">
         {tr('Politique MFA', 'MFA policy')}
       </div>
       <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
@@ -111,7 +111,7 @@ export function MFAPolicyPanel() {
 
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+          <span className="text-[11px] font-medium text-ink-muted">
             {tr('Forcer le MFA après', 'Force MFA after')}
           </span>
           <div className="flex items-center gap-2">
@@ -139,7 +139,7 @@ export function MFAPolicyPanel() {
           <button
             type="submit"
             disabled={!valid || !dirty || save.isPending}
-            className="h-10 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
+            className="h-10 px-4 rounded-full text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
             style={{
               border: 'none',
               background: 'var(--accent-solid)',
@@ -227,7 +227,7 @@ export function MFAAccountPanel() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="text-[13px] font-semibold"
+            className="text-[13px] font-medium"
             style={{ color: 'var(--accent-500)' }}
           >
             {tr('Réessayer', 'Retry')}
@@ -248,7 +248,7 @@ export function MFAAccountPanel() {
             <button
               type="button"
               onClick={() => setRegenerating(true)}
-              className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-ink transition-colors"
+              className="h-9 px-4 rounded-full text-[13px] font-medium text-ink transition-colors"
               style={{ border: '1px solid var(--border-strong)' }}
               data-testid="mfa-regenerate-open"
             >
@@ -267,7 +267,7 @@ export function MFAAccountPanel() {
               <button
                 type="button"
                 onClick={() => setDisabling(true)}
-                className="h-9 px-4 rounded-[10px] text-[13px] font-semibold transition-colors"
+                className="h-9 px-4 rounded-full text-[13px] font-medium transition-colors"
                 style={{ border: '1px solid var(--border-strong)', color: 'var(--critical)' }}
                 data-testid="mfa-disable-open"
               >
@@ -289,7 +289,7 @@ export function MFAAccountPanel() {
         <button
           type="button"
           onClick={() => setEnrolling(true)}
-          className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary transition-all"
+          className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary transition-all"
           style={{ border: 'none', background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {tr('Activer le MFA', 'Enable MFA')}
@@ -300,7 +300,7 @@ export function MFAAccountPanel() {
 
   return (
     <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-      <div className="text-[15px] font-semibold text-ink mb-3">
+      <div className="text-[15px] font-medium text-ink mb-3">
         {tr('Votre authentification', 'Your authentication')}
       </div>
       {body()}

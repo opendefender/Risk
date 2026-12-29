@@ -114,13 +114,13 @@ export function MissingEvidencePage() {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
             <Card className="p-4 flex items-center gap-3">
               <RingGauge value={overall} size={54} color="var(--accent)" thickness={6}>
-                <span className="text-[12px] font-semibold text-ink">{Math.round(overall)}%</span>
+                <span className="text-[12px] font-medium text-ink">{Math.round(overall)}%</span>
               </RingGauge>
               <div>
                 <div className="text-[12px] text-ink-muted">
                   {tr('Couverts par une preuve valide', 'Covered by valid evidence')}
                 </div>
-                <div className="text-[15px] text-ink font-semibold">
+                <div className="text-[15px] text-ink font-medium">
                   {totals.covered} / {totals.controls}
                 </div>
               </div>
@@ -271,10 +271,7 @@ function StatCard({
   return (
     <Card className="p-4">
       <div className="text-[12px] text-ink-muted">{label}</div>
-      <div
-        className="text-[22px] font-semibold"
-        style={{ color: value > 0 ? color : 'var(--ink)' }}
-      >
+      <div className="text-[22px] font-medium" style={{ color: value > 0 ? color : 'var(--ink)' }}>
         {value}
       </div>
       <div className="text-[11.5px] text-ink-muted">{hint}</div>

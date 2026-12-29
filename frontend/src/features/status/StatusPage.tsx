@@ -100,12 +100,7 @@ export function StatusPage() {
           </button>
         </div>
 
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-[16px] p-5 mb-4 flex items-center gap-3"
-          style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-        >
+        <div role="status" aria-live="polite" className="or-card p-5 mb-4 flex items-center gap-3">
           <span
             className="inline-flex items-center justify-center w-10 h-10 rounded-xl"
             style={{
@@ -116,7 +111,7 @@ export function StatusPage() {
             <OverallIcon size={20} />
           </span>
           <div>
-            <div className="text-[15px] font-semibold text-ink">{tr(...overall.label)}</div>
+            <div className="text-[15px] font-medium text-ink">{tr(...overall.label)}</div>
             {status?.version && (
               <div className="text-[12px] text-ink-muted mono">v{status.version}</div>
             )}
@@ -124,20 +119,14 @@ export function StatusPage() {
         </div>
 
         {error ? (
-          <div
-            className="rounded-[16px] p-5 text-[13px] text-ink-soft"
-            style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-          >
+          <div className="or-card p-5 text-[13px] text-ink-soft">
             {tr(
               'Impossible de joindre le service. Il est probablement indisponible.',
               'Cannot reach the service. It is likely unavailable.',
             )}
           </div>
         ) : (
-          <div
-            className="rounded-[16px] overflow-hidden"
-            style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-          >
+          <div className="or-card overflow-hidden">
             {(status?.components ?? []).map((comp, i) => {
               const ok = comp.status === 'operational';
               const label = COMPONENT_LABEL[comp.name] ?? [comp.name, comp.name];

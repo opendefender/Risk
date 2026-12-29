@@ -170,7 +170,7 @@ export function ScanPreviewPage() {
     <PageFrame wide>
       <button
         onClick={() => navigate('/infrastructure')}
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink mb-3"
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3"
       >
         <ArrowLeft size={15} /> {tr('Infrastructure', 'Infrastructure')}
       </button>
@@ -253,7 +253,7 @@ export function ScanPreviewPage() {
             ) : (
               <div>
                 <div
-                  className="flex items-center gap-3 px-4 py-2.5 text-[11.5px] font-semibold text-ink-soft uppercase tracking-wide"
+                  className="flex items-center gap-3 px-4 py-2.5 text-[11.5px] font-medium text-ink-soft"
                   style={{ borderBottom: '1px solid var(--border)' }}
                 >
                   {canImport && (
@@ -287,7 +287,7 @@ export function ScanPreviewPage() {
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-semibold text-ink truncate">
+                        <div className="text-[13px] font-medium text-ink truncate">
                           {a.name || a.external_id}
                         </div>
                         <div className="text-[11.5px] text-ink-soft truncate">
@@ -305,7 +305,7 @@ export function ScanPreviewPage() {
                             onChange={(e) =>
                               setCrit(a.external_id, e.target.value as AssetCriticality)
                             }
-                            className="text-[12px] font-semibold rounded-lg px-2 py-1.5 w-full"
+                            className="text-[12px] font-medium rounded-lg px-2 py-1.5 w-full"
                             style={{
                               background: 'var(--bg-elevated)',
                               border: `1px solid ${CRIT_COLOR[crit]}`,
@@ -320,7 +320,7 @@ export function ScanPreviewPage() {
                           </select>
                         ) : (
                           <span
-                            className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-2 py-1 rounded-full"
+                            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2 py-1 rounded-full"
                             style={{
                               color: CRIT_COLOR[inferred],
                               background: `color-mix(in srgb,${CRIT_COLOR[inferred]} 14%,transparent)`,
@@ -357,10 +357,10 @@ export function ScanPreviewPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[13px] font-semibold text-ink">{f.title}</span>
+                        <span className="text-[13px] font-medium text-ink">{f.title}</span>
                         {f.cve && (
                           <span
-                            className="mono text-[11px] font-semibold px-1.5 py-px rounded"
+                            className="mono text-[11px] font-medium px-1.5 py-px rounded"
                             style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                           >
                             {f.cve}
@@ -372,7 +372,7 @@ export function ScanPreviewPage() {
                       </div>
                     </div>
                     <span
-                      className="text-[11px] font-semibold uppercase shrink-0"
+                      className="text-[11px] font-medium shrink-0"
                       style={{ color: severityColor(f.severity) }}
                     >
                       {severityLabel(t, f.severity)}
@@ -411,10 +411,10 @@ export function ScanPreviewPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[13px] font-semibold text-ink">{mit.title}</span>
+                        <span className="text-[13px] font-medium text-ink">{mit.title}</span>
                         {mit.cve && (
                           <span
-                            className="mono text-[11px] font-semibold px-1.5 py-px rounded"
+                            className="mono text-[11px] font-medium px-1.5 py-px rounded"
                             style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                           >
                             {mit.cve}
@@ -424,7 +424,7 @@ export function ScanPreviewPage() {
                       <div className="text-[11.5px] text-ink-soft mt-0.5">{mit.evidence}</div>
                     </div>
                     <span
-                      className="text-[11px] font-semibold shrink-0"
+                      className="text-[11px] font-medium shrink-0"
                       style={{ color: 'var(--low)' }}
                     >
                       {tr('Résolu', 'Resolved')}

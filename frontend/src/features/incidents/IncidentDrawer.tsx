@@ -95,7 +95,7 @@ export function IncidentDrawer({
     });
   };
 
-  const labelCls = 'text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted';
+  const labelCls = 'text-[11px] font-medium text-ink-muted';
   const fieldStyle = {
     border: '1px solid var(--border-strong)',
     background: 'var(--bg-elevated)',
@@ -138,11 +138,11 @@ export function IncidentDrawer({
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="mono text-[12px] font-semibold text-ink-muted">
+                  <span className="mono text-[12px] font-medium text-ink-muted">
                     INC-{incident.id}
                   </span>
                   <span
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-[9px] py-[3px] rounded-full"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium px-[9px] py-[3px] rounded-full"
                     style={{
                       color: sevMeta(severity).color,
                       background: `color-mix(in srgb,${sevMeta(severity).color} 15%,transparent)`,
@@ -155,7 +155,7 @@ export function IncidentDrawer({
                     {tr(sevMeta(severity).fr, sevMeta(severity).en)}
                   </span>
                   <span
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-[9px] py-[3px] rounded-full"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium px-[9px] py-[3px] rounded-full"
                     style={{
                       color: statusMeta(status).color,
                       background: `color-mix(in srgb,${statusMeta(status).color} 12%,transparent)`,
@@ -166,7 +166,7 @@ export function IncidentDrawer({
                 </div>
                 <h2
                   id="incident-drawer-title"
-                  className="disp text-[16px] font-bold text-ink leading-snug"
+                  className="disp text-[16px] font-medium text-ink leading-snug"
                 >
                   {incident.title}
                 </h2>
@@ -360,14 +360,14 @@ export function IncidentDrawer({
           >
             <button
               onClick={() => navigate(`/incidents/${incident.id}/war-room`)}
-              className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
+              className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             >
               <Activity size={15} /> {tr('War Room', 'War Room')}
             </button>
             <button
               onClick={() => setShowPostMortem(true)}
-              className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
+              className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             >
               <ClipboardList size={15} /> {tr('Post-mortem', 'Post-mortem')}
@@ -392,7 +392,7 @@ export function IncidentDrawer({
               <button
                 onClick={save}
                 disabled={!dirty || updateIncident.isPending}
-                className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
+                className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
                 style={{
                   border: 'none',
                   background: 'var(--accent-solid)',

@@ -64,13 +64,13 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
   return (
     <div>
       <div className="flex items-center justify-between mt-6 mb-2.5">
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+        <div className="text-[11px] font-medium text-ink-muted">
           {tr('Correspondances', 'Cross-mappings')} · {visibleMappings.length}
         </div>
         {canEdit && !adding && (
           <button
             onClick={() => setAdding(true)}
-            className="h-7 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft hover:text-accent-strong transition-colors"
+            className="h-7 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft hover:text-accent-strong transition-colors"
             style={{ border: '1px solid var(--border-strong)' }}
           >
             <Plus size={13} /> {tr('Lier', 'Link')}
@@ -84,7 +84,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
         >
           <div className="flex items-center justify-between">
-            <div className="text-[12px] font-semibold text-ink">
+            <div className="text-[12px] font-medium text-ink">
               {tr('Lier à un autre référentiel', 'Link to another framework')}
             </div>
             <button onClick={() => setAdding(false)} className="text-ink-muted hover:text-ink">
@@ -147,7 +147,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
             <button
               onClick={submit}
               disabled={!targetControl || create.isPending}
-              className="h-9 px-3.5 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="h-9 px-3.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
               style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
             >
               <Link2 size={13} /> {tr('Lier', 'Link')}

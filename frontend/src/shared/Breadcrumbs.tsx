@@ -67,7 +67,7 @@ export function Breadcrumbs() {
             {isLast ? (
               <span
                 aria-current="page"
-                className="text-ink font-semibold whitespace-nowrap overflow-hidden text-ellipsis"
+                className="text-ink font-medium whitespace-nowrap overflow-hidden text-ellipsis"
               >
                 {label}
               </span>

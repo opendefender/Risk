@@ -34,7 +34,14 @@ interface Counter {
   color?: string;
   to: string;
   loading?: boolean;
+  /** The member's role cannot read this source: no figure, and it says so. */
+  denied?: boolean;
 }
+
+// Rows share the card's height, so the list fills it at any height. The divider
+// is inset to the text, on every row but the first.
+const ROW =
+  'relative flex flex-1 items-center gap-3 px-5 py-3 min-h-14 before:absolute first:before:hidden before:inset-x-5 before:top-0 before:h-px before:bg-border-subtle';
 
 const ALL_TIME = { kind: 'preset', preset: 'all' } as const;
 
@@ -45,35 +52,48 @@ export function CounterList({
   variant: DashboardVariant;
   className?: string;
 }) {
+  const { t } = useI18n();
   const counters = useCounters(variant);
   return (
-    <Panel testId="dash-counters" className={`py-2 ${className}`}>
-      {counters.map((c, i) => (
-        <Link
-          key={c.key}
-          to={c.to}
-          data-testid={`dash-counter-${c.key}`}
-          className={`flex items-center gap-3 px-[18px] py-3 hover:bg-surface-2 transition-colors ${
-            i < counters.length - 1 ? 'border-b border-border-subtle' : ''
-          }`}
-        >
-          <span className="flex-1 min-w-0">
-            <span className="block text-[12.5px] text-ink-soft">{c.label}</span>
-            <span className="block text-[11.5px] text-ink-muted mt-px">{c.sub}</span>
-          </span>
-          {c.loading ? (
-            <span className="or-skeleton w-9 h-[22px] rounded-[6px]" aria-busy="true" />
-          ) : (
-            <span
-              className="mono text-[22px] font-semibold whitespace-nowrap"
-              style={{ color: c.color ?? 'var(--fg-primary)' }}
-            >
-              {c.value}
+    <Panel testId="dash-counters" className={`flex flex-col overflow-hidden ${className}`}>
+      {counters.map((c) =>
+        c.denied ? (
+          <div key={c.key} data-testid={`dash-counter-${c.key}`} className={ROW}>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[12.5px] text-ink-soft">{c.label}</span>
+              <span className="block text-[11.5px] text-ink-muted mt-px">
+                {t('dashboard.noAccess')}
+              </span>
             </span>
-          )}
-          <ChevronRight size={14} className="text-ink-muted shrink-0" aria-hidden="true" />
-        </Link>
-      ))}
+          </div>
+        ) : (
+          <Link
+            key={c.key}
+            to={c.to}
+            data-testid={`dash-counter-${c.key}`}
+            className={`${ROW} hover:bg-surface-3 transition-colors`}
+          >
+            <span className="flex-1 min-w-0">
+              <span className="block text-[12.5px] text-ink-soft">{c.label}</span>
+              <span className="block text-[11.5px] text-ink-muted mt-px">{c.sub}</span>
+            </span>
+            {c.loading ? (
+              <span className="or-skeleton w-9 h-[22px] rounded-[6px]" aria-busy="true" />
+            ) : (
+              <span
+                className="tabular-nums text-[22px] font-medium whitespace-nowrap"
+                // A zero or a missing figure is not an alarm: no severity colour.
+                style={{
+                  color: (c.value !== '0' && c.value !== '—' && c.color) || 'var(--fg-primary)',
+                }}
+              >
+                {c.value}
+              </span>
+            )}
+            <ChevronRight size={14} className="text-ink-muted shrink-0" aria-hidden="true" />
+          </Link>
+        ),
+      )}
     </Panel>
   );
 }
@@ -181,6 +201,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           color: 'var(--danger-text)',
           to: '/compliance/gaps',
           loading: gaps.isLoading,
+          denied: !can('compliance:controls:read'),
         },
         {
           key: 'expiring',
@@ -190,6 +211,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           color: 'var(--warning-text)',
           to: '/compliance/evidence',
           loading: missing.isLoading,
+          denied: !can('compliance:evidences:read'),
         },
         {
           key: 'no-evidence',
@@ -198,6 +220,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           value: n(noEvidence),
           to: '/compliance/evidence/missing',
           loading: missing.isLoading,
+          denied: !can('compliance:evidences:read'),
         },
         {
           key: 'next-audit',
@@ -208,6 +231,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
             : '—',
           to: next ? `/compliance/audits/${next.id}` : '/compliance/audits',
           loading: audits.isLoading,
+          denied: !can('compliance:audits:read'),
         },
       ];
     }
@@ -229,6 +253,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           value: thin ? '—' : m(f?.total_ale.xaf),
           to: '/analytics/financial',
           loading: finance.isLoading,
+          denied: !can('risks:read'),
         },
         {
           key: 'reduction',
@@ -240,6 +265,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           color: 'var(--success-text)',
           to: '/analytics/financial',
           loading: finance.isLoading,
+          denied: !can('risks:read'),
         },
         {
           key: 'plan-cost',
@@ -248,6 +274,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           value: m(f?.total_remediation.xaf),
           to: '/analytics/financial',
           loading: finance.isLoading,
+          denied: !can('risks:read'),
         },
         {
           // The risk appetite becomes a tenant setting with the financial
@@ -287,6 +314,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           color: 'var(--danger-text)',
           to: deepLink('vulnerabilities', { filters: { kev: 'true' } }),
           loading: vulns.isLoading,
+          denied: !can('vulnerabilities:read'),
         },
         {
           key: 'incidents',
@@ -297,6 +325,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           value: n(incidents.data?.open_incidents),
           to: '/incidents',
           loading: incidents.isLoading,
+          denied: !can('incidents:read'),
         },
         {
           key: 'coverage',
@@ -305,6 +334,7 @@ function useCounters(variant: DashboardVariant): Counter[] {
           value: coverage === undefined ? '—' : formatCoverage(locale, coverage),
           to: '/compliance',
           loading: gaps.isLoading,
+          denied: !can('compliance:controls:read'),
         },
       ];
     }

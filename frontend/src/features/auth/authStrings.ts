@@ -135,7 +135,6 @@ export function quoteAt(step: number, date: Date = new Date()): Quote {
  */
 export interface AuthCopy {
   // Shared
-  productTagline: string;
   footerBy: string;
   footerCompany: string;
   languageToggle: string;
@@ -272,14 +271,13 @@ export type OAuthErrorCode =
   | 'internal';
 
 const fr: AuthCopy = {
-  productTagline: 'La plateforme GRC open source',
   footerBy: 'Un produit',
   footerCompany: 'OpenDefender',
   languageToggle: 'Passer en anglais',
   themeToggle: 'Changer de thème',
 
-  signInTitle: 'Content de vous revoir',
-  signInSubtitle: 'Connectez-vous pour reprendre votre travail.',
+  signInTitle: 'Connexion à OpenDefender Risk',
+  signInSubtitle: 'Saisissez vos identifiants pour reprendre votre travail.',
   email: 'E-mail',
   password: 'Mot de passe',
   rememberMe: 'Rester connecté',
@@ -419,14 +417,13 @@ const fr: AuthCopy = {
 };
 
 const en: AuthCopy = {
-  productTagline: 'The open-source GRC platform',
   footerBy: 'A product by',
   footerCompany: 'OpenDefender',
   languageToggle: 'Switch to French',
   themeToggle: 'Toggle theme',
 
-  signInTitle: 'Welcome back',
-  signInSubtitle: 'Sign in to pick up where you left off.',
+  signInTitle: 'Sign in to OpenDefender Risk',
+  signInSubtitle: 'Enter your credentials to pick up where you left off.',
   email: 'Email',
   password: 'Password',
   rememberMe: 'Keep me signed in',

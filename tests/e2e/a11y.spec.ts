@@ -150,6 +150,8 @@ test.describe('a11y — onboarding', () => {
     await expect(page, 'the guard must have lifted').not.toHaveURL(/\/onboarding/, {
       timeout: 15_000,
     });
+    // The steps are folded in the dashboard queue: open them, so the scan reads them.
+    await page.getByTestId('checklist-toggle').click({ timeout: 15_000 });
     await expect(
       page.getByTestId('activation-step-first_risk'),
       'the checklist must be on screen for the scan to mean anything',

@@ -197,7 +197,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
             <div className="flex justify-between items-center border-b border-border-strong/5 pb-4">
               <h2
                 id="edit-risk-title"
-                className="text-xl font-bold text-fg-primary flex items-center gap-2"
+                className="text-xl font-medium text-fg-primary flex items-center gap-2"
               >
                 <ShieldAlert className="text-primary" size={20} aria-hidden="true" />{' '}
                 {t('risks.editRisk')}
@@ -229,7 +229,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-risk-description"
-                  className="text-xs font-medium text-fg-secondary uppercase tracking-wider"
+                  className="text-xs font-medium text-fg-secondaryr"
                 >
                   {t('risks.fieldDescription')}
                 </label>
@@ -264,7 +264,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                     buttons, so the set is a group named by its own text. */}
                 <div
                   id="edit-risk-assets-label"
-                  className="text-xs font-medium text-fg-secondary uppercase tracking-wider flex justify-between"
+                  className="text-xs font-medium text-fg-secondaryr flex justify-between"
                 >
                   {t('risks.affectedAssets')}
                   <span className="text-[10px] bg-surface-2 px-2 py-0.5 rounded-full">
@@ -312,7 +312,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
               <div className="space-y-2 pt-2">
                 <div
                   id="edit-risk-frameworks-label"
-                  className="text-xs font-medium text-fg-secondary uppercase tracking-wider flex justify-between"
+                  className="text-xs font-medium text-fg-secondaryr flex justify-between"
                 >
                   {t('risks.frameworks')}
                   <span className="text-[10px] bg-surface-2 px-2 py-0.5 rounded-full">
