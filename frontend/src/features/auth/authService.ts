@@ -342,6 +342,21 @@ export async function regenerateBackupCodes(
   return data;
 }
 
+/** The identity providers this deployment has configured (#1165). */
+export async function configuredOAuthProviders(): Promise<string[]> {
+  const { data } = await api.get<{ providers: string[] }>('/auth/oauth2/providers');
+  return data.providers;
+}
+
+/**
+ * Where the browser goes to accept an invitation with a provider. A navigation,
+ * not a request: the backend answers with a redirect to the provider.
+ */
+export function oauthInvitationUrl(provider: string, lang: string, invitation: string): string {
+  const query = new URLSearchParams({ lang, invitation });
+  return `${api.defaults.baseURL ?? ''}/auth/oauth2/login/${provider}?${query}`;
+}
+
 /**
  * Picks up the session an SSO callback left in the cookies (#803).
  *
