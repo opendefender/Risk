@@ -114,6 +114,7 @@ export function DrawerTimeline({ r }: { r: UiRisk }) {
 //   - the risk names none   → says so, and explains what would populate it,
 //     instead of implying the whole tab is unbuilt.
 export function DrawerCTI({ r }: { r: UiRisk }) {
+  const { fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const when = usePreferredDate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
@@ -206,7 +207,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
             className="mono text-[12px] font-semibold px-2 py-0.5 rounded"
             style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
           >
-            CVSS {data.cvss_v3.toFixed(1)}
+            CVSS {nf.fixed(data.cvss_v3, 1)}
           </span>
         )}
         {data.cisa_known && (

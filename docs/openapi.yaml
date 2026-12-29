@@ -9317,6 +9317,20 @@ components:
           type: array
           items:
             type: string
+        enum_labels:
+          type: object
+          description: >-
+            Display labels of the enum values, keyed by stored value. The stored
+            value is an unaccented machine key and never changes; clients show
+            the label for their locale.
+          additionalProperties:
+            type: object
+            required: [fr, en]
+            properties:
+              fr:
+                type: string
+              en:
+                type: string
         group:
           type: string
         help:

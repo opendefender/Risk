@@ -18,6 +18,8 @@ import { ShieldCheck } from 'lucide-react';
 
 import { useUIStore } from '../../../store/uiStore';
 import { useAuthStore } from '../../../hooks/useAuthStore';
+import { useI18n } from '../../../hooks/useI18n';
+import { riskLevelLabel } from '../../../shared/labels';
 import { StepShell } from './stepPrimitives';
 import { num, useStepNav, useStoredAnswers } from './stepNav';
 import { useOnboardingState, usePosture, usePrefersReducedMotion } from '../useActivation';
@@ -61,7 +63,9 @@ function bandColor(band: string): string {
 // ---------------------------------------------------------------------------
 
 export function ScoreStep() {
+  const { fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const stored = useStoredAnswers('score');
   const { go, busy, error, retry } = useStepNav('score');
@@ -180,7 +184,7 @@ export function ScoreStep() {
             max={10}
             step={0.5}
             value={impact}
-            display={impact.toFixed(1)}
+            display={nf.fixed(impact, 1)}
             onChange={setImpact}
           />
 
@@ -198,10 +202,10 @@ export function ScoreStep() {
               {tr('Score', 'Score')}
             </div>
             <div className="text-[24px] font-bold tabular-nums" style={{ color: bandColor(band) }}>
-              {score.toFixed(2)}
+              {nf.fixed(score, 2)}
             </div>
             <div className="text-[12px] text-ink-soft mt-0.5">
-              {tr('Niveau', 'Level')} : {band}
+              {tr('Niveau', 'Level')} : {riskLevelLabel(t, band)}
             </div>
           </div>
 
@@ -281,6 +285,7 @@ function Matrix({
   score: number;
   tr: (fr: string, en: string) => string;
 }) {
+  const { fmt: nf } = useI18n();
   const reduced = usePrefersReducedMotion();
 
   return (
@@ -322,7 +327,7 @@ function Matrix({
                         is WHAT they scored. Showing the band's arithmetic put
                         two different figures on screen for one thing — the
                         readout said 6.30 beside a cell saying 5.6. */}
-                    {active ? score.toFixed(1) : ''}
+                    {active ? nf.fixed(score, 1) : ''}
                   </td>
                 );
               })}

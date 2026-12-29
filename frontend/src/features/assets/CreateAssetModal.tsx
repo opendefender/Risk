@@ -19,12 +19,9 @@ import { useEscapeToClose } from '../../shared/useBackTo';
 import { apiErrorMessage } from '../../lib/apiError';
 import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
-import {
-  ASSET_CATEGORIES,
-  CATEGORY_LABELS,
-  type AssetCategory,
-  type AttributeBag,
-} from '../attackSurface/schemaTypes';
+import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
+import { CATEGORY_FOR_TYPE } from './categoryForType';
+import { assetTypeLabel } from '../../shared/labels';
 
 const schema = z.object({
   name: z.string().min(2),
@@ -33,25 +30,6 @@ const schema = z.object({
   owner: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
-
-/**
- * Free-text type → typed category. Picking the category for the user (rather
- * than asking twice) is what stops the two vocabularies from disagreeing on the
- * very first screen; they can still override it below.
- */
-const CATEGORY_FOR_TYPE: Partial<Record<(typeof ASSET_TYPES)[number], AssetCategory>> = {
-  Server: 'server',
-  Laptop: 'workstation',
-  Application: 'application',
-  SaaS: 'application',
-  Database: 'database',
-  Network: 'network',
-  Cloud: 'cloud',
-  Storage: 'cloud',
-  Supplier: 'vendor',
-  Data: 'data_processing',
-  User: 'workstation',
-};
 
 interface CreateAssetModalProps {
   isOpen: boolean;
@@ -86,10 +64,8 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
   });
 
   const selectedType = watch('type');
-  // The category defaults from the chosen type but stays overridable: the two
-  // vocabularies serve different purposes (display vs. schema selection).
-  const [categoryOverride, setCategoryOverride] = useState<AssetCategory | ''>('');
-  const category: AssetCategory | '' = categoryOverride || CATEGORY_FOR_TYPE[selectedType] || '';
+  // One type field: the typed-attribute category is derived from it.
+  const category: AssetCategory | '' = CATEGORY_FOR_TYPE[selectedType] || '';
   const defs = defsFor(category);
 
   const [attributes, setAttributes] = useState<AttributeBag>({});
@@ -97,7 +73,6 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
   const handleClose = () => {
     reset();
     setAttributes({});
-    setCategoryOverride('');
     onClose();
   };
 
@@ -190,13 +165,17 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                       </label>
                       <select
                         id="create-asset-type"
-                        {...register('type')}
+                        {...register('type', {
+                          // The old bag belongs to the old schema; carrying it over
+                          // would submit attributes the new type never declared.
+                          onChange: () => setAttributes({}),
+                        })}
                         disabled={isSubmitting}
                         className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
                       >
                         {ASSET_TYPES.map((type) => (
                           <option key={type} value={type}>
-                            {type}
+                            {assetTypeLabel(t, type)}
                           </option>
                         ))}
                       </select>
@@ -226,36 +205,6 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
                   <Field label={t('assets.form.owner')}>
                     <Input {...register('owner')} disabled={isSubmitting} placeholder="IT Dept" />
                   </Field>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="create-asset-category"
-                      className="text-xs font-medium text-ink-muted uppercase tracking-wider"
-                    >
-                      {t('assets.form.category', 'Catégorie typée')}
-                    </label>
-                    <select
-                      id="create-asset-category"
-                      value={category}
-                      disabled={isSubmitting}
-                      onChange={(e) => {
-                        setCategoryOverride(e.target.value as AssetCategory | '');
-                        // The old bag belongs to the old schema; carrying it over
-                        // would submit attributes the new category never declared.
-                        setAttributes({});
-                      }}
-                      className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                    >
-                      <option value="">
-                        {t('assets.form.noCategory', 'Aucune (sans attributs typés)')}
-                      </option>
-                      {ASSET_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {CATEGORY_LABELS[cat]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
 
                   {category && defs.length > 0 ? (
                     <div className="rounded-2xl border border-border p-4">

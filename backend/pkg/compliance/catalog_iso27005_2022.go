@@ -20,7 +20,7 @@ func init() {
 		Key:         "iso27005-2022",
 		Name:        "ISO/IEC 27005",
 		Version:     "2022",
-		Description: "Information security risk management — the activities of the ISO 27005 risk management process (context, assessment, treatment, operation, ISMS integration).",
+		Description: "Gestion des risques liés à la sécurité de l'information — les activités du processus de gestion des risques de l'ISO 27005 (contexte, appréciation, traitement, fonctionnement, intégration au SMSI).",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    iso270052022Controls,

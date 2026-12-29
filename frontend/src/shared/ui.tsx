@@ -9,6 +9,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Clock } from 'lucide-react';
 import { critColor, frameworkColor, softFill, type Criticality } from './riskColors';
+import { useI18n } from '../hooks/useI18n';
 import { Button, SlotReel, useArcReveal, type ButtonVariant } from './ds';
 import { useUIStrings } from './uiStrings';
 
@@ -323,7 +324,11 @@ export function FwBadge({ fw }: { fw: string }) {
 export function ScoreText({ score }: { score: number }) {
   // Neutral ink: a bare number with no criticality alongside it must not be
   // given a band colour here, or this becomes a fifth threshold table.
-  return <span className="mono text-base font-bold tabular-nums text-ink">{score.toFixed(1)}</span>;
+  // The reader's decimal separator: "9,5", not "9.5", on a French screen (#1868).
+  const { fmt } = useI18n();
+  return (
+    <span className="mono text-base font-bold tabular-nums text-ink">{fmt.fixed(score, 1)}</span>
+  );
 }
 
 /** Semicircular gauge with a big centered value (used by score hero + compliance). */

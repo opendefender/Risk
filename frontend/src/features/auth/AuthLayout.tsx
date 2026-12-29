@@ -149,10 +149,36 @@ function RotatingQuote({ reduced }: { reduced: boolean }) {
   // change. Written from the event handlers, never during render.
   const pausedRef = useRef(false);
 
+  // Once the person starts filling the form the quote stops for the rest of the
+  // screen's life: text that changes in the corner of the eye while typing reads
+  // as the page reacting to the keystrokes.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (typing) return;
+    const onEdit = (e: Event) => {
+      const t = e.target;
+      if (
+        t instanceof HTMLElement &&
+        (t instanceof HTMLInputElement ||
+          t instanceof HTMLTextAreaElement ||
+          t instanceof HTMLSelectElement ||
+          t.isContentEditable)
+      ) {
+        setTyping(true);
+      }
+    };
+    document.addEventListener('keydown', onEdit);
+    document.addEventListener('input', onEdit);
+    return () => {
+      document.removeEventListener('keydown', onEdit);
+      document.removeEventListener('input', onEdit);
+    };
+  }, [typing]);
+
   useEffect(() => {
     // With reduced motion the day's quote simply stays put — no crossfade, no
     // rotation.
-    if (reduced) return;
+    if (reduced || typing) return;
 
     const timer = setInterval(() => {
       if (pausedRef.current) return;
@@ -165,7 +191,7 @@ function RotatingQuote({ reduced }: { reduced: boolean }) {
     }, QUOTE_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [reduced]);
+  }, [reduced, typing]);
 
   return (
     <figure
@@ -200,7 +226,7 @@ function RotatingQuote({ reduced }: { reduced: boolean }) {
         </blockquote>
         {/* eslint-disable-next-line openrisk/no-raw-colors -- brand surface, see AuthLayout */}
         <figcaption className="text-[13px] mt-2.5" style={{ color: 'rgba(255,255,255,.55)' }}>
-          — {quote.author}
+          — {lang === 'fr' ? quote.author : (quote.authorEn ?? quote.author)}
         </figcaption>
       </div>
     </figure>

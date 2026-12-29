@@ -74,6 +74,13 @@ func (s *Service) Invite(ctx context.Context, tenantID uuid.UUID, in InviteInput
 	if err != nil {
 		return nil, err
 	}
+	// An invitation always carries a role that grants something. A "user" with
+	// no business role signs in to an almost empty product, and the invitee
+	// assumes it is broken. Only Invite enforces this: changing an existing
+	// member's role is a deliberate act with its own rules.
+	if role != domain.RoleAdmin && business == "" {
+		return nil, domain.NewValidationError("an invitation requires a role: choose a business role or administrator")
+	}
 
 	// Already a member of THIS organization? Being a member elsewhere is normal
 	// and must not block the invitation, so the check is scoped to the tenant.

@@ -23,7 +23,7 @@ func init() {
 		Key:         "pci-dss-4.0",
 		Name:        "PCI DSS",
 		Version:     "4.0",
-		Description: "Payment Card Industry Data Security Standard v4.0 — the 12 core requirements protecting cardholder data.",
+		Description: "Norme de sécurité des données de l'industrie des cartes de paiement, v4.0 — les 12 exigences fondamentales qui protègent les données des titulaires de cartes.",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    pciDSS40Controls,

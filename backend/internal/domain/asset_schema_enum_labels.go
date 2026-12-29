@@ -1,0 +1,145 @@
+// Copyright (c) 2026 OpenDefender Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+// This program is free software: you can redistribute it and/or modify it under
+// the terms of the GNU Affero General Public License v3.0 (see LICENSE).
+
+package domain
+
+import "encoding/json"
+
+// EnumLabel is the display text of one enum value, per locale.
+//
+// The stored value of an enum attribute is a stable, unaccented, machine key
+// ("developpement", "repartiteur-de-charge"). It is what asset rows hold, what
+// validation accepts and what the correlator matches on, so it never changes.
+// The label is what a person reads.
+type EnumLabel struct {
+	FR string `json:"fr"`
+	EN string `json:"en"`
+}
+
+// enumValueLabels maps every shipped enum value to its display labels. A value
+// shared by several attributes ("autre", "interne") has one label everywhere.
+var enumValueLabels = map[string]EnumLabel{
+	// environment
+	"production":     {"Production", "Production"},
+	"pre-production": {"Pré-production", "Pre-production"},
+	"recette":        {"Recette", "Staging"},
+	"developpement":  {"Développement", "Development"},
+	"test":           {"Test", "Test"},
+	// network zone
+	"dmz":            {"DMZ", "DMZ"},
+	"interne":        {"Interne", "Internal"},
+	"administration": {"Administration", "Administration"},
+	"industriel":     {"Industriel", "Industrial"},
+	"invite":         {"Invité", "Guest"},
+	"perimetre":      {"Périmètre", "Perimeter"},
+	// authentication
+	"aucune":       {"Aucune", "None"},
+	"mot-de-passe": {"Mot de passe", "Password"},
+	"sso":          {"SSO", "SSO"},
+	"mfa":          {"MFA", "MFA"},
+	"certificat":   {"Certificat", "Certificate"},
+	// data classification
+	"public":       {"Public", "Public"},
+	"confidentiel": {"Confidentiel", "Confidential"},
+	"secret":       {"Secret", "Secret"},
+	// database engines, cloud providers
+	"postgresql":    {"PostgreSQL", "PostgreSQL"},
+	"mysql":         {"MySQL", "MySQL"},
+	"mariadb":       {"MariaDB", "MariaDB"},
+	"oracle":        {"Oracle", "Oracle"},
+	"sql-server":    {"SQL Server", "SQL Server"},
+	"mongodb":       {"MongoDB", "MongoDB"},
+	"redis":         {"Redis", "Redis"},
+	"elasticsearch": {"Elasticsearch", "Elasticsearch"},
+	"autre":         {"Autre", "Other"},
+	"aws":           {"AWS", "AWS"},
+	"azure":         {"Azure", "Azure"},
+	"gcp":           {"GCP", "GCP"},
+	"ovh":           {"OVH", "OVH"},
+	"scaleway":      {"Scaleway", "Scaleway"},
+	"oracle-cloud":  {"Oracle Cloud", "Oracle Cloud"},
+	// backup frequency
+	"quotidienne":  {"Quotidienne", "Daily"},
+	"hebdomadaire": {"Hebdomadaire", "Weekly"},
+	"mensuelle":    {"Mensuelle", "Monthly"},
+	"continue":     {"Continue", "Continuous"},
+	// network device type
+	"pare-feu":              {"Pare-feu", "Firewall"},
+	"routeur":               {"Routeur", "Router"},
+	"commutateur":           {"Commutateur", "Switch"},
+	"vpn":                   {"VPN", "VPN"},
+	"repartiteur-de-charge": {"Répartiteur de charge", "Load balancer"},
+	"point-acces-wifi":      {"Point d'accès Wi-Fi", "Wi-Fi access point"},
+	"proxy":                 {"Proxy", "Proxy"},
+	"lien-operateur":        {"Lien opérateur", "Operator link"},
+	// data sensitivity, categories, subjects
+	"personnelles":     {"Personnelles", "Personal"},
+	"sensibles":        {"Sensibles", "Sensitive"},
+	"financieres":      {"Financières", "Financial"},
+	"sante":            {"Santé", "Health"},
+	"identification":   {"Identification", "Identification"},
+	"contact":          {"Contact", "Contact"},
+	"biometriques":     {"Biométriques", "Biometric"},
+	"localisation":     {"Localisation", "Location"},
+	"connexion":        {"Connexion", "Connection"},
+	"professionnelles": {"Professionnelles", "Professional"},
+	"clients":          {"Clients", "Customers"},
+	"prospects":        {"Prospects", "Prospects"},
+	"salaries":         {"Salariés", "Employees"},
+	"candidats":        {"Candidats", "Candidates"},
+	"fournisseurs":     {"Fournisseurs", "Suppliers"},
+	"mineurs":          {"Mineurs", "Minors"},
+	// certifications
+	"iso-27001": {"ISO 27001", "ISO 27001"},
+	"soc-2":     {"SOC 2", "SOC 2"},
+	"pci-dss":   {"PCI DSS", "PCI DSS"},
+	"hds":       {"HDS", "HDS"},
+	"iso-22301": {"ISO 22301", "ISO 22301"},
+	// criticality
+	"faible":   {"Faible", "Low"},
+	"moyenne":  {"Moyenne", "Medium"},
+	"haute":    {"Haute", "High"},
+	"critique": {"Critique", "Critical"},
+	// legal basis
+	"consentement":           {"Consentement", "Consent"},
+	"contrat":                {"Contrat", "Contract"},
+	"obligation-legale":      {"Obligation légale", "Legal obligation"},
+	"interet-vital":          {"Intérêt vital", "Vital interest"},
+	"mission-interet-public": {"Mission d'intérêt public", "Public interest task"},
+	"interet-legitime":       {"Intérêt légitime", "Legitimate interest"},
+	// processing role
+	"responsable-de-traitement": {"Responsable de traitement", "Controller"},
+	"sous-traitant":             {"Sous-traitant", "Processor"},
+	"responsable-conjoint":      {"Responsable conjoint", "Joint controller"},
+}
+
+// EnumLabelFor returns the display label of an enum value. An unknown value
+// (a tenant-defined one) is shown as-is in both locales.
+func EnumLabelFor(value string) EnumLabel {
+	if l, ok := enumValueLabels[value]; ok {
+		return l
+	}
+	return EnumLabel{FR: value, EN: value}
+}
+
+// MarshalJSON serialises an attribute with an `enum_labels` map (value -> {fr,en})
+// for enum and multi-enum attributes, so every client renders the same accented
+// text without carrying its own copy of the table. The stored `enum` values are
+// untouched. Labels are derived at serialisation time, which is why schemas
+// already stored (shipped or customised) gain them with no data migration.
+func (d AttributeDef) MarshalJSON() ([]byte, error) {
+	type plain AttributeDef
+	out := struct {
+		plain
+		EnumLabels map[string]EnumLabel `json:"enum_labels,omitempty"`
+	}{plain: plain(d)}
+	if len(d.Enum) > 0 {
+		out.EnumLabels = make(map[string]EnumLabel, len(d.Enum))
+		for _, v := range d.Enum {
+			out.EnumLabels[v] = EnumLabelFor(v)
+		}
+	}
+	return json.Marshal(out)
+}
