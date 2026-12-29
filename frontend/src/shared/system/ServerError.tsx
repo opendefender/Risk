@@ -1,7 +1,7 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { AlertOctagon, RefreshCw, Home } from 'lucide-react';
+import { Home, RefreshCw, ServerCrash } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { SystemMessage } from './SystemMessage';
 
@@ -17,7 +17,7 @@ export function ServerError({ errorId, onRetry }: ServerErrorProps) {
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
     <SystemMessage
-      icon={AlertOctagon}
+      icon={ServerCrash}
       code="500"
       tone="var(--critical)"
       title={tr('Une erreur est survenue', 'Something went wrong')}

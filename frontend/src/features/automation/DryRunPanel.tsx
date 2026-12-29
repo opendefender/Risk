@@ -345,7 +345,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                 <span>
                   {report.real_subject
                     ? tr('Données réelles — ', 'Real data — ')
-                    : tr('⚠ Données simulées — ', '⚠ Simulated data — ')}
+                    : tr('Données simulées — ', 'Simulated data — ')}
                   {report.subject_source}
                 </span>
               </div>

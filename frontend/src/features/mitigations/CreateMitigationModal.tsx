@@ -9,7 +9,7 @@ import { AnimatePresence, dialogMotion, motion } from '../../shared/motion';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, Zap } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -234,7 +234,7 @@ export const CreateMitigationModal = ({
                     loading={isSubmitting}
                     className="gap-2"
                   >
-                    <Zap size={16} aria-hidden="true" />
+                    <Plus size={16} aria-hidden="true" />
                     {t('common.create')}
                   </Button>
                 </div>

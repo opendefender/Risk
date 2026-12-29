@@ -10,7 +10,17 @@
 // named saved views.
 
 import { useCallback, useState } from 'react';
-import { AlertCircle, Check, Filter, Lock, RotateCcw, Star, Trash2, Users, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Bookmark,
+  Check,
+  Filter,
+  Lock,
+  RotateCcw,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import {
   FloatingFocusManager,
   FloatingPortal,
@@ -260,7 +270,7 @@ export function FilterPanel<T>({
                   states are rendered: loading, error, empty. */}
               <div className="px-4 py-3" style={{ borderTop: '1px solid var(--border)' }}>
                 <div className="text-xs font-medium text-ink-muted mb-2 flex items-center gap-1.5">
-                  <Star size={12} /> {labels.savedViews}
+                  <Bookmark size={12} /> {labels.savedViews}
                 </div>
 
                 {/* Loading — a skeleton, never a spinner. */}

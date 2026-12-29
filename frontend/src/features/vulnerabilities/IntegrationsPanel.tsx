@@ -10,23 +10,23 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  X,
-  Server,
-  Cpu,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
   Cloud,
-  Radio,
+  Copy,
+  Cpu,
+  PlayCircle,
+  RefreshCw,
+  Save,
+  Server,
+  Ticket,
+  Trash2,
   Upload,
   Webhook,
-  Copy,
-  RefreshCw,
-  Trash2,
-  Save,
-  ChevronRight,
-  ChevronLeft,
-  Ticket,
-  PlayCircle,
-  CheckCircle2,
-  AlertTriangle,
+  X,
 } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -158,7 +158,7 @@ export function IntegrationsPanel({
                             )}
                             {cfg.live_pull_enabled && (
                               <span className="inline-flex items-center gap-1">
-                                <Radio size={11} /> live
+                                <CircleDot size={11} /> live
                               </span>
                             )}
                           </>
@@ -173,7 +173,7 @@ export function IntegrationsPanel({
                           className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[10.5px] font-medium"
                           style={{ color: 'var(--accent-500)', background: 'var(--accent-soft)' }}
                         >
-                          <Radio size={11} /> Live
+                          <CircleDot size={11} /> Live
                         </span>
                       )}
                       {cfg?.has_credentials && (

@@ -9,12 +9,12 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ChevronRight,
-  ShieldCheck,
+  CircleCheck,
   FileText,
   Filter,
   Wrench,
-  ArrowLeft,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import {
@@ -111,7 +111,7 @@ export function GapAnalysisPage() {
       ) : totalControls === 0 ? (
         <Card>
           <EmptyState
-            icon={ShieldCheck}
+            icon={CircleCheck}
             title={tr('Aucun référentiel suivi', 'No frameworks tracked')}
             description={tr(
               'Importez un référentiel pour lancer une analyse d’écarts.',
@@ -129,7 +129,7 @@ export function GapAnalysisPage() {
       ) : totalGaps === 0 ? (
         <Card>
           <EmptyState
-            icon={ShieldCheck}
+            icon={CircleCheck}
             title={tr('Aucun écart — 100 % couvert', 'No gaps — 100% covered')}
             description={tr(
               'Tous les contrôles applicables sont implémentés sur vos référentiels.',

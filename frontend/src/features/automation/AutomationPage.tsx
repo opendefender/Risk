@@ -10,29 +10,29 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Workflow,
-  Plus,
-  Pencil,
-  Trash2,
-  Timer,
   AlertTriangle,
-  Siren,
-  Activity,
-  ChevronRight,
   ArrowRight,
   Bell,
-  MessageSquare,
-  Mail,
-  FlaskConical,
-  Pause,
-  PlayCircle,
-  RotateCcw,
-  Webhook,
-  Smartphone,
   CheckCircle2,
-  XCircle,
-  Loader2,
+  ChevronRight,
+  FlaskConical,
+  History,
   LayoutTemplate,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Pause,
+  Pencil,
+  PlayCircle,
+  Plus,
+  RotateCcw,
+  Siren,
+  Smartphone,
+  Timer,
+  Trash2,
+  Webhook,
+  Workflow,
+  XCircle,
 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
 import { Collapse, TabPanel, Tabs } from '../../shared/ds';
@@ -368,7 +368,7 @@ function RulesView({
                   )}
                   {r.trigger_count > 0 && (
                     <span className="text-[11px] text-ink-muted inline-flex items-center gap-1">
-                      <Activity size={11} /> {r.trigger_count}×
+                      <History size={11} /> {r.trigger_count}×
                     </span>
                   )}
                 </div>
@@ -739,7 +739,7 @@ function HistoryView() {
   if (execs.length === 0)
     return (
       <EmptyState
-        icon={Activity}
+        icon={History}
         title={tr('Aucune exécution', 'No runs yet')}
         description={tr(
           'Chaque fois qu’une règle se déclenche, sa trace apparaît ici : ce qui l’a déclenchée, chaque étape avec sa durée, le résultat, et qui l’a lancée. Vous pourrez rejouer une exécution à l’identique.',

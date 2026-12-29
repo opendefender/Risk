@@ -12,7 +12,16 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { Siren, Trash2, Radio, ShieldAlert, CheckCircle2, Activity, Download } from 'lucide-react';
+import {
+  CheckCircle2,
+  CircleDot,
+  Download,
+  Eye,
+  MessagesSquare,
+  ShieldAlert,
+  Siren,
+  Trash2,
+} from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, EmptyState, softFill } from '../../shared/ui';
 import {
   DataTable,
@@ -140,7 +149,7 @@ export function IncidentsScreen() {
       color: 'var(--accent-500)',
     },
     {
-      icon: Radio,
+      icon: CircleDot,
       label: tr('Ouverts', 'Open'),
       value: stats?.open_incidents ?? 0,
       color: 'var(--critical)',
@@ -312,13 +321,13 @@ export function IncidentsScreen() {
       {
         key: 'open',
         label: tr('Ouvrir', 'Open'),
-        icon: Activity,
+        icon: Eye,
         onSelect: (inc) => setSelected(inc),
       },
       {
         key: 'warroom',
         label: tr('War Room', 'War Room'),
-        icon: Radio,
+        icon: MessagesSquare,
         onSelect: (inc) => navigate(`/incidents/${inc.id}/war-room`),
       },
       {
@@ -380,7 +389,7 @@ export function IncidentsScreen() {
               icon={Download}
               onClick={exportCsv}
             />
-            <Btn label={tr('War Room', 'War Room')} icon={Activity} onClick={openWarRoom} />
+            <Btn label={tr('War Room', 'War Room')} icon={MessagesSquare} onClick={openWarRoom} />
             {canCreate && (
               <Btn
                 label={tr('Déclarer un incident', 'Declare an incident')}

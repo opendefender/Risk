@@ -14,7 +14,7 @@
 // the user to the analyses that are real today (asset dependencies, financial
 // quantification). No gauge, no history, no invented blast radius.
 
-import { Cpu, Atom, Coins } from 'lucide-react';
+import { Network, Coins, FlaskConical } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { PageFrame, PageHeader, Card, PreviewBadge } from '../../shared/ui';
 import { EmptyState } from '../../shared/EmptyState';
@@ -28,9 +28,9 @@ export function SimulationsPage() {
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
   // Real analyses that answer part of the same question today.
-  const alternatives: [typeof Atom, string, string, string][] = [
+  const alternatives: [typeof Network, string, string, string][] = [
     [
-      Atom,
+      Network,
       tr('Cartographie des dépendances', 'Dependency map'),
       tr(
         'Voir quels actifs tombent avec un actif compromis.',
@@ -60,7 +60,7 @@ export function SimulationsPage() {
       <Card style={{ padding: '8px 4px 24px' }}>
         <EmptyState
           variant="first-use"
-          icon={Cpu}
+          icon={FlaskConical}
           title={tr('Le moteur de simulation arrive', 'The simulation engine is on its way')}
           description={tr(
             'Les simulations rejoueront un scénario d’attaque sur votre patrimoine réel pour estimer sa portée et son coût avant qu’il ne se produise. Le moteur n’est pas encore déployé — aucun résultat n’est affiché tant qu’il n’est pas calculé sur vos données.',

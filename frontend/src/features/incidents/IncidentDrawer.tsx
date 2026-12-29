@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { X, Save, Trash2, Activity, Clock, Loader2, ClipboardList } from 'lucide-react';
+import { ClipboardList, Clock, Loader2, MessagesSquare, Save, Trash2, X } from 'lucide-react';
 import { SkeletonRows } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
@@ -376,7 +376,7 @@ export function IncidentDrawer({
               className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             >
-              <Activity size={15} /> {tr('War Room', 'War Room')}
+              <MessagesSquare size={15} /> {tr('War Room', 'War Room')}
             </button>
             <button
               onClick={() => setShowPostMortem(true)}

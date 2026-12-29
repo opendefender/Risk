@@ -10,7 +10,7 @@
 import { useNavigate } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ScanSearch } from 'lucide-react';
+import { PackageSearch } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useI18n } from '../../hooks/useI18n';
@@ -45,7 +45,7 @@ export function PackageScanButton() {
   return (
     <Button
       variant="primary"
-      icon={ScanSearch}
+      icon={PackageSearch}
       loading={run.isPending}
       onClick={() => run.mutate()}
       title={t('vulns.scan.hint')}

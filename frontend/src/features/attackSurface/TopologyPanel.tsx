@@ -13,9 +13,9 @@ import {
   ArrowUpLeft,
   ChevronDown,
   ChevronRight,
-  Crosshair,
   Globe,
   Link2,
+  Waypoints,
   X,
 } from 'lucide-react';
 
@@ -323,7 +323,7 @@ export function NodePanel({
       <div className="grid gap-2 mt-4">
         <Button
           variant={chainOn ? 'secondary' : 'ghost'}
-          icon={Crosshair}
+          icon={Waypoints}
           onClick={onChain}
           aria-pressed={chainOn}
         >

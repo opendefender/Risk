@@ -24,7 +24,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, Database, X, Lightbulb } from 'lucide-react';
+import { BookOpen, ChevronDown, Database, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAssetStore } from '../../hooks/useAssetStore';
@@ -558,7 +558,7 @@ function SuggestionPicker({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-2 text-left"
       >
-        <Lightbulb size={15} className="text-accent" aria-hidden="true" />
+        <BookOpen size={15} className="text-accent" aria-hidden="true" />
         <span className="flex-1 text-[13px] font-medium text-ink">
           {tr(
             'Partir d’un risque courant de votre secteur',
