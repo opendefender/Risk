@@ -109,7 +109,7 @@ export function PreferencesSync() {
             }
             toast.error(
               tRef.current(
-                'messages.themeNotSaved',
+                'common.themeNotSaved',
                 'Theme not saved to your profile: it was restored.',
               ),
             );

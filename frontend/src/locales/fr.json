@@ -46,7 +46,8 @@
         "one": "dont {count} incident ouvert : +{points} pt",
         "other": "dont {count} incidents ouverts : +{points} pt"
       }
-    }
+    },
+    "themeNotSaved": "Thème non enregistré dans votre profil : il a été rétabli."
   },
   "risks": {
     "title": "Registre des Risques",
@@ -246,8 +247,7 @@
     "mitigationAddedSuccess": "Plan d'atténuation ajouté avec succès",
     "mitigationUpdatedSuccess": "Plan d'atténuation mis à jour avec succès",
     "mitigationDeletedSuccess": "Plan d'atténuation supprimé avec succès",
-    "exportCompleted": "Export terminé",
-    "themeNotSaved": "Thème non enregistré dans votre profil : il a été rétabli."
+    "exportCompleted": "Export terminé"
   },
   "filters": {
     "status": "Statut",
