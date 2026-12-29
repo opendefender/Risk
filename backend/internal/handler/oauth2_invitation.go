@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
 	"github.com/opendefender/openrisk/internal/middleware"
@@ -87,7 +88,7 @@ func oauthInvitationFailure(c *fiber.Ctx, code, provider, locale, token string) 
 // is journalled with an address. There is no session yet to take it from.
 func withSSOAuditActor(c *fiber.Ctx) context.Context {
 	return audittrail.WithActor(c.UserContext(), audittrail.Actor{
-		IPAddress: utils.CopyString(c.IP()),
+		IPAddress: clientip.FromFiber(c),
 		UserAgent: utils.CopyString(c.Get(fiber.HeaderUserAgent)),
 		RequestID: utils.CopyString(middleware.RequestID(c)),
 	})
