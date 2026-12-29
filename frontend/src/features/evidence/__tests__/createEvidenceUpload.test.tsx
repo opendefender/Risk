@@ -172,6 +172,53 @@ describe('record evidence: files', () => {
     expect(onRecorded).not.toHaveBeenCalled();
   });
 
+  it('leaving the page mid-upload never sends the next file', async () => {
+    let finish: (v: unknown) => void = () => {};
+    onSubmit.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    const { unmount } = show();
+    drop([pdf('a.pdf'), pdf('b.pdf')]);
+    save();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+
+    unmount();
+    // The first file was already through: its answer must not start the second.
+    await act(async () => finish({}));
+
+    expect(onSubmit.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onRecorded).not.toHaveBeenCalled();
+  });
+
+  it('takes a file dropped beside the zone instead of letting the browser open it', () => {
+    show();
+    const notPrevented = fireEvent.drop(screen.getByRole('dialog'), {
+      dataTransfer: { types: ['Files'], files: [pdf('a.pdf')] },
+    });
+    expect(notPrevented).toBe(false);
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('finishes when the only unsaved file is removed after a partial success', async () => {
+    onSubmit.mockImplementation(async (input) => {
+      if (input.file?.name === 'b.pdf') throw new Error('refused');
+    });
+    show();
+    drop([pdf('a.pdf'), pdf('b.pdf')]);
+    save();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove b.pdf' }));
+    expect(onRecorded).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it('keeps the live region in place before there is anything to say', async () => {
+    onSubmit.mockImplementation(() => new Promise(() => {}));
+    show();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    drop([pdf('a.pdf')]);
+    save();
+    await waitFor(() => expect(status).toHaveTextContent('0 of 1 files saved'));
+  });
+
   it('still records evidence without a file', async () => {
     show();
     fireEvent.change(screen.getByPlaceholderText(/Penetration test/), {

@@ -2788,6 +2788,12 @@
     },
     "extendValidityDate": "Nouvelle date de validité",
     "upload": {
+      "files": "Fichiers",
+      "nothingAttached": "Ajoutez un fichier, un lien ou une description : sans quoi cette preuve ne prouve rien.",
+      "controlsSelected": {
+        "one": "{count} contrôle sélectionné",
+        "other": "{count} contrôles sélectionnés"
+      },
       "choose": "Choisir des fichiers, ou les déposer ici",
       "drop": "Déposez les fichiers ici",
       "hint": "Facultatif : une preuve peut être un lien ou une déclaration écrite. 3 Mo maximum par fichier.",
@@ -2796,7 +2802,7 @@
       "remove": "Retirer {name}",
       "progress": "Envoi de {name}",
       "queued": "En attente",
-      "uploading": "{percent} %",
+      "uploading": "{percent} %",
       "saving": "Enregistrement…",
       "done": "Enregistré",
       "failed": "Non enregistré",

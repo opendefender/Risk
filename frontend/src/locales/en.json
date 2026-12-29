@@ -2788,6 +2788,12 @@
     },
     "extendValidityDate": "New validity date",
     "upload": {
+      "files": "Files",
+      "nothingAttached": "Add a file, a link or a description. Without one, this evidence proves nothing.",
+      "controlsSelected": {
+        "one": "{count} control selected",
+        "other": "{count} controls selected"
+      },
       "choose": "Choose files, or drop them here",
       "drop": "Drop the files here",
       "hint": "Optional: evidence can be a link or a written statement. 3 MB at most per file.",

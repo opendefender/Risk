@@ -9,7 +9,7 @@
 // three, because a row asserting a control is covered by nothing is worse than
 // no row.
 
-import { useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { X, Paperclip } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
@@ -50,6 +50,9 @@ export function CreateEvidenceModal({
   const [pending, setPending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  // Leaving the page takes the dialog away without closing it. The files still
+  // waiting must not go out then, possibly under another session.
+  useEffect(() => () => abort.current?.abort(), []);
   const [frameworkId, setFrameworkId] = useState('');
   const [controlIds, setControlIds] = useState<string[]>(presetControlIds ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +89,8 @@ export function CreateEvidenceModal({
     };
     try {
       if (items.length === 0) {
-        await onSubmit({ ...shared, title: title.trim() });
+        await onSubmit({ ...shared, title: title.trim() }, { signal: controller.signal });
+        if (controller.signal.aborted) return;
         onRecorded(1);
         return;
       }
@@ -117,10 +121,18 @@ export function CreateEvidenceModal({
       }
       if (saved === items.length) onRecorded(saved);
     } catch (e) {
+      if (controller.signal.aborted) return;
       setError(apiErrorMessage(e) || (e instanceof Error ? e.message : String(e)));
     } finally {
       setPending(false);
     }
+  }
+
+  /** Dropping the last unsaved file after a partial success finishes the job. */
+  function removeFile(id: string) {
+    const left = items.filter((i) => i.id !== id);
+    setItems(left);
+    if (left.length > 0 && left.every((i) => i.status === 'done')) onRecorded(left.length);
   }
 
   /** Closing stops the file in flight and the ones still waiting. */
@@ -223,13 +235,15 @@ export function CreateEvidenceModal({
           </Field>
 
           <div>
-            <p className="block text-[13px] font-medium text-ink mb-1">{tr('Fichiers', 'Files')}</p>
+            <p className="block text-[13px] font-medium text-ink mb-1">
+              {t('evidence.upload.files')}
+            </p>
             <EvidenceFilePicker
               items={items}
               dragging={dragging}
               disabled={pending}
               onPick={(files) => setItems((prev) => addFiles(prev, files))}
-              onRemove={(id) => setItems((prev) => prev.filter((i) => i.id !== id))}
+              onRemove={removeFile}
             />
           </div>
 
@@ -328,17 +342,14 @@ export function CreateEvidenceModal({
             {controlIds.length > 0 ? (
               <p className="text-[12px] text-ink-muted mt-1.5">
                 <Paperclip size={12} className="inline mr-1" />
-                {controlIds.length} {tr('contrôle(s) sélectionné(s)', 'control(s) selected')}
+                {t('evidence.upload.controlsSelected', { count: controlIds.length })}
               </p>
             ) : null}
           </Field>
 
           {!substance ? (
             <p className="text-[12.5px]" style={{ color: 'var(--medium)' }}>
-              {tr(
-                'Ajoutez un fichier, un lien ou une description : sans quoi cette preuve ne prouve rien.',
-                'Add a file, a link or a description — without one this evidence proves nothing.',
-              )}
+              {t('evidence.upload.nothingAttached')}
             </p>
           ) : null}
           {error ? (
@@ -358,7 +369,7 @@ export function CreateEvidenceModal({
             onClick={submit}
             label={
               pending
-                ? tr('Enregistrement…', 'Saving…')
+                ? t('evidence.upload.saving')
                 : failed
                   ? t('evidence.upload.retry')
                   : tr('Enregistrer', 'Save')

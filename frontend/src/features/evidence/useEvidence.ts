@@ -79,7 +79,8 @@ export function useCreateEvidence() {
       options?: EvidenceUploadOptions;
     }) => evidenceService.create(input, options),
     retry: false,
-    onSuccess: () => invalidateEvidenceQueries(queryClient),
+    // On settle, not on success: an upload stopped midway may already be saved.
+    onSettled: () => invalidateEvidenceQueries(queryClient),
   });
 }
 

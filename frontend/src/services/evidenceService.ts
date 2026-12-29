@@ -67,15 +67,19 @@ export const evidenceService = {
       });
       return data;
     }
-    const { data } = await api.post<Evidence>('/evidence', {
-      title: input.title,
-      type: input.type,
-      description: input.description,
-      external_url: input.external_url,
-      collected_at: input.collected_at,
-      valid_until: input.valid_until,
-      control_ids: input.control_ids ?? [],
-    });
+    const { data } = await api.post<Evidence>(
+      '/evidence',
+      {
+        title: input.title,
+        type: input.type,
+        description: input.description,
+        external_url: input.external_url,
+        collected_at: input.collected_at,
+        valid_until: input.valid_until,
+        control_ids: input.control_ids ?? [],
+      },
+      { signal: options.signal },
+    );
     return data;
   },
 

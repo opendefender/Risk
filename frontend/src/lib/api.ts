@@ -188,9 +188,10 @@ api.interceptors.response.use(
     if (error.response) {
       // The backend answered — the connection is fine even if the answer is 4xx.
       markApiSuccess();
-    } else {
+    } else if (!axios.isCancel(error)) {
       // No response at all: refused, timed out, DNS, CORS. That is a real
       // connection fault, and the only thing the status dot may go amber for.
+      // A request we cancelled ourselves says nothing about the connection.
       markApiFailure();
     }
 
