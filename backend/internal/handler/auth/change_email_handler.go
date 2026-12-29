@@ -14,6 +14,7 @@ import (
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 )
@@ -71,7 +72,7 @@ func (h *EmailChangeHandler) RequestChange(c *fiber.Ctx) error {
 		NewEmail:        req.NewEmail,
 		CurrentPassword: req.CurrentPassword,
 		Locale:          locale,
-		IP:              c.IP(),
+		IP:              clientip.FromFiber(c),
 		UserAgent:       c.Get("User-Agent"),
 		BaseURL:         h.baseURL,
 	})
@@ -141,7 +142,7 @@ func (h *EmailChangeHandler) ConfirmChange(c *fiber.Ctx) error {
 	out, err := h.confirm.Execute(c.UserContext(), appauth.ConfirmEmailChangeInput{
 		Token:     req.Token,
 		Locale:    locale,
-		IP:        c.IP(),
+		IP:        clientip.FromFiber(c),
 		UserAgent: c.Get("User-Agent"),
 	})
 
