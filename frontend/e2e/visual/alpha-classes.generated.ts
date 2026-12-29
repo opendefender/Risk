@@ -17,9 +17,9 @@
 
 export const ALPHA_CLASSES = [
   'bg-danger/10',
+  'bg-accent/10',
   'ring-primary/40',
   'ring-primary/50',
-  'bg-accent/10',
   'bg-primary/10',
   'bg-success/10',
   'bg-surface-1/5',

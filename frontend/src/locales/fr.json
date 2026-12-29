@@ -2864,7 +2864,40 @@
       "derivation": "L'assurance part de la méthode de collecte, un niveau plus bas si la signature n'est pas vérifiée, deux niveaux plus bas sans signature.",
       "methodUnknown": "Méthode inconnue"
     },
-    "extendValidityDate": "Nouvelle date de validité"
+    "extendValidityDate": "Nouvelle date de validité",
+    "upload": {
+      "files": "Fichiers",
+      "nothingAttached": "Ajoutez un fichier, un lien ou une description : sans quoi cette preuve ne prouve rien.",
+      "controlsSelected": {
+        "one": "{count} contrôle sélectionné",
+        "other": "{count} contrôles sélectionnés"
+      },
+      "choose": "Choisir des fichiers, ou les déposer ici",
+      "drop": "Déposez les fichiers ici",
+      "hint": "Facultatif : une preuve peut être un lien ou une déclaration écrite. 3 Mo maximum par fichier.",
+      "manyHint": "Chaque fichier est enregistré comme une preuve distincte, avec les mêmes informations.",
+      "titleManyHint": "Avec plusieurs fichiers, le nom du fichier est ajouté à l'intitulé.",
+      "remove": "Retirer {name}",
+      "progress": "Envoi de {name}",
+      "queued": "En attente",
+      "uploading": "{percent} %",
+      "saving": "Enregistrement…",
+      "done": "Enregistré",
+      "failed": "Non enregistré",
+      "tooLarge": "Ce fichier dépasse 3 Mo.",
+      "empty": "Ce fichier est vide.",
+      "removeRefused": "Retirez les fichiers qui ne peuvent pas être envoyés avant d'enregistrer.",
+      "summary": {
+        "one": "Fichier enregistré : {done} sur {count}",
+        "other": "Fichiers enregistrés : {done} sur {count}"
+      },
+      "partial": "Certains fichiers n'ont pas été enregistrés. Ceux qui le sont déjà ne seront pas renvoyés.",
+      "retry": "Réessayer",
+      "recorded": {
+        "one": "Preuve enregistrée",
+        "other": "{count} preuves enregistrées"
+      }
+    }
   },
   "boardReport": {
     "generate": {
