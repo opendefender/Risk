@@ -21,10 +21,17 @@ export interface Incident {
   source: string;
   external_id?: string;
   reported_by: string;
+  /** Resolved server-side from reported_by; absent for a legacy free-text value. */
+  reported_by_name?: string;
+  /** reported_by is a user id that no account holds any more. */
+  reported_by_deleted?: boolean;
   assigned_to?: string;
   risk_id?: number | null;
   risk_ids?: string[] | null;
   asset_ids?: string[] | null;
+  control_ids?: string[] | null;
+  /** Names of the linked records; on the detail read only (#1933). */
+  links?: IncidentLinks;
   stakeholders?: IncidentStakeholder[] | null;
   origin: IncidentOrigin;
   origin_rule_id?: string | null;
@@ -35,6 +42,27 @@ export interface Incident {
   resolved_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** One linked record as the sheet shows it (#1933). `deleted`: the id stays on
+ *  the incident, the record is gone. */
+export interface IncidentLink {
+  id: string;
+  label: string;
+  deleted?: boolean;
+}
+
+export interface IncidentLinks {
+  risks: IncidentLink[];
+  assets: IncidentLink[];
+  controls: IncidentLink[];
+}
+
+/** PUT /incidents/:id/links. A list left out stays as it is. */
+export interface UpdateIncidentLinksInput {
+  risk_ids?: string[];
+  asset_ids?: string[];
+  control_ids?: string[];
 }
 
 export type IncidentOrigin = 'manual' | 'automation' | 'scanner' | 'cti' | 'integration';
@@ -179,6 +207,10 @@ export interface IncidentListParams {
   type?: string;
   limit?: number;
   offset?: number;
+  /** Incidents linked to this risk, asset or control (#1933). */
+  risk_id?: string;
+  asset_id?: string;
+  control_id?: string;
 }
 
 export interface CreateIncidentInput {
@@ -214,6 +246,11 @@ export interface IncidentTimelineEvent {
 export const incidentService = {
   list: async (params: IncidentListParams = {}): Promise<IncidentListResponse> => {
     const response = await api.get<IncidentListResponse>('/incidents', { params });
+    return response.data;
+  },
+
+  updateLinks: async (id: number, input: UpdateIncidentLinksInput): Promise<Incident> => {
+    const response = await api.put<Incident>(`/incidents/${id}/links`, input);
     return response.data;
   },
 
@@ -308,6 +345,7 @@ export async function exportIncidentsCsv(params: IncidentListParams = {}): Promi
     ['status', (i) => i.status],
     ['source', (i) => i.source],
     ['reported_by', (i) => i.reported_by],
+    ['reported_by_name', (i) => i.reported_by_name],
     ['assigned_to', (i) => i.assigned_to],
     ['resolution', (i) => i.resolution],
     ['created_at', (i) => i.created_at],

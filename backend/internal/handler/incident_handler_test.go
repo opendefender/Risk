@@ -19,6 +19,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/internal/service"
 	"github.com/opendefender/openrisk/internal/testsupport/testdb"
 )
@@ -43,8 +44,12 @@ func buildIncidentApp(t *testing.T, db *gorm.DB, tenantID uuid.UUID) *fiber.App 
 
 	app := fiber.New()
 	app.Use(func(c *fiber.Ctx) error {
+		uid := uuid.New()
 		c.Locals("tenant_id", tenantID.String())
-		c.Locals("user_id", uuid.New().String())
+		c.Locals("user_id", uid.String())
+		// What the auth middleware sets in production: CreateIncident takes
+		// the reporter from here and refuses a request without one (#1878).
+		middleware.SetContext(c, &middleware.RequestContext{UserID: uid, OrganizationID: tenantID})
 		return c.Next()
 	})
 	g := app.Group("/incidents")
@@ -53,6 +58,7 @@ func buildIncidentApp(t *testing.T, db *gorm.DB, tenantID uuid.UUID) *fiber.App 
 	g.Get("", h.ListIncidents)
 	g.Get("/:id", h.GetIncident)
 	g.Put("/:id", h.UpdateIncident)
+	g.Put("/:id/links", h.UpdateIncidentLinks)
 	g.Delete("/:id", h.DeleteIncident)
 	g.Get("/:id/timeline", h.GetIncidentTimeline)
 	g.Post("/:id/actions", h.CreateIncidentAction)

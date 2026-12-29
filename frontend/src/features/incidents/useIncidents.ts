@@ -5,19 +5,15 @@
 // list and the stats so the KPI header and the table stay in sync.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  useQuery,
-  useQueries,
-  useMutation,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { riskService } from '../../services/riskService';
 import {
   incidentService,
   type CreateIncidentInput,
   type IncidentListParams,
   type UpdateIncidentInput,
+  type UpdateIncidentLinksInput,
+  type Incident,
   type PostMortemInput,
   type PostMortemView,
   type CreateIncidentActionInput,
@@ -39,6 +35,41 @@ export function useIncident(id: number | undefined) {
     queryKey: [...INCIDENTS_KEY, 'detail', id],
     queryFn: () => incidentService.get(id as number),
     enabled: !!id,
+  });
+}
+
+/**
+ * Replaces an incident's links from its sheet (#1933). Optimistic: the sheet
+ * shows the new lists at once, and the previous detail comes back if the
+ * server refuses.
+ */
+export function useUpdateIncidentLinks(id: number) {
+  const qc = useQueryClient();
+  const detailKey = [...INCIDENTS_KEY, 'detail', id];
+  return useMutation({
+    mutationFn: (input: UpdateIncidentLinksInput) => incidentService.updateLinks(id, input),
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: detailKey });
+      const previous = qc.getQueryData<Incident>(detailKey);
+      if (previous) {
+        qc.setQueryData<Incident>(detailKey, {
+          ...previous,
+          risk_ids: input.risk_ids ?? previous.risk_ids,
+          asset_ids: input.asset_ids ?? previous.asset_ids,
+          control_ids: input.control_ids ?? previous.control_ids,
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _input, ctx) => {
+      if (ctx?.previous) qc.setQueryData(detailKey, ctx.previous);
+    },
+    onSuccess: (fresh) => {
+      qc.setQueryData(detailKey, fresh);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: INCIDENTS_KEY });
+    },
   });
 }
 
@@ -194,14 +225,24 @@ export function usePostMortemMutations(id: number | null) {
  * or the request failed) keeps its id so the choice stays visible.
  */
 export function useLinkedRisks(riskIds: readonly string[]) {
-  const results = useQueries({
-    queries: riskIds.map((rid) => ({
-      queryKey: ['risks', 'detail', rid],
-      queryFn: () => riskService.getRisk(rid),
-      staleTime: 5 * 60 * 1000,
-    })),
+  // One query over the whole list rather than useQueries: useQueries is not
+  // used anywhere else, and importing it pushed react-query's preloaded chunk
+  // past the 180 KB initial budget (#1941). A risk that fails to load is
+  // simply left without a title.
+  const { data } = useQuery({
+    queryKey: ['risks', 'titles', [...riskIds].sort()],
+    queryFn: async () => {
+      const settled = await Promise.allSettled(riskIds.map((rid) => riskService.getRisk(rid)));
+      const titles: Record<string, string> = {};
+      settled.forEach((r, i) => {
+        if (r.status === 'fulfilled' && r.value?.title) titles[riskIds[i]] = r.value.title;
+      });
+      return titles;
+    },
+    enabled: riskIds.length > 0,
+    staleTime: 5 * 60 * 1000,
   });
-  return riskIds.map((rid, i) => ({ id: rid, title: results[i]?.data?.title ?? null }));
+  return riskIds.map((rid) => ({ id: rid, title: data?.[rid] ?? null }));
 }
 
 export type AutosaveState =

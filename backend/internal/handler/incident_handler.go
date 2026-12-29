@@ -46,9 +46,13 @@ func (h *IncidentHandler) CreateIncident(c *fiber.Ctx) error {
 	tenantID := safeGetString(c, "tenant_id")
 	// A declaration made through the API is always attributed to the caller: a
 	// client must not be able to file an incident under someone else's name.
-	if uid := userID(c); uid != uuid.Nil {
-		req.ReportedBy = uid.String()
+	// Fail closed (#1878): the reporter is now resolved to a name, so a body
+	// value kept here would let a caller read any user's name back.
+	uid := userID(c)
+	if uid == uuid.Nil {
+		return writeAppError(c, domain.NewUnauthorizedError("no user"))
 	}
+	req.ReportedBy = uid.String()
 	// Only automatic producers set an origin, and they do not come through this
 	// route. Anything arriving here is a human declaration.
 	req.Origin = domain.OriginManual
@@ -76,11 +80,13 @@ func (h *IncidentHandler) GetIncident(c *fiber.Ctx) error {
 
 	tenantID := safeGetString(c, "tenant_id")
 
-	incident, err := h.incidentService.GetIncident(tenantID, uint(incidentID))
+	// The sheet reads this: it carries the names of the linked records (#1933).
+	incident, err := h.incidentService.GetIncidentDetail(tenantID, uint(incidentID))
 	if err != nil {
-		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"error": "Incident not found",
-		})
+		if errors.Is(err, domain.ErrNotFound) {
+			return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "Incident not found"})
+		}
+		return writeAppError(c, err)
 	}
 
 	return c.JSON(incident)
@@ -103,6 +109,20 @@ func (h *IncidentHandler) ListIncidents(c *fiber.Ctx) error {
 		if riskID, err := strconv.ParseUint(riskIDStr, 10, 32); err == nil {
 			rid := uint(riskID)
 			query.RiskID = &rid
+		} else if id, err := uuid.Parse(riskIDStr); err == nil {
+			// #1933: risks are UUID-keyed; the incidents that name this one.
+			query.LinkedRiskID = id.String()
+		} else {
+			return writeAppError(c, domain.NewValidationError("risk_id must be a risk id"))
+		}
+	}
+	for param, dst := range map[string]*string{"asset_id": &query.LinkedAssetID, "control_id": &query.LinkedControlID} {
+		if raw := c.Query(param); raw != "" {
+			id, err := uuid.Parse(raw)
+			if err != nil {
+				return writeAppError(c, domain.NewValidationError(param+" must be a UUID"))
+			}
+			*dst = id.String()
 		}
 	}
 
@@ -151,6 +171,28 @@ func (h *IncidentHandler) UpdateIncident(c *fiber.Ctx) error {
 		return writeAppError(c, err)
 	}
 
+	return c.JSON(incident)
+}
+
+// UpdateIncidentLinks replaces the risks, assets and controls of an incident
+// PUT /incidents/:id/links (#1933)
+func (h *IncidentHandler) UpdateIncidentLinks(c *fiber.Ctx) error {
+	incidentID, err := strconv.ParseUint(c.Params("id"), 10, 32)
+	if err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid incident ID"})
+	}
+	var req domain.IncidentLinksUpdateRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+	actor := ""
+	if uid := userID(c); uid != uuid.Nil {
+		actor = uid.String()
+	}
+	incident, err := h.incidentService.UpdateIncidentLinks(safeGetString(c, "tenant_id"), uint(incidentID), req, actor)
+	if err != nil {
+		return writeAppError(c, err)
+	}
 	return c.JSON(incident)
 }
 
