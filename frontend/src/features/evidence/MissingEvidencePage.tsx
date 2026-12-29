@@ -28,6 +28,7 @@ import { EmptyState } from '../../shared/EmptyState';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useToast } from '../../hooks/useToast';
+import { useI18n } from '../../hooks/useI18n';
 import { useMissingEvidence, useCreateEvidence } from './useEvidence';
 import { MISSING_KIND_META } from './evidenceMeta';
 import { CreateEvidenceModal } from './CreateEvidenceModal';
@@ -44,6 +45,7 @@ const FILTERS: { key: 'all' | MissingKind; fr: string; en: string }[] = [
 export function MissingEvidencePage() {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -245,10 +247,9 @@ export function MissingEvidencePage() {
         <CreateEvidenceModal
           presetControlIds={[collecting.control_id]}
           onClose={() => setCollecting(null)}
-          pending={createEvidence.isPending}
-          onSubmit={async (input) => {
-            await createEvidence.mutateAsync(input);
-            toast.success(tr('Preuve enregistrée', 'Evidence recorded'));
+          onSubmit={(input, options) => createEvidence.mutateAsync({ input, options })}
+          onRecorded={(count) => {
+            toast.success(t('evidence.upload.recorded', { count }));
             setCollecting(null);
           }}
         />

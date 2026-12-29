@@ -63,6 +63,26 @@ test('a PDF added from the library downloads back identical', async ({ page }) =
   expect(sha256(fs.readFileSync(await download.path()))).toBe(sha256(pdf));
 });
 
+test('several files dropped together are each recorded', async ({ page }) => {
+  const stamp = `${Date.now()}-${randomBytes(3).toString('hex')}`;
+  const names = [`drop-a-${stamp}.txt`, `drop-b-${stamp}.txt`];
+
+  const dialog = await openRecordDialog(page);
+  const dataTransfer = await page.evaluateHandle((files) => {
+    const dt = new DataTransfer();
+    for (const name of files) dt.items.add(new File([`proof ${name}`], name, { type: 'text/plain' }));
+    return dt;
+  }, names);
+  await dialog.getByTestId('evidence-dropzone').dispatchEvent('drop', { dataTransfer });
+  await expect(dialog.getByTestId('evidence-file')).toHaveCount(2);
+
+  await dialog.getByRole('button', { name: /^(Enregistrer|Save)$/ }).click();
+  await expect(dialog).toBeHidden();
+  for (const name of names) {
+    await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
+  }
+});
+
 test('evidence without a file is still recorded', async ({ page }) => {
   const title = `E2E evidence link ${Date.now()}-${randomBytes(3).toString('hex')}`;
 
