@@ -24,15 +24,10 @@ import {
 import { Btn, Card } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { usePostMortem, usePostMortemMutations } from './useIncidents';
+import { postMortemFieldLabel } from './incidentMeta';
+import { useEscapeToClose } from '../../shared/useBackTo';
 import type { CorrectiveAction, PostMortemTimelineEntry, PostMortemInput } from './incidentService';
 
-const FIELD_LABEL: Record<string, { fr: string; en: string }> = {
-  summary: { fr: 'Résumé', en: 'Summary' },
-  root_cause: { fr: 'Cause racine', en: 'Root cause' },
-  impact: { fr: 'Impact', en: 'Impact' },
-  timeline: { fr: 'Chronologie', en: 'Timeline' },
-  corrective_actions: { fr: 'Actions correctives', en: 'Corrective actions' },
-};
 
 export function PostMortemPanel({
   incidentId,
@@ -41,6 +36,9 @@ export function PostMortemPanel({
   incidentId: number;
   onClose: () => void;
 }) {
+  // Esc closes the review only, not whatever opened it (#1937): registered
+  // after its opener, so it sits on top of the shared Esc stack.
+  useEscapeToClose(true, onClose);
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { data: view, isLoading } = usePostMortem(incidentId);
@@ -153,7 +151,7 @@ export function PostMortemPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-70 flex justify-end"
       style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
     >
       {/* Announced as a dialog and named by its heading. */}
@@ -510,7 +508,7 @@ export function PostMortemPanel({
                   )}
                   <strong style={{ color: 'var(--fg-primary)' }}>
                     {missing
-                      .map((m) => (lang === 'fr' ? FIELD_LABEL[m]?.fr : FIELD_LABEL[m]?.en) ?? m)
+                      .map((m) => postMortemFieldLabel(m, lang))
                       .join(' · ')}
                   </strong>
                 </div>

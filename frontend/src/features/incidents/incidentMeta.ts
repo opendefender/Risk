@@ -49,3 +49,18 @@ export const PRIORITY_CODE: Record<IncidentSeverity, string> = {
 
 /** "INC-007": the reference an incident is quoted by in banners and lists. */
 export const incidentRef = (id: number) => `INC-${String(id).padStart(3, '0')}`;
+
+// Field keys the post-mortem API lists in `missing`, as a reviewer reads them.
+const POST_MORTEM_FIELD_LABEL: Record<string, { fr: string; en: string }> = {
+  summary: { fr: 'Résumé', en: 'Summary' },
+  root_cause: { fr: 'Cause racine', en: 'Root cause' },
+  impact: { fr: 'Impact', en: 'Impact' },
+  timeline: { fr: 'Chronologie', en: 'Timeline' },
+  corrective_actions: { fr: 'Actions correctives', en: 'Corrective actions' },
+};
+
+export function postMortemFieldLabel(key: string, lang: string): string {
+  const label = POST_MORTEM_FIELD_LABEL[key];
+  if (!label) return key;
+  return lang === 'fr' ? label.fr : label.en;
+}
