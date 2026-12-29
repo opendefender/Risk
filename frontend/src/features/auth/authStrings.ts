@@ -171,6 +171,8 @@ export interface AuthCopy {
   registerConflictSignIn: string;
   registerConflictReset: string;
   registerFailed: string;
+  registerSetupPending: string;
+  registerSetupPendingLink: string;
 
   // Forgot password
   forgotTitle: string;
@@ -299,6 +301,9 @@ const fr: AuthCopy = {
   registerConflictSignIn: 'Se connecter avec cette adresse',
   registerConflictReset: 'Mot de passe oublié ?',
   registerFailed: 'La création du compte a échoué. Réessayez dans un instant.',
+  registerSetupPending:
+    "L'installation n'a pas encore d'administrateur : l'inscription est fermée tant qu'il n'est pas créé.",
+  registerSetupPendingLink: 'Créer le compte administrateur',
 
   forgotTitle: 'Mot de passe oublié',
   forgotSubtitle: 'Indiquez votre e-mail : nous vous enverrons un lien pour en choisir un nouveau.',
@@ -434,6 +439,9 @@ const en: AuthCopy = {
   registerConflictSignIn: 'Sign in with this address',
   registerConflictReset: 'Forgot password?',
   registerFailed: "We couldn't create your account. Please try again shortly.",
+  registerSetupPending:
+    'This install has no administrator yet: sign-up is closed until it is created.',
+  registerSetupPendingLink: 'Create the administrator account',
 
   forgotTitle: 'Forgot your password',
   forgotSubtitle: 'Enter your email and we’ll send a link to choose a new one.',

@@ -20,6 +20,7 @@ import { authCopy, providerLabel, type OAuthErrorCode } from './authStrings';
 import { challengeMFA, setupMFA, verifyMFA } from './authService';
 import { classifyChallengeRefusal, minutesToWait } from './challengeRefusal';
 import { OtpField, sanitiseCode } from '../../shared/ds';
+import { useSetupRedirect } from '../setup/useSetupRedirect';
 import { AuthLayout } from './AuthLayout';
 import { cascade, usePrefersReducedMotion } from './motion';
 import { PasswordStrength } from './PasswordStrength';
@@ -35,6 +36,8 @@ const OAUTH_PROVIDERS: { id: 'google' | 'github' | 'azure'; label: string }[] = 
 ];
 
 export function AuthScreen({ initialView = 'login' }: { initialView?: View }) {
+  // While the install has no administrator there is nobody to sign in as (#1917).
+  useSetupRedirect();
   const [view, setView] = useState<View>(initialView);
   // Why the login form is showing, when another screen sent the user to it:
   // a challenge that cannot take another code ends on the password (#872).
@@ -757,6 +760,9 @@ function RegisterForm({
   // from `email` so editing the field clears the offer rather than pointing
   // sign-in at an address nobody checked.
   const [existing, setExisting] = useState('');
+  // The server refused sign-up because first-administrator setup is pending
+  // (#1917). A 403 with its own code, never read as a session problem.
+  const [setupPending, setSetupPending] = useState(false);
   // Comes from the shared policy meter, which defers to the server.
   const [acceptable, setAcceptable] = useState(false);
 
@@ -821,7 +827,11 @@ function RegisterForm({
       const wait = throttleMinutes(err);
       // Only an email conflict may be told as one (#687). Any other 409 — a
       // username taken, say — shows what the server actually said.
-      if (wait !== undefined) {
+      setSetupPending(false);
+      if (status === 403 && body?.code === 'setup_pending') {
+        setError(copy.registerSetupPending);
+        setSetupPending(true);
+      } else if (wait !== undefined) {
         // Sign-up or the sign-in right after it was throttled (#688). Saying
         // "registration failed" here sent people to retry, which only extended
         // the wait.
@@ -867,6 +877,15 @@ function RegisterForm({
       </div>
 
       <ErrorBanner>{error}</ErrorBanner>
+      {setupPending && (
+        <Link
+          to="/setup"
+          data-testid="register-setup-link"
+          className="block -mt-2 mb-4 text-[12.5px] font-semibold"
+        >
+          {copy.registerSetupPendingLink}
+        </Link>
+      )}
       {existing && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 -mt-2 mb-4 text-[12.5px] font-medium">
           <button

@@ -98,6 +98,9 @@ const SSOCompleteScreen = lazyScreen(() =>
 const SwitchOrgMFAScreen = lazyScreen(() =>
   import('./features/auth/SwitchOrgMFAScreen').then((m) => ({ default: m.SwitchOrgMFAScreen })),
 );
+const SetupScreen = lazyScreen(() =>
+  import('./features/setup/SetupScreen').then((m) => ({ default: m.SetupScreen })),
+);
 const ResetPasswordScreen = lazyScreen(() =>
   import('./features/auth/ResetPasswordScreen').then((m) => ({ default: m.ResetPasswordScreen })),
 );
@@ -652,6 +655,9 @@ function App() {
             and the reset link in the email lands directly on /reset-password. */}
           <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
           <Route path="/reset-password" element={<ResetPasswordScreen />} />
+          {/* First-administrator setup (#1917). Public: nobody can be signed in
+            while no user exists. The server closes it once one does. */}
+          <Route path="/setup" element={<SetupScreen />} />
           {/* SSO landing (#803). Public: the user holds session cookies but the
             SPA has no profile yet, so ProtectedRoute would bounce them to /login.
             The screen loads the session from the cookies and moves on. */}

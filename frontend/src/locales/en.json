@@ -2803,5 +2803,53 @@
       "by": "Approved by {name} on {date}.",
       "on": "Approved on {date}."
     }
+  },
+  "setup": {
+    "title": "Create your administrator account",
+    "subtitle": "This install has no administrator yet. Create the first one with the one-time setup token. This page closes for good once the account exists.",
+    "checking": "Checking whether setup is open",
+    "statusError": {
+      "title": "Setup status unavailable",
+      "body": "We could not reach the server to check whether setup is open. Check that the backend is running, then try again.",
+      "retry": "Try again"
+    },
+    "fields": {
+      "token": "Setup token",
+      "tokenHelp": "The token is in a file on the server, never in a log: the server log prints the path of that file. By default it is secrets/setup_token; in the self-hosted compose file and the Helm chart it is /app/uploads/.setup/setup_token.",
+      "fullName": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "showPassword": "Show the password",
+      "hidePassword": "Hide the password",
+      "organization": "Organisation name"
+    },
+    "submit": "Create the administrator account",
+    "submitting": "Creating the account...",
+    "backToSignIn": "Back to sign in",
+    "success": {
+      "title": "Administrator account created",
+      "body": "You can now sign in as {email}.",
+      "signIn": "Go to sign in"
+    },
+    "errors": {
+      "tokenRequired": "Enter the setup token.",
+      "tokenInvalid": "This setup token is not valid. Check the file on the server and try again.",
+      "fullNameRequired": "Enter your full name.",
+      "fullNameTooLong": "The full name must be 200 characters or fewer.",
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Choose a password.",
+      "passwordWeak": "This password does not meet the password policy. See the reasons below.",
+      "passwordNotAcceptable": "This password does not meet the password policy yet. See the reasons below.",
+      "organizationRequired": "Enter the organisation name.",
+      "organizationTooLong": "The organisation name must be 200 characters or fewer.",
+      "invalidFields": "The full name and the organisation name are required and must be 200 characters or fewer.",
+      "invalidRequest": "The server could not read the form. Reload the page and try again.",
+      "rateLimited": "Too many attempts. Try again in {minutes} min.",
+      "rateLimitedNoWait": "Too many attempts. Wait a few minutes and try again.",
+      "generic": "The account could not be created. Nothing was spent: your setup token is still valid. Try again.",
+      "alreadyDone": "An administrator account already exists. Sign in instead.",
+      "notAvailable": "Setup is closed on this install. Sign in instead."
+    }
   }
 }

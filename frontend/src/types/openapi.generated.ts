@@ -321,6 +321,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is the first-administrator setup open?
+         * @description Public. Answers `needs_setup: true` only while the install has no user at all and a one-time setup token is waiting on the server. It returns nothing else: not the token, not where it is stored. The web app calls it to decide between `/setup` and `/login`. Limited to 120 per 5 minutes per IP.
+         */
+        get: operations["getSetupStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the first administrator
+         * @description Public, for installs that booted without `INITIAL_ADMIN_EMAIL`. The credential is the one-time setup token the server wrote to `SETUP_TOKEN_FILE` (mode 0600), compared in constant time. Creates the user, the organization and the root membership in one transaction, only while the users table is empty: of two concurrent requests exactly one wins and the other gets `setup_already_done`. On success the token file is deleted. No session is issued: the client then signs in with /auth/login. Once a user exists the route answers `setup_not_available` (404) whatever the body says. Limited to 15 per 5 minutes per IP, shared with /auth/password/reset. A wrong token is 403, not 401, so the client does not read it as an expired session.
+         */
+        post: operations["completeSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oauth2/login/{provider}": {
         parameters: {
             query?: never;
@@ -5900,6 +5940,44 @@ export interface components {
             /** @description Seconds */
             retry_after?: number;
         };
+        SetupStatus: {
+            needs_setup: boolean;
+        };
+        SetupAdminInput: {
+            /** @description The one-time setup token read from the server's SETUP_TOKEN_FILE */
+            token: string;
+            full_name: string;
+            /**
+             * Format: email
+             * @description Normalised (trimmed, lower case) by the server
+             */
+            email: string;
+            /**
+             * Format: password
+             * @description Must satisfy the shared password policy
+             */
+            password: string;
+            organization_name: string;
+            /**
+             * @description Language of the error messages
+             * @enum {string}
+             */
+            locale?: "fr" | "en";
+        };
+        SetupAdminCreated: {
+            /**
+             * Format: email
+             * @description The normalised address to sign in with
+             */
+            email: string;
+        };
+        SetupError: {
+            /** @description Human-readable message */
+            error: string;
+            /** @enum {string} */
+            code: "setup_not_available" | "invalid_setup_token" | "invalid_email" | "invalid_fields" | "weak_password" | "setup_already_done" | "invalid_request" | "internal_error";
+            assessment?: components["schemas"]["PasswordAssessment"];
+        };
         TokenPair: {
             access_token?: string;
             refresh_token?: string;
@@ -6758,6 +6836,15 @@ export interface operations {
                     "application/json": components["schemas"]["AuthError"];
                 };
             };
+            /** @description `setup_pending`: the install has no administrator yet (no `INITIAL_ADMIN_EMAIL`, no user), so sign-up is closed until /setup/admin has created it. Otherwise a stranger could take the first tenant and close the setup (#1917). The message follows `locale`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthError"];
+                };
+            };
             /** @description `EMAIL_ALREADY_REGISTERED` or `USERNAME_TAKEN` */
             409: {
                 headers: {
@@ -7066,6 +7153,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RateLimitedError"];
+                };
+            };
+        };
+    };
+    getSetupStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the setup page is open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupStatus"];
+                };
+            };
+            /** @description `RATE_LIMITED` */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateLimitedError"];
+                };
+            };
+        };
+    };
+    completeSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupAdminInput"];
+            };
+        };
+        responses: {
+            /** @description The administrator was created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupAdminCreated"];
+                };
+            };
+            /** @description `invalid_email`, `invalid_fields` (full name or organization name missing, over 200 characters), `weak_password` (with `assessment`, the same verdict as /auth/password/check) or `invalid_request` (malformed body) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `invalid_setup_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `setup_not_available`: no setup is pending, or a user already exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `setup_already_done`: another request created the administrator first */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `RATE_LIMITED` */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateLimitedError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
                 };
             };
         };
