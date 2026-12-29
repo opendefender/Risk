@@ -327,8 +327,6 @@ export function DataTable<T>({
     () => foldOrder(visibleColumns, cardColumns ?? []),
     [visibleColumns, cardColumns],
   );
-  const { boxRef, folded } = useFoldedColumns(order, rows, !showAll);
-  const shownColumns = visibleColumns.filter((c) => !folded.includes(c.key));
 
   /* ------------------------------------------------------------- saved views */
   // Server-side since #580. Fetched independently of the rows on purpose: a
@@ -400,6 +398,9 @@ export function DataTable<T>({
   }, [viewSignature]);
 
   const pageIds = useMemo(() => pageRows.map(rowKey), [pageRows, rowKey]);
+  // Measured on the rows on screen: paging, sorting and searching all change them.
+  const { boxRef, folded } = useFoldedColumns(order, pageIds.join(), !showAll);
+  const shownColumns = visibleColumns.filter((c) => !folded.includes(c.key));
   const allPageSelected = pageIds.length > 0 && pageIds.every((rid) => selectedIds.has(rid));
   const somePageSelected = pageIds.some((rid) => selectedIds.has(rid));
 

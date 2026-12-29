@@ -29,10 +29,12 @@ describe('foldOrder', () => {
 describe('useFoldedColumns', () => {
   /** A box `width` wide whose content needs 100px per column shown. */
   let width = 0;
+  let perColumn = 100;
   let resize: () => void = () => {};
   const ORDER = ['review', 'owner', 'status'];
 
   beforeEach(() => {
+    perColumn = 100;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -46,7 +48,7 @@ describe('useFoldedColumns', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => {
       const { textContent } = document.querySelector('[data-testid=box]')!;
-      return Math.max(width, (4 - textContent.split(',').filter(Boolean).length) * 100);
+      return Math.max(width, (4 - textContent.split(',').filter(Boolean).length) * perColumn);
     });
   });
   afterEach(() => {
@@ -54,8 +56,8 @@ describe('useFoldedColumns', () => {
     vi.restoreAllMocks();
   });
 
-  function Probe({ enabled = true }: { enabled?: boolean }) {
-    const { boxRef, folded } = useFoldedColumns(ORDER, 'rows', enabled);
+  function Probe({ enabled = true, page = 'a,b' }: { enabled?: boolean; page?: string }) {
+    const { boxRef, folded } = useFoldedColumns(ORDER, page, enabled);
     return (
       <div ref={boxRef} data-testid="box">
         {folded.join()}
@@ -70,6 +72,26 @@ describe('useFoldedColumns', () => {
     width = 900;
     act(() => resize());
     expect(getByTestId('box').textContent).toBe('');
+  });
+
+  it('measures again for another page of as many rows, both ways', () => {
+    width = 400;
+    const { getByTestId, rerender } = render(<Probe page="a,b" />);
+    expect(getByTestId('box').textContent).toBe('');
+    perColumn = 200;
+    rerender(<Probe page="c,d" />);
+    expect(getByTestId('box').textContent).toBe('review,owner');
+    perColumn = 100;
+    rerender(<Probe page="e,f" />);
+    expect(getByTestId('box').textContent).toBe('');
+  });
+
+  it('folds when the same rows grow after they were measured', () => {
+    width = 400;
+    const { getByTestId } = render(<Probe />);
+    perColumn = 200;
+    act(() => resize());
+    expect(getByTestId('box').textContent).toBe('review,owner');
   });
 
   it('folds nothing when every column was asked for', () => {

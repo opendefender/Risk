@@ -15,7 +15,7 @@ const TABS = [
   'billing', 'integrations', 'tokens', 'fields', 'danger',
 ] as const;
 
-test('the 12 settings tabs each open and render content', async ({ page }, info) => {
+test('the settings tabs each open and render content', async ({ page }, info) => {
   await page.goto('/settings', { waitUntil: 'domcontentloaded' });
   // Wait for the tab list to mount before probing individual tabs (React mounts
   // after domcontentloaded).

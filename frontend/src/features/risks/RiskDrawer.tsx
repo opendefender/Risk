@@ -139,7 +139,7 @@ export function RiskDrawer({
     }
   };
 
-  const iconBtn = 'size-[30px] rounded-lg inline-flex items-center justify-center text-ink-muted';
+  const iconBtn = 'size-[30px] rounded-full inline-flex items-center justify-center text-ink-muted';
 
   // Portalled to document.body: the page frame carries a transform (animation
   // fill-mode), and a transformed ancestor would become the containing block of

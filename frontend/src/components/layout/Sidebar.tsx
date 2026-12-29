@@ -136,7 +136,10 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
   // Live, tenant-scoped counters for the nav badges. A failed or refused read
   // leaves every count at zero, which renders no badge at all — the honest
   // outcome, since we do not know the number.
-  const navCounts = useNavCounts(can);
+  const counts = useNavCounts(can);
+  // Every member may read the counts, but only an administrator can open the
+  // invitations, so nobody else is told that some are waiting.
+  const navCounts = isAdmin() ? counts : { ...counts, pending_invitations: 0 };
 
   const navItem = (item: NavItem) => {
     const active = item.key === activeKey;
@@ -288,7 +291,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
               <SettingsNav
                 backTo={backTo}
                 collapsed={collapsed}
-                pendingInvitations={isAdmin() ? navCounts.pending_invitations : 0}
+                pendingInvitations={navCounts.pending_invitations}
               />
             </Suspense>
           ) : (

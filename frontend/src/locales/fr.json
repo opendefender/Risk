@@ -2821,6 +2821,10 @@
     "cancelFailed": "Annulation impossible.",
     "pendingTitle": "Suppression programmée",
     "pendingBody": "{name} sera définitivement supprimée le {date}. Un export complet a été généré avant la programmation.",
+    "daysLeft": {
+      "one": "Il reste {count} jour pour annuler.",
+      "other": "Il reste {count} jours pour annuler."
+    },
     "cancel": "Annuler la suppression"
   },
   "evidence": {

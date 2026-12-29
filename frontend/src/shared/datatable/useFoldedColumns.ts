@@ -31,19 +31,30 @@ interface Folding {
  * Measures, then folds one more column until the table fits. The passes run
  * before paint, so no intermediate state shows. A new width, column set or page
  * of rows starts over, which is how folded columns come back.
+ *
+ * `contentKey` names the rows on screen. It is a string so that a caller cannot
+ * hand over the rows themselves: an array of objects reads "[object Object]" and
+ * two pages would look the same, leaving the second one cut off.
  */
-export function useFoldedColumns(order: string[], contentKey: unknown, enabled: boolean) {
+export function useFoldedColumns(order: string[], contentKey: string, enabled: boolean) {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
   const [folding, setFolding] = useState<Folding>({ key: '', count: 0 });
 
-  const key = `${width}|${order.join()}|${String(contentKey)}`;
+  const key = `${width}|${order.join()}|${contentKey}`;
   const count = enabled && folding.key === key ? folding.count : 0;
 
   useLayoutEffect(() => {
     if (!box || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setWidth(box.clientWidth));
+    const observer = new ResizeObserver(() => {
+      setWidth(box.clientWidth);
+      setContentWidth(box.scrollWidth);
+    });
     observer.observe(box);
+    // The content too: a late font or a cell that loads can widen the same rows.
+    // It only ever folds more, so it cannot flip back and forth.
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
     return () => observer.disconnect();
   }, [box]);
 
@@ -52,7 +63,7 @@ export function useFoldedColumns(order: string[], contentKey: unknown, enabled: 
     // Reading the laid-out width is the point: nothing else knows whether it fits.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (box.scrollWidth > box.clientWidth + 1) setFolding({ key, count: count + 1 });
-  }, [enabled, box, count, order.length, key]);
+  }, [enabled, box, count, order.length, key, contentWidth]);
 
   return {
     boxRef: useCallback((n: HTMLDivElement | null) => setBox(n), []),

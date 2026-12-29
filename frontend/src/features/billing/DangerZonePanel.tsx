@@ -68,7 +68,12 @@ export function DangerZonePanel() {
           {t('dangerZone.pendingBody', {
             name: orgName,
             date: state.scheduled_purge_at ? fmt.date(state.scheduled_purge_at) : '',
-          })}
+          })}{' '}
+          {state.days_remaining !== undefined && (
+            <strong className="font-medium text-ink">
+              {t('dangerZone.daysLeft', { count: state.days_remaining })}
+            </strong>
+          )}
         </p>
         <Button variant="primary" onClick={cancel} disabled={cancelDeletion.isPending}>
           {t('dangerZone.cancel')}

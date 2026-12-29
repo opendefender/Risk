@@ -186,6 +186,18 @@ describe('ActionQueue', () => {
 });
 
 describe('dashboard header — new risk', () => {
+  it('has a single accent-filled button, the header one', async () => {
+    signIn(['risks:create', 'incidents:read']);
+    const { container } = mount(<ConsoleDashboard />);
+    await waitFor(() => expect(screen.getByTestId('dash-queue')).toHaveTextContent('Sécurité'));
+    const filled = [...container.querySelectorAll('button, a')].filter((b) =>
+      /(^|\s)bg-accent(-solid)?(\s|$)|--accent-solid/.test(
+        `${b.className} ${b.getAttribute('style') ?? ''}`,
+      ),
+    );
+    expect(filled).toEqual([screen.getByTestId('dash-new-risk')]);
+  });
+
   it('offers it to a member who may create a risk, through the sidebar event', () => {
     signIn(['risks:create']);
     const opened = vi.fn();

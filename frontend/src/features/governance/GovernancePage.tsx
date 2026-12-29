@@ -1068,8 +1068,9 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
   const { data: catalog } = useRbacCatalog();
   const { createDelegation } = useGovernanceMutations();
   const [delegateId, setDelegateId] = useState<string | null>(null);
-  // Everything by default: the usual case is a leave. '*' is what the API calls it.
-  const [everything, setEverything] = useState(true);
+  // Lending every right is a choice to make, not one to miss. '*' is what the API
+  // calls it.
+  const [everything, setEverything] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   // One can only lend what one holds.
   const lendable = (catalog?.permissions ?? []).filter((p) => can(p.key));

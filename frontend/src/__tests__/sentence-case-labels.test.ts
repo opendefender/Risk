@@ -133,3 +133,26 @@ describe('labels are in sentence case', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('hierarchy comes from size and colour, not from weight', () => {
+  // The two marks that keep a heavier weight: the wordmark and an organisation's
+  // initials. Neither is a heading or a button.
+  const ALLOWED = ['shared/Logo.tsx', 'features/organization/OrgLogo.tsx'];
+
+  it('uses no weight above 500 in a screen or shared component', () => {
+    const heavy = SCANNED_DIRS.flatMap(sources).filter((f) =>
+      /(?<![\w-])font-(?:semibold|bold|extrabold|black)(?![\w-])|fontWeight:\s*['"`]?[6-9]00/.test(
+        blank(readFileSync(join(SRC, f), 'utf8')),
+      ),
+    );
+    expect(heavy.sort()).toEqual([...ALLOWED].sort());
+  });
+
+  it('draws no Sparkles icon in onboarding', () => {
+    const files = sources('features/onboarding');
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((f) => readFileSync(join(SRC, f), 'utf8').includes('Sparkles'))).toEqual(
+      [],
+    );
+  });
+});

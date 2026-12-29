@@ -54,7 +54,7 @@ interface AppHeaderProps {
 }
 
 const iconBtn =
-  'w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-fg-secondary hover:bg-surface-3 hover:text-ink transition-colors';
+  'w-[34px] h-[34px] rounded-full flex items-center justify-center text-fg-secondary hover:bg-surface-3 hover:text-ink transition-colors';
 
 export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
   const setCmdkOpen = useUIStore((s) => s.setCmdkOpen);

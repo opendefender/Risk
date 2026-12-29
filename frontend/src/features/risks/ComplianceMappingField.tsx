@@ -182,7 +182,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           type="button"
           onClick={add}
           disabled={disabled || !frameworkId}
-          className="inline-flex items-center justify-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[12.5px] font-medium disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-[12.5px] font-medium disabled:opacity-50"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {controlsLoading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}

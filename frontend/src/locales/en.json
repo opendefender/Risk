@@ -2821,6 +2821,10 @@
     "cancelFailed": "Could not cancel.",
     "pendingTitle": "Deletion scheduled",
     "pendingBody": "{name} will be permanently deleted on {date}. A full export was made beforehand.",
+    "daysLeft": {
+      "one": "{count} day left to cancel.",
+      "other": "{count} days left to cancel."
+    },
     "cancel": "Cancel the deletion"
   },
   "evidence": {

@@ -13,9 +13,10 @@ import { useAuthStore } from '../../../hooks/useAuthStore';
 import { DangerZonePanel } from '../DangerZonePanel';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+const deletion = vi.hoisted(() => ({ state: { pending: false } as Record<string, unknown> }));
 vi.mock('../../../lib/api', () => ({
   api: {
-    get: () => Promise.resolve({ data: { pending: false } }),
+    get: () => Promise.resolve({ data: deletion.state }),
     post: () => Promise.resolve({ data: {} }),
   },
 }));
@@ -31,6 +32,7 @@ function renderPanel() {
 
 describe('DangerZonePanel notice (#1187)', () => {
   beforeEach(() => {
+    deletion.state = { pending: false };
     useAuthStore.setState({
       user: { ...(useAuthStore.getState().user ?? {}), org_name: 'Acme' } as never,
     });
@@ -41,6 +43,20 @@ describe('DangerZonePanel notice (#1187)', () => {
     const { container } = renderPanel();
     expect(await screen.findByText(/vous disposez de 30 jours pour annuler\./)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/2024\/017|RGPD|GDPR|camerounaise|[Cc]onforme/);
+  });
+
+  it.each([
+    [1, 'Il reste 1 jour pour annuler.'],
+    [12, 'Il reste 12 jours pour annuler.'],
+  ])('says how many days are left to cancel (%i)', async (days, text) => {
+    useUIStore.setState({ lang: 'fr' });
+    deletion.state = {
+      pending: true,
+      scheduled_purge_at: '2027-01-10T00:00:00Z',
+      days_remaining: days,
+    };
+    renderPanel();
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('shows the English notice when the interface is in English', async () => {

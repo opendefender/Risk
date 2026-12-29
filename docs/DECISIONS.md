@@ -58,7 +58,8 @@ new style stop there?
 **Choice.** No: it applies to every screen, through the shared card, button and
 table, then through the screens that drew their own.
 
-- Cards are white sheets without an outline. Buttons are fully rounded. Labels are
+- Cards are white sheets without an outline. Buttons are fully rounded
+  (segmented switches, choice chips and list rows keep their own radius). Labels are
   in sentence case, headings and buttons at 400 or 500.
 - The brand palette does not change. No glass effect, no glow.
 - Sign-in keeps the galaxy (#1887), which replaces criterion 9's "drop orbit", and
