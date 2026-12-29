@@ -42,10 +42,11 @@ export function DangerZonePanel() {
       const code = err.response?.data?.code;
       toast.error(
         code === 'mfa_required'
-          ? 'Code MFA invalide ou manquant.'
+          ? 'Le code MFA est manquant ou incorrect. Saisissez-le, puis réessayez.'
           : code === 'name_mismatch'
             ? "Le nom saisi ne correspond pas à l'organisation."
-            : (err.response?.data?.error ?? 'Suppression impossible.'),
+            : (err.response?.data?.error ??
+              'La suppression n’a pas pu être programmée. Réessayez.'),
       );
     }
   };
@@ -55,7 +56,9 @@ export function DangerZonePanel() {
       await cancelDeletion.mutateAsync();
       toast.success('Suppression annulée.');
     } catch {
-      toast.error('Annulation impossible.');
+      toast.error(
+        'La suppression n’a pas pu être annulée, elle est peut-être toujours programmée. Réessayez.',
+      );
     }
   };
 

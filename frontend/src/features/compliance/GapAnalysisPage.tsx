@@ -103,7 +103,10 @@ export function GapAnalysisPage() {
       ) : error ? (
         <Card>
           <ErrorState
-            title={tr('Chargement impossible', 'Failed to load')}
+            title={tr(
+              'L’analyse d’écarts n’a pas pu être chargée',
+              'The gap analysis could not be loaded',
+            )}
             onRetry={() => refetch()}
             retryLabel={tr('Réessayer', 'Retry')}
           />
@@ -157,7 +160,7 @@ export function GapAnalysisPage() {
                 <div className="text-[13.5px] text-ink-soft leading-relaxed max-w-[560px]">
                   {tr(
                     `Sur ${totalControls} contrôles suivis, ${totalGaps} ne sont pas satisfaits (non implémentés ou en cours). Traitez-les via un plan de remédiation.`,
-                    `Of ${totalControls} tracked controls, ${totalGaps} are unsatisfied (not implemented or in progress). Address them with a remediation plan.`,
+                    `Of ${totalControls} tracked controls, ${totalGaps} are not met (not implemented or in progress). Address them with a remediation plan.`,
                   )}
                 </div>
               </div>

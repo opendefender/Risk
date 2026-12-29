@@ -76,7 +76,15 @@ export function ComplianceScreen() {
   const download = (f: FrameworkWithProgress) => {
     generate.mutate(
       { kind: 'compliance_framework', params: { framework_id: f.id, locale: lang } },
-      { onError: () => toast.error(tr('Échec de la génération', 'Report generation failed')) },
+      {
+        onError: () =>
+          toast.error(
+            tr(
+              'Le rapport n’a pas pu être généré. Réessayez.',
+              'The report could not be generated. Try again.',
+            ),
+          ),
+      },
     );
   };
 
@@ -89,7 +97,10 @@ export function ComplianceScreen() {
     toast.promise(deleteFramework.mutateAsync(f.id), {
       loading: tr('Suppression…', 'Deleting…'),
       success: tr('Référentiel supprimé', 'Framework deleted'),
-      error: tr('Suppression échouée. Réessayez.', 'Delete failed. Retry.'),
+      error: tr(
+        'Le référentiel n’a pas pu être supprimé. Réessayez.',
+        'The framework could not be deleted. Try again.',
+      ),
     });
   };
 

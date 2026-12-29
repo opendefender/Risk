@@ -114,7 +114,7 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
               toast.error(
                 body?.error ||
                   tr(
-                    'La génération a échoué. Vos anciens codes restent valables. Réessayez dans un instant.',
+                    'Les nouveaux codes n’ont pas pu être générés. Vos anciens codes restent valables. Réessayez dans un instant.',
                     'Could not generate new codes. Your old codes still work. Try again in a moment.',
                   ),
               );
@@ -132,7 +132,12 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
       toast.success(tr('Codes copiés', 'Codes copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error(tr('Copie impossible', 'Could not copy'));
+      toast.error(
+        tr(
+          'Les codes n’ont pas pu être copiés. Sélectionnez-les à la main ou téléchargez le fichier.',
+          'Could not copy the codes. Select them by hand or download the file.',
+        ),
+      );
     }
   };
 

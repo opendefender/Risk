@@ -157,8 +157,8 @@ export function ScoreStep() {
           data-testid="score-no-target"
         >
           {tr(
-            'Aucun risque n’a encore été adopté, donc cette évaluation ne sera rattachée à aucun risque. Vous pourrez évaluer vos risques depuis le registre.',
-            'No risk has been adopted yet, so this scoring will not be attached to a risk. You can score your risks from the register.',
+            'Vous n’avez encore ajouté aucun risque : cette évaluation ne sera rattachée à aucun. Vous pourrez évaluer vos risques depuis le registre.',
+            'You have not added a risk yet, so this score will not be attached to one. You can score your risks from the register.',
           )}
         </div>
       )}
@@ -211,8 +211,8 @@ export function ScoreStep() {
 
           <p className="text-[11.5px] text-ink-muted mt-3 m-0">
             {tr(
-              'La criticité de l’actif est le troisième facteur du moteur ; elle sera appliquée quand vous rattacherez un actif.',
-              'Asset criticality is the engine’s third factor; it is applied once you link an asset.',
+              'La criticité de l’actif est le troisième facteur du score ; elle sera appliquée quand vous rattacherez un actif.',
+              'Asset criticality is the third factor of the score; it is applied once you link an asset.',
             )}
           </p>
         </div>
@@ -416,8 +416,8 @@ export function CoverStep() {
           data-testid="cover-unavailable"
         >
           {tr(
-            'Le résiduel sera calculé dès qu’un référentiel sera importé. Nous vous le montrerons à l’écran suivant.',
-            'The residual is computed as soon as a framework is imported. We will show it on the next screen.',
+            'Le score résiduel sera calculé dès qu’un référentiel sera importé. Nous vous le montrerons à l’écran suivant.',
+            'The residual score is calculated as soon as a framework is imported. We will show it on the next screen.',
           )}
         </div>
       )}
@@ -494,8 +494,8 @@ function ResidualCard({
           />
           <div className="text-[12px] text-ink-soft mt-3" data-testid="cover-next-action">
             {tr(
-              'Aucun contrôle n’est encore rattaché à ce risque. Après l’onboarding, ouvrez « Risques non mappés » et cliquez sur « Rattacher » : le résiduel baissera dès que le contrôle sera mis en œuvre.',
-              'No control is mapped to this risk yet. After onboarding, open “Unmapped risks” and click “Map”: the residual falls once the control is implemented.',
+              'Aucun contrôle n’est encore rattaché à ce risque. Après la configuration, ouvrez « Risques non mappés » et cliquez sur « Rattacher » : le score résiduel baissera dès que le contrôle sera mis en œuvre.',
+              'No control is mapped to this risk yet. After setup, open “Unmapped risks” and click “Map”: the residual score falls once the control is implemented.',
             )}
           </div>
         </>

@@ -133,7 +133,9 @@ describe('OrganizationProfileForm', () => {
     await userEvent.type(screen.getByLabelText('Website'), 'http://ba.cm');
     await userEvent.click(screen.getByTestId('org-profile-save'));
 
-    expect(await screen.findByText('A full https:// address is expected.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Enter a full address starting with https://.'),
+    ).toBeInTheDocument();
     expect(updateOrganization).not.toHaveBeenCalled();
   });
 

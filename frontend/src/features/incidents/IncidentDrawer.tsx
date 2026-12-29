@@ -74,7 +74,13 @@ export function IncidentDrawer({
       { id: incident.id, input },
       {
         onSuccess: () => toast.success(tr('Incident mis à jour', 'Incident updated')),
-        onError: () => toast.error(tr('Mise à jour échouée', 'Update failed')),
+        onError: () =>
+          toast.error(
+            tr(
+              'L’incident n’a pas pu être mis à jour. Réessayez.',
+              'The incident could not be updated. Try again.',
+            ),
+          ),
       },
     );
   };
@@ -91,7 +97,13 @@ export function IncidentDrawer({
         toast.success(tr('Incident supprimé', 'Incident deleted'));
         onClose();
       },
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'L’incident n’a pas pu être supprimé. Réessayez.',
+            'The incident could not be deleted. Try again.',
+          ),
+        ),
     });
   };
 

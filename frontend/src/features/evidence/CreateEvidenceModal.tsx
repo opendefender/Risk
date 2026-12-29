@@ -122,7 +122,13 @@ export function CreateEvidenceModal({
       if (saved === items.length) onRecorded(saved);
     } catch (e) {
       if (controller.signal.aborted) return;
-      setError(apiErrorMessage(e) || (e instanceof Error ? e.message : String(e)));
+      setError(
+        apiErrorMessage(e) ||
+          tr(
+            'La preuve n’a pas pu être enregistrée. Votre saisie est conservée. Réessayez.',
+            'The evidence could not be saved. Your entries are still here. Try again.',
+          ),
+      );
     } finally {
       setPending(false);
     }
@@ -213,8 +219,8 @@ export function CreateEvidenceModal({
           <Field
             label={tr('Nature', 'Nature')}
             hint={tr(
-              "Ce qu'un auditeur demande : pas le format du fichier.",
-              'What an auditor asks about, not the file format.',
+              'Le type de preuve attendu par un auditeur, pas le format du fichier.',
+              'The kind of proof an auditor asks for, not the file format.',
             )}
           >
             <div className="flex flex-wrap gap-1.5">
@@ -269,8 +275,8 @@ export function CreateEvidenceModal({
             <Field
               label={tr('Collectée le', 'Collected on')}
               hint={tr(
-                "Quand la preuve a été prise, pas aujourd'hui.",
-                'When the proof was taken, not today.',
+                'La date à laquelle la preuve a été prise, pas la date du jour.',
+                'The date the proof was taken, not today.',
               )}
             >
               <input
@@ -297,7 +303,7 @@ export function CreateEvidenceModal({
             label={tr('Contrôles justifiés', 'Controls substantiated')}
             hint={tr(
               'Une même preuve peut en couvrir plusieurs, dans plusieurs référentiels.',
-              'One artifact can cover several, across several frameworks.',
+              'One piece of evidence can cover several controls, across several frameworks.',
             )}
           >
             <select

@@ -166,6 +166,7 @@ export function EvidenceLibraryPage() {
             'Réessayez, ou contactez un administrateur.',
             'Try again, or contact an administrator.',
           )}
+          retryLabel={tr('Réessayer', 'Retry')}
           onRetry={() => refetch()}
         />
       ) : items.length === 0 ? (

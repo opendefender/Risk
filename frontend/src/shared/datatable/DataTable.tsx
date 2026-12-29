@@ -195,7 +195,7 @@ function useLabels() {
         fr ? `Les ${n} résultats sont sélectionnés.` : `All ${n} results are selected.`,
       clearSelection: fr ? 'Effacer la sélection' : 'Clear selection',
       selected: (n: number) => t('common.selected', { count: n }),
-      failed: fr ? 'Échec' : 'Failed',
+      failed: fr ? 'Échec de l’action' : 'Action failed',
       actions: fr ? 'Actions' : 'Actions',
       details: t('common.rowDetails'),
       rowsRange: (from: number, to: number, total: number) =>
@@ -208,8 +208,10 @@ function useLabels() {
         ? 'Aucune ligne ne correspond à ces filtres. Le registre en contient d’autres.'
         : 'No row matches these filters. The register holds others.',
       clearFilters: fr ? 'Effacer les filtres' : 'Clear filters',
-      errorTitle: fr ? 'Chargement impossible' : 'Could not load',
-      errorDesc: fr ? 'La requête a échoué. Réessayez.' : 'The request failed. Please retry.',
+      errorTitle: fr ? 'La liste n’a pas pu être chargée' : 'The list could not be loaded',
+      errorDesc: fr
+        ? 'Si le problème persiste, contactez un administrateur.'
+        : 'If it keeps happening, contact an administrator.',
       retry: fr ? 'Réessayer' : 'Retry',
       loading: fr ? 'Chargement…' : 'Loading…',
     }),

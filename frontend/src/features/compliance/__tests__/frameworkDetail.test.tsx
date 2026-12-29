@@ -238,7 +238,9 @@ describe('FrameworkDetail header progress', () => {
 
     fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'implemented' } });
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Update failed'));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('The control could not be updated. Try again.'),
+    );
     await waitFor(() => expect(screen.getByText('0%')).toBeInTheDocument());
     expect(screen.queryByText('50%')).toBeNull();
     expect(screen.getByText('0/2 controls')).toBeInTheDocument();
@@ -357,7 +359,9 @@ describe('FrameworkDetail JSON export button', () => {
     renderDetail();
     fireEvent.click(await screen.findByRole('button', { name: 'Export (JSON)' }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to export the framework'));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('The framework could not be exported'),
+    );
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -375,7 +379,7 @@ describe('FrameworkDetail JSON export button', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Exporter (JSON)' }));
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Échec de l'export du référentiel"),
+      expect(toast.error).toHaveBeenCalledWith("Le référentiel n'a pas pu être exporté"),
     );
   });
 });

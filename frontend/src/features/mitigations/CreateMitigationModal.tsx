@@ -109,7 +109,9 @@ export const CreateMitigationModal = ({
       if (!riskId && created.id) navigate(`/risks/mitigations/${created.id}`);
     } catch (err) {
       console.error(err);
-      toast.error('Impossible de créer le plan', { description: 'Erreur serveur' });
+      toast.error('Le plan d’atténuation n’a pas pu être créé', {
+        description: 'Votre saisie est toujours dans le formulaire. Réessayez.',
+      });
     }
   };
 

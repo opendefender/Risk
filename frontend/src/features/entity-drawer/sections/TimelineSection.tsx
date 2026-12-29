@@ -14,6 +14,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button, ErrorState, SkeletonRows } from '../../../shared/ds';
 import { EmptyState } from '../../../shared/EmptyState';
 import { formatDate, shortId } from './SummarySection';
+import { useUIStrings } from '../../../shared/uiStrings';
 import type { EntityType, TimelineEvent, TimelineSourceName } from '../types';
 
 const KIND_ICON: Record<string, { icon: LucideIcon; tone: string }> = {
@@ -63,13 +64,15 @@ export function TimelineSection({
   onRetry,
   onOpenTarget,
 }: Props) {
+  const L = useUIStrings();
   if (isLoading) return <SkeletonRows rows={5} />;
 
   if (error) {
     return (
       <ErrorState
-        title="History could not be loaded"
-        description="The rest of this record is still readable."
+        title={L.ed_historyFailed}
+        description={L.ed_restReadable}
+        retryLabel={L.ed_retry}
         onRetry={onRetry}
       />
     );

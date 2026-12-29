@@ -144,7 +144,8 @@ export async function downloadPng(
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error('Le rendu PNG a échoué.'));
+      img.onerror = () =>
+        reject(new Error('L’image PNG n’a pas pu être créée. Exportez plutôt en SVG.'));
       img.src = url;
     });
 
@@ -152,13 +153,14 @@ export async function downloadPng(
     canvas.width = w * scale;
     canvas.height = h * scale;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error("Le canvas n'est pas disponible.");
+    if (!ctx)
+      throw new Error('Votre navigateur ne peut pas créer d’image PNG. Exportez plutôt en SVG.');
     ctx.fillStyle = opts.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error("Le PNG n'a pas pu être produit.");
+    if (!blob) throw new Error('L’image PNG n’a pas pu être créée. Exportez plutôt en SVG.');
     triggerDownload(blob, filename);
   } finally {
     URL.revokeObjectURL(url);

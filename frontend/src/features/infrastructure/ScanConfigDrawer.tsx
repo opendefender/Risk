@@ -62,7 +62,8 @@ export function ScanConfigDrawer({
   const setCred = (k: string, v: string) => setCreds((c) => ({ ...c, [k]: v }));
 
   const submit = async () => {
-    if (!name.trim()) return toast.error(tr('Un nom est requis', 'A name is required'));
+    if (!name.trim())
+      return toast.error(tr('Donnez un nom à la configuration', 'Give the configuration a name'));
     const input: CreateScanConfigInput = {
       name: name.trim(),
       provider,
@@ -83,7 +84,7 @@ export function ScanConfigDrawer({
         .map((t) => t.trim())
         .filter(Boolean);
       if (!tg.length)
-        return toast.error(tr('Au moins une cible est requise', 'At least one target is required'));
+        return toast.error(tr('Indiquez au moins une cible', 'Enter at least one target'));
       input.targets = tg;
     }
     try {
@@ -91,7 +92,12 @@ export function ScanConfigDrawer({
     } catch (e) {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
       toast.error(
-        planCapErrorMessage(e, lang) ?? msg ?? tr('Échec de la création', 'Creation failed'),
+        planCapErrorMessage(e, lang) ??
+          msg ??
+          tr(
+            'La configuration n’a pas pu être créée. Votre saisie est conservée.',
+            'The configuration could not be created. Your entries are still here.',
+          ),
       );
     }
   };
@@ -157,7 +163,7 @@ export function ScanConfigDrawer({
               placeholder={
                 isCloud
                   ? tr('Production AWS', 'Production AWS')
-                  : tr('Sweep réseau siège', 'HQ network sweep')
+                  : tr('Scan du réseau du siège', 'HQ network scan')
               }
             />
           </Field>
@@ -232,8 +238,8 @@ export function ScanConfigDrawer({
                 <Info size={15} className="shrink-0 mt-px" style={{ color: 'var(--info)' }} />
                 <span>
                   {tr(
-                    'Le scan est exécuté par un Agent sur site (nmap/osquery), jamais par le SaaS. Déployez un agent après la création.',
-                    'Scans run on an on-prem Agent (nmap/osquery), never on the SaaS. Deploy an agent after creating.',
+                    'Le scan est exécuté par un Agent sur site (nmap/osquery), jamais par le serveur OpenDefender Risk. Déployez un agent après la création.',
+                    'Scans run on an on-prem Agent (nmap/osquery), never on the OpenDefender Risk server. Deploy an agent after creating.',
                   )}
                 </span>
               </div>

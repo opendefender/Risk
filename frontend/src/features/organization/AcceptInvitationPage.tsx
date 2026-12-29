@@ -179,7 +179,10 @@ export function AcceptInvitationPage() {
         setSubmitError(
           apiMessage(
             err,
-            tr("L'acceptation a échoué. Réessayez.", 'Accepting failed. Please try again.'),
+            tr(
+              "L'invitation n'a pas pu être acceptée. Réessayez.",
+              'The invitation could not be accepted. Please try again.',
+            ),
           ),
         );
       }

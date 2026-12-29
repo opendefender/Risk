@@ -90,14 +90,15 @@ export function AuditsPage() {
       message: tr(`Audit « ${a.title} » supprimé`, `Audit "${a.title}" removed`),
       undoLabel: tr('Annuler', 'Undo'),
       onCommit: () => deleteAudit.mutate(a.id),
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+      onError: () =>
+        toast.error(tr('L’audit n’a pas pu être supprimé.', 'The audit could not be deleted.')),
     });
   const genRemediations = (a: ComplianceAudit) => {
     if (!a.framework_id) {
       toast.error(
         tr(
           'Cet audit couvre le programme entier. Rattachez-le à un référentiel.',
-          'This audit is program-wide. Scope it to a framework.',
+          'This audit covers the whole program. Link it to a framework.',
         ),
       );
       return;
@@ -112,7 +113,10 @@ export function AuditsPage() {
         if (r.created > 0) setTimeout(() => navigate('/compliance/remediation'), 600);
         return msg;
       },
-      error: tr('Génération échouée', 'Generation failed'),
+      error: tr(
+        'Les plans n’ont pas pu être générés. Réessayez.',
+        'The plans could not be generated. Try again.',
+      ),
     });
   };
 
@@ -145,7 +149,7 @@ export function AuditsPage() {
       ) : error ? (
         <Card>
           <ErrorState
-            title={tr('Chargement impossible', 'Failed to load')}
+            title={tr('Les audits n’ont pas pu être chargés', 'The audits could not be loaded')}
             onRetry={() => refetch()}
             retryLabel={tr('Réessayer', 'Retry')}
           />
@@ -286,7 +290,7 @@ export function AuditsPage() {
                               id="audit-remediate"
                               text={tr(
                                 'Crée automatiquement un plan de remédiation pour chaque écart du référentiel de cet audit.',
-                                'Auto-creates a remediation plan for each gap in this audit’s framework.',
+                                'Creates a remediation plan for each gap in this audit’s framework.',
                               )}
                             >
                               <button

@@ -59,7 +59,7 @@ export function EmergingRisksPage() {
       <p className="text-[13px] text-ink-soft mb-6 leading-relaxed">
         {tr(
           "Collez un rapport de threat intelligence, une actualité ou des logs. L'IA identifie les risques émergents et propose de nouveaux risques à ajouter à votre registre (les risques déjà suivis sont ignorés).",
-          'Paste a threat-intelligence report, a news item or logs. The AI identifies emerging risks and proposes new risks to add to your register (already-tracked risks are skipped).',
+          'Paste a threat intelligence report, a news item or logs. The AI identifies emerging risks and proposes new risks to add to your register (already-tracked risks are skipped).',
         )}
       </p>
 
@@ -118,7 +118,10 @@ export function EmergingRisksPage() {
 
       {detect.isError && (
         <div className="text-[13px]" style={{ color: 'var(--critical)' }}>
-          {tr('L’analyse a échoué. Réessayez.', 'Analysis failed. Please try again.')}
+          {tr(
+            'Le texte n’a pas pu être analysé. Réessayez.',
+            'The text could not be analysed. Try again.',
+          )}
         </div>
       )}
 

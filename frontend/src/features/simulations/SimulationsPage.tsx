@@ -33,8 +33,8 @@ export function SimulationsPage() {
       Atom,
       tr('Cartographie des dépendances', 'Dependency map'),
       tr(
-        'Voir quels actifs tombent avec un actif compromis.',
-        'See which assets fall with a compromised one.',
+        'Voir quels autres actifs sont touchés si un actif est compromis.',
+        'See which other assets are hit if one is compromised.',
       ),
       '/assets/topology',
     ],
@@ -63,8 +63,8 @@ export function SimulationsPage() {
           icon={Cpu}
           title={tr('Le moteur de simulation arrive', 'The simulation engine is on its way')}
           description={tr(
-            'Les simulations rejoueront un scénario d’attaque sur votre patrimoine réel pour estimer sa portée et son coût avant qu’il ne se produise. Le moteur n’est pas encore déployé. Aucun résultat n’est affiché tant qu’il n’est pas calculé sur vos données.',
-            'Simulations will replay an attack scenario against your real estate to estimate its reach and cost before it happens. The engine is not deployed yet. No result is shown until it is computed from your own data.',
+            'Les simulations rejoueront un scénario d’attaque sur vos actifs réels pour estimer sa portée et son coût avant qu’il ne se produise. Le moteur n’est pas encore disponible. Aucun résultat n’est affiché tant qu’il n’est pas calculé sur vos données.',
+            'Simulations will replay an attack scenario against your own assets to estimate its reach and cost before it happens. The engine is not available yet. No result is shown until it is computed from your own data.',
           )}
         />
 

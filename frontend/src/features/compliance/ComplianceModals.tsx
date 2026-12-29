@@ -338,7 +338,16 @@ export function CreateFrameworkDialog({
           onClose();
         },
         onError: (err) =>
-          toast.error(createErrMsg(err, tr('Création échouée', 'Creation failed'), lang)),
+          toast.error(
+            createErrMsg(
+              err,
+              tr(
+                'Le référentiel n’a pas pu être créé. Réessayez.',
+                'The framework could not be created. Try again.',
+              ),
+              lang,
+            ),
+          ),
       },
     );
   };
@@ -423,7 +432,17 @@ export function ImportFrameworkDialog({
         onImported?.(framework.id);
         onClose();
       },
-      onError: (err) => toast.error(createErrMsg(err, tr('Import échoué', 'Import failed'), lang)),
+      onError: (err) =>
+        toast.error(
+          createErrMsg(
+            err,
+            tr(
+              'Le référentiel n’a pas pu être importé. Réessayez.',
+              'The framework could not be imported. Try again.',
+            ),
+            lang,
+          ),
+        ),
     });
   };
 
@@ -446,7 +465,7 @@ export function ImportFrameworkDialog({
       <p className="text-[12.5px] text-ink-soft leading-relaxed -mt-1">
         {tr(
           'Choisissez un référentiel réglementaire : ses contrôles sont importés dans un nouveau référentiel prêt à suivre.',
-          'Pick a regulatory framework: its controls are imported into a new, ready-to-track framework.',
+          'Pick a regulatory framework: its controls are imported into a new framework you can start tracking.',
         )}
       </p>
       <PlanCapNotice limitKey="frameworks" />
@@ -462,7 +481,10 @@ export function ImportFrameworkDialog({
         </div>
       ) : error ? (
         <p className="text-[13px]" style={{ color: 'var(--critical)' }}>
-          {tr('Erreur réseau', 'Network error')}
+          {tr(
+            'Les référentiels proposés n’ont pas pu être chargés. Fermez cette fenêtre, puis réessayez.',
+            'The available frameworks could not be loaded. Close this window, then try again.',
+          )}
         </p>
       ) : !catalogs || catalogs.length === 0 ? (
         <p className="text-[13px] text-ink-muted">
@@ -572,7 +594,16 @@ export function CreateControlDialog({
           toast.success(tr('Contrôle ajouté', 'Control added'));
           onClose();
         },
-        onError: (err) => toast.error(errMsg(err, tr('Ajout échoué', 'Failed to add control'))),
+        onError: (err) =>
+          toast.error(
+            errMsg(
+              err,
+              tr(
+                'Le contrôle n’a pas pu être ajouté. Réessayez.',
+                'The control could not be added. Try again.',
+              ),
+            ),
+          ),
       },
     );
   };

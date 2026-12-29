@@ -57,8 +57,8 @@ export function MFAPolicyPanel() {
         <ErrorState
           title={tr('Politique MFA indisponible', 'MFA policy unavailable')}
           description={tr(
-            'Réessayez, ou contactez un administrateur si le problème persiste.',
-            'Try again, or contact an administrator if this persists.',
+            'Si le problème persiste, contactez un administrateur.',
+            'If it keeps happening, contact an administrator.',
           )}
           onRetry={() => void refetch()}
           retryLabel={tr('Réessayer', 'Retry')}
@@ -90,8 +90,8 @@ export function MFAPolicyPanel() {
       onError: () =>
         toast.error(
           tr(
-            'Enregistrement impossible. Vérifiez que vous êtes administrateur de cette organisation.',
-            'Could not save. Check that you are an administrator of this organization.',
+            'La politique MFA n’a pas pu être enregistrée. Vérifiez que vous êtes administrateur de cette organisation.',
+            'Could not save the MFA policy. Check that you are an administrator of this organization.',
           ),
         ),
     });
@@ -104,15 +104,15 @@ export function MFAPolicyPanel() {
       </div>
       <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
         {tr(
-          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, l'accès est bloqué côté serveur jusqu'à l'activation, sur l'interface comme sur l'API.",
-          'Privileged accounts get a window to enable two-factor authentication. After it expires, access is blocked server-side until they enroll, in the UI and on the API alike.',
+          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, le serveur bloque leur accès jusqu'à l'activation, dans l'application comme par l'API.",
+          'Privileged accounts get a set time to enable two-factor authentication. After that, the server blocks their access until they do, both in the application and through the API.',
         )}
       </p>
 
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-            {tr('Forcer le MFA après', 'Force MFA after')}
+            {tr('Exiger le MFA après', 'Require MFA after')}
           </span>
           <div className="flex items-center gap-2">
             <input

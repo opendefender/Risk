@@ -49,7 +49,7 @@ const FACTOR_META: Record<FactorKey, { label: [string, string]; hint: [string, s
   },
   threat_intel: {
     label: ['Menaces actives (CTI)', 'Active threats (CTI)'],
-    hint: ['Corrélation Threat Intelligence temps réel', 'Real-time threat-intel correlation'],
+    hint: ['Corrélation Threat Intelligence temps réel', 'Real-time threat intel correlation'],
   },
 };
 
@@ -112,8 +112,12 @@ export function RiskWeightsSettings() {
       <PageFrame>
         <PageHeader title={tr('Pondération des risques', 'Risk weighting')} />
         <ErrorState
-          title={tr('Chargement impossible', 'Failed to load')}
+          title={tr(
+            'Les pondérations n’ont pas pu être chargées',
+            'The weights could not be loaded',
+          )}
           onRetry={() => refetch()}
+          retryLabel={tr('Réessayer', 'Retry')}
         />
       </PageFrame>
     );
@@ -124,7 +128,12 @@ export function RiskWeightsSettings() {
 
   const save = async () => {
     if (total <= 0) {
-      toast.error(tr('Au moins un facteur doit être > 0.', 'At least one factor must be > 0.'));
+      toast.error(
+        tr(
+          'Donnez à au moins un facteur une valeur supérieure à 0.',
+          'Set at least one factor above 0.',
+        ),
+      );
       return;
     }
     try {
@@ -133,7 +142,12 @@ export function RiskWeightsSettings() {
       setEdits(null);
       toast.success(tr('Pondérations enregistrées.', 'Weights saved.'));
     } catch {
-      toast.error(tr('Échec de l’enregistrement.', 'Failed to save.'));
+      toast.error(
+        tr(
+          'Les pondérations n’ont pas pu être enregistrées. Vos réglages restent à l’écran. Réessayez.',
+          'The weights could not be saved. Your settings are still on screen. Try again.',
+        ),
+      );
     }
   };
 
@@ -155,7 +169,7 @@ export function RiskWeightsSettings() {
             />
             {isAdmin && (
               <Btn
-                label={tr('Défauts', 'Defaults')}
+                label={tr('Par défaut', 'Defaults')}
                 icon={RotateCcw}
                 onClick={() => setEdits({ ...DEFAULT_WEIGHTS })}
               />

@@ -33,7 +33,7 @@ function formatFCFA(n: number): string {
 }
 
 function provenanceLabel(model: string): string {
-  if (!model || model === 'template') return 'Modèle déterministe (sans IA)';
+  if (!model || model === 'template') return 'Rédigé à partir d’un modèle type (sans IA)';
   return `Rédigé par l'IA (${model})`;
 }
 
@@ -131,7 +131,7 @@ export const BoardReportPage = () => {
 
       {generate.isError && (
         <div className="mb-4 flex items-center gap-2 text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg px-4 py-2">
-          <AlertTriangle size={16} /> La génération a échoué. Réessayez.
+          <AlertTriangle size={16} /> Le rapport n’a pas pu être généré. Réessayez.
         </div>
       )}
 
@@ -142,7 +142,7 @@ export const BoardReportPage = () => {
             <ListSkeleton />
           ) : error ? (
             <div className="text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg p-4">
-              Erreur de chargement des rapports.
+              Les rapports n’ont pas pu être chargés. Rechargez la page.
             </div>
           ) : reports.length === 0 ? (
             <EmptyList generating={generate.isPending} onGenerate={onGenerate} />
@@ -223,7 +223,7 @@ function ReportCard({
         <span>
           Risques <span className="text-fg-primary font-medium">{report.risks_total}</span>
           {report.risks_critical > 0 && (
-            <span className="text-danger-text"> ({report.risks_critical} crit.)</span>
+            <span className="text-danger-text"> ({report.risks_critical} critiques)</span>
           )}
         </span>
       </div>
@@ -253,9 +253,9 @@ function EmptyList({ generating, onGenerate }: { generating: boolean; onGenerate
       <div className="bg-surface border border-dashed border-border rounded-xl p-2">
         <ProgressState
           title="Génération du rapport…"
-          stat="Agrégation de la posture réelle du tenant"
+          stat="À partir des données réelles de votre organisation"
           steps={[
-            'Agrégation de la posture (risques, conformité, finances)',
+            'Collecte des données (risques, conformité, finances)',
             'Rédaction de la synthèse et des commentaires',
             'Finalisation du brouillon',
           ]}
@@ -330,7 +330,7 @@ function ReportDetail({
   if (error) {
     return (
       <div className="text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg p-4">
-        Erreur de chargement du rapport.
+        Ce rapport n’a pas pu être chargé. Rechargez la page.
       </div>
     );
   }

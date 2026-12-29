@@ -98,7 +98,12 @@ export function WarRoom() {
       setNewAction('');
       setNewAssignee('');
     } catch {
-      setActionError(tr('Ajout impossible. Réessayez.', 'Could not add. Retry.'));
+      setActionError(
+        tr(
+          'La tâche n’a pas pu être ajoutée. Votre texte est conservé. Réessayez.',
+          'The task could not be added. Your text is still here. Try again.',
+        ),
+      );
     }
   };
 
@@ -113,7 +118,12 @@ export function WarRoom() {
           navigate('/incidents');
         },
         onError: () => {
-          toast.error(tr('Clôture échouée', 'Close failed'));
+          toast.error(
+            tr(
+              'L’incident n’a pas pu être clos. Réessayez.',
+              'The incident could not be closed. Try again.',
+            ),
+          );
           setConfirmClose(false);
         },
       },
@@ -307,7 +317,7 @@ export function WarRoom() {
           >
             {tr(
               'La messagerie temps réel n’est pas disponible dans OpenDefender Risk. Consignez les décisions dans les tâches de réponse : elles sont enregistrées et restent lisibles après l’incident.',
-              'Real-time messaging is not available in OpenDefender Risk. Record decisions as response tasks. They are persisted and stay readable after the incident.',
+              'Real-time messaging is not available in OpenDefender Risk. Record decisions as response tasks. They are saved and stay readable after the incident.',
             )}
           </div>
         </div>
@@ -380,7 +390,7 @@ export function WarRoom() {
             // An error is not an empty board. During an incident, "no tasks" and
             // "we could not read the tasks" must never look the same.
             <div className="text-[12px] leading-relaxed" style={{ color: 'var(--critical)' }}>
-              {tr('Lecture des tâches impossible.', 'Could not load the tasks.')}
+              {tr('Les tâches n’ont pas pu être chargées.', 'Could not load the tasks.')}
               <button onClick={() => void refetchActions()} className="ml-1 underline">
                 {tr('Réessayer', 'Retry')}
               </button>

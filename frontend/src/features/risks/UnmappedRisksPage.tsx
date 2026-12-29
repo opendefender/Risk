@@ -45,8 +45,8 @@ export function UnmappedRisksPage() {
       />
       <p className="mb-4 max-w-[72ch] text-[13px] text-ink-muted">
         {tr(
-          "Ces risques ne sont rattachés à aucun contrôle de conformité. Le mapping reste facultatif à la création. C'est ici qu'on rattrape le retard.",
-          'These risks are not linked to any compliance control. Mapping stays optional at creation. This is where the backlog gets caught up.',
+          'Ces risques ne sont rattachés à aucun contrôle de conformité. Ce rattachement est facultatif à la création : vous pouvez le faire ici.',
+          'These risks are not linked to any compliance control. Linking is optional when a risk is created: you can do it here.',
         )}
       </p>
 
@@ -160,7 +160,12 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
       }
     }
     if (failed.length) {
-      toast.error(tr(`Échec pour : ${failed.join(', ')}`, `Failed for: ${failed.join(', ')}`));
+      toast.error(
+        tr(
+          `Rattachement impossible pour : ${failed.join(', ')}`,
+          `Could not map: ${failed.join(', ')}`,
+        ),
+      );
       return;
     }
     toast.success(tr('Risque rattaché', 'Risk mapped'));
@@ -191,7 +196,7 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
           ) : (
             <BookOpen size={13} />
           )}
-          {tr('Enregistrer le mapping', 'Save the mapping')}
+          {tr('Enregistrer le rattachement', 'Save the mapping')}
         </button>
         <button
           type="button"

@@ -50,7 +50,13 @@ export function AuditDetailPage() {
       { id: audit.id, payload: { status } },
       {
         onSuccess: () => toast.success(tr('Audit mis à jour', 'Audit updated')),
-        onError: () => toast.error(tr('Mise à jour échouée', 'Update failed')),
+        onError: () =>
+          toast.error(
+            tr(
+              'L’audit n’a pas pu être mis à jour. Réessayez.',
+              'The audit could not be updated. Try again.',
+            ),
+          ),
       },
     );
   };
@@ -67,7 +73,13 @@ export function AuditDetailPage() {
         );
         navigate('/compliance/remediation');
       },
-      onError: () => toast.error(tr('Génération échouée', 'Generation failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Les plans n’ont pas pu être générés. Réessayez.',
+            'The plans could not be generated. Try again.',
+          ),
+        ),
     });
   };
 
@@ -203,7 +215,13 @@ export function AuditDetailPage() {
                 toast.success(tr('Audit supprimé', 'Audit deleted'));
                 navigate('/compliance/audits');
               },
-              onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+              onError: () =>
+                toast.error(
+                  tr(
+                    'L’audit n’a pas pu être supprimé. Réessayez.',
+                    'The audit could not be deleted. Try again.',
+                  ),
+                ),
             });
             setConfirmDelete(false);
           }}

@@ -357,7 +357,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'INITIALIZING':
         m = {
           color: 'var(--medium)',
-          label: ['Reconnexion au flux…', 'Reconnecting to the live stream…'],
+          label: ['Reconnexion des mises à jour…', 'Reconnecting live updates…'],
           pulse: false,
         };
         liveState = 'live-reconnecting';
@@ -365,7 +365,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'RESYNCING':
         m = {
           color: 'var(--medium)',
-          label: ['Resynchronisation en cours', 'Resynchronising'],
+          label: ['Actualisation des données', 'Refreshing the data'],
           pulse: false,
         };
         liveState = 'live-resyncing';

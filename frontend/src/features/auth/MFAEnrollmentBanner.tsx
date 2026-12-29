@@ -112,8 +112,8 @@ function copyFor(
         body:
           days === null || days <= 0
             ? tr(
-                "L'accès à OpenDefender Risk sera bloqué très prochainement tant que le MFA ne sera pas activé.",
-                'Access to OpenDefender Risk will be blocked shortly until MFA is enabled.',
+                "Votre accès à OpenDefender Risk sera bientôt bloqué si vous n'activez pas le MFA.",
+                'Your access to OpenDefender Risk will be blocked soon unless you enable MFA.',
               )
             : tr(
                 `Il vous reste ${dayCount(days)}. Passé ce délai, l'accès sera bloqué jusqu'à l'activation du MFA.`,
@@ -129,7 +129,7 @@ function copyFor(
         title: tr('MFA requis', 'MFA required'),
         body: tr(
           "Le délai est écoulé. Activez une application d'authentification pour retrouver l'accès.",
-          'The grace period has ended. Enroll an authenticator to restore access.',
+          'The deadline has passed. Set up an authenticator app to get access back.',
         ),
         cta: tr('Activer le MFA', 'Enable MFA'),
       };

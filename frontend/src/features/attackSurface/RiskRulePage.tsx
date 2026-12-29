@@ -98,7 +98,7 @@ export default function RiskRulePage() {
       // batch where three items failed is how a review queue stops being trusted.
       if (failed > 0) {
         toast.error(
-          `${n} risque(s) traité(s), ${failed} en échec : ${Object.values(res.failed ?? {}).join(', ')}`,
+          `${n} risque(s) traité(s), ${failed} non traité(s) : ${Object.values(res.failed ?? {}).join(', ')}`,
         );
       } else {
         toast.success(
@@ -108,7 +108,11 @@ export default function RiskRulePage() {
         );
       }
     },
-    onError: (err) => toast.error(apiErrorMessage(err) || 'La revue a échoué.'),
+    onError: (err) =>
+      toast.error(
+        apiErrorMessage(err) ||
+          'Les brouillons n’ont pas pu être traités. Votre sélection est conservée.',
+      ),
   });
 
   const items = drafts?.items ?? [];
@@ -214,7 +218,7 @@ export default function RiskRulePage() {
             />
             <Toggle
               label="Uniquement les vulnérabilités rattachées à un actif"
-              help="Sans actif, il n'y a ni criticité métier ni responsable : le risque ne serait pas actionnable."
+              help="Sans actif, il n'y a ni criticité métier ni responsable : personne ne pourrait agir sur le risque."
               checked={draft.require_asset}
               disabled={!isAdmin}
               onChange={(v) => set('require_asset', v)}
@@ -250,7 +254,7 @@ export default function RiskRulePage() {
                   .
                 </span>
               ) : (
-                'Simulation indisponible.'
+                'La simulation n’a pas pu être calculée.'
               )}
             </div>
 

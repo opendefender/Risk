@@ -174,7 +174,7 @@ function PhaseBody({
         title={t('bulk.applyFailed', 'The action did not run')}
         description={t(
           'bulk.applyFailedHelp',
-          'The batch is applied in full or not at all, so nothing was changed. The list has been put back as it was.',
+          'The changes are applied all together or not at all, so nothing was changed. The list has been put back as it was.',
         )}
         detail={phase.detail}
       />
@@ -206,7 +206,7 @@ function PhaseBody({
                 )
               : t(
                   'bulk.refusedMoved',
-                  'Someone else edited these rows while you were reading the preview, so the action was refused rather than applied to rows you did not see. Nothing was changed.',
+                  'Someone else edited these rows while you were reading the preview, so the action was stopped. Nothing was changed.',
                 )}
           </p>
         </div>

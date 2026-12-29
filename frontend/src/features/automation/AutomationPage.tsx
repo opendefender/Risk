@@ -90,8 +90,8 @@ const TAB_PURPOSE: Record<Tab, { fr: string; en: string }> = {
     en: 'Every past firing: what went in, what came out, and who is answerable for it.',
   },
   channels: {
-    fr: 'Où partent les alertes. Testez chaque canal séparément pour savoir lequel est muet.',
-    en: 'Where alerts go. Test each channel on its own to find out which one is silent.',
+    fr: 'Où partent les alertes. Testez chaque canal séparément pour savoir lequel ne fonctionne pas.',
+    en: 'Where alerts go. Test each channel on its own to find out which one is not working.',
   },
 };
 
@@ -269,7 +269,12 @@ function RulesView({
         );
         if (reason === null) return;
         if (!reason.trim()) {
-          toast.error(tr('Une raison est requise', 'A reason is required'));
+          toast.error(
+            tr(
+              'Indiquez une raison. La règle n’a pas été suspendue.',
+              'Give a reason. The rule was not suspended.',
+            ),
+          );
           return;
         }
         await suspendRule.mutateAsync({ id: r.id, reason: reason.trim() });
@@ -746,7 +751,7 @@ function HistoryView() {
         title={tr('Aucune exécution', 'No runs yet')}
         description={tr(
           'Chaque fois qu’une règle se déclenche, sa trace apparaît ici : ce qui l’a déclenchée, chaque étape avec sa durée, le résultat, et qui l’a lancée. Vous pourrez rejouer une exécution à l’identique.',
-          'Every time a rule fires, its trace lands here: what triggered it, each step with its duration, the outcome, and who started it. You will be able to replay a run exactly as it was.',
+          'Every time a rule fires, it is recorded here: what triggered it, each step with its duration, the outcome, and who started it. You will be able to replay a run exactly as it was.',
         )}
       />
     );
@@ -765,7 +770,12 @@ function HistoryView() {
       const exec = await replayExecution.mutateAsync(id);
       toast.success(tr(`Rejoué : ${exec.status}`, `Replayed: ${exec.status}`));
     } catch {
-      toast.error(tr('Le rejeu a échoué', 'Replay failed'));
+      toast.error(
+        tr(
+          'L’exécution n’a pas pu être rejouée. Réessayez.',
+          'The run could not be replayed. Try again.',
+        ),
+      );
     }
   };
 
@@ -955,7 +965,7 @@ const CHANNEL_ROWS: {
     title: 'SMS',
     hint: {
       fr: 'Passerelle HTTP générique. Les noms de champs sont configurables et aucun opérateur n’est imposé.',
-      en: 'Generic HTTP gateway. Field names are configurable and no operator is assumed.',
+      en: 'Generic HTTP gateway. Field names are configurable and no particular carrier is required.',
     },
   },
 ];
@@ -1208,8 +1218,8 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
     <div className="max-w-[680px] space-y-3">
       <div className="text-[12.5px] text-ink-muted">
         {tr(
-          'Les secrets sont en écriture seule : ils ne sont jamais réaffichés. « Tester » envoie un vrai message et vous rend l’erreur exacte s’il n’arrive pas.',
-          'Secrets are write-only: they are never shown again. "Test" sends a real message and hands you the exact error if it does not land.',
+          'Les secrets enregistrés ne sont jamais réaffichés. « Tester » envoie un vrai message et affiche l’erreur exacte s’il n’arrive pas.',
+          'Saved secrets are never shown again. "Test" sends a real message and shows you the exact error if it does not arrive.',
         )}
       </div>
 

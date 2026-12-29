@@ -103,8 +103,8 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
         <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-4">
           <p className="text-[13px] text-ink-soft leading-relaxed">
             {tr(
-              `L'Agent OpenDefender Risk s'installe sur une machine ayant accès au réseau interne, tourne en arrière-plan (service) et exécute les scans localement. Aucune donnée sensible ne quitte votre infrastructure.`,
-              `The OpenDefender Risk Agent installs on a machine with internal-network access, runs in the background (as a service) and executes scans locally. No sensitive data leaves your infrastructure.`,
+              `L'Agent OpenDefender Risk s'installe sur une machine qui a accès au réseau interne, tourne en arrière-plan (service) et lance les scans depuis cette machine. Il envoie à votre serveur OpenDefender Risk son nom, le nom et le système de sa machine, et les résultats des scans : noms des machines, adresses IP, systèmes, ports et services ouverts, vulnérabilités détectées. Pour un inventaire logiciel, il envoie aussi la liste des paquets installés sur sa machine.`,
+              `The OpenDefender Risk Agent installs on a machine that can reach your internal network, runs in the background (as a service) and runs scans from that machine. It sends your OpenDefender Risk server its own name, its host name and operating system, and the scan results: machine names, IP addresses, operating systems, open ports and services, and detected vulnerabilities. For a software inventory, it also sends the list of packages installed on its machine.`,
             )}
           </p>
 
@@ -159,8 +159,8 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
           {err && (
             <div className="text-[12.5px]" style={{ color: 'var(--critical)' }}>
               {tr(
-                "Impossible de générer le jeton d'enrôlement.",
-                'Could not generate the enrolment token.',
+                "Le jeton d'enrôlement n'a pas pu être créé. Fermez cette fenêtre, puis rouvrez-la.",
+                'The registration token could not be created. Close this window and open it again.',
               )}
             </div>
           )}
@@ -218,7 +218,8 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
           style={{ borderTop: '1px solid var(--border)' }}
         >
           <span className="text-[11.5px] text-ink-muted inline-flex items-center gap-1.5">
-            <Download size={13} /> {tr('< 15 Mo · démarre au boot', '< 15 MB · starts on boot')}
+            <Download size={13} />{' '}
+            {tr('< 15 Mo · démarre avec la machine', '< 15 MB · starts on boot')}
           </span>
           <Btn label={tr('Fermer', 'Close')} onClick={onClose} />
         </div>

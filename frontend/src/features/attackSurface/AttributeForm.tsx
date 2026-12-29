@@ -67,7 +67,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
   if (defs.length === 0) {
     return (
       <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
-        Cette catégorie ne déclare aucun attribut.
+        Cette catégorie n’a aucun attribut.
       </p>
     );
   }
@@ -131,7 +131,7 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
         {def.required ? <span style={{ color: 'var(--critical)' }}>*</span> : null}
         {def.fingerprint ? (
           <span
-            title="Sert d'empreinte pour corréler les vulnérabilités à cet actif"
+            title="Sert à reconnaître l'actif et à lui rattacher des vulnérabilités"
             className="inline-flex items-center"
             style={{ color: 'var(--accent-500)' }}
           >

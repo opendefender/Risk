@@ -43,7 +43,7 @@ function copyPrefix(prefix: string, tr: Tr) {
   void copyText(prefix).then((ok) =>
     ok
       ? toast.success(tr('Préfixe copié', 'Prefix copied'))
-      : toast.error(tr('Copie impossible', 'Could not copy')),
+      : toast.error(tr('Le préfixe n’a pas pu être copié.', 'Could not copy the prefix.')),
   );
 }
 
@@ -102,7 +102,13 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           );
         else toast.success(tr('Jeton créé. Copiez-le ci-dessous', 'Token created. Copy it below'));
       },
-      onError: () => toast.error(tr('Création échouée', 'Creation failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Le jeton n’a pas pu être créé. Réessayez.',
+            'The token could not be created. Try again.',
+          ),
+        ),
     });
   };
 
@@ -329,7 +335,12 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           revoke.mutate(target.id, {
             onSuccess: () => toast.success(tr('Jeton révoqué', 'Token revoked')),
             onError: () =>
-              toast.error(tr('Révocation échouée. Réessayez.', 'Revocation failed. Retry.')),
+              toast.error(
+                tr(
+                  'Le jeton n’a pas pu être révoqué, il peut encore fonctionner. Réessayez.',
+                  'The token could not be revoked, so it may still work. Try again.',
+                ),
+              ),
           });
         }}
         busy={revoke.isPending}

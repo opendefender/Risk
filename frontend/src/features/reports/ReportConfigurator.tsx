@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X, FileText, Loader2 } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
+import { apiErrorMessage } from '../../lib/apiError';
 import { useFrameworks } from '../compliance/useCompliance';
 import { useAudits } from '../compliance/useCompliance';
 import { useReportCatalogue } from './useReports';
@@ -91,7 +92,13 @@ export function ReportConfigurator({
           .filter(Boolean),
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(
+        apiErrorMessage(e) ||
+          tr(
+            'Le rapport n’a pas pu être demandé. Réessayez.',
+            'The report could not be requested. Try again.',
+          ),
+      );
     }
   }
 
@@ -198,7 +205,7 @@ export function ReportConfigurator({
                   <Section
                     label={tr('Période', 'Period')}
                     hint={tr(
-                      "Laisser vide pour couvrir depuis l'origine.",
+                      "Laisser vide pour couvrir tout l'historique.",
                       'Leave empty to cover all time.',
                     )}
                   >

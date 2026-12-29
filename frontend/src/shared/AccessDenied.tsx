@@ -44,7 +44,12 @@ export function AccessDenied({ permission, pathname }: AccessDeniedProps) {
       await navigator.clipboard.writeText(permission);
       toast.success(tr('Permission copiée', 'Permission copied'));
     } catch {
-      toast.error(tr('Copie impossible', 'Could not copy'));
+      toast.error(
+        tr(
+          'La permission n’a pas pu être copiée. Sélectionnez-la à la main.',
+          'Could not copy the permission. Select it by hand.',
+        ),
+      );
     }
   };
 

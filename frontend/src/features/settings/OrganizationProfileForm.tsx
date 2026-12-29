@@ -110,7 +110,11 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
       onError: (err) => {
         reset(valuesOf(org), { keepValues: true });
         toast.error(
-          apiErrorMessage(err) || tr('Enregistrement impossible', 'Could not save the profile'),
+          apiErrorMessage(err) ||
+            tr(
+              'Le profil de l’organisation n’a pas pu être enregistré. Vos modifications restent dans le formulaire.',
+              'The organization profile could not be saved. Your changes are still in the form.',
+            ),
         );
       },
     });

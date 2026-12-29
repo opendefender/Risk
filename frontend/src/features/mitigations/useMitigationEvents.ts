@@ -44,7 +44,7 @@ export function useMitigationEvents(onAutoCompleted?: (evt: MitigationAutoComple
       if (event.type !== 'mitigation.auto_completed') return;
 
       qc.invalidateQueries({ queryKey: ['mitigations'] });
-      toast.success('Mitigation auto-détectée par le scanner ✓');
+      toast.success('Le scanner a marqué une sous-action comme terminée ✓');
 
       if (onAutoCompleted) {
         const payload = event.payload ?? {};

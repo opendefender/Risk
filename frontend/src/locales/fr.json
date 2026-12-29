@@ -47,7 +47,7 @@
         "other": "dont {count} incidents ouverts : +{points} pt"
       }
     },
-    "themeNotSaved": "Thème non enregistré dans votre profil : il a été rétabli."
+    "themeNotSaved": "Votre thème n'a pas pu être enregistré dans votre profil. Le précédent est rétabli."
   },
   "risks": {
     "title": "Registre des Risques",
@@ -64,7 +64,7 @@
     "riskStatus": "Statut",
     "riskProbability": "Probabilité",
     "riskImpact": "Impact",
-    "riskAssetCriticality": "Criticité de l'asset",
+    "riskAssetCriticality": "Criticité de l'actif",
     "riskFramework": "Cadre de conformité",
     "riskTags": "Étiquettes",
     "tagInput": {
@@ -76,7 +76,7 @@
       "duplicate": "L’étiquette {tag} est déjà présente.",
       "max": "Nombre maximum d’étiquettes atteint. {tag} n’a pas été ajoutée."
     },
-    "riskAssets": "Assets impactés",
+    "riskAssets": "Actifs concernés",
     "riskOwner": "Propriétaire",
     "riskAssignedTo": "Assigné à",
     "riskCreatedBy": "Créé par",
@@ -90,7 +90,7 @@
     "scoreCalculation": "Calcul du score",
     "probability": "Probabilité",
     "impact": "Impact",
-    "assetCriticality": "Criticité de l'asset",
+    "assetCriticality": "Criticité de l'actif",
     "formula": "Formule",
     "mitigations": "Plans d'atténuation",
     "timeline": "Chronologie",
@@ -120,7 +120,7 @@
     "noRisks": "Aucun risque trouvé",
     "noRisksDescription": "Commencez par créer votre premier risque pour le gérer ici.",
     "createFirstRisk": "Créer mon premier risque",
-    "createRiskSubtitle": "Créez un risque avec score en temps réel.",
+    "createRiskSubtitle": "Créez un risque : son score est calculé pendant la saisie.",
     "category": "Catégorie",
     "uncategorised": "Non classé",
     "fieldTitle": "Titre",
@@ -129,7 +129,7 @@
     "affectedAssets": "Actifs affectés",
     "noAssets": "Aucun actif.",
     "updated": "Risque mis à jour",
-    "updateFailed": "Erreur lors de la mise à jour",
+    "updateFailed": "Le risque n'a pas pu être mis à jour",
     "fieldDescription": "Description",
     "band": {
       "critical": "Critique",
@@ -205,7 +205,7 @@
     "cti_auto": "CTI Automatisé",
     "scan_auto": "Scan Automatisé",
     "import": "Importé",
-    "vendor": "Vendeur",
+    "vendor": "Fournisseur",
     "ai": "IA"
   },
   "frameworks": {
@@ -219,26 +219,26 @@
     "soc2": "SOC 2"
   },
   "errors": {
-    "failedToLoadRisks": "Échec du chargement des risques",
-    "failedToCreateRisk": "Échec de la création du risque",
-    "failedToUpdateRisk": "Échec de la mise à jour du risque",
-    "failedToDeleteRisk": "Échec de la suppression du risque",
-    "failedToExportRisks": "Échec de l'export des risques",
-    "maxFileSizeExceeded": "La taille du fichier dépasse la limite",
-    "validationError": "Erreur de validation",
-    "serverError": "Erreur serveur",
-    "networkError": "Erreur réseau",
-    "failedToCreateFramework": "Échec de la création du référentiel",
-    "failedToCreateControl": "Échec de la création du contrôle",
-    "failedToUpdateControl": "Échec de la mise à jour du contrôle",
-    "failedToUploadEvidence": "Échec du dépôt de la preuve",
-    "failedToDownloadEvidence": "Échec du téléchargement de la preuve",
-    "failedToDeleteEvidence": "Échec de la suppression de la preuve",
+    "failedToLoadRisks": "Les risques n'ont pas pu être chargés",
+    "failedToCreateRisk": "Le risque n'a pas pu être créé",
+    "failedToUpdateRisk": "Le risque n'a pas pu être mis à jour",
+    "failedToDeleteRisk": "Le risque n'a pas pu être supprimé",
+    "failedToExportRisks": "Les risques n'ont pas pu être exportés",
+    "maxFileSizeExceeded": "Ce fichier est trop volumineux. Choisissez un fichier plus petit.",
+    "validationError": "Certains champs ne sont pas valides. Vérifiez-les et réessayez.",
+    "serverError": "Le serveur n'a pas pu traiter la demande. Réessayez.",
+    "networkError": "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.",
+    "failedToCreateFramework": "Le référentiel n'a pas pu être créé",
+    "failedToCreateControl": "Le contrôle n'a pas pu être créé",
+    "failedToUpdateControl": "Le contrôle n'a pas pu être mis à jour",
+    "failedToUploadEvidence": "La preuve n'a pas pu être déposée",
+    "failedToDownloadEvidence": "La preuve n'a pas pu être téléchargée",
+    "failedToDeleteEvidence": "La preuve n'a pas pu être supprimée",
     "evidence_integrity_mismatch": "Vérification d'intégrité échouée : le fichier stocké ne correspond plus à son empreinte enregistrée. Le téléchargement a été refusé et une alerte d'intégrité a été émise.",
     "evidence_superseded": "Cette version a déjà été remplacée par une version plus récente. Remplacez plutôt la version en vigueur.",
-    "failedToCreateAsset": "Échec de la création de l'actif",
-    "failedToUpdateAsset": "Échec de la mise à jour de l'actif",
-    "failedToDeleteAsset": "Échec de la suppression de l'actif"
+    "failedToCreateAsset": "L'actif n'a pas pu être créé",
+    "failedToUpdateAsset": "L'actif n'a pas pu être mis à jour",
+    "failedToDeleteAsset": "L'actif n'a pas pu être supprimé"
   },
   "messages": {
     "riskCreatedSuccess": "Risque créé avec succès",
@@ -254,7 +254,7 @@
   "filters": {
     "status": "Statut",
     "level": "Niveau",
-    "framework": "Cadre",
+    "framework": "Référentiel",
     "assignedTo": "Assigné à",
     "createdBy": "Créé par",
     "scoreRange": "Plage de score",
@@ -282,13 +282,13 @@
       "todo": "À faire",
       "inProgress": "En cours",
       "review": "Vérification",
-      "done": "Complété"
+      "done": "Terminé"
     },
     "status": {
       "TODO": "À faire",
       "IN_PROGRESS": "En cours",
       "REVIEW": "Vérification",
-      "DONE": "Complété"
+      "DONE": "Terminé"
     },
     "priority": {
       "low": "Bas",
@@ -303,8 +303,8 @@
       "daysLeft": "{days}j restants"
     },
     "progress": "{completed}/{total} actions",
-    "autoDetected": "Auto-détecté par le scanner",
-    "autoDetectedTooltip": "Détecté automatiquement par le scanner le {date} (scan #{scanId})",
+    "autoDetected": "Détecté par le scanner",
+    "autoDetectedTooltip": "Détecté par le scanner le {date} (scan #{scanId})",
     "subActions": "Sous-actions",
     "evidence": "Preuves",
     "timeline": "Historique",
@@ -332,7 +332,7 @@
     "deleteFramework": "Supprimer le référentiel",
     "deleteFrameworkConfirm": "Supprimer le référentiel « {name} » et tous ses contrôles ? Cette action est irréversible.",
     "deleteFrameworkSuccess": "Référentiel supprimé",
-    "deleteFrameworkError": "Échec de la suppression du référentiel",
+    "deleteFrameworkError": "Le référentiel n'a pas pu être supprimé",
     "controls": "Contrôles",
     "addControl": "Ajouter un contrôle",
     "noControls": "Aucun contrôle",
@@ -378,20 +378,20 @@
       "empty": "Aucun référentiel disponible",
       "importSuccess": "{imported} contrôles importés ({skipped} déjà présents)",
       "inheritedCoverage": "{percent} % de ce référentiel est déjà couvert par vos preuves existantes ({covered} contrôles sur {total})",
-      "importError": "Échec de l'ajout du référentiel"
+      "importError": "Le référentiel n'a pas pu être ajouté"
     },
     "report": {
       "buttonLabel": "Rapport PDF",
       "hint": "Générer un rapport de conformité officiel (PDF) pour ce référentiel",
       "generating": "Génération…",
       "success": "Rapport de conformité généré",
-      "error": "Échec de la génération du rapport"
+      "error": "Le rapport n'a pas pu être généré"
     },
     "export": {
       "button": "Exporter (JSON)",
       "generating": "Préparation de l'export JSON…",
       "success": "Référentiel exporté",
-      "error": "Échec de l'export du référentiel"
+      "error": "Le référentiel n'a pas pu être exporté"
     },
     "customImport": {
       "entry": "Importer (JSON)",
@@ -440,10 +440,10 @@
       "seePlans": "Voir les offres",
       "forbidden": "Vous n'avez pas la permission d'importer un référentiel.",
       "unauthorized": "Votre session a expiré. Reconnectez-vous.",
-      "serverFailed": "L'import a échoué. Réessayez.",
+      "serverFailed": "Le référentiel n'a pas pu être importé. Réessayez.",
       "problems": {
         "notJson": "Le fichier n'est pas du JSON valide",
-        "notObject": "Un objet est attendu ici",
+        "notObject": "Un objet JSON est attendu ici",
         "schemaVersion": "schema_version doit valoir 1",
         "required": "Ce champ est obligatoire",
         "notText": "Ce champ doit être du texte",
@@ -543,7 +543,7 @@
     "emptyTitle": "Vous êtes à jour",
     "emptyDescription": "Rien n'est en attente de votre part. Les éléments apparaissent ici d'eux-mêmes lorsqu'une échéance approche, et disparaissent une fois le travail terminé.",
     "errorTitle": "Impossible de charger la liste d'actions",
-    "errorDescription": "Rien n'est affiché plutôt qu'une liste partielle, pour ne pas vous faire agir sur une vue incomplète. Réessayez.",
+    "errorDescription": "Rien n'est affiché, pour ne pas vous montrer une liste incomplète.",
     "retry": "Réessayer",
     "viewAll": "Tout voir ({count} autre(s) en attente)",
     "range": "{from}–{to} sur {total}",
@@ -647,7 +647,7 @@
     "sharedBy": "Partagée par {email}",
     "makeShared": "Partager cette vue",
     "makePersonal": "Rendre cette vue personnelle",
-    "mutationError": "Cette modification n'a pas pu être enregistrée. Réessayez.",
+    "mutationError": "La modification de la vue n'a pas pu être enregistrée. Réessayez.",
     "nameRequired": "Nommez cette vue.",
     "nameTooLong": "120 caractères maximum.",
     "nameUnreadable": "Utilisez au moins une lettre ou un chiffre."
@@ -664,10 +664,10 @@
     "previewFailedHelp": "Rien n'a été modifié. Réessayez ou réduisez la sélection.",
     "previewAgain": "Recalculer l'aperçu",
     "applyFailed": "L'action n'a pas été exécutée",
-    "applyFailedHelp": "Le lot s'applique entièrement ou pas du tout : rien n'a été modifié. La liste a été rétablie telle qu'elle était.",
+    "applyFailedHelp": "Les changements s'appliquent tous ensemble ou pas du tout : rien n'a été modifié. La liste a été rétablie telle qu'elle était.",
     "refused": "La sélection a changé depuis l'aperçu",
     "refusedMissing": "Certaines lignes sélectionnées n'existent plus. Rien n'a été modifié.",
-    "refusedMoved": "Quelqu'un a modifié ces lignes pendant que vous lisiez l'aperçu : l'action a été refusée plutôt qu'appliquée à des lignes que vous n'avez pas vues. Rien n'a été modifié.",
+    "refusedMoved": "Quelqu'un a modifié ces lignes pendant que vous lisiez l'aperçu : l'action a été arrêtée et rien n'a été modifié.",
     "confirmApply": "Appliquer",
     "confirmDelete": "Supprimer",
     "selected": "Sélectionnées",
@@ -845,7 +845,7 @@
     },
     "chain": {
       "title": "Actifs et risques associés",
-      "subtitle": "Ce que ce fournisseur touche, à un niveau, et les risques enregistrés sur ces actifs.",
+      "subtitle": "Les actifs directement liés à ce fournisseur et les risques enregistrés sur ces actifs.",
       "empty": "Aucun actif n'est encore relié à ce fournisseur. Reliez-en un ci-dessous.",
       "emptyReadOnly": "Aucun actif n'est encore relié à ce fournisseur.",
       "noRisk": "Aucun risque enregistré sur cet actif.",
@@ -1189,7 +1189,7 @@
       },
       "error": {
         "heading": "Impossible de calculer votre posture",
-        "body": "Aucune donnée n'a été enregistrée et aucune mesure n'a été prise. Réessayez.",
+        "body": "Rien n'a été calculé ni enregistré.",
         "action": "Réessayer"
       },
       "invite": {
@@ -1211,7 +1211,7 @@
       "action": "Voir ma posture",
       "loading": "Lecture de vos données…",
       "error": "Impossible de lire vos données.",
-      "completeFailed": "Impossible de terminer. Réessayez."
+      "completeFailed": "La configuration n'a pas pu être terminée. Réessayez."
     },
     "checklist": {
       "close": "Masquer la liste de démarrage",
@@ -1235,7 +1235,7 @@
     "sameAsCurrent": "Choisissez un mot de passe différent de l'actuel.",
     "managedByIdp": "Ce compte se connecte via votre fournisseur d'identité : son mot de passe se change chez lui.",
     "tooManyAttempts": "Trop de tentatives. Réessayez dans quelques minutes.",
-    "failed": "Modification impossible"
+    "failed": "Votre mot de passe n'a pas pu être modifié"
   },
   "orgSwitcher": {
     "trigger": "Changer d'organisation (actuelle : {name})",
@@ -1256,13 +1256,13 @@
     "limits": "CSV, 2 Mo et 1000 lignes au plus",
     "removeFile": "Retirer le fichier",
     "import": "Importer",
-    "invalidFile": "Fichier invalide.",
+    "invalidFile": "Ce fichier ne peut pas être utilisé. Choisissez un fichier CSV.",
     "onlyCsv": "Seuls les fichiers CSV sont acceptés.",
     "fileEmpty": "Le fichier est vide.",
     "tooLarge": "Le fichier dépasse 2 Mo. Découpez-le en plusieurs fichiers.",
-    "unexpectedResponse": "Réponse inattendue du serveur.",
+    "unexpectedResponse": "La réponse du serveur est illisible. Vérifiez votre liste avant de relancer l’import.",
     "serverFailed": "Le serveur n’a pas pu traiter le fichier. Réessayez dans un instant.",
-    "nothingImported": "Rien n’a été importé.",
+    "nothingImported": "L’import n’a pas abouti.",
     "rejectedRows": "Rien n’a été importé : {errors} erreur(s) sur {rows} ligne(s).",
     "fileRefused": "Rien n’a été importé : le fichier a été refusé.",
     "fixRows": "Corrigez ces lignes dans votre fichier puis importez-le à nouveau.",
@@ -1274,7 +1274,7 @@
     "errors": {
       "file_empty": "Le fichier est vide.",
       "not_utf8": "Le fichier n’est pas en UTF-8 : enregistrez-le au format « CSV UTF-8 ».",
-      "header_unreadable": "L’en-tête est illisible.",
+      "header_unreadable": "La première ligne (les noms de colonnes) est illisible.",
       "unknown_column": "Colonne inconnue « {column} ». Colonnes acceptées : {accepted}.",
       "duplicate_column": "La colonne « {column} » apparaît deux fois.",
       "missing_column": "La colonne obligatoire « {column} » est absente.",
@@ -1340,7 +1340,7 @@
       "detail": "Détail",
       "of100": "/100",
       "delta": "{delta} pts en 30 j",
-      "noDelta": "Variation sur 30 j dès le prochain mois",
+      "noDelta": "Variation sur 30 j disponible le mois prochain",
       "weights": {
         "one": "{count} facteur mesuré, pondérations Σ = 1,00",
         "other": "{count} facteurs mesurés, pondérations Σ = 1,00"
@@ -1464,7 +1464,7 @@
       "system": "OpenDefender Risk"
     },
     "retry": "Réessayer",
-    "loadError": "Impossible de charger ce bloc."
+    "loadError": "Impossible de charger cette partie de la page."
   },
   "executive": {
     "title": "Tableau exécutif",
@@ -1517,7 +1517,7 @@
       "done": "Décision enregistrée et horodatée dans la piste d'audit",
       "deferred": "Reportée au prochain comité",
       "forbidden": "Vous ne pouvez pas signer cette étape.",
-      "failed": "La décision n'a pas pu être enregistrée."
+      "failed": "La décision n'a pas pu être enregistrée. Réessayez."
     }
   },
   "financial": {
@@ -1525,7 +1525,7 @@
     "subtitle": "Montants annualisés en millions de {currency} · ",
     "method": "méthode FAIR simplifiée, {iterations} tirages",
     "currencyLabel": "Devise d'affichage",
-    "loadError": "Impossible de charger la posture financière.",
+    "loadError": "Les chiffres financiers n'ont pas pu être chargés.",
     "emptyRegister": "Aucun risque à quantifier. Ajoutez des risques et renseignez leurs pertes (SLE, ARO, coût des interruptions) pour voir l'exposition en argent.",
     "unquantified": {
       "one": "Données insuffisantes : aucun risque du registre n'a encore ses propres montants de perte, tout chiffre affiché ici viendrait donc du seul modèle de référence. Quantifiez au moins {count} risque (perte unitaire et fréquence annuelle) pour voir votre exposition en argent.",
@@ -1559,7 +1559,7 @@
       "appetiteUnset": "non fixée",
       "appetiteReadOnly": "Fixée par un administrateur",
       "saved": "Appétence enregistrée",
-      "saveFailed": "L'appétence n'a pas pu être enregistrée.",
+      "saveFailed": "L'appétence au risque n'a pas pu être enregistrée. Réessayez.",
       "forbidden": "Seul un administrateur peut fixer l'appétence.",
       "inherent": "Inhérent :",
       "exceed": "de dépasser {amount} M",
@@ -1593,7 +1593,7 @@
       "seed": "Graine (déterministe)",
       "computedAt": "Calculé le",
       "currency": "Devise",
-      "inputs": "Intrants utilisés",
+      "inputs": "Données utilisées",
       "assumptions": "Hypothèses",
       "doc": "Documentation du modèle",
       "risks": "Risques agrégés",
@@ -1617,7 +1617,7 @@
       "budget": "Budget",
       "effectiveness": "Efficacité de la mesure",
       "run": "Calculer le retour",
-      "failed": "Échec de la simulation",
+      "failed": "Le retour n'a pas pu être calculé. Réessayez.",
       "thisMeasure": "cette mesure",
       "sentence": "Investir {cost} dans {measure}{forRisk} ramènerait son exposition annuelle attendue de {before} à {after}{rosi}{payback}.",
       "forRisk": " pour le risque « {title} »",
@@ -1753,7 +1753,7 @@
     },
     "delete": {
       "done": "Actif supprimé",
-      "failed": "Suppression échouée",
+      "failed": "L'actif n'a pas pu être supprimé",
       "entity": "actifs",
       "title": "Supprimer cet actif ?",
       "description": "Action irréversible. Voici ce qui sera supprimé :",
@@ -1869,7 +1869,7 @@
     "exportSvg": "Exporter en SVG",
     "exportPng": "Exporter en PNG",
     "exported": "Export {format} téléchargé.",
-    "exportFailed": "L'export a échoué.",
+    "exportFailed": "La topologie n'a pas pu être exportée.",
     "search": "Rechercher un actif…",
     "searchLabel": "Rechercher et centrer sur un actif",
     "noMatch": "Aucun actif ne correspond.",
@@ -1930,10 +1930,10 @@
     "pathsTitle": "Chemins d'exposition",
     "pathsSummary": {
       "exact": {
-        "0": "Aucun chemin ne relie Internet à un actif critique en {max} sauts ou moins."
+        "0": "Aucun chemin ne relie Internet à un actif critique en {max} étapes ou moins."
       },
-      "one": "Un chemin relie Internet à un actif critique en {hops} sauts au plus.",
-      "other": "{count} chemins relient Internet à un actif critique en {hops} sauts au plus."
+      "one": "Un chemin relie Internet à un actif critique en {hops} étapes au plus.",
+      "other": "{count} chemins relient Internet à un actif critique en {hops} étapes au plus."
     },
     "pathsNoExposed": "Aucun actif n'est déclaré exposé sur Internet (attribut « Exposé sur Internet »). Renseignez-le pour calculer les chemins.",
     "internet": "Internet",
@@ -1985,8 +1985,8 @@
     "addDeps": "Ajouter des dépendances",
     "pathN": "Chemin {n}",
     "hops": {
-      "one": "{count} saut",
-      "other": "{count} sauts"
+      "one": "{count} étape",
+      "other": "{count} étapes"
     },
     "kevOnTarget": {
       "one": "{count} KEV",
@@ -2135,7 +2135,7 @@
     },
     "toast": {
       "status": "Statut mis à jour",
-      "statusFailed": "Le statut n'a pas pu être changé.",
+      "statusFailed": "Le statut n'a pas pu être changé. L'ancien statut est rétabli.",
       "ticket": "Ticket ouvert",
       "ticketFailed": "Le ticket n'a pas pu être ouvert. L'intégration ITSM est-elle configurée ?",
       "deleted": "Vulnérabilité « {title} » supprimée",
@@ -2197,7 +2197,7 @@
     "restore": "Restaurer",
     "riskTitle": "{title} ({cve})",
     "toast": {
-      "dismissFailed": "Le changement n'a pas été enregistré."
+      "dismissFailed": "Votre choix n'a pas été enregistré. La menace est revenue à son état précédent."
     },
     "empty": "Aucune menace du catalogue ne touche vos actifs.",
     "emptyNoCpe": "Aucune menace ne peut encore être rapportée à vos actifs : renseignez leurs CPE ou importez des résultats de scan.",
@@ -2228,7 +2228,7 @@
     "matched": "vérifié le {date}",
     "error": {
       "osquery_missing": "osquery requis : installez-le sur l'hôte pour lister ses paquets.",
-      "source_unreachable": "Source de vulnérabilités injoignable (OSV, NVD) : rien n'a été fermé, nouvel essai au prochain scan.",
+      "source_unreachable": "Sources de vulnérabilités injoignables (OSV, NVD) : aucune vulnérabilité n'a été clôturée. Nouvel essai au prochain scan.",
       "lookup_disabled": "Recherche en ligne désactivée pour votre organisation : les paquets sont listés mais pas vérifiés.",
       "unknown": "La dernière vérification a échoué."
     }
@@ -2261,9 +2261,9 @@
       "failed": "Le scan n’a pas pu être lancé",
       "created": "Configuration créée",
       "deleted": "Configuration supprimée",
-      "deleteFailed": "Suppression impossible",
+      "deleteFailed": "La configuration n'a pas pu être supprimée",
       "revoked": "Agent révoqué",
-      "revokeFailed": "Échec de la révocation"
+      "revokeFailed": "L'agent n'a pas pu être révoqué"
     },
     "status": {
       "queued": "En file",
@@ -2335,7 +2335,7 @@
   },
   "automation": {
     "channels": {
-      "saveFailed": "Échec",
+      "saveFailed": "Les canaux n'ont pas été enregistrés",
       "saveRejected": "Canaux non enregistrés : {reason}",
       "testFailed": "Le test n’a pas pu s’exécuter",
       "testRejected": "Test refusé : {reason}"
@@ -2365,7 +2365,7 @@
       },
       "cti": {
         "title": "Renseignement sur les menaces (CTI)",
-        "description": "Enrichissez vos vulnérabilités avec NVD, CISA-KEV et MITRE ATT&CK."
+        "description": "Enrichissez vos vulnérabilités avec NVD, CISA KEV et MITRE ATT&CK."
       },
       "vendor_risk": {
         "title": "Gestion des risques fournisseurs (TPRM)",
@@ -2385,9 +2385,9 @@
       "expires_at_too_far": "La date d'expiration est trop lointaine (366 jours maximum). Renouvelez l'exception à la place.",
       "starts_at_in_past": "La date de début ne peut pas être dans le passé.",
       "revoke_reason_too_long": "Le motif de révocation est trop long (2000 caractères maximum).",
-      "invalid_body": "Le corps de la requête est invalide.",
-      "invalid_control_id": "L'identifiant du contrôle est invalide.",
-      "invalid_exception_id": "L'identifiant de l'exception est invalide.",
+      "invalid_body": "Le serveur n'a pas pu lire le formulaire. Rechargez la page et réessayez.",
+      "invalid_control_id": "Ce contrôle n'a pas été reconnu. Rechargez la page et réessayez.",
+      "invalid_exception_id": "Cette exception n'a pas été reconnue. Rechargez la page et réessayez.",
       "control_not_found": "Contrôle introuvable.",
       "not_found": "Exception introuvable.",
       "already_revoked": "Cette exception a déjà été révoquée.",
@@ -2409,7 +2409,7 @@
       "unauthorized": "Vous devez être connecté pour consulter le statut d'un contrôle.",
       "forbidden": "Vous n'avez pas la permission de consulter le statut des contrôles.",
       "not_found": "Contrôle introuvable.",
-      "invalid_control_id": "L'identifiant du contrôle est invalide.",
+      "invalid_control_id": "Ce contrôle n'a pas été reconnu. Rechargez la page et réessayez.",
       "unavailable": "Le statut du contrôle est momentanément indisponible. Veuillez réessayer."
     }
   },
@@ -2549,7 +2549,7 @@
       "status": "Statut",
       "owner": "Responsable",
       "ale": "ALE",
-      "aleUnsortable": "Non triable : l’ALE est calculé après la lecture de la page, le serveur ne peut pas trier dessus.",
+      "aleUnsortable": "Tri impossible : l’ALE est calculée après le chargement de la page.",
       "trend": "Tend.",
       "review": "Revue",
       "phase": "Phase",
@@ -2595,7 +2595,7 @@
       "reset": "réinitialisez les filtres"
     },
     "error": {
-      "title": "Chargement impossible",
+      "title": "Impossible de charger le registre",
       "body": "Le registre n’a pas pu être lu. Vérifiez votre connexion puis réessayez."
     },
     "row": {
@@ -2615,7 +2615,7 @@
       "exportFirstHint": "Gardez une trace hors ligne avant la suppression.",
       "confirm": "Supprimer définitivement",
       "done": "Risque supprimé",
-      "failed": "Suppression échouée"
+      "failed": "Le risque n’a pas pu être supprimé"
     },
     "miti": {
       "linked": "Plan de mitigation lié au risque"
@@ -2635,8 +2635,8 @@
       },
       "undo": "Annuler",
       "undone": "Modification annulée",
-      "undoFailed": "L’annulation a échoué : rechargez la page pour vérifier l’état des risques.",
-      "failed": "Aucun risque modifié : la requête a échoué.",
+      "undoFailed": "La modification n’a pas pu être annulée. Rechargez la page pour vérifier l’état des risques.",
+      "failed": "Aucun risque modifié : la demande n’a pas abouti. Réessayez.",
       "stale": "Aucun risque modifié : la sélection a changé. Rechargez et réessayez.",
       "deleted": {
         "one": "{count} risque supprimé",
@@ -2709,7 +2709,7 @@
       "acceptRequested": "Acceptation demandée",
       "closeRisk": "Clore le risque",
       "closed": "Risque clos",
-      "transitionRefused": "La transition a été refusée.",
+      "transitionRefused": "Ce changement d’étape a été refusé.",
       "transitionsError": "Les actions de cycle de vie n’ont pas pu être chargées.",
       "transitionNone": "Cette action n’est pas disponible à l’étape actuelle du risque.",
       "transitionBlocked": "Cette action est bloquée à l’étape actuelle du risque.",
@@ -2729,7 +2729,7 @@
       "financialBand": "Bande Monte-Carlo (P10 · P50 · P90)",
       "financialBandLegend": "Perte annuelle : année favorable · médiane · année défavorable.",
       "financialMethodology": "Méthodologie",
-      "financialBandLocked": "Votre plan chiffre ce risque par la formule fermée (ALE = SLE × ARO). La bande de pertes Monte-Carlo et sa méthodologie détaillée demandent la simulation.",
+      "financialBandLocked": "Votre plan chiffre ce risque par une formule directe (ALE = SLE × ARO). La bande de pertes Monte-Carlo et sa méthodologie détaillée demandent la simulation.",
       "financialBandUnlock": "Passer au plan {plan}"
     },
     "owner": {
@@ -2781,7 +2781,7 @@
       "fingerprintCopied": "Empreinte copiée",
       "fingerprintCopyFailed": "Impossible de copier l'empreinte",
       "integrityUnhashed": "Aucune empreinte enregistrée (fichier ancien).",
-      "integrityNone": "Aucun fichier joint, rien à empreinter.",
+      "integrityNone": "Aucun fichier joint : il n'y a pas d'empreinte.",
       "signature": "Signature",
       "signatureNone": "Non signée",
       "signatureNoneHint": "Sans signature, l'assurance de cette preuve est abaissée.",

@@ -103,7 +103,7 @@ describe('ProfileTab', () => {
     renderTab();
     await userEvent.type(await screen.findByLabelText('Phone'), 'call me');
     await userEvent.click(screen.getByTestId('profile-save'));
-    expect(await screen.findByText('Invalid phone number.')).toBeInTheDocument();
+    expect(await screen.findByText('This phone number is not valid.')).toBeInTheDocument();
     expect(updateMe).not.toHaveBeenCalled();
   });
 

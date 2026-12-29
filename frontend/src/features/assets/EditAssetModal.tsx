@@ -304,7 +304,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
             detail: String(linkedRisks),
           },
           {
-            label: tr('Dépendances (cartographie) liées', 'Linked dependency edges'),
+            label: tr('Dépendances liées (cartographie)', 'Linked dependencies'),
             detail: tr('retirées', 'removed'),
           },
         ]}

@@ -42,7 +42,7 @@ const PLAN_HIGHLIGHTS: Record<PlanKey, string[]> = {
     '2 utilisateurs · 30 risques',
     '1 référentiel actif',
     '2 règles d’automatisation · 4 scans/mois',
-    'Score, tableau exécutif, ALE',
+    'Score, tableau exécutif, perte annuelle (ALE)',
     'Support communauté',
   ],
   pro: [
@@ -55,7 +55,7 @@ const PLAN_HIGHLIGHTS: Record<PlanKey, string[]> = {
   business: [
     '50 utilisateurs · risques illimités',
     '10 référentiels actifs',
-    'CTI · Fournisseurs (TPRM)',
+    'Veille des menaces (CTI) · Fournisseurs (TPRM)',
     'SLA 99,5 %',
     'Support prioritaire',
   ],
@@ -144,7 +144,7 @@ export function BillingPanel() {
       toast.error(
         plan === 'free' && status === 400
           ? 'Aucun abonnement à résilier.'
-          : 'Action impossible pour le moment.',
+          : 'Votre demande sur le plan n’a pas abouti. Réessayez plus tard.',
       );
     } finally {
       setBusyPlan(null);
@@ -194,7 +194,7 @@ export function BillingPanel() {
                     await cancel.mutateAsync();
                     toast.success('Résiliation enregistrée.');
                   } catch {
-                    toast.error('Résiliation impossible.');
+                    toast.error('La résiliation n’a pas pu être enregistrée. Réessayez.');
                   }
                 }}
                 className="h-9 px-4 rounded-[10px] text-[13px] font-semibold"
@@ -217,7 +217,7 @@ export function BillingPanel() {
         className="rounded-[16px] p-5"
         style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
       >
-        <div className="text-[13px] font-semibold text-ink mb-3">Usage vs limites</div>
+        <div className="text-[13px] font-semibold text-ink mb-3">Utilisation et limites</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {Object.entries(ent.limits).map(([key, l]) => {
             const unlimited = l.limit < 0;
@@ -359,9 +359,11 @@ export function TelemetryCard() {
     >
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="max-w-[62ch]">
-          <div className="text-[13px] font-semibold text-ink mb-1">Télémétrie anonyme (opt-in)</div>
+          <div className="text-[13px] font-semibold text-ink mb-1">
+            Statistiques anonymes (facultatif)
+          </div>
           <div className="text-[12.5px] text-ink-soft leading-relaxed">
-            Aide-nous à améliorer OpenDefender Risk en partageant des statistiques d'usage{' '}
+            Aidez-nous à améliorer OpenDefender Risk en partageant des statistiques d'usage{' '}
             <strong>anonymes</strong> (jamais vos risques, actifs ou identités).
             {data.env_forced_off &&
               ' Désactivée sur cette instance par la variable d’environnement OPENRISK_TELEMETRY.'}{' '}
@@ -372,7 +374,7 @@ export function TelemetryCard() {
                 rel="noreferrer"
                 className="text-accent font-semibold"
               >
-                Schéma publié
+                Voir les données envoyées
               </a>
             )}
           </div>

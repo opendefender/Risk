@@ -70,8 +70,8 @@ export function LeaderboardPage() {
           icon={Trophy}
           title={tr('Le classement n’est pas encore actif', 'Rankings are not live yet')}
           description={tr(
-            'Le classement des Champions du risque récompensera les membres qui réduisent réellement l’exposition de l’organisation. Il s’activera dès que le calcul des points sera déployé. Aucun classement n’est affiché tant qu’il n’est pas réel.',
-            'The Risk Champions leaderboard will reward the members who genuinely reduce the organisation’s exposure. It switches on once point scoring ships. No standing is shown until it is a real one.',
+            'Le classement des Champions du risque récompensera les membres qui réduisent réellement l’exposition de l’organisation. Il s’activera dès que le calcul des points sera disponible. Aucun classement n’est affiché tant qu’il n’est pas réel.',
+            'The Risk Champions leaderboard will reward the members who genuinely reduce the organisation’s exposure. It switches on once points can be calculated. No ranking is shown until it is real.',
           )}
           primaryAction={
             <Btn
@@ -82,7 +82,7 @@ export function LeaderboardPage() {
                 toast(
                   tr(
                     'Nous vous préviendrons dès que le classement sera actif.',
-                    'We will let you know as soon as rankings go live.',
+                    'We will let you know as soon as rankings are available.',
                   ),
                   { icon: '🏆' },
                 )

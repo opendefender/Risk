@@ -126,7 +126,9 @@ describe('ApiTokensPanel', () => {
     renderPanel();
     await generate();
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Creation failed'));
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('The token could not be created. Try again.'),
+    );
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
   });

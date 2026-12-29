@@ -76,7 +76,12 @@ export function PostMortemPanel({
       await save.mutateAsync(form);
       toast.success(tr('Brouillon enregistré', 'Draft saved'));
     } catch {
-      toast.error(tr('Enregistrement impossible', 'Could not save'));
+      toast.error(
+        tr(
+          'Le brouillon n’a pas pu être enregistré. Votre texte est toujours à l’écran. Réessayez.',
+          'The draft could not be saved. Your text is still on screen. Try again.',
+        ),
+      );
     }
   };
 
@@ -99,7 +104,13 @@ export function PostMortemPanel({
       (res.not_converted ?? []).forEach((r) => toast.warning(r));
     } catch (e) {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      toast.error(msg || tr('Publication impossible', 'Could not publish'));
+      toast.error(
+        msg ||
+          tr(
+            'Le post-mortem n’a pas pu être publié. Réessayez.',
+            'The post-mortem could not be published. Try again.',
+          ),
+      );
     }
   };
 
@@ -246,15 +257,15 @@ export function PostMortemPanel({
                 label={tr('Cause racine', 'Root cause')}
                 hint={tr(
                   'Pourquoi c’est arrivé, et non ce qui est arrivé. Descendez jusqu’à la décision ou l’absence de décision.',
-                  'Why it happened, not what happened. Go down to the decision, or the missing one.',
+                  'Why it happened, not what happened. Dig down to the decision, or the missing decision.',
                 )}
               />
               <Text
                 k="contributing_factors"
                 label={tr('Facteurs aggravants', 'Contributing factors')}
                 hint={tr(
-                  'Les conditions qui ont permis à la cause racine de mordre.',
-                  'The conditions that let the root cause bite.',
+                  'Les conditions qui ont permis à la cause racine de produire ses effets.',
+                  'The conditions that allowed the root cause to do damage.',
                 )}
                 rows={2}
               />

@@ -56,7 +56,12 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
           setRelation('equivalent');
         },
         onError: () =>
-          toast.error(tr('Ajout impossible (doublon ?)', 'Could not add (duplicate?)')),
+          toast.error(
+            tr(
+              'La correspondance n’a pas pu être ajoutée. Elle existe peut-être déjà.',
+              'The mapping could not be added. It may already exist.',
+            ),
+          ),
       },
     );
   };
@@ -162,7 +167,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
         <div className="text-center py-6 text-[12.5px] text-ink-muted">
           {tr(
             'Aucune correspondance. Reliez ce contrôle à un référentiel équivalent.',
-            'No cross-mappings yet. Link this control to an equivalent framework.',
+            'No mappings yet. Link this control to an equivalent framework.',
           )}
         </div>
       ) : (
@@ -201,7 +206,12 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
                         undoLabel: tr('Annuler', 'Undo'),
                         onCommit: () => remove.mutate(m.id),
                         onError: () =>
-                          toast.error(tr('Suppression impossible', 'Could not remove')),
+                          toast.error(
+                            tr(
+                              'La correspondance n’a pas pu être supprimée',
+                              'The mapping could not be removed',
+                            ),
+                          ),
                       })
                     }
                     className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"

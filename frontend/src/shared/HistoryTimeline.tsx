@@ -69,7 +69,7 @@ export function HistoryTimeline({
   if (error) {
     return (
       <div className="text-center py-8 text-[13px]" style={{ color: 'var(--critical)' }}>
-        {errorLabel ?? 'Failed to load history.'}
+        {errorLabel ?? 'The history could not be loaded.'}
       </div>
     );
   }

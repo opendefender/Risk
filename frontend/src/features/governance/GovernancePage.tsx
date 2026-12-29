@@ -242,7 +242,12 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
       URL.revokeObjectURL(url);
       toast.success(tr('Piste d’audit exportée', 'Audit trail exported'));
     } catch {
-      toast.error(tr('Échec de l’export', 'Export failed'));
+      toast.error(
+        tr(
+          'La piste d’audit n’a pas pu être exportée. Réessayez.',
+          'The audit trail could not be exported. Try again.',
+        ),
+      );
     } finally {
       setExporting(false);
     }
@@ -411,8 +416,8 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
             icon={FileClock}
             title={tr('La piste d’audit est vide', 'The audit trail is empty')}
             description={tr(
-              'Chaque création, modification et suppression d’une entité auditée est enregistrée ici : qui, quoi, quand, et le détail Avant → Après. Elle se remplit dès votre première action.',
-              'Every create, update and delete on an audited entity is recorded here: who, what, when, and the before/after diff. It fills up with your first action.',
+              'Chaque création, modification et suppression d’une entité auditée est enregistrée ici : qui, quoi, quand, et les valeurs avant et après. Elle se remplit dès votre première action.',
+              'Every create, update and delete on an audited entity is recorded here: who, what, when, and the values before and after. It fills up with your first action.',
             )}
           />
         }
@@ -585,8 +590,8 @@ function ApprovalsView() {
           icon={ShieldCheck}
           title={tr('Rien à approuver', 'Nothing to approve')}
           description={tr(
-            'Les demandes soumises via un workflow Maker-Checker atterrissent ici pour validation. Vous ne pouvez jamais approuver vos propres demandes.',
-            'Requests submitted through a Maker-Checker workflow land here for sign-off. You can never approve your own request.',
+            'Les demandes soumises à un workflow Maker-Checker (une personne demande, une autre valide) arrivent ici. Vous ne pouvez jamais approuver vos propres demandes.',
+            'Requests sent through a Maker-Checker workflow (one person asks, another approves) arrive here. You can never approve your own request.',
           )}
         />
       ) : (
@@ -648,7 +653,13 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
       setComment('');
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
-      toast.error(e.response?.data?.error || tr('Action refusée', 'Action refused'));
+      toast.error(
+        e.response?.data?.error ||
+          tr(
+            'Votre décision n’a pas pu être enregistrée. Réessayez.',
+            'Your decision could not be saved. Try again.',
+          ),
+      );
     }
   };
   const cancel = async () => {
@@ -656,7 +667,12 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
       await cancelApproval.mutateAsync(req.id);
       toast.success(tr('Annulée', 'Cancelled'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'La demande n’a pas pu être annulée. Réessayez.',
+          'The request could not be cancelled. Try again.',
+        ),
+      );
     }
   };
 
@@ -873,7 +889,9 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
 
   const submit = async () => {
     if (!entityType || !title) {
-      toast.error(tr('Type d’entité et titre requis', 'Entity type and title required'));
+      toast.error(
+        tr('Indiquez le type d’entité et le titre.', 'Enter an entity type and a title.'),
+      );
       return;
     }
     try {
@@ -888,7 +906,13 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
       onClose();
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
-      toast.error(e.response?.data?.error || tr('Échec', 'Failed'));
+      toast.error(
+        e.response?.data?.error ||
+          tr(
+            'La demande n’a pas pu être envoyée. Réessayez.',
+            'The request could not be sent. Try again.',
+          ),
+      );
     }
   };
 
@@ -961,7 +985,12 @@ function DelegationsView() {
       await revokeDelegation.mutateAsync(d.id);
       toast.success(tr('Révoquée', 'Revoked'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'La délégation n’a pas pu être révoquée. Réessayez.',
+          'The delegation could not be revoked. Try again.',
+        ),
+      );
     }
   };
 
@@ -1062,8 +1091,8 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
     if (!delegateId || perms.length === 0 || !endsAt) {
       toast.error(
         tr(
-          'Délégataire, permissions et date de fin requis',
-          'Delegate, permissions and end date required',
+          'Indiquez le délégataire, les permissions et la date de fin.',
+          'Enter a delegate, permissions and an end date.',
         ),
       );
       return;
@@ -1079,7 +1108,13 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
       onClose();
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
-      toast.error(e.response?.data?.error || tr('Échec', 'Failed'));
+      toast.error(
+        e.response?.data?.error ||
+          tr(
+            'La délégation n’a pas pu être créée. Réessayez.',
+            'The delegation could not be created. Try again.',
+          ),
+      );
     }
   };
 
@@ -1142,7 +1177,12 @@ function WorkflowsView() {
       await deleteWorkflow.mutateAsync(w.id);
       toast.success(tr('Supprimé', 'Deleted'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'Le workflow n’a pas pu être supprimé. Réessayez.',
+          'The workflow could not be deleted. Try again.',
+        ),
+      );
     }
   };
 
@@ -1174,7 +1214,7 @@ function WorkflowsView() {
           title={tr('Aucun workflow', 'No workflows')}
           description={tr(
             'Un workflow impose une chaîne d’approbations sur une action sensible (accepter un risque, par exemple) : à chaque étape, un rôle habilité doit signer.',
-            'A workflow enforces an approval chain over a sensitive action (accepting a risk, say): at each step an eligible role must sign off.',
+            'A workflow requires a chain of approvals for a sensitive action (accepting a risk, for example): at each step, someone with an allowed role must sign off.',
           )}
         />
       ) : (
@@ -1289,8 +1329,8 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     if (!name || !requestType || clean.length === 0) {
       toast.error(
         tr(
-          'Nom, type de demande et au moins une étape requis',
-          'Name, request type and at least one step required',
+          'Indiquez le nom, le type de demande et au moins une étape.',
+          'Enter a name, a request type and at least one step.',
         ),
       );
       return;
@@ -1310,7 +1350,12 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
       toast.error(
-        planCapErrorMessage(err, lang) ?? (e.response?.data?.error || tr('Échec', 'Failed')),
+        planCapErrorMessage(err, lang) ??
+          (e.response?.data?.error ||
+            tr(
+              'Le workflow n’a pas pu être créé. Réessayez.',
+              'The workflow could not be created. Try again.',
+            )),
       );
     }
   };

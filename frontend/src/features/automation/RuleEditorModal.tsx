@@ -145,11 +145,11 @@ export function RuleEditorModal({
 
   const submit = async () => {
     if (!name.trim()) {
-      toast.error(tr('Nom requis', 'Name required'));
+      toast.error(tr('Donnez un nom à la règle', 'Give the rule a name'));
       return;
     }
     if (actions.length === 0) {
-      toast.error(tr('Au moins une action', 'At least one action'));
+      toast.error(tr('Ajoutez au moins une action', 'Add at least one action'));
       return;
     }
     const input: RuleInput = {
@@ -178,7 +178,11 @@ export function RuleEditorModal({
       // stays open after saving" gets reported.
       toast.error(
         planCapErrorMessage(err, lang) ??
-          (apiErrorMessage(err) || tr('Échec de l’enregistrement', 'Save failed')),
+          (apiErrorMessage(err) ||
+            tr(
+              'La règle n’a pas pu être enregistrée. Réessayez.',
+              'The rule could not be saved. Try again.',
+            )),
       );
     }
   };
@@ -360,7 +364,7 @@ export function RuleEditorModal({
                   checked={kevOnly}
                   onChange={(e) => setKevOnly(e.target.checked)}
                 />
-                {tr('CISA-KEV uniquement', 'CISA-KEV only')}
+                {tr('CISA KEV uniquement', 'CISA KEV only')}
               </label>
             </div>
           </div>
@@ -468,7 +472,7 @@ export function RuleEditorModal({
                           onChange={(e) => patchAction(i, { ticket_provider: e.target.value })}
                         >
                           <option value="">
-                            {tr('Provider par défaut du tenant', 'Tenant default provider')}
+                            {tr('Outil par défaut de l’organisation', 'Organization default tool')}
                           </option>
                           <option value="jira">Jira</option>
                           <option value="servicenow">ServiceNow</option>
@@ -529,7 +533,7 @@ export function RuleEditorModal({
               </div>
               <div className="grid grid-cols-2 gap-2 mt-2.5">
                 <label className="text-[11.5px] text-ink-soft">
-                  {tr('Escalade après (min. de dépassement)', 'Escalate after (min past due)')}
+                  {tr('Escalade après (min. de retard)', 'Escalate after (min overdue)')}
                   <input
                     type="number"
                     min={0}

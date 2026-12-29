@@ -84,16 +84,22 @@ export function DeclareIncidentModal({
       });
       toast.success(
         tr(
-          'Incident déclaré. Les parties prenantes sont notifiées.',
-          'Incident declared. Stakeholders notified.',
+          'Incident déclaré. L’alerte part vers les personnes à prévenir.',
+          'Incident declared. The alert is on its way to the people to notify.',
         ),
       );
       onCreated?.(inc.id);
       onClose();
     } catch (e) {
-      // Show the server's reason. "La déclaration a échoué" on its own tells
+      // Show the server's reason. A generic "the declaration failed" on its own tells
       // the user nothing and tells us nothing either.
-      toast.error(apiErrorMessage(e) || tr('La déclaration a échoué', 'The declaration failed'));
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'L’incident n’a pas pu être déclaré. Votre saisie est conservée. Réessayez.',
+            'The incident could not be declared. Your entries are still here. Try again.',
+          ),
+      );
     } finally {
       setSaving(false);
     }
@@ -266,7 +272,7 @@ export function DeclareIncidentModal({
 
           <div>
             <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-              {tr('Risques réalisés', 'Risks this realises')}
+              {tr('Risques concrétisés', 'Risks that materialised')}
             </span>
             <p className="text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
               {tr(

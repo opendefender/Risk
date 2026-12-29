@@ -49,8 +49,8 @@ export function ScorePage() {
           </h1>
           <p className="text-[13.5px] text-ink-soft mt-1">
             {tr(
-              'Un seul score, calculé côté serveur, affiché à l’identique partout dans l’application.',
-              'One score, computed server-side, shown identically everywhere in the app.',
+              'Un seul score, calculé par le serveur et identique partout dans l’application.',
+              'One score, calculated by the server and the same everywhere in the app.',
             )}
           </p>
         </header>
@@ -61,8 +61,8 @@ export function ScorePage() {
           <ErrorState
             title={tr('Le score n’a pas pu être calculé', 'The score could not be computed')}
             description={tr(
-              'Réessayez dans un instant ; si cela persiste, contactez un administrateur.',
-              'Try again in a moment; if it persists, contact an administrator.',
+              'Si le problème persiste, contactez un administrateur.',
+              'If the problem continues, contact an administrator.',
             )}
             onRetry={() => void refetch()}
             retryLabel={tr('Réessayer', 'Retry')}

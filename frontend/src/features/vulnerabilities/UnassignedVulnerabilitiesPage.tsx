@@ -64,7 +64,7 @@ export default function UnassignedVulnerabilitiesPage() {
       );
       setExpanded(null);
     } catch (err) {
-      toast.error(apiErrorMessage(err) || 'Le rattachement a échoué.');
+      toast.error(apiErrorMessage(err) || 'Votre choix n’a pas pu être enregistré. Réessayez.');
     }
   };
 
@@ -77,9 +77,9 @@ export default function UnassignedVulnerabilitiesPage() {
       />
 
       <p className="mb-4 text-[13px]" style={{ color: 'var(--fg-muted)' }}>
-        Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant
-        qu'elles ne le sont pas, elles sont priorisées sans criticité métier, c'est-à-dire mal.
-        Votre décision ici est conservée : le prochain scan ne l'écrasera pas.
+        Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant que
+        ce n'est pas fait, leur priorité ne tient pas compte de la criticité de l'actif et peut donc
+        être fausse. Votre décision ici est conservée : le prochain scan ne l'écrasera pas.
       </p>
 
       {isLoading ? (
@@ -117,7 +117,7 @@ export default function UnassignedVulnerabilitiesPage() {
           <Section
             title="Aucune correspondance"
             icon={ShieldQuestion}
-            hint="Aucun actif ne porte l'empreinte signalée. Soit l'actif n'est pas inventorié, soit sa fiche ne déclare pas son nom d'hôte, son IP ou son identifiant cloud."
+            hint="Aucun actif ne correspond aux informations remontées par le scanner. Soit l'actif n'est pas dans l'inventaire, soit sa fiche n'indique ni son nom d'hôte, ni son adresse IP, ni son identifiant cloud."
             items={unmatched}
             expanded={expanded}
             setExpanded={setExpanded}

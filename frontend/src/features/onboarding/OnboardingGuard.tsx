@@ -19,6 +19,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 
 import { useOnboardingState, useRecognition } from './useActivation';
+import { useI18n } from '../../hooks/useI18n';
 
 /** Wraps the protected app shell. */
 export function OnboardingGuard({ children }: { children: ReactNode }) {
@@ -82,6 +83,7 @@ export function OnboardingCompletedRedirect({ children }: { children: ReactNode 
 }
 
 function GuardPlaceholder() {
+  const { t } = useI18n();
   return (
     <div
       className="min-h-screen flex items-center justify-center"
@@ -94,7 +96,7 @@ function GuardPlaceholder() {
           borderTopColor: 'var(--accent)',
         }}
         role="status"
-        aria-label="Chargement…"
+        aria-label={t('common.loading')}
       />
     </div>
   );

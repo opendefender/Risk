@@ -135,7 +135,12 @@ export function FrameworkDetail() {
             toast.error(evidenceRequiredMsg);
             setEvidenceControl(c);
           } else {
-            toast.error(tr('Mise à jour échouée', 'Update failed'));
+            toast.error(
+              tr(
+                'Le contrôle n’a pas pu être mis à jour. Réessayez.',
+                'The control could not be updated. Try again.',
+              ),
+            );
           }
         },
       },
@@ -153,7 +158,13 @@ export function FrameworkDetail() {
     )
       return;
     deleteControl.mutate(c.id as string, {
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Le contrôle n’a pas pu être supprimé. Réessayez.',
+            'The control could not be deleted. Try again.',
+          ),
+        ),
     });
   };
 
@@ -162,7 +173,10 @@ export function FrameworkDetail() {
     toast.promise(report.mutateAsync({ frameworkId, locale: lang }), {
       loading: tr('Génération du rapport…', 'Generating report…'),
       success: tr('Rapport téléchargé', 'Report downloaded'),
-      error: tr('Échec de la génération', 'Report generation failed'),
+      error: tr(
+        'Le rapport n’a pas pu être généré. Réessayez.',
+        'The report could not be generated. Try again.',
+      ),
     });
   };
 
@@ -444,7 +458,7 @@ function EvidenceButton({ count, onClick }: { count: number; onClick: () => void
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const has = count > 0;
   const label = has
-    ? `${count} ${tr(count > 1 ? 'preuves' : 'preuve', count > 1 ? 'proofs' : 'proof')}`
+    ? `${count} ${tr(count > 1 ? 'preuves' : 'preuve', count > 1 ? 'evidence files' : 'evidence file')}`
     : tr('Ajouter', 'Add');
   return (
     <button
@@ -495,7 +509,13 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
           if (fileRef.current) fileRef.current.value = '';
           toast.success(tr('Preuve importée', 'Evidence uploaded'));
         },
-        onError: () => toast.error(tr('Import échoué', 'Upload failed')),
+        onError: () =>
+          toast.error(
+            tr(
+              'La preuve n’a pas pu être importée. Réessayez.',
+              'The evidence could not be uploaded. Try again.',
+            ),
+          ),
       },
     );
   };
@@ -552,7 +572,7 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
             onChange={(e) => setDescription(e.target.value)}
             placeholder={tr(
               'Description (optionnel, ex. « Politique SSI v2.1 signée »)',
-              'Description (optional, e.g. "Signed IS policy v2.1")',
+              'Description (optional, e.g. "Signed security policy v2.1")',
             )}
             className="w-full h-10 px-3.5 mb-2.5 rounded-[10px] text-[13px] text-ink outline-none"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
@@ -640,7 +660,13 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
                           message: tr('Preuve supprimée', 'Evidence removed'),
                           undoLabel: tr('Annuler', 'Undo'),
                           onCommit: () => deleteEvidence.mutate(e.id),
-                          onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+                          onError: () =>
+                            toast.error(
+                              tr(
+                                'La preuve n’a pas pu être supprimée.',
+                                'The evidence could not be deleted.',
+                              ),
+                            ),
                         })
                       }
                       className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"

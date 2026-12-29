@@ -218,7 +218,12 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
         toast.info(tr('Test annulé', 'Test cancelled'));
         return;
       }
-      toast.error(tr('Le test n’a pas pu s’exécuter', 'The test could not run'));
+      toast.error(
+        tr(
+          'Le test n’a pas pu s’exécuter. Aucune action n’a été exécutée. Réessayez.',
+          'The test could not run. No action was executed. Try again.',
+        ),
+      );
     } finally {
       abortRef.current = null;
     }

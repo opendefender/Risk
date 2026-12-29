@@ -101,7 +101,7 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
       {/* Ranked factor breakdown */}
       <div className="mt-4 space-y-2.5">
         <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-          {tr('Détail par facteur', 'Per-factor breakdown')}
+          {tr('Détail par facteur', 'Breakdown by factor')}
         </div>
         {ranked.map((f) => (
           <div key={f.key}>

@@ -22,8 +22,8 @@ export function ServerError({ errorId, onRetry }: ServerErrorProps) {
       tone="var(--critical)"
       title={tr('Une erreur est survenue', 'Something went wrong')}
       message={tr(
-        "Un problème inattendu s'est produit de notre côté. L'incident a été enregistré. Réessayez, ou revenez au tableau de bord.",
-        'An unexpected problem occurred on our side. The incident was logged. Try again, or return to the dashboard.',
+        "Un problème inattendu s'est produit dans l'application. Réessayez, ou revenez au tableau de bord.",
+        'An unexpected problem occurred in the application. Try again, or return to the dashboard.',
       )}
       actions={
         <>

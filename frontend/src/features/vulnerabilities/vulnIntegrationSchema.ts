@@ -34,10 +34,10 @@ export function baseUrlSchema(tr: Tr, opts: { gmpHost?: boolean } = {}) {
       },
       opts.gmpHost
         ? tr(
-            'Hôte attendu, ex. gvm.example.com:9390.',
-            'A host is expected, e.g. gvm.example.com:9390.',
+            'Saisissez un hôte, ex. gvm.example.com:9390.',
+            'Enter a host, e.g. gvm.example.com:9390.',
           )
-        : tr('Adresse complète en https:// attendue.', 'A full https:// address is expected.'),
+        : tr('Saisissez une adresse complète en https://.', 'Enter a full https:// address.'),
     );
 }
 

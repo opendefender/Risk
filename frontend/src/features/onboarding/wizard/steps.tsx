@@ -95,8 +95,8 @@ export function OrganizationStep() {
     <StepShell
       title={tr('Votre organisation', 'Your organization')}
       subtitle={tr(
-        'Le secteur et le pays choisissent le référentiel que nous vous proposerons ; votre nom rend les assignations lisibles par vos collègues.',
-        'Your sector and country pick the framework we will propose; your name is what makes assignments readable to your colleagues.',
+        'Nous vous proposons un référentiel selon votre secteur et votre pays. Votre nom permet à vos collègues de voir à qui les tâches sont assignées.',
+        'We suggest a framework based on your industry and country. Your name lets colleagues see who tasks are assigned to.',
       )}
       onNext={() => go(answers, 1)}
       nextLabel={tr('Continuer', 'Continue')}
@@ -236,7 +236,7 @@ export function OrganizationStep() {
         label={tr('Fuseau horaire', 'Time zone')}
         hint={tr(
           'Pré-rempli depuis votre navigateur. Les échéances et les SLA le suivront.',
-          'Pre-filled from your browser. Deadlines and SLAs will follow it.',
+          'Filled in from your browser. Deadlines and SLAs will follow it.',
         )}
         htmlFor="org-tz"
       >
@@ -313,8 +313,8 @@ export function GoalStep() {
     <StepShell
       title={tr("Qu'est-ce qui vous amène ?", 'What brings you here?')}
       subtitle={tr(
-        'Votre réponse décide des référentiels proposés à l’étape suivante et de votre écran d’arrivée.',
-        'Your answer decides which frameworks come next and where you land.',
+        'Votre réponse détermine les référentiels proposés ensuite et le premier écran affiché.',
+        'Your answer decides which frameworks we suggest next and which screen you see first.',
       )}
       onBack={() => submit(-1)}
       onNext={() => submit(1)}
@@ -459,7 +459,10 @@ export function FrameworkStep() {
         // with the cap, which is not a failure to retry.
         toast.error(
           planCapErrorMessage(err, lang) ??
-            tr("L'import a échoué. Réessayez.", 'The import failed. Try again.'),
+            tr(
+              'Le référentiel n’a pas pu être importé. Réessayez.',
+              'The framework could not be imported. Try again.',
+            ),
         );
       },
     });
@@ -558,8 +561,8 @@ export function FrameworkStep() {
       {mustImport && (
         <div className="text-[12.5px] text-ink-soft mt-4" data-testid="framework-required">
           {tr(
-            'Importez-en un pour continuer : vos contrôles sont ce qui rend votre posture calculable.',
-            'Import one to continue: your controls are what makes your posture computable.',
+            'Importez-en un pour continuer : votre posture est calculée à partir de ses contrôles.',
+            'Import one to continue: your posture is calculated from its controls.',
           )}
         </div>
       )}

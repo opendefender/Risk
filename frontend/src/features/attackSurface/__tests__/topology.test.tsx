@@ -210,7 +210,7 @@ describe('#907 — topology page', () => {
     const paths = await screen.findAllByTestId('topo-path');
     expect(paths).toHaveLength(2);
     expect(paths[0]).toHaveTextContent('Chemin 1');
-    expect(paths[0]).toHaveTextContent('2 sauts');
+    expect(paths[0]).toHaveTextContent('2 étapes');
     expect(paths[0]).toHaveTextContent('InternetPare-feu périmétriqueContrôleur de domaine AD');
     // What is at stake on the target.
     expect(paths[0]).toHaveTextContent('1 KEV');
@@ -219,7 +219,7 @@ describe('#907 — topology page', () => {
       'InternetPare-feu périmétriqueAPI banque mobileBase clients',
     );
     expect(screen.getByTestId('topo-paths')).toHaveTextContent(
-      '2 chemins relient Internet à un actif critique en 3 sauts au plus.',
+      '2 chemins relient Internet à un actif critique en 3 étapes au plus.',
     );
     fireEvent.click(paths[0]);
     expect(paths[0]).toHaveAttribute('aria-pressed', 'true');

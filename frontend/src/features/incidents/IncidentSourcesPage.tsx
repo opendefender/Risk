@@ -126,8 +126,8 @@ export function IncidentSourcesPage() {
 
       <p className="text-[12px] mt-4" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          'Une source manquante ici signifie qu’aucun code ne l’utilise : cette liste est dérivée des chemins qui créent réellement des incidents, pas d’une documentation à jour séparément.',
-          'A source missing here means no code uses it: this list is derived from the paths that actually create incidents, not from documentation maintained separately.',
+          'Si une source n’apparaît pas ici, l’application ne peut pas créer d’incident par ce moyen : cette liste vient de son fonctionnement réel, pas d’une documentation tenue à part.',
+          'If a source is not listed here, the application cannot create incidents that way: this list comes from how it actually works, not from separate documentation.',
         )}
       </p>
     </PageFrame>

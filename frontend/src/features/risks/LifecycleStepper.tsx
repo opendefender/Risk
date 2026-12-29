@@ -89,7 +89,10 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       // message here would throw away the only actionable part.
       const message =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        tr('La transition a été refusée.', 'The transition was refused.');
+        tr(
+          'L’étape du risque n’a pas pu être changée. Réessayez.',
+          'The risk could not be moved to that step. Try again.',
+        );
       toast.error(message);
     } finally {
       setPending(null);
@@ -196,8 +199,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       {!canUpdate ? (
         <p className="text-[11px] text-ink-muted">
           {tr(
-            'Lecture seule : la permission risks:update est requise pour faire évoluer un risque.',
-            'Read-only: the risks:update permission is required to move a risk along.',
+            'Lecture seule : il faut la permission risks:update pour faire avancer un risque. Demandez-la à un administrateur.',
+            'Read-only: you need the risks:update permission to move a risk along. Ask an administrator for it.',
           )}
         </p>
       ) : null}

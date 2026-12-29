@@ -104,17 +104,20 @@ export function ScanPreviewPage() {
       onError: (e) =>
         toast.error(
           (e as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-            tr('Échec de l’import', 'Import failed'),
+            tr(
+              'Les actifs n’ont pas pu être importés. Votre sélection est conservée.',
+              'The assets could not be imported. Your selection is kept.',
+            ),
         ),
     });
   };
 
   const doIgnore = () => {
-    if (!confirm(tr('Ignorer et supprimer ce preview ?', 'Ignore and discard this preview?')))
+    if (!confirm(tr('Ignorer et supprimer cet aperçu ?', 'Ignore and discard this preview?')))
       return;
     ignorePreview.mutate(undefined, {
       onSuccess: () => {
-        toast.success(tr('Preview ignoré', 'Preview discarded'));
+        toast.success(tr('Aperçu ignoré', 'Preview discarded'));
         navigate('/infrastructure');
       },
     });
@@ -135,10 +138,10 @@ export function ScanPreviewPage() {
     return (
       <PageFrame>
         <ErrorState
-          title={tr('Preview indisponible', 'Preview unavailable')}
+          title={tr('Aperçu indisponible', 'Preview unavailable')}
           description={tr(
-            'Il a peut-être expiré (48h) ou a déjà été importé.',
-            'It may have expired (48h) or already been imported.',
+            'Il a peut-être expiré (après 48 h) ou déjà été importé.',
+            'It may have expired (after 48h) or already been imported.',
           )}
           onRetry={() => navigate('/infrastructure')}
           retryLabel={tr('Retour', 'Back')}
@@ -386,10 +389,10 @@ export function ScanPreviewPage() {
             (mitigations.length === 0 ? (
               <EmptyState
                 icon={Wrench}
-                title={tr('Aucune mitigation détectée', 'No auto-mitigations')}
+                title={tr('Aucune mitigation détectée', 'No automatic mitigations')}
                 description={tr(
-                  'Comparé au scan précédent de cette config.',
-                  'Compared against the previous scan of this config.',
+                  'Comparé au scan précédent de cette configuration.',
+                  'Compared against the previous scan of this configuration.',
                 )}
               />
             ) : (

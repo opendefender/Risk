@@ -91,7 +91,9 @@ export default function AssetSchemaSettings() {
       await resetSchema.mutateAsync(selected);
       toast.success('Schéma par défaut restauré.');
     } catch (err) {
-      toast.error(apiErrorMessage(err) || 'La réinitialisation a échoué.');
+      toast.error(
+        apiErrorMessage(err) || 'Le schéma par défaut n’a pas pu être restauré. Réessayez.',
+      );
     }
   };
 
@@ -122,8 +124,8 @@ export default function AssetSchemaSettings() {
           Attributs par catégorie d'actif
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
-          Ce que vous décrivez ici devient le formulaire de saisie et la validation serveur pour
-          chaque actif de cette catégorie.
+          Les attributs décrits ici composent le formulaire de chaque actif de cette catégorie, et
+          le serveur vérifie les valeurs saisies.
         </p>
       </header>
 
@@ -313,7 +315,7 @@ export default function AssetSchemaSettings() {
                 <label
                   className="flex items-center gap-1.5 text-xs sm:col-span-5"
                   style={{ color: 'var(--fg-muted)' }}
-                  title="Marque cet attribut comme signal d'identité pour corréler les vulnérabilités"
+                  title="Utilise cet attribut pour reconnaître l'actif et lui rattacher des vulnérabilités"
                 >
                   <Fingerprint size={13} />
                   Empreinte
