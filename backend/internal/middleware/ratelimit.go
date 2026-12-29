@@ -14,6 +14,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/utils"
+
+	"github.com/opendefender/openrisk/internal/clientip"
 )
 
 // RateLimitBackend is the storage contract behind the rate limiter. Both the
@@ -139,18 +141,20 @@ func RateLimit(config RateLimitConfig) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		// Determine the key (IP or user ID).
 		//
-		// c.IP() is the ONLY acceptable source here. It resolves the proxy header
-		// exclusively when the peer is a configured trusted proxy (see
-		// middleware.TrustedProxies and fiber.Config.EnableTrustedProxyCheck in
-		// main.go). Reading X-Forwarded-For directly — as this code used to —
+		// clientip.FromFiber is the ONLY acceptable source here. It resolves the
+		// proxy header exclusively when the peer is a configured trusted proxy (see
+		// middleware.TrustedProxies), and then takes the rightmost entry that is not
+		// a trusted proxy, never the leftmost one the client wrote
+		// (GHSA-85r4-9cw2-62cx). Reading X-Forwarded-For directly — as this code used to —
 		// let any client mint a fresh counter per request and defeated the
 		// throttle outright (audit finding F-04).
 		//
-		// The key is COPIED (#1302): behind a trusted proxy c.IP() is the
+		// The key is COPIED (#1302): behind a trusted proxy Fiber's c.IP() was the
 		// X-Forwarded-For value, a string Fiber backs with the request buffer and
-		// reuses after the request. Stored as is, a client's map key was rewritten by
+		// reuses after the request. FromFiber already returns a fresh string; the
+		// copy stays as a guard. Stored as is, a client's map key was rewritten by
 		// the next request, and counters mixed between clients.
-		key := utils.CopyString(c.IP())
+		key := utils.CopyString(clientip.FromFiber(c))
 
 		if config.LimitByUser {
 			// Try to get user ID from context

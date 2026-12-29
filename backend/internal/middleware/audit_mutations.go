@@ -14,8 +14,10 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
+	"github.com/opendefender/openrisk/pkg/monitoring"
 	rt "github.com/opendefender/openrisk/pkg/realtime"
 )
 
@@ -114,7 +116,9 @@ func AuditMutations(appender AuditAppender, observers ...MutationObserver) fiber
 		ev := buildAuditEvent(c, mw, col)
 		// Best-effort: a trail write must never fail the business call the user
 		// just made successfully.
-		_ = appender.Append(c.UserContext(), ev)
+		if aerr := appender.Append(c.UserContext(), ev); aerr != nil {
+			monitoring.RecordAuditWriteFailure(monitoring.AuditTrailEvents, monitoring.AuditSourceHTTP, aerr)
+		}
 
 		// Observers run after the append so the entry they see is the sealed
 		// one, with its id assigned. Their failure is their own: the trail is
@@ -174,7 +178,7 @@ func buildAuditEvent(c *fiber.Ctx, mw *RequestContext, col *audittrail.Collector
 		Action:     action,
 		EntityType: resType,
 		EntityID:   resID,
-		IPAddress:  c.IP(),
+		IPAddress:  clientip.FromFiber(c),
 		UserAgent:  c.Get("User-Agent"),
 		RequestID:  requestID(c),
 		Method:     c.Method(),
@@ -252,16 +256,33 @@ func requestID(c *fiber.Ctx) string { return RequestID(c) }
 // RequestID is the caller's correlation id, minting one when absent. Exported so
 // a handler can hand the same id to a use case that stamps its realtime events
 // with it, which is what ties them to this request's audit entry.
+//
+// The value is a client header, so it is cleaned and bounded to the column:
+// valid UTF-8, no control characters, at most 64 bytes. An over-long or invalid
+// id used to make PostgreSQL refuse the audit row (GHSA-85r4-9cw2-62cx).
 func RequestID(c *fiber.Ctx) string {
-	for _, h := range []string{"X-Request-ID", "X-Correlation-ID", "X-Request-Id"} {
-		if v := strings.TrimSpace(c.Get(h)); v != "" {
+	if v := RequestIDHeader(c); v != "" {
+		return v
+	}
+	if v, ok := c.Locals("requestid").(string); ok {
+		if v = domain.SanitizeAuditText(strings.TrimSpace(v), domain.AuditRequestIDMaxLen); v != "" {
 			return v
 		}
 	}
-	if v, ok := c.Locals("requestid").(string); ok && v != "" {
-		return v
-	}
 	return uuid.NewString()
+}
+
+// RequestIDHeader is the caller's cleaned, bounded correlation id, or "" when
+// the request carries none. It never mints one: use it where an absent id must
+// stay absent (an actor stamp), and RequestID where an entry needs one. Header
+// lookup is case-insensitive, so one spelling of each name is enough.
+func RequestIDHeader(c *fiber.Ctx) string {
+	for _, h := range []string{"X-Request-ID", "X-Correlation-ID"} {
+		if v := domain.SanitizeAuditText(strings.TrimSpace(c.Get(h)), domain.AuditRequestIDMaxLen); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // resourceFromRoute derives (resource_type, resource_id, verb) from the matched

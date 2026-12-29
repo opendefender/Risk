@@ -16,6 +16,7 @@ import (
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"github.com/opendefender/openrisk/internal/middleware"
@@ -216,7 +217,7 @@ func (h *MFAHandler) issueSessionResponse(c *fiber.Ctx, userID, tenantID uuid.UU
 	}
 	pair, err := h.tokens.IssueSessionForOrg(c.UserContext(), userID, tenantID, coreauth.DeviceContext{
 		Fingerprint: fp,
-		IP:          c.IP(),
+		IP:          clientip.FromFiber(c),
 		UserAgent:   c.Get("User-Agent"),
 	})
 	if err != nil {
@@ -493,7 +494,7 @@ func (h *MFAHandler) Challenge(c *fiber.Ctx) error {
 	// For the organisation the token names, as issueSessionResponse does.
 	pair, err := h.tokens.IssueSessionForOrg(c.UserContext(), userID, tenantID, coreauth.DeviceContext{
 		Fingerprint: fp,
-		IP:          c.IP(),
+		IP:          clientip.FromFiber(c),
 		UserAgent:   c.Get("User-Agent"),
 	})
 	if err != nil {
