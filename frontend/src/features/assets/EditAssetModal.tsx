@@ -264,7 +264,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                     {/* #1933: the incidents that touched this asset. */}
                     {asset?.id ? (
                       <div className="space-y-2">
-                        <span className="text-xs font-medium text-ink-muted uppercase tracking-wider">
+                        <span className="text-xs font-medium text-ink-muted">
                           {t('incidents.linked.title', 'Incidents')}
                         </span>
                         <LinkedIncidents filter={{ asset_id: asset.id }} />
