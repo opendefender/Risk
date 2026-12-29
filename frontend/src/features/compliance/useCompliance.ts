@@ -416,8 +416,9 @@ export function useEvidences(controlId: string | undefined) {
     enabled: !!controlId,
   });
 
-  // Adding/removing evidence changes a control's evidence_count, which the
-  // controls table badges and which gates the "implemented" transition. Refresh
+  // Removing evidence changes a control's evidence_count (adding it goes through
+  // useCreateEvidence, which refreshes the same data). The controls table badges
+  // that count and it gates the "implemented" transition. Refresh
   // the evidence list AND the per-framework controls + combined overview so the
   // badge and the strict-mode lock update the moment a proof is attached.
   const invalidateAfterEvidenceChange = () => {
@@ -425,12 +426,6 @@ export function useEvidences(controlId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: FRAMEWORKS_QUERY_KEY });
     queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });
   };
-
-  const createEvidence = useMutation({
-    mutationFn: ({ file, description }: { file: File; description?: string }) =>
-      complianceService.createEvidence(controlId as string, file, description),
-    onSettled: invalidateAfterEvidenceChange,
-  });
 
   const deleteEvidence = useMutation({
     mutationFn: (id: string) => complianceService.deleteEvidence(id),
@@ -461,11 +456,10 @@ export function useEvidences(controlId: string | undefined) {
       evidences: query.data ?? [],
       isLoading: query.isLoading,
       error: query.error,
-      createEvidence,
       deleteEvidence,
       downloadEvidence,
     }),
-    [query, createEvidence, deleteEvidence, downloadEvidence],
+    [query, deleteEvidence, downloadEvidence],
   );
 }
 

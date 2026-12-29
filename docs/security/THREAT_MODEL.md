@@ -122,7 +122,7 @@ the hosting provider's own controls, and physical security.
 | I | Internal error text returned to the client | Global handler hides details in production (`backend/internal/middleware/errorhandler.go`). `serverError` helper. A guard test scans for `Status(5xx)` followed by `err.Error()` on the same line | Partial. The guard only matches a literal `Status(5\d\d)`: four handlers that write `fiber.StatusInternalServerError` still return `err.Error()` (`org_deletion_handler.go:99`, `billing_handler.go:119`, `cti_handler.go:128`, `dashboard_handler.go:165`). About 85 more lines return `err.Error()` at 4xx: #1346 |
 | I | Unauthenticated `/metrics` shows runtime and business metrics | none | #1346 |
 | I | Signed-in responses cached by a shared cache | `Cache-Control: no-store` by default (`backend/internal/middleware/securityheaders.go`) | Proven: `securityheaders_test.go::TestSecurityHeaders_DefaultsToNoStore`, `securityheaders_cache_test.go` |
-| D | Request flood from one IP or one noisy tenant | `IPRateLimit` and `TenantRateLimit` (`backend/internal/middleware/apiquota.go`). Fiber's default 4 MB body limit. 10 s read and write timeouts | Proven: `apiquota_test.go::TestTenantRateLimit_IsolatesNoisyNeighbour`. Route-by-route coverage is not proven: #1318 |
+| D | Request flood from one IP or one noisy tenant | `IPRateLimit` and `TenantRateLimit` (`backend/internal/middleware/apiquota.go`). 4 MB body limit and 10 s read and write timeouts, except on the evidence transfer routes: 16 MB and 2 min (`backend/internal/middleware/request_limits.go`) | Proven: `apiquota_test.go::TestTenantRateLimit_IsolatesNoisyNeighbour`. Route-by-route coverage is not proven: #1318 |
 | E | Authenticated user reaches a route without the needed permission | `RequirePermission` / `RequireRole` guards. A ratchet stops the unguarded set from growing | Partial: `internal/handler/authz_matrix_test.go`, `authz_route_coverage_test.go`. 83 routes are allow-listed as unguarded and rely on tenant scoping alone. The matrix does not cover every role and route combination |
 | E | Guard leakage through Fiber's `Use` semantics (a guard attached to a group applies to later sibling routes) | Route extraction by AST, plus the ratchet above | Proven: `internal/security/routes/extract_test.go` |
 
@@ -173,7 +173,7 @@ the hosting provider's own controls, and physical security.
 | T | Stored XSS through an uploaded file served inline | Downloads are sent as `attachment` with `application/octet-stream`. `nosniff` comes from helmet | Code-read. The evidence `Content-Disposition` filename is not escaped (a `"` breaks the parameter): #1316 |
 | T | Malicious file type in evidence | Avatars and logos are type-sniffed (PNG/JPEG only, `backend/pkg/imageupload`). **Evidence and CSV imports have no type allow-list** | Avatar: proven (`imageupload_test.go`). Others: #1316 |
 | I | Cross-tenant evidence download | Get, Delete and Download are tenant-scoped | Proven: `internal/application/evidence/usecases_test.go::TestGetAndDelete_AreTenantScoped` |
-| D | Oversized upload | Fiber's default 4 MB body limit applies to every route. There is no per-endpoint limit except on avatars | #1316 |
+| D | Oversized upload | 4 MB body limit on every route, except the three multipart evidence upload routes: 16 MB, for a 15 MB file (`backend/internal/middleware/request_limits.go`). Avatars and CSV imports have a lower limit of their own | #1316, #1925 |
 
 ### 7.2 Outbound connectors (SSRF and stored credentials)
 

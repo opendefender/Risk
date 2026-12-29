@@ -5153,7 +5153,7 @@ paths:
             The evidence was already replaced by a newer version; body `code` is
             `evidence_superseded`. Nothing is written.
         '413':
-          description: The file is larger than the upload limit
+          description: The file is larger than the upload limit (15 MB)
 
   /evidence/{evidenceId}/custody:
     get:

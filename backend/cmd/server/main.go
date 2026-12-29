@@ -558,6 +558,8 @@ func main() {
 		// verbatim, leaking GORM's SQL and schema (audit finding F-02).
 		ErrorHandler: middleware.ErrorHandler(middleware.IsProductionEnv()),
 	})
+	// Larger bodies and longer transfers for the evidence routes only (#1925).
+	app.Server().HeaderReceived = middleware.RequestLimits
 
 	// --- Middlewares Globaux ---
 	app.Use(recover.New()) // Empêche le crash complet en cas de panic

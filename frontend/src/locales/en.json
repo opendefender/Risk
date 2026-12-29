@@ -235,6 +235,9 @@
     "failedToDownloadEvidence": "Failed to download evidence",
     "failedToDeleteEvidence": "Failed to delete evidence",
     "evidence_integrity_mismatch": "Integrity check failed: the stored file no longer matches its recorded fingerprint. The download was refused and an integrity alert was raised.",
+    "evidence_file_too_large": "This file is larger than 15 MB.",
+    "evidence_file_empty": "This file is empty.",
+    "evidence_file_type": "This file type is not accepted. Add a PDF, PNG, JPEG, WebP, text or Office (docx, xlsx, pptx) file.",
     "evidence_superseded": "This version has already been replaced by a newer one. Replace the current version instead.",
     "failedToCreateAsset": "Failed to create asset",
     "failedToUpdateAsset": "Failed to update asset",
@@ -2809,7 +2812,7 @@
       },
       "choose": "Choose files, or drop them here",
       "drop": "Drop the files here",
-      "hint": "Optional: evidence can be a link or a written statement. 3 MB at most per file.",
+      "hint": "Optional: evidence can be a link or a written statement. 15 MB at most per file.",
       "manyHint": "Each file is recorded as its own evidence, with the same details.",
       "titleManyHint": "With several files, the file name is added to the title.",
       "remove": "Remove {name}",
@@ -2819,7 +2822,7 @@
       "saving": "Saving…",
       "done": "Saved",
       "failed": "Not saved",
-      "tooLarge": "This file is larger than 3 MB.",
+      "tooLarge": "This file is larger than 15 MB.",
       "empty": "This file is empty.",
       "removeRefused": "Remove the files that cannot be sent before saving.",
       "summary": {
@@ -2828,6 +2831,7 @@
       },
       "partial": "Some files were not saved. Files already saved will not be sent again.",
       "retry": "Retry",
+      "save": "Save",
       "recorded": {
         "one": "Evidence recorded",
         "other": "{count} pieces of evidence recorded"

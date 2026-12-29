@@ -12111,7 +12111,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file is larger than the upload limit */
+            /** @description The file is larger than the upload limit (15 MB) */
             413: {
                 headers: {
                     [name: string]: unknown;

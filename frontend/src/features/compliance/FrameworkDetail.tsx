@@ -5,7 +5,7 @@
 // with reference code, source citation and an editable status. Header carries the
 // progress gauge + a one-click PDF export. Status filter chips for the long lists.
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -13,7 +13,6 @@ import {
   Download,
   ClipboardCheck,
   Paperclip,
-  Upload,
   Trash2,
   X,
   FileText,
@@ -49,6 +48,10 @@ import { useComplianceOverview, frameworkColorFor } from './complianceOverview';
 import { CreateControlDialog } from './ComplianceModals';
 import { ControlMappingsSection } from './ControlMappingsSection';
 import { AiEvidenceAnalysis } from '../ai/AiEvidenceAnalysis';
+import { EvidenceFilePicker } from '../evidence/EvidenceFilePicker';
+import { titleFor } from '../evidence/uploadItems';
+import { useCreateEvidence } from '../evidence/useEvidence';
+import { useFileUploads } from '../evidence/useFileUploads';
 import { relTime } from '../risks/riskMap';
 import {
   CONTROL_STATUSES,
@@ -473,32 +476,35 @@ function EvidenceButton({ count, onClick }: { count: number; onClick: () => void
 
 /* ---------------- evidence drawer ---------------- */
 function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onClose: () => void }) {
-  // Esc closes this overlay (spec §2).
-  useEscapeToClose(true, onClose);
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { t } = useI18n();
-  const { evidences, isLoading, createEvidence, deleteEvidence, downloadEvidence } = useEvidences(
-    control.id,
-  );
+  const { evidences, isLoading, deleteEvidence, downloadEvidence } = useEvidences(control.id);
+  const createEvidence = useCreateEvidence();
   const { undoRemove, isHidden } = useUndoableRemove();
   const visibleEvidences = evidences.filter((e) => !isHidden(e.id));
-  const fileRef = useRef<HTMLInputElement>(null);
   const [description, setDescription] = useState('');
+  const uploads = useFileUploads((count) => {
+    setDescription('');
+    toast.success(t('evidence.upload.recorded', { count }));
+  });
 
-  const upload = (file: File) => {
-    createEvidence.mutate(
-      { file, description: description || undefined },
-      {
-        onSuccess: () => {
-          setDescription('');
-          if (fileRef.current) fileRef.current.value = '';
-          toast.success(tr('Preuve importée', 'Evidence uploaded'));
+  // Esc closes this overlay (spec §2), but like a stray click it must not stop an
+  // upload; the close button does.
+  useEscapeToClose(!uploads.pending, onClose);
+
+  const upload = () =>
+    uploads.sendAll((file, options) =>
+      createEvidence.mutateAsync({
+        input: {
+          title: titleFor('', file.name, false),
+          description: description.trim() || undefined,
+          control_ids: [control.id],
+          file,
         },
-        onError: () => toast.error(tr('Import échoué', 'Upload failed')),
-      },
+        options,
+      }),
     );
-  };
 
   return (
     <div
@@ -508,7 +514,8 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
         backdropFilter: 'blur(var(--overlay-blur))',
         animation: 'or-fadein var(--motion-enter)',
       }}
-      onClick={onClose}
+      onClick={uploads.pending ? undefined : onClose}
+      {...uploads.dropHandlers}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -557,29 +564,22 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
             className="w-full h-10 px-3.5 mb-2.5 rounded-[10px] text-[13px] text-ink outline-none"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           />
-          <input
-            ref={fileRef}
-            type="file"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) upload(f);
-            }}
-          />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={createEvidence.isPending}
-            className="w-full h-[92px] rounded-[12px] flex flex-col items-center justify-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-accent-strong hover:border-accent transition-colors disabled:opacity-60"
-            style={{
-              border: '1.5px dashed var(--border-strong)',
-              background: 'var(--bg-elevated)',
-            }}
-          >
-            <Upload size={20} />
-            {createEvidence.isPending
-              ? tr('Import en cours…', 'Uploading…')
-              : tr('Cliquez pour choisir un fichier', 'Click to choose a file')}
-          </button>
+          <EvidenceFilePicker {...uploads.pickerProps} />
+          {uploads.items.length > 0 ? (
+            <div className="mt-2.5 flex justify-end">
+              <Btn
+                disabled={!uploads.ready}
+                onClick={upload}
+                label={
+                  uploads.pending
+                    ? t('evidence.upload.saving')
+                    : uploads.failed
+                      ? t('evidence.upload.retry')
+                      : t('evidence.upload.save')
+                }
+              />
+            </div>
+          ) : null}
 
           {/* list */}
           <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mt-6 mb-2.5">
