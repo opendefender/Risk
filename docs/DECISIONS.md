@@ -48,10 +48,22 @@ let a tenant paste text from its own licensed copy into its own controls.
    address: if another account took it meanwhile the answer is 409 and the token stays spent.
 3. **Sessions.** Every session of the user is revoked on confirmation, after the commit; the old address
    is told. The confirming browser is not given a new session: the user signs in with the new address.
-4. **SSO-only accounts are refused** (409 `no_local_password`, as for the password change): their address
+4. **A password reset or change cancels pending changes.** A link requested with the old credentials
+   must not outlive them: an attacker holding the password and a session could otherwise request a
+   change to their own address, wait for the owner to reset the password after the notice, and still
+   confirm. A completed reset and an in-session password change spend every unused change link of the
+   user, and the notice to the old address links to the password reset and says that resetting cancels
+   the request. Conversely, confirming an email change spends the user's outstanding password-reset
+   links (inside the same transaction): they were issued to the old mailbox.
+5. **Refused attempts count.** A 409 `email_taken` is recorded as an already-spent row, so the cap of
+   5 per user per hour answers 429 whatever the outcome, and a refused attempt never cancels a valid
+   pending link. The count and the insert run in one transaction holding a `FOR UPDATE` lock on the
+   user's row, so concurrent requests cannot exceed the cap. The audit entry of a confirmed change
+   carries keyed hashes of the old and new address, never the addresses.
+6. **SSO-only accounts are refused** (409 `no_local_password`, as for the password change): their address
    belongs to the identity provider. OAuth links identify by provider subject, so a changed address
    does not break them.
-5. **Out of scope.** An administrator changing another member's email. An account's email stays global
+7. **Out of scope.** An administrator changing another member's email. An account's email stays global
    (`users` has no `tenant_id`); the new table `email_change_tokens` is keyed by `user_id` and every
    query filters on the signed-in user's id or on the token hash.
 

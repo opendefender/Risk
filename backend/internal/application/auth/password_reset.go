@@ -217,6 +217,16 @@ type ConfirmPasswordResetUseCase struct {
 	mailer  ResetMailer
 	// loginAttempts lets a completed reset end a sign-in lock (#688). Optional.
 	loginAttempts LoginAttemptStore
+	// emailChanges cancels pending account email changes (#1916). Optional.
+	emailChanges PendingEmailChangeCanceller
+}
+
+// WithEmailChangeCanceller makes a completed reset cancel the user's pending
+// email changes (#1916): a link requested with the old password must not
+// survive its reset.
+func (uc *ConfirmPasswordResetUseCase) WithEmailChangeCanceller(c PendingEmailChangeCanceller) *ConfirmPasswordResetUseCase {
+	uc.emailChanges = c
+	return uc
 }
 
 // NewConfirmPasswordResetUseCase wires the confirm side.
@@ -310,6 +320,14 @@ func (uc *ConfirmPasswordResetUseCase) Execute(ctx context.Context, input Confir
 	// Any other reset links outstanding for this account are now stale — if an
 	// attacker requested one too, it must not survive the legitimate reset.
 	_ = uc.tokens.InvalidateOutstandingForUser(ctx, user.ID, record.ID)
+	// Same for a pending email change (#1916): whoever requested it did so with
+	// the credentials this reset just replaced.
+	// A failure is reported at the end, after the sessions are ended: it must not
+	// leave the old sessions alive too.
+	var cancelErr error
+	if uc.emailChanges != nil {
+		cancelErr = uc.emailChanges.SpendPendingForUser(ctx, user.ID)
+	}
 
 	// The new password is in place: whoever was hammering the old one has
 	// nothing left to guess, and the owner must not wait out their lock.
@@ -328,6 +346,9 @@ func (uc *ConfirmPasswordResetUseCase) Execute(ctx context.Context, input Confir
 
 	if uc.mailer != nil {
 		_ = uc.mailer.SendResetConfirmation(ctx, user.Email, user.FullName, normaliseLocale(input.Locale))
+	}
+	if cancelErr != nil {
+		return out, fmt.Errorf("password updated but pending email changes could not be cancelled: %w", cancelErr)
 	}
 
 	return out, nil

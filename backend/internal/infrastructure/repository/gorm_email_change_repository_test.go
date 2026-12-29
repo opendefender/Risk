@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -39,9 +40,10 @@ func newEmailChangeFixture(t *testing.T) *emailChangeFixture {
 	sqlDB, _ := db.DB()
 	sqlDB.SetMaxOpenConns(1)
 	for table, model := range map[string]any{
-		"users":               &domain.User{},
-		"email_change_tokens": &domain.EmailChangeToken{},
-		"auth_audit_logs":     &domain.AuthAuditLog{},
+		"users":                 &domain.User{},
+		"email_change_tokens":   &domain.EmailChangeToken{},
+		"auth_audit_logs":       &domain.AuthAuditLog{},
+		"password_reset_tokens": &domain.PasswordResetToken{},
 	} {
 		if err := db.Exec(`CREATE TABLE ` + table + ` (id TEXT PRIMARY KEY)`).Error; err != nil {
 			t.Fatal(err)
@@ -74,8 +76,8 @@ func (f *emailChangeFixture) token(t *testing.T, userID uuid.UUID, newEmail stri
 		UserID: userID, NewEmail: newEmail, TokenHash: domain.HashResetToken(uuid.NewString()),
 		ExpiresAt: time.Now().Add(ttl),
 	}
-	if err := f.repo.CreateReplacingPending(f.ctx, tok); err != nil {
-		t.Fatal(err)
+	if ok, err := f.repo.Reserve(f.ctx, tok, 1000, time.Now().Add(-time.Hour), true); err != nil || !ok {
+		t.Fatalf("Reserve: %v %v", ok, err)
 	}
 	return tok
 }
@@ -209,7 +211,7 @@ func TestEmailChangeRepository_ConcurrentApplyWinsOnce(t *testing.T) {
 	}
 }
 
-func TestEmailChangeRepository_CreateReplacingPendingSpendsEarlierTokensOfThatUserOnly(t *testing.T) {
+func TestEmailChangeRepository_ReserveSpendsEarlierTokensOfThatUserOnly(t *testing.T) {
 	f := newEmailChangeFixture(t)
 	a := f.user(t, "a@example.org", true)
 	b := f.user(t, "b@example.org", true)
@@ -223,15 +225,130 @@ func TestEmailChangeRepository_CreateReplacingPendingSpendsEarlierTokensOfThatUs
 			t.Fatalf("%s: spent=%v want %v", tok.NewEmail, got != nil && got.UsedAt != nil, wantSpent)
 		}
 	}
-	n, err := f.repo.CountRecentForUser(f.ctx, a.ID, time.Now().Add(-time.Hour))
-	if err != nil || n != 2 {
-		t.Fatalf("count for a: %d %v", n, err)
+}
+
+func (f *emailChangeFixture) count(t *testing.T, userID uuid.UUID) int64 {
+	t.Helper()
+	var n int64
+	if err := f.db.Model(&domain.EmailChangeToken{}).Where("user_id = ?", userID).Count(&n).Error; err != nil {
+		t.Fatal(err)
 	}
-	if n, _ := f.repo.CountRecentForUser(f.ctx, b.ID, time.Now().Add(-time.Hour)); n != 1 {
-		t.Fatalf("count for b: %d", n)
+	return n
+}
+
+func TestEmailChangeRepository_ReserveEnforcesTheCapPerUser(t *testing.T) {
+	f := newEmailChangeFixture(t)
+	a := f.user(t, "a@example.org", true)
+	b := f.user(t, "b@example.org", true)
+	since := time.Now().Add(-time.Hour)
+	reserve := func(uid uuid.UUID, replace bool, used bool) bool {
+		tok := &domain.EmailChangeToken{UserID: uid, NewEmail: "x@example.org", TokenHash: domain.HashResetToken(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)}
+		if used {
+			now := time.Now()
+			tok.UsedAt, tok.ExpiresAt = &now, now
+		}
+		ok, err := f.repo.Reserve(f.ctx, tok, 5, since, replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
 	}
-	if n, _ := f.repo.CountRecentForUser(f.ctx, a.ID, time.Now().Add(time.Minute)); n != 0 {
-		t.Fatalf("outside the window: %d", n)
+	for i := 0; i < 5; i++ {
+		// Mixed outcomes: live requests and refused (spent) attempts both count.
+		if !reserve(a.ID, i%2 == 0, i%2 == 1) {
+			t.Fatalf("request %d must be allowed", i+1)
+		}
+	}
+	if reserve(a.ID, true, false) || f.count(t, a.ID) != 5 {
+		t.Fatalf("the sixth must be refused and write nothing: %d rows", f.count(t, a.ID))
+	}
+	if !reserve(b.ID, true, false) {
+		t.Fatal("another user's budget is separate")
+	}
+}
+
+func TestEmailChangeRepository_ReserveConcurrentRequestsNeverExceedTheCap(t *testing.T) {
+	f := newEmailChangeFixture(t)
+	u := f.user(t, "a@example.org", true)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	allowed := 0
+	for i := 0; i < 12; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			tok := &domain.EmailChangeToken{UserID: u.ID, NewEmail: "x@example.org", TokenHash: domain.HashResetToken(uuid.NewString()), ExpiresAt: time.Now().Add(time.Hour)}
+			if ok, err := f.repo.Reserve(f.ctx, tok, 5, time.Now().Add(-time.Hour), true); err == nil && ok {
+				mu.Lock()
+				allowed++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if allowed != 5 || f.count(t, u.ID) != 5 {
+		t.Fatalf("exactly 5 may pass: allowed=%d rows=%d", allowed, f.count(t, u.ID))
+	}
+}
+
+func TestEmailChangeRepository_SpendPendingForUserSpendsThatUsersOnly(t *testing.T) {
+	f := newEmailChangeFixture(t)
+	a := f.user(t, "a@example.org", true)
+	b := f.user(t, "b@example.org", true)
+	ta := f.token(t, a.ID, "a1@example.org", time.Hour)
+	tb := f.token(t, b.ID, "b1@example.org", time.Hour)
+	if err := f.repo.SpendPendingForUser(f.ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.repo.FindByTokenHash(f.ctx, ta.TokenHash); got.UsedAt == nil {
+		t.Fatal("a's pending link must be spent")
+	}
+	if got, _ := f.repo.FindByTokenHash(f.ctx, tb.TokenHash); got.UsedAt != nil {
+		t.Fatal("b's link must be untouched")
+	}
+	if out, _, _ := f.apply(ta); out != domain.EmailChangeTokenLost {
+		t.Fatalf("a spent link cannot be applied: %v", out)
+	}
+}
+
+func TestEmailChangeRepository_ApplySpendsResetLinksAndAuditsHashesOnly(t *testing.T) {
+	f := newEmailChangeFixture(t)
+	u := f.user(t, "old@example.org", true)
+	other := f.user(t, "other@example.org", true)
+	mk := func(uid uuid.UUID) string {
+		h := domain.HashResetToken(uuid.NewString())
+		if err := f.db.Create(&domain.PasswordResetToken{ID: uuid.New(), EmailHash: "h", UserID: &uid, TokenHash: &h, ExpiresAt: time.Now().Add(time.Hour)}).Error; err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	mine, theirs := mk(u.ID), mk(other.ID)
+	tok := f.token(t, u.ID, "new@example.org", time.Hour)
+	if out, _, err := f.apply(tok); err != nil || out != domain.EmailChangeApplied {
+		t.Fatalf("Apply: %v %v", out, err)
+	}
+	var m, o domain.PasswordResetToken
+	f.db.First(&m, "token_hash = ?", mine)
+	f.db.First(&o, "token_hash = ?", theirs)
+	if m.UsedAt == nil {
+		t.Fatal("a reset link issued to the old address must be spent")
+	}
+	// Through the reset flow's own lookup: the link is no longer usable, so the
+	// reset confirmation answers with the generic invalid-token error.
+	if rec, err := NewGormPasswordResetRepository(f.db).FindByTokenHash(f.ctx, mine); err != nil || rec == nil || rec.IsUsable() {
+		t.Fatalf("the reset link must be refused after the email change: %+v %v", rec, err)
+	}
+	if o.UsedAt != nil {
+		t.Fatal("another account's reset link must be untouched")
+	}
+	var entry domain.AuthAuditLog
+	if err := f.db.First(&entry, "action = ?", "email_change").Error; err != nil {
+		t.Fatal(err)
+	}
+	if entry.FailureReason == nil || strings.Contains(*entry.FailureReason, "example.org") ||
+		!strings.Contains(*entry.FailureReason, domain.HashEmailForReset("old@example.org")) ||
+		!strings.Contains(*entry.FailureReason, domain.HashEmailForReset("new@example.org")) {
+		t.Fatalf("the entry must carry keyed hashes of both addresses and no plain address: %v", entry.FailureReason)
 	}
 }
 

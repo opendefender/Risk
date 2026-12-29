@@ -53,30 +53,31 @@ type emailTokens struct {
 	rows  []*domain.EmailChangeToken
 }
 
-func (e *emailTokens) CreateReplacingPending(_ context.Context, t *domain.EmailChangeToken) error {
+func (e *emailTokens) Reserve(_ context.Context, t *domain.EmailChangeToken, max int, since time.Time, replace bool) (bool, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	now := time.Now()
+	n := 0
 	for _, r := range e.rows {
-		if r.UserID == t.UserID && r.UsedAt == nil {
-			r.UsedAt = &now
+		if r.UserID == t.UserID && !r.CreatedAt.Before(since) {
+			n++
+		}
+	}
+	if n >= max {
+		return false, nil
+	}
+	if replace {
+		for _, r := range e.rows {
+			if r.UserID == t.UserID && r.UsedAt == nil {
+				r.UsedAt = &now
+			}
 		}
 	}
 	t.ID, t.CreatedAt = uuid.New(), now
 	e.rows = append(e.rows, t)
-	return nil
+	return true, nil
 }
-func (e *emailTokens) CountRecentForUser(_ context.Context, id uuid.UUID, since time.Time) (int64, error) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	var n int64
-	for _, r := range e.rows {
-		if r.UserID == id && !r.CreatedAt.Before(since) {
-			n++
-		}
-	}
-	return n, nil
-}
+func (e *emailTokens) SpendPendingForUser(context.Context, uuid.UUID) error { return nil }
 func (e *emailTokens) FindByTokenHash(_ context.Context, h string) (*domain.EmailChangeToken, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -126,7 +127,7 @@ func (m *emailMailer) SendEmailChangeLink(_ context.Context, to, _, link, _ stri
 	m.kinds = append(m.kinds, "link:"+to)
 	return nil
 }
-func (m *emailMailer) SendEmailChangeRequested(_ context.Context, to, _, _, _ string) error {
+func (m *emailMailer) SendEmailChangeRequested(_ context.Context, to, _, _, _, _ string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.kinds = append(m.kinds, "requested:"+to)
@@ -172,6 +173,7 @@ func TestEmailChangeHTTP(t *testing.T) {
 	log.SetOutput(&logs)
 	defer log.SetOutput(os.Stderr)
 
+	var lastHeader http.Header
 	call := func(path string, body map[string]string, headers map[string]string) (int, map[string]any, http.Header) {
 		t.Helper()
 		raw, _ := json.Marshal(body)
@@ -187,6 +189,7 @@ func TestEmailChangeHTTP(t *testing.T) {
 		out, _ := io.ReadAll(res.Body)
 		var m map[string]any
 		_ = json.Unmarshal(out, &m)
+		lastHeader = res.Header
 		return res.StatusCode, m, res.Header
 	}
 	change := func(newEmail, password string) (int, map[string]any, http.Header) {
@@ -227,7 +230,8 @@ func TestEmailChangeHTTP(t *testing.T) {
 	secret := strings.TrimPrefix(mailer.links[0], "https://app.test/confirm-email?token=")
 
 	// 429 with Retry-After on the sixth request of the hour.
-	for i := 0; i < 4; i++ {
+	// The refused "taken" attempt above counted as the first of the hour.
+	for i := 0; i < 3; i++ {
 		if code, _, _ := change("new"+string(rune('a'+i))+"@x.io", pw); code != http.StatusAccepted {
 			t.Fatalf("request %d: %d", i+2, code)
 		}
@@ -244,10 +248,22 @@ func TestEmailChangeHTTP(t *testing.T) {
 	// Confirm the latest link.
 	last := strings.TrimPrefix(mailer.links[len(mailer.links)-1], "https://app.test/confirm-email?token=")
 	code, body, _ = call("/auth/email/confirm", map[string]string{"token": last}, nil)
-	if code != http.StatusOK || body["email"] != "newd@x.io" || body["sessions_revoked"] != true {
+	if code != http.StatusOK || body["email"] != "newc@x.io" || body["sessions_revoked"] != true {
 		t.Fatalf("confirm: %d %v", code, body)
 	}
-	if revoker.n != 1 || user.Email != "newd@x.io" {
+	// The browser's session cookies are cleared on success: the sessions are dead.
+	cleared := map[string]bool{}
+	for _, ck := range lastHeader.Values("Set-Cookie") {
+		if strings.Contains(ck, "Max-Age=0") || strings.Contains(ck, "max-age=0") || strings.Contains(ck, "1970") || strings.Contains(strings.ToLower(ck), "expires=") {
+			cleared[strings.SplitN(ck, "=", 2)[0]] = true
+		}
+	}
+	for _, name := range []string{middleware.AccessTokenCookie, middleware.RefreshTokenCookie, middleware.CSRFCookie} {
+		if !cleared[name] {
+			t.Fatalf("cookie %s must be cleared on success, got %v", name, lastHeader.Values("Set-Cookie"))
+		}
+	}
+	if revoker.n != 1 || user.Email != "newc@x.io" {
 		t.Fatalf("revoked %d, email %s", revoker.n, user.Email)
 	}
 	// Used link, unknown link and empty token: one generic 400.

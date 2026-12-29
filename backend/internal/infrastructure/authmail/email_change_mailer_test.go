@@ -15,12 +15,12 @@ import (
 func TestEmailChangeMails_BothLanguages(t *testing.T) {
 	const link = "https://risk.example.test/confirm-email?token=abc"
 	cases := []struct {
-		locale                 string
-		linkSubject, reqSubj   string
-		changedSubj, linkLabel string
+		locale                          string
+		linkSubject, reqSubj            string
+		changedSubj, linkLabel, cancels string
 	}{
-		{"en", "Confirm your new", "change of email address was requested", "email address of your OpenDefender Risk account was changed", "Confirm this address"},
-		{"fr", "Confirmez votre nouvelle", "changement d'adresse e-mail a été demandé", "adresse e-mail de votre compte OpenDefender Risk a été modifiée", "Confirmer cette adresse"},
+		{"en", "Confirm your new", "change of email address was requested", "email address of your OpenDefender Risk account was changed", "Confirm this address", "Resetting your password cancels this request"},
+		{"fr", "Confirmez votre nouvelle", "changement d'adresse e-mail a été demandé", "adresse e-mail de votre compte OpenDefender Risk a été modifiée", "Confirmer cette adresse", "Réinitialiser votre mot de passe annule cette demande"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.locale, func(t *testing.T) {
@@ -35,10 +35,10 @@ func TestEmailChangeMails_BothLanguages(t *testing.T) {
 			}
 
 			s = &capturingSender{}
-			if err := New(s).SendEmailChangeRequested(context.Background(), "old@example.test", "Awa", "n***@example.org", tc.locale); err != nil {
+			if err := New(s).SendEmailChangeRequested(context.Background(), "old@example.test", "Awa", "n***@example.org", "https://risk.example.test/forgot-password", tc.locale); err != nil {
 				t.Fatal(err)
 			}
-			if s.to != "old@example.test" || !strings.Contains(s.subject, tc.reqSubj) || !strings.Contains(s.body, "n***@example.org") {
+			if s.to != "old@example.test" || !strings.Contains(s.body, "https://risk.example.test/forgot-password") || !strings.Contains(s.body, tc.cancels) || !strings.Contains(s.subject, tc.reqSubj) || !strings.Contains(s.body, "n***@example.org") {
 				t.Fatalf("requested mail: to=%q subject=%q", s.to, s.subject)
 			}
 
@@ -55,7 +55,7 @@ func TestEmailChangeMails_BothLanguages(t *testing.T) {
 
 func TestEmailChangeMails_EscapeAndNilSafe(t *testing.T) {
 	s := &capturingSender{}
-	_ = New(s).SendEmailChangeRequested(context.Background(), "o@example.test", "<script>x</script>", "n***@example.org", "en")
+	_ = New(s).SendEmailChangeRequested(context.Background(), "o@example.test", "<script>x</script>", "n***@example.org", "https://x/forgot-password", "en")
 	if strings.Contains(s.body, "<script>") {
 		t.Fatal("the name must be escaped")
 	}
@@ -77,7 +77,7 @@ func TestAsync_EmailChangeMailsAreDelivered(t *testing.T) {
 	a := NewAsync(New(s))
 	ctx := context.Background()
 	if a.SendEmailChangeLink(ctx, "n@example.test", "A", "https://x/y", "en") != nil ||
-		a.SendEmailChangeRequested(ctx, "o@example.test", "A", "n***@example.test", "fr") != nil ||
+		a.SendEmailChangeRequested(ctx, "o@example.test", "A", "n***@example.test", "https://x/forgot-password", "fr") != nil ||
 		a.SendEmailChanged(ctx, "o2@example.test", "A", "n***@example.test", "en") != nil {
 		t.Fatal("async sends never return an error")
 	}

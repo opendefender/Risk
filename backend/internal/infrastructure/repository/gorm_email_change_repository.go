@@ -32,31 +32,60 @@ func NewGormEmailChangeRepository(db *gorm.DB) *GormEmailChangeRepository {
 	return &GormEmailChangeRepository{db: db}
 }
 
-// CreateReplacingPending spends the user's earlier unused tokens and inserts the
-// new one, in one transaction, so a failure never leaves two live links.
-func (r *GormEmailChangeRepository) CreateReplacingPending(ctx context.Context, token *domain.EmailChangeToken) error {
+// Reserve records a request against the user's hourly budget, atomically.
+//
+// One transaction: lock the user's row (FOR UPDATE), count the user's requests
+// since `since`, and insert the token only when fewer than max exist. Two
+// concurrent requests of the same user serialise on the lock, so the count and
+// the insert cannot interleave and the sixth request of the hour is always
+// refused. With replacePending the user's earlier unused tokens are spent
+// first, in the same transaction, so a failure never leaves two live links.
+func (r *GormEmailChangeRepository) Reserve(ctx context.Context, token *domain.EmailChangeToken, max int, since time.Time, replacePending bool) (bool, error) {
 	if token.ID == uuid.Nil {
 		token.ID = uuid.New()
 	}
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// tenant: users and this table carry no tenant_id; keyed by the user's id.
-		if err := tx.Model(&domain.EmailChangeToken{}).
-			Where("user_id = ? AND used_at IS NULL", token.UserID).
-			Update("used_at", time.Now()).Error; err != nil {
+	allowed := false
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var locked domain.User
+		// tenant: users has no tenant_id; the lock is on the requesting user's own row, by id.
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("id").Where("id = ?", token.UserID).Take(&locked).Error; err != nil {
 			return err
 		}
-		return tx.Create(token).Error
+		var n int64
+		// tenant: no tenant_id on this table; keyed by the user's id.
+		if err := tx.Model(&domain.EmailChangeToken{}).
+			Where("user_id = ? AND created_at >= ?", token.UserID, since).
+			Count(&n).Error; err != nil {
+			return err
+		}
+		if n >= int64(max) {
+			return nil
+		}
+		if replacePending {
+			// tenant: users and this table carry no tenant_id; keyed by the user's id.
+			if err := tx.Model(&domain.EmailChangeToken{}).
+				Where("user_id = ? AND used_at IS NULL", token.UserID).
+				Update("used_at", time.Now()).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Create(token).Error; err != nil {
+			return err
+		}
+		allowed = true
+		return nil
 	})
+	return allowed, err
 }
 
-// CountRecentForUser counts the user's requests since a time: the per-user cap.
-func (r *GormEmailChangeRepository) CountRecentForUser(ctx context.Context, userID uuid.UUID, since time.Time) (int64, error) {
-	var n int64
+// SpendPendingForUser spends every unused token of a user: a password reset or
+// change cancels the email changes requested with the old credentials.
+func (r *GormEmailChangeRepository) SpendPendingForUser(ctx context.Context, userID uuid.UUID) error {
 	// tenant: no tenant_id on this table; keyed by the user's id.
-	err := r.db.WithContext(ctx).Model(&domain.EmailChangeToken{}).
-		Where("user_id = ? AND created_at >= ?", userID, since).
-		Count(&n).Error
-	return n, err
+	return r.db.WithContext(ctx).Model(&domain.EmailChangeToken{}).
+		Where("user_id = ? AND used_at IS NULL", userID).
+		Update("used_at", time.Now()).Error
 }
 
 // FindByTokenHash returns the request in any state, or (nil, nil) on a miss.
@@ -146,7 +175,22 @@ func (r *GormEmailChangeRepository) apply(ctx context.Context, in domain.EmailCh
 			Updates(map[string]any{"email": in.NewEmail, "updated_at": now}).Error; err != nil {
 			return err
 		}
+		// Reset links issued to the old address must not outlive it: whoever still
+		// reads that mailbox could otherwise take the account by resetting the
+		// password after the change.
+		// tenant: no tenant_id on this table; keyed by the account's user_id.
+		if err := tx.Model(&domain.PasswordResetToken{}).
+			Where("user_id = ? AND used_at IS NULL", in.UserID).
+			Update("used_at", now).Error; err != nil {
+			return err
+		}
 		if in.Audit != nil {
+			// The entry names both addresses by keyed hash only (HMAC under the
+			// server key), never in the clear: enough to tell two changes apart,
+			// useless to someone holding the trail and a list of candidates. The
+			// failure_reason column carries this detail on a successful entry.
+			detail := "old_email_hash=" + domain.HashEmailForReset(oldEmail) + " new_email_hash=" + domain.HashEmailForReset(in.NewEmail)
+			in.Audit.FailureReason = &detail
 			if err := tx.Create(in.Audit).Error; err != nil {
 				return err
 			}

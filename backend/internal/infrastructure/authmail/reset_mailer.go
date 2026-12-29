@@ -83,11 +83,11 @@ func (m *Mailer) SendEmailChangeLink(ctx context.Context, to, fullName, link, lo
 // SendEmailChangeRequested tells the CURRENT address that a change was asked
 // for, with the new address partly masked (#1916). Someone holding a stolen
 // session must not be able to move the account without its owner hearing of it.
-func (m *Mailer) SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, locale string) error {
+func (m *Mailer) SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error {
 	if m == nil || m.sender == nil {
 		return nil
 	}
-	c := emailChangeRequestedCopy(locale, displayName(fullName, locale), maskedNewEmail)
+	c := emailChangeRequestedCopy(locale, displayName(fullName, locale), maskedNewEmail, resetURL)
 	return m.sender.SendEmail(ctx, to, c.subject, m.render(c))
 }
 
@@ -306,15 +306,17 @@ func emailChangeLinkCopy(locale, name, link string) copyBlock {
 	}
 }
 
-func emailChangeRequestedCopy(locale, name, masked string) copyBlock {
+func emailChangeRequestedCopy(locale, name, masked, resetURL string) copyBlock {
 	if locale == "en" {
 		return copyBlock{
 			subject: "A change of email address was requested on your OpenDefender Risk account",
 			heading: "A new email address was requested",
 			paragraphs: []string{
 				fmt.Sprintf("Hello %s,", name),
-				fmt.Sprintf("From a signed-in session, with your password, someone asked to move this OpenDefender Risk account to %s. Nothing changes until the link sent to that address is used; it expires in one hour.", masked),
+				fmt.Sprintf("From a signed-in session, with your password, someone asked to move this OpenDefender Risk account to %s. Nothing changes until the link sent to that address is used; it expires in one hour. Resetting your password cancels this request.", masked),
 			},
+			ctaLabel: "Reset my password",
+			ctaURL:   resetURL,
 			footnote: "If this wasn't you, your account is at risk: reset your password immediately from the sign-in page and contact your OpenDefender Risk administrator.",
 		}
 	}
@@ -323,8 +325,10 @@ func emailChangeRequestedCopy(locale, name, masked string) copyBlock {
 		heading: "Une nouvelle adresse e-mail a été demandée",
 		paragraphs: []string{
 			fmt.Sprintf("Bonjour %s,", name),
-			fmt.Sprintf("Depuis une session ouverte, avec votre mot de passe, quelqu'un a demandé à déplacer ce compte OpenDefender Risk vers %s. Rien ne change tant que le lien envoyé à cette adresse n'est pas utilisé ; il expire dans une heure.", masked),
+			fmt.Sprintf("Depuis une session ouverte, avec votre mot de passe, quelqu'un a demandé à déplacer ce compte OpenDefender Risk vers %s. Rien ne change tant que le lien envoyé à cette adresse n'est pas utilisé ; il expire dans une heure. Réinitialiser votre mot de passe annule cette demande.", masked),
 		},
+		ctaLabel: "Réinitialiser mon mot de passe",
+		ctaURL:   resetURL,
 		footnote: "Si vous n'êtes pas à l'origine de cette demande, votre compte est compromis : réinitialisez immédiatement votre mot de passe depuis la page de connexion et contactez votre administrateur OpenDefender Risk.",
 	}
 }

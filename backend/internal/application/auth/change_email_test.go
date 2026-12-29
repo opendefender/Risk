@@ -17,7 +17,10 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/pwpolicy"
 )
+
+func newPolicyForTest() *pwpolicy.Policy { return pwpolicy.New() }
 
 // fakeEmailTokens mirrors the repository contract: a conditional claim, spent
 // tokens staying spent when the address is taken, and the audit entry kept with
@@ -30,31 +33,42 @@ type fakeEmailTokens struct {
 	applied int
 }
 
-func (f *fakeEmailTokens) CreateReplacingPending(_ context.Context, t *domain.EmailChangeToken) error {
+func (f *fakeEmailTokens) Reserve(_ context.Context, t *domain.EmailChangeToken, max int, since time.Time, replace bool) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	now := time.Now()
+	n := 0
 	for _, r := range f.rows {
-		if r.UserID == t.UserID && r.UsedAt == nil {
-			r.UsedAt = &now
+		if r.UserID == t.UserID && !r.CreatedAt.Before(since) {
+			n++
+		}
+	}
+	if n >= max {
+		return false, nil
+	}
+	if replace {
+		for _, r := range f.rows {
+			if r.UserID == t.UserID && r.UsedAt == nil {
+				r.UsedAt = &now
+			}
 		}
 	}
 	t.ID = uuid.New()
 	t.CreatedAt = now
 	f.rows = append(f.rows, t)
-	return nil
+	return true, nil
 }
 
-func (f *fakeEmailTokens) CountRecentForUser(_ context.Context, userID uuid.UUID, since time.Time) (int64, error) {
+func (f *fakeEmailTokens) SpendPendingForUser(_ context.Context, userID uuid.UUID) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	var n int64
+	now := time.Now()
 	for _, r := range f.rows {
-		if r.UserID == userID && !r.CreatedAt.Before(since) {
-			n++
+		if r.UserID == userID && r.UsedAt == nil {
+			r.UsedAt = &now
 		}
 	}
-	return n, nil
+	return nil
 }
 
 func (f *fakeEmailTokens) FindByTokenHash(_ context.Context, h string) (*domain.EmailChangeToken, error) {
@@ -103,8 +117,9 @@ func (f *fakeEmailTokens) Apply(_ context.Context, in domain.EmailChangeApplicat
 type emailChangeMail struct{ kind, to, arg, locale string }
 
 type fakeEmailMailer struct {
-	mu   sync.Mutex
-	sent []emailChangeMail
+	mu       sync.Mutex
+	sent     []emailChangeMail
+	resetURL string
 }
 
 func (m *fakeEmailMailer) add(s emailChangeMail) {
@@ -116,7 +131,8 @@ func (m *fakeEmailMailer) SendEmailChangeLink(_ context.Context, to, _, link, lo
 	m.add(emailChangeMail{"link", to, link, locale})
 	return nil
 }
-func (m *fakeEmailMailer) SendEmailChangeRequested(_ context.Context, to, _, masked, locale string) error {
+func (m *fakeEmailMailer) SendEmailChangeRequested(_ context.Context, to, _, masked, resetURL, locale string) error {
+	m.resetURL = resetURL
 	m.add(emailChangeMail{"requested", to, masked, locale})
 	return nil
 }
@@ -216,6 +232,9 @@ func TestRequestEmailChange_Success(t *testing.T) {
 	if strings.Contains(notice.arg, "new.address") {
 		t.Fatal("the notice must not carry the full new address")
 	}
+	if h.mailer.resetURL != "https://app.test/forgot-password" {
+		t.Fatalf("the notice must link to the password reset: %q", h.mailer.resetURL)
+	}
 }
 
 func TestRequestEmailChange_NotFound(t *testing.T) {
@@ -304,8 +323,36 @@ func TestRequestEmailChange_ConflictOnAddressOfAnotherAccount(t *testing.T) {
 	if !errors.Is(err, domain.ErrConflict) {
 		t.Fatal("must be a typed ErrConflict")
 	}
-	if len(h.mailer.sent) != 0 || len(h.tokens.rows) != 0 {
-		t.Fatal("nothing may be written or sent")
+	if len(h.mailer.sent) != 0 {
+		t.Fatal("nothing may be sent")
+	}
+	// Only a spent row, so the attempt counts against the cap and no link exists.
+	if len(h.tokens.rows) != 1 || h.tokens.rows[0].UsedAt == nil {
+		t.Fatalf("a refused attempt is recorded as a spent row: %+v", h.tokens.rows)
+	}
+}
+
+func TestRequestEmailChange_RefusedAttemptsCountAgainstTheCap(t *testing.T) {
+	h := newEmailHarness()
+	if err := h.request("pending@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	pending := h.secret(t)
+	for i := 0; i < domain.EmailChangeMaxPerHour-1; i++ {
+		if a := asAppErr(t, h.request("taken@example.org")); a.Reason != ReasonEmailTaken {
+			t.Fatalf("attempt %d: %v", i, a)
+		}
+	}
+	// Whatever the outcome, the next one is a 429.
+	for _, addr := range []string{"taken@example.org", "free@example.org"} {
+		if a := asAppErr(t, h.request(addr)); a.Code != http.StatusTooManyRequests || a.Reason != ReasonRateLimited {
+			t.Fatalf("%s: want 429, got %+v", addr, a)
+		}
+	}
+	// A refused (taken) attempt never cancelled the valid pending link.
+	out, err := h.confirm.Execute(context.Background(), ConfirmEmailChangeInput{Token: pending})
+	if err != nil || out.Email != "pending@example.org" {
+		t.Fatalf("the pending link must survive refused attempts: %+v, %v", out, err)
 	}
 }
 
@@ -518,5 +565,48 @@ func TestMaskEmail(t *testing.T) {
 		if got := domain.MaskEmail(in); got != want {
 			t.Errorf("MaskEmail(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A link requested with the old password must not survive its replacement.
+func TestEmailChange_PasswordResetCancelsPendingChange(t *testing.T) {
+	h := newEmailHarness()
+	if err := h.request("attacker@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	secret := h.secret(t)
+
+	resets := &fakeResetTokens{}
+	token := issueToken(t, h.users, resets, h.user.Email)
+	uc := newConfirmUC(h.users, resets, &fakeRevoker{}, &fakeMailer{}).WithEmailChangeCanceller(h.tokens)
+	if _, err := uc.Execute(context.Background(), ConfirmPasswordResetInput{Token: token, NewPassword: strongPassword}); err != nil {
+		t.Fatalf("reset: %v", err)
+	}
+
+	_, err := h.confirm.Execute(context.Background(), ConfirmEmailChangeInput{Token: secret})
+	if a := asAppErr(t, err); a.Reason != ReasonInvalidToken {
+		t.Fatalf("the change link must be dead after a reset: %v", err)
+	}
+	if h.user.Email != "john@opendefender.io" {
+		t.Fatal("the address must not change")
+	}
+}
+
+func TestEmailChange_InSessionPasswordChangeCancelsPendingChange(t *testing.T) {
+	h := newEmailHarness()
+	if err := h.request("attacker@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	secret := h.secret(t)
+
+	uc := NewChangePasswordUseCase(h.users, fakeHasher{}, newPolicyForTest(), &fakeReissuer{}, nil).WithEmailChangeCanceller(h.tokens)
+	if _, err := uc.Execute(context.Background(), ChangePasswordInput{
+		UserID: h.user.ID, TenantID: uuid.New(), CurrentPassword: currentPw, NewPassword: strongPassword,
+	}); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+	_, err := h.confirm.Execute(context.Background(), ConfirmEmailChangeInput{Token: secret})
+	if a := asAppErr(t, err); a.Reason != ReasonInvalidToken {
+		t.Fatalf("the change link must be dead after a password change: %v", err)
 	}
 }

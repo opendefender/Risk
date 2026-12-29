@@ -982,12 +982,12 @@ func main() {
 	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer)
 	confirmResetUseCase := auth.NewConfirmPasswordResetUseCase(
 		userRepo, passwordResetRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	).WithLoginLockClearer(loginAttemptStore)
+	).WithLoginLockClearer(loginAttemptStore).WithEmailChangeCanceller(emailChangeRepo)
 	passwordHandler := authhandler.NewPasswordHandler(
 		requestResetUseCase, confirmResetUseCase, passwordPolicy, appBaseURL, authAudit,
 	).WithChangePassword(auth.NewChangePasswordUseCase(
 		userRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	)).WithTrustedDevices(deviceCookies)
+	).WithEmailChangeCanceller(emailChangeRepo)).WithTrustedDevices(deviceCookies)
 
 	// Account email change (#1916, D-171).
 	emailChangeHandler := authhandler.NewEmailChangeHandler(

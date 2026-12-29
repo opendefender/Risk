@@ -47,7 +47,7 @@ type ResetMailerLike interface {
 	SendMFABackupCodesRegenerated(ctx context.Context, to, fullName, locale string) error
 	SendDuplicateSignup(ctx context.Context, to, fullName, signInURL, resetURL, locale string) error
 	SendEmailChangeLink(ctx context.Context, to, fullName, link, locale string) error
-	SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, locale string) error
+	SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error
 	SendEmailChanged(ctx context.Context, to, fullName, maskedNewEmail, locale string) error
 }
 
@@ -77,9 +77,9 @@ func (a *Async) SendEmailChangeLink(_ context.Context, to, fullName, link, local
 }
 
 // SendEmailChangeRequested queues the notice to the current address (#1916).
-func (a *Async) SendEmailChangeRequested(_ context.Context, to, fullName, maskedNewEmail, locale string) error {
+func (a *Async) SendEmailChangeRequested(_ context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error {
 	a.dispatch("SendEmailChangeRequested", to, func(ctx context.Context) error {
-		return a.inner.SendEmailChangeRequested(ctx, to, fullName, maskedNewEmail, locale)
+		return a.inner.SendEmailChangeRequested(ctx, to, fullName, maskedNewEmail, resetURL, locale)
 	})
 	return nil
 }

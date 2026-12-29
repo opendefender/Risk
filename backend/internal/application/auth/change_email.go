@@ -33,11 +33,17 @@ const (
 
 // EmailChangeRepository persists email-change requests.
 type EmailChangeRepository interface {
-	// CreateReplacingPending spends every unused token of the token's user and
-	// inserts the new one, in one transaction.
-	CreateReplacingPending(ctx context.Context, token *domain.EmailChangeToken) error
-	// CountRecentForUser counts the user's requests since a time.
-	CountRecentForUser(ctx context.Context, userID uuid.UUID, since time.Time) (int64, error)
+	// Reserve records a request against the user's hourly budget, atomically:
+	// in one transaction it locks the user row, counts the requests since
+	// `since`, and when fewer than max exist inserts the token. With
+	// replacePending it first spends the user's earlier unused tokens. It
+	// reports false, writing nothing, when the budget is spent. A refused
+	// attempt is recorded as an already-spent token, so it counts too.
+	Reserve(ctx context.Context, token *domain.EmailChangeToken, max int, since time.Time, replacePending bool) (bool, error)
+	// SpendPendingForUser spends every unused token of a user. Called when the
+	// password changes: a link requested with the old credentials must not
+	// outlive them.
+	SpendPendingForUser(ctx context.Context, userID uuid.UUID) error
 	// FindByTokenHash returns the request in any state, or (nil, nil).
 	FindByTokenHash(ctx context.Context, tokenHash string) (*domain.EmailChangeToken, error)
 	// Apply claims the token (conditional update), re-checks the address is free,
@@ -50,8 +56,9 @@ type EmailChangeRepository interface {
 type EmailChangeMailer interface {
 	// SendEmailChangeLink goes to the NEW address, with the confirmation link.
 	SendEmailChangeLink(ctx context.Context, to, fullName, link, locale string) error
-	// SendEmailChangeRequested goes to the CURRENT address, new one masked.
-	SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, locale string) error
+	// SendEmailChangeRequested goes to the CURRENT address, new one masked, with
+	// the link to reset the password (which cancels the change).
+	SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error
 	// SendEmailChanged goes to the OLD address once the change is done.
 	SendEmailChanged(ctx context.Context, to, fullName, maskedNewEmail, locale string) error
 }
@@ -78,6 +85,13 @@ func invalidEmailChangeTokenError() *domain.AppError {
 	e := domain.NewValidationError("invalid or expired email change token")
 	e.Reason = ReasonInvalidToken
 	return e
+}
+
+// PendingEmailChangeCanceller spends a user's pending email changes. The
+// password reset and the in-session password change call it: whoever held the
+// old credentials must not be able to confirm a change they requested with them.
+type PendingEmailChangeCanceller interface {
+	SpendPendingForUser(ctx context.Context, userID uuid.UUID) error
 }
 
 // ---------------------------------------------------------------------------
@@ -112,7 +126,9 @@ func NewRequestEmailChangeUseCase(users ResetUserRepository, tokens EmailChangeR
 // Execute checks the caller, then records the request and sends both mails.
 //
 // The password is checked before anything else is revealed or written, so a
-// wrong password sends no mail and burns no request of the hourly budget.
+// wrong password sends no mail and burns no request of the hourly budget. Every
+// attempt that gets past it counts against the cap of five per hour, refused
+// ones included, and the count and the insert are one locked transaction.
 func (uc *RequestEmailChangeUseCase) Execute(ctx context.Context, in RequestEmailChangeInput) error {
 	if in.UserID == uuid.Nil {
 		return domain.NewUnauthorizedError("authentication required")
@@ -139,39 +155,47 @@ func (uc *RequestEmailChangeUseCase) Execute(ctx context.Context, in RequestEmai
 		return emailSameError()
 	}
 
-	recent, err := uc.tokens.CountRecentForUser(ctx, user.ID, time.Now().Add(-domain.EmailChangeWindow))
-	if err != nil {
-		return fmt.Errorf("auth.RequestEmailChange: count: %w", err)
-	}
-	if recent >= domain.EmailChangeMaxPerHour {
-		e := domain.NewRateLimitError("too many email change requests", domain.EmailChangeWindow)
-		e.Reason = ReasonRateLimited
-		return e
-	}
-
 	// An address held by another account is refused (D-073, D-171: sign-up
 	// already discloses registered addresses, and the caller is authenticated and
 	// has just re-proved their password).
+	taken := false
 	if holder, err := uc.users.GetByEmail(ctx, newEmail); err != nil {
 		return fmt.Errorf("auth.RequestEmailChange: lookup: %w", err)
 	} else if holder != nil && holder.ID != user.ID {
-		return emailTakenError()
+		taken = true
 	}
 
 	secret, err := generateResetSecret()
 	if err != nil {
 		return fmt.Errorf("auth.RequestEmailChange: secret: %w", err)
 	}
+	now := time.Now()
 	record := &domain.EmailChangeToken{
 		UserID:           user.ID,
 		NewEmail:         newEmail,
 		TokenHash:        domain.HashResetToken(secret),
-		ExpiresAt:        time.Now().Add(domain.EmailChangeTTL),
+		ExpiresAt:        now.Add(domain.EmailChangeTTL),
 		RequestIP:        truncate(in.IP, 64),
 		RequestUserAgent: truncate(in.UserAgent, 512),
 	}
-	if err := uc.tokens.CreateReplacingPending(ctx, record); err != nil {
-		return fmt.Errorf("auth.RequestEmailChange: create: %w", err)
+	if taken {
+		// Kept only so the attempt counts against the hourly cap whatever the
+		// outcome: spent at birth, so no link can ever confirm it, and it must not
+		// cancel a valid pending link of the user.
+		record.UsedAt = &now
+		record.ExpiresAt = now
+	}
+	ok, err := uc.tokens.Reserve(ctx, record, domain.EmailChangeMaxPerHour, now.Add(-domain.EmailChangeWindow), !taken)
+	if err != nil {
+		return fmt.Errorf("auth.RequestEmailChange: reserve: %w", err)
+	}
+	if !ok {
+		e := domain.NewRateLimitError("too many email change requests", domain.EmailChangeWindow)
+		e.Reason = ReasonRateLimited
+		return e
+	}
+	if taken {
+		return emailTakenError()
 	}
 
 	if uc.mailer != nil {
@@ -179,7 +203,8 @@ func (uc *RequestEmailChangeUseCase) Execute(ctx context.Context, in RequestEmai
 		link := fmt.Sprintf("%s/confirm-email?token=%s", trimTrailingSlash(in.BaseURL), secret)
 		// Best-effort: the request is recorded; a mail failure is not the caller's.
 		_ = uc.mailer.SendEmailChangeLink(ctx, newEmail, user.FullName, link, locale)
-		_ = uc.mailer.SendEmailChangeRequested(ctx, user.Email, user.FullName, domain.MaskEmail(newEmail), locale)
+		resetURL := trimTrailingSlash(in.BaseURL) + "/forgot-password"
+		_ = uc.mailer.SendEmailChangeRequested(ctx, user.Email, user.FullName, domain.MaskEmail(newEmail), resetURL, locale)
 	}
 	return nil
 }
