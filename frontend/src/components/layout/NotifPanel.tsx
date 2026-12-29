@@ -8,7 +8,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Bell } from 'lucide-react';
+import { Bell, TriangleAlert } from 'lucide-react';
 import { cn, useDismissableLayer } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
 import { useUIStrings } from '../../shared/uiStrings';
@@ -88,7 +88,8 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
       id: n.id,
       category,
       alert: isAlertType(n.type),
-      icon: categoryMeta(category).icon,
+      // Its own shape as well as its colour, so an alert never relies on colour alone.
+      icon: isAlertType(n.type) ? TriangleAlert : categoryMeta(category).icon,
       title: n.subject || n.message,
       body: n.subject ? n.message : (n.description ?? ''),
       time: relativeTime(n.created_at, lang),
@@ -158,7 +159,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   className="shrink-0 h-[26px] px-2.5 rounded-full text-[11.5px] font-medium transition-colors"
                   style={{
                     background: active ? 'var(--accent-soft)' : 'var(--bg-hover)',
-                    color: active ? 'var(--accent)' : 'var(--fg-secondary)',
+                    color: active ? 'var(--accent-500)' : 'var(--fg-secondary)',
                   }}
                 >
                   {label}

@@ -15,9 +15,18 @@ describe('toast styles', () => {
     const names = [...read('src/shared/system/ThemedToaster.tsx').matchAll(/'(or-toast[a-z-]*)'/g)];
     expect(names.map((m) => m[1])).toContain('or-toast');
 
-    const css = read('src/index.css');
+    const css = read('src/index.css').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const [, name] of names) {
-      expect(css, `.${name} has no rule in index.css`).toMatch(new RegExp(`\\.${name}[^{}]*\\{`));
+      expect(css, `.${name} has no rule in index.css`).toMatch(
+        new RegExp(`\\.${name}(?![\\w-])[^{}]*\\{`),
+      );
     }
+  });
+
+  it('paints the toast with the product surface, not the library default', () => {
+    const css = read('src/index.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const surface = css.match(/\[data-styled='true'\](?:\.or-toast)+\s*\{([^}]*)\}/);
+    expect(surface?.[1]).toContain('background: var(--bg-elevated)');
+    expect(surface?.[1]).toContain('font-family: var(--font-sans)');
   });
 });
