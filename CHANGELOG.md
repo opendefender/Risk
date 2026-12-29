@@ -1063,7 +1063,7 @@ What you may notice after upgrading:
   default database, Redis or Grafana passwords; and the guides stop showing them. See
   the operator actions above.
 - **A disclosure policy (#485).** `SECURITY.md` is rewritten: GitHub private reporting
-  and `security@opendefender.io`, response targets, coordinated disclosure, safe
+  and `security@opendefender.app`, response targets, coordinated disclosure, safe
   harbour, supported versions, and what is and is not in place today.
 - **The second factor can no longer be guessed (#689).** An MFA challenge token allows
   five attempts and is then revoked; ten failures in fifteen minutes lock the account

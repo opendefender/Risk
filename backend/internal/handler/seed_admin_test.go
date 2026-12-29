@@ -24,7 +24,7 @@ import (
 	"github.com/opendefender/openrisk/internal/testsupport/testdb"
 )
 
-// Regression tests for #485: the first boot used to seed admin@opendefender.io
+// Regression tests for #485: the first boot used to seed admin@opendefender.app
 // with "admin123" whenever INITIAL_ADMIN_PASSWORD was unset and APP_ENV was not
 // "production", which the Helm chart never set.
 

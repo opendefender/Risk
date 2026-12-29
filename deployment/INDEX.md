@@ -150,7 +150,7 @@ Total Cost: $0.00/month
 
 ### First sign-in
 ```
-Email:    admin@opendefender.io
+Email:    admin@opendefender.app
 Password: INITIAL_ADMIN_PASSWORD, or the one generated on first boot
           in /app/secrets/initial_admin_password (never logged)
 ```

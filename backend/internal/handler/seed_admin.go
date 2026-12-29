@@ -25,7 +25,7 @@ import (
 
 // InitialAdminEmail is the account the first boot creates. scripts/install.sh
 // and the E2E seed sign in with it.
-const InitialAdminEmail = "admin@opendefender.io"
+const InitialAdminEmail = "admin@opendefender.app"
 
 // defaultInitialAdminPasswordFile is where a generated first password is
 // written when INITIAL_ADMIN_PASSWORD_FILE is unset. Relative to the working

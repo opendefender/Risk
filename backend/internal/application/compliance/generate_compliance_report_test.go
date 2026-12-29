@@ -64,7 +64,7 @@ func TestGenerateComplianceReport_Success(t *testing.T) {
 		},
 	}
 	orgs := fakeOrgLookup{org: &domain.Organization{ID: tenantID, Name: "Banque Atlantique"}}
-	usrs := fakeUserLookup{user: &domain.User{Email: "admin@opendefender.io"}}
+	usrs := fakeUserLookup{user: &domain.User{Email: "admin@opendefender.app"}}
 
 	uc := NewGenerateComplianceReportUseCase(repo, orgs, usrs)
 	data, err := uc.Execute(context.Background(), tenantID, frameworkID, userID, report.LocaleFR)
@@ -72,7 +72,7 @@ func TestGenerateComplianceReport_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, data)
 	assert.Equal(t, "Banque Atlantique", data.OrganizationName)
-	assert.Equal(t, "admin@opendefender.io", data.GeneratedBy)
+	assert.Equal(t, "admin@opendefender.app", data.GeneratedBy)
 	assert.Equal(t, "ISO/IEC 27001", data.FrameworkName)
 	assert.Equal(t, "2022", data.FrameworkVersion)
 

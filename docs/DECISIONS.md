@@ -362,7 +362,7 @@ the rename go before it?
 - **One English word on its own domain.** Every short candidate checked (.com, then .app)
   was already registered.
 - **Parent brand plus one word (chosen).** The pattern large vendors use for a suite. Nothing
-  to buy: the product lives under the opendefender.io domain.
+  to buy: the product lives under the opendefender.app domain.
 
 **What changes now**: everything a person reads: the logo (a tilted blue to violet ring,
 `frontend/public/brand/`), the lockup with "OpenDefender" small above "Risk" bold, the
@@ -3609,7 +3609,7 @@ A rewrite is irreversible, so it is not an agent's call.
 **Options**
 - **A — no rewrite, rotate.** Change the administrator password on every instance seeded before
   #485, and on any instance that ever used the `ccsc7T…` password. The backend now logs a
-  `SECURITY WARNING` at every boot while `admin@opendefender.io` still accepts `admin123`.
+  `SECURITY WARNING` at every boot while `admin@opendefender.app` still accepts `admin123`.
 - **B — rewrite history** (`git filter-repo`) to drop those values. It does not unpublish them
   (forks, clones, caches and archives keep them), it invalidates every clone, fork and open PR,
   and it breaks the commit references in `docs/JOURNAL.md`, the CHANGELOG and the issues.

@@ -77,14 +77,14 @@ func verifiedIdentity(provider, subject, email string) OAuthIdentity {
 func TestResolveOAuth_ExistingLinkSignsInEvenIfTheEmailChanged(t *testing.T) {
 	// The provider subject is the identity, not the address. Someone who changed
 	// their email at Google must keep their OpenRisk account.
-	user := activeUser("old-address@opendefender.io")
+	user := activeUser("old-address@opendefender.app")
 	links := &fakeLinks{rows: []domain.OAuthProvider{{
 		ID: uuid.New(), UserID: user.ID, Provider: "google",
-		ProviderUserID: "google-sub-1", Email: "old-address@opendefender.io",
+		ProviderUserID: "google-sub-1", Email: "old-address@opendefender.app",
 	}}}
 
 	uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(user), links)
-	out, err := uc.Execute(context.Background(), verifiedIdentity("google", "google-sub-1", "brand-new@opendefender.io"))
+	out, err := uc.Execute(context.Background(), verifiedIdentity("google", "google-sub-1", "brand-new@opendefender.app"))
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -101,7 +101,7 @@ func TestResolveOAuth_ExistingLinkSignsInEvenIfTheEmailChanged(t *testing.T) {
 }
 
 func TestResolveOAuth_DisabledAccountIsRefused(t *testing.T) {
-	user := activeUser("disabled@opendefender.io")
+	user := activeUser("disabled@opendefender.app")
 	user.IsActive = false
 	links := &fakeLinks{rows: []domain.OAuthProvider{{
 		ID: uuid.New(), UserID: user.ID, Provider: "github", ProviderUserID: "gh-1",
@@ -120,7 +120,7 @@ func TestResolveOAuth_DisabledAccountIsRefused(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestResolveOAuth_LinksToExistingAccountOnVerifiedEmail(t *testing.T) {
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	links := &fakeLinks{}
 
 	uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(user), links)
@@ -140,7 +140,7 @@ func TestResolveOAuth_LinksToExistingAccountOnVerifiedEmail(t *testing.T) {
 func TestResolveOAuth_UnverifiedEmailCannotReachAnExistingAccount(t *testing.T) {
 	// The classic OAuth takeover: register at any provider claiming someone
 	// else's address. Without the verification gate, this returns their account.
-	victim := activeUser("ceo@opendefender.io")
+	victim := activeUser("ceo@opendefender.app")
 	links := &fakeLinks{}
 
 	identity := verifiedIdentity("github", "attacker-sub", victim.Email)
@@ -161,7 +161,7 @@ func TestResolveOAuth_ProviderConflictNamesTheProviderThatOwnsTheAddress(t *test
 	// The account already signs in with Google. Signing in with GitHub on the
 	// same address must not quietly add a second door — and the refusal has to
 	// tell the user where to go, or they are stranded on their own account.
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	links := &fakeLinks{rows: []domain.OAuthProvider{{
 		ID: uuid.New(), UserID: user.ID, Provider: "google", ProviderUserID: "google-sub-1",
 	}}}
@@ -189,7 +189,7 @@ func TestResolveOAuth_SameProviderDifferentSubjectIsNotAConflict(t *testing.T) {
 	// Same provider, new subject (e.g. the workspace account was recreated). That
 	// is an additional identity at a provider the account already trusts, not a
 	// cross-provider takeover.
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	links := &fakeLinks{rows: []domain.OAuthProvider{{
 		ID: uuid.New(), UserID: user.ID, Provider: "google", ProviderUserID: "google-sub-old",
 	}}}
@@ -237,7 +237,7 @@ func TestResolveOAuth_ProvisionsWhenEnabled(t *testing.T) {
 	links := &fakeLinks{}
 	uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(), links).WithProvisioner(prov)
 
-	out, err := uc.Execute(context.Background(), verifiedIdentity("azure", "aad-1", "newhire@opendefender.io"))
+	out, err := uc.Execute(context.Background(), verifiedIdentity("azure", "aad-1", "newhire@opendefender.app"))
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -257,7 +257,7 @@ func TestResolveOAuth_ProvisioningAlsoRequiresAVerifiedEmail(t *testing.T) {
 	prov := &fakeProvisioner{}
 	uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(), &fakeLinks{}).WithProvisioner(prov)
 
-	identity := verifiedIdentity("github", "gh-9", "someone@opendefender.io")
+	identity := verifiedIdentity("github", "gh-9", "someone@opendefender.app")
 	identity.EmailVerified = false
 
 	_, err := uc.Execute(context.Background(), identity)
@@ -284,10 +284,10 @@ func TestResolveOAuth_IncompleteIdentityIsRejected(t *testing.T) {
 }
 
 func TestResolveOAuth_EmailMatchIsCaseInsensitive(t *testing.T) {
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(user), &fakeLinks{})
 
-	out, err := uc.Execute(context.Background(), verifiedIdentity("google", "sub-1", "Member@OpenDefender.IO"))
+	out, err := uc.Execute(context.Background(), verifiedIdentity("google", "sub-1", "Member@OpenDefender.APP"))
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -302,7 +302,7 @@ func TestResolveOAuth_EmailMatchIsCaseInsensitive(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestResolveOAuth_PasswordAccountIsNeverLinked(t *testing.T) {
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	user.Password = "$argon2id$v=19$m=65536,t=3,p=2$c2FsdA$aGFzaA"
 	links := &fakeLinks{}
 
@@ -323,7 +323,7 @@ func TestResolveOAuth_PasswordAccountIsNeverLinked(t *testing.T) {
 func TestResolveOAuth_PasswordAccountIsNotLinkedOnASecondSubjectEither(t *testing.T) {
 	// A password account that already carries a link from before #1150 gains no
 	// further one.
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	user.Password = "$argon2id$v=19$m=65536,t=3,p=2$c2FsdA$aGFzaA"
 	links := &fakeLinks{rows: []domain.OAuthProvider{{
 		ID: uuid.New(), UserID: user.ID, Provider: "google", ProviderUserID: "google-sub-old",
@@ -341,7 +341,7 @@ func TestResolveOAuth_PasswordAccountIsNotLinkedOnASecondSubjectEither(t *testin
 }
 
 func TestResolveOAuth_DisabledPasswordAccountReportsDisabled(t *testing.T) {
-	user := activeUser("member@opendefender.io")
+	user := activeUser("member@opendefender.app")
 	user.Password = "$argon2id$v=19$m=65536,t=3,p=2$c2FsdA$aGFzaA"
 	user.IsActive = false
 
