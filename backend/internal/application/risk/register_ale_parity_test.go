@@ -30,7 +30,7 @@ type parityRegister struct {
 	byTenant map[uuid.UUID][]domain.Risk
 }
 
-func (r *parityRegister) ListRisksForFinancial(_ context.Context, tenant uuid.UUID) ([]domain.Risk, error) {
+func (r *parityRegister) ListActiveRisksForFinancial(_ context.Context, tenant uuid.UUID) ([]domain.Risk, error) {
 	return r.byTenant[tenant], nil
 }
 
