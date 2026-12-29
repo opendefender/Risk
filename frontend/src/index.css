@@ -91,6 +91,67 @@ layer(base);
   }
 }
 
+/* Every control answers a pointer and a press the same way (#1948): colours ease
+   on --motion-hover, a press sinks a little and springs back. :where() keeps the
+   weight at zero, so a component that needs its own motion only has to say so. */
+@layer base {
+  :where(button, a, summary, input, select, textarea, [role='button'], tbody tr) {
+    transition:
+      color var(--motion-hover),
+      background-color var(--motion-hover),
+      border-color var(--motion-hover),
+      box-shadow var(--motion-hover),
+      opacity var(--motion-hover),
+      filter var(--motion-hover),
+      scale var(--motion-hover);
+  }
+
+  :root {
+    accent-color: var(--accent-solid);
+  }
+
+  /* Native selects wear the look of the shared Listbox: same height feel, one
+     chevron, no browser arrow. Important, because many carry an inline background. */
+  select:not([multiple], [size]) {
+    appearance: none;
+    padding-inline-end: 30px !important;
+    background-image: var(--select-chevron) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 11px center !important;
+    background-size: 12px !important;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Not on rows, options and tabs: a wide or joined surface that shrinks reads
+       as the layout moving. */
+    :where(button, [role='button']):where(
+        :not(:disabled, [aria-disabled='true'], [role='option'], [role^='menuitem'], [role='tab'])
+      ):active {
+      scale: 0.97;
+      transition-duration: var(--dur-instant);
+    }
+    :where(button.w-full, button.text-left):active {
+      scale: 0.99;
+    }
+
+    /* A disclosure opens to its content's height instead of jumping to it. */
+    :root {
+      interpolate-size: allow-keywords;
+    }
+    details::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size var(--dur-slow) var(--ease-out),
+        content-visibility var(--dur-slow) allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
 @layer utilities {
   /* ============ keyframes (dc.html §11) ============ */
   @keyframes or-shimmer {
@@ -849,4 +910,45 @@ html.vt-theme::view-transition-new(root) {
 [data-sonner-toast][data-styled='true'].or-toast.or-toast
   :is([data-button], [data-close-button]):focus-visible {
   box-shadow: 0 0 0 2px var(--accent);
+}
+
+@layer utilities {
+  /* `transition-colors` lists colours only; on a control the press must ease too. */
+  button.transition-colors,
+  a.transition-colors {
+    transition-property:
+      color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      box-shadow, opacity, filter, scale;
+  }
+
+  /* Small floating layers (popover, listbox, tooltip) grow a little from where
+     they open and fade out when they leave. useExitGhost sets data-leaving. */
+  .or-pop {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity var(--motion-enter),
+      scale var(--motion-enter);
+  }
+  .or-pop[data-leaving] {
+    pointer-events: none;
+  }
+  .or-pop[data-state='closed'] {
+    opacity: 0;
+    scale: 0.99;
+    transition:
+      opacity var(--motion-exit),
+      scale var(--motion-exit);
+  }
+  @starting-style {
+    .or-pop:not([data-leaving]) {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+  /* A layer on its way out must not replay the entrances inside it. */
+  [data-leaving],
+  [data-leaving] * {
+    animation-duration: 0s !important;
+  }
 }

@@ -49,6 +49,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
 import { useDismissableLayer } from './useDismissableLayer';
+import { useExitGhost } from './useExitGhost';
 import { useExitTimer } from './useExitTimer';
 import { DRAWER_EXIT_MS } from './overlayMotion';
 import { Button } from './Button';
@@ -91,6 +92,7 @@ export function Drawer({
   className,
   children,
 }: DrawerProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const subtitleId = subtitle ? `${titleId}-sub` : undefined;
@@ -109,10 +111,13 @@ export function Drawer({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
+  useExitGhost(rootRef, open);
+
   if (!mounted) return null;
 
   return createPortal(
     <div
+      ref={rootRef}
       className={cn(
         'or-scrim fixed inset-0 z-drawer flex',
         side === 'right' ? 'justify-end' : 'justify-start',

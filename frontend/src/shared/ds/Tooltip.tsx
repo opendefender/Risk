@@ -49,6 +49,7 @@ import {
   safePolygon,
 } from '@floating-ui/react';
 import { cn } from './cn';
+import { PopLayer } from './PopLayer';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -110,7 +111,7 @@ export function Tooltip({
       })}
       {open && (
         <FloatingPortal>
-          <div
+          <PopLayer
             ref={setFloating}
             id={id}
             style={floatingStyles}
@@ -118,12 +119,11 @@ export function Tooltip({
             className={cn(
               'z-tooltip max-w-[260px] rounded-sm border border-default bg-surface-2 px-2 py-1',
               'text-2xs leading-snug text-fg-primary shadow-elev-2',
-              'motion-safe:animate-or-fadein',
               className,
             )}
           >
             {content}
-          </div>
+          </PopLayer>
         </FloatingPortal>
       )}
     </>

@@ -72,6 +72,8 @@
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
+  /* A data URI cannot read a token: the grey is --fg-muted's, written out. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9a94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* surfaces — a four-step ramp, each step visible against the one below it
      without a border. Not black: #000 removes the ability to go darker, which
@@ -266,6 +268,7 @@
 /* --------------------------------------------------------------- LIGHT ---- */
 :root[data-theme='light'] {
   color-scheme: light;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* surfaces — the canvas is deliberately NOT white. Cards are white; the page
      behind them is a step down, so a card reads as a card without needing a

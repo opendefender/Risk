@@ -48,6 +48,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
 import { useDismissableLayer } from './useDismissableLayer';
+import { useExitGhost } from './useExitGhost';
 import { useExitTimer } from './useExitTimer';
 import { MODAL_EXIT_MS } from './overlayMotion';
 import { Button } from './Button';
@@ -102,11 +103,17 @@ export function Modal({
   className,
   children,
 }: ModalProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const subtitleId = subtitle ? `${titleId}-sub` : undefined;
 
-  useDismissableLayer(panelRef, { open, onClose, closeOnEscape: dismissable });
+  useDismissableLayer(panelRef, {
+    open,
+    onClose,
+    closeOnEscape: dismissable,
+    preferField: true,
+  });
 
   // Stays mounted through its own exit transition instead of cutting the
   // instant `open` goes false.
@@ -124,10 +131,13 @@ export function Modal({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
+  useExitGhost(rootRef, open);
+
   if (!mounted) return null;
 
   return createPortal(
     <div
+      ref={rootRef}
       className="or-scrim fixed inset-0 z-modal flex items-center justify-center p-4"
       data-state={state}
       style={{
