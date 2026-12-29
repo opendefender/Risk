@@ -48,6 +48,22 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-174 — Topology has two views, layers and universe, and no list (#1946) · decided 2026-12-29
+
+Decided by the owner on a mockup, 2026-12-29.
+
+**Question.** How should the topology help someone understand the infrastructure at a glance?
+
+**Choice.** "Couches" opens first: one band per layer, from workstations down to
+data, and selecting an asset lights everything that stops with it. "Univers" is the
+second view; its new look waits for the owner's approval. The list goes, since the
+asset inventory already is one.
+
+- The list was the keyboard and screen-reader way through the graph (D-069). Each
+  asset in "Couches" is now a button that says its type, criticality and number of
+  links, which takes over that role.
+- The layout by network zone goes too: the layers replace it. The zone filter stays.
+
 ### D-173 — One visual style for every screen: white sheets, round buttons, figures in the interface face (#1333) · decided 2026-12-29
 
 Decided by the owner during #1333, 2026-12-29.
