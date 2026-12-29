@@ -24,8 +24,20 @@ import (
 )
 
 // InitialAdminEmail is the account the first boot creates. scripts/install.sh
-// and the E2E seed sign in with it.
-const InitialAdminEmail = "admin@opendefender.io"
+// and the E2E seed sign in with it. It is a sign-in name on the OpenDefender
+// domain, not a mailbox.
+const InitialAdminEmail = "admin@opendefender.app"
+
+// LegacyInitialAdminEmail is the address the first boot created before it
+// moved to opendefender.app. The seed runs only on an empty database, so
+// installs seeded earlier keep this administrator; lookups of the initial
+// administrator still match it.
+const LegacyInitialAdminEmail = "admin@opendefender.io"
+
+// InitialAdminEmails lists both, current first.
+func InitialAdminEmails() []string {
+	return []string{InitialAdminEmail, LegacyInitialAdminEmail}
+}
 
 // defaultInitialAdminPasswordFile is where a generated first password is
 // written when INITIAL_ADMIN_PASSWORD_FILE is unset. Relative to the working
@@ -202,17 +214,31 @@ func seedInitialAdmin(db *gorm.DB, hasher passwordHasher, getenv func(string) st
 // installs included (the chart never set APP_ENV), are exposed until someone
 // changes it. The password itself is never logged.
 func warnIfRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) {
-	if usesRetiredDefaultPassword(db, hasher) {
-		log.Printf("SECURITY WARNING: %s still uses the retired default password published in this repository. Change it now: anyone who has read the source can sign in as this administrator.", InitialAdminEmail)
+	if email, ok := retiredDefaultPasswordAdmin(db, hasher); ok {
+		log.Printf("SECURITY WARNING: %s still uses the retired default password published in this repository. Change it now: anyone who has read the source can sign in as this administrator.", email)
 	}
 }
 
 func usesRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) bool {
-	var admin domain.User
-	if err := db.Select("id", "password").Where("email = ?", InitialAdminEmail).First(&admin).Error; err != nil {
-		return false
+	_, ok := retiredDefaultPasswordAdmin(db, hasher)
+	return ok
+}
+
+// retiredDefaultPasswordAdmin returns the initial administrator, current or
+// legacy address, that still accepts the retired default. Installs seeded with
+// that default predate the move to opendefender.app, so the legacy address is
+// the one most likely to match.
+func retiredDefaultPasswordAdmin(db *gorm.DB, hasher passwordHasher) (string, bool) {
+	var admins []domain.User
+	if err := db.Select("id", "email", "password").Where("email IN ?", InitialAdminEmails()).Find(&admins).Error; err != nil {
+		return "", false
 	}
-	return hasher.Verify(admin.Password, retiredDefaultAdminPassword)
+	for _, admin := range admins {
+		if hasher.Verify(admin.Password, retiredDefaultAdminPassword) {
+			return admin.Email, true
+		}
+	}
+	return "", false
 }
 
 // generateInitialAdminPassword draws each character uniformly from

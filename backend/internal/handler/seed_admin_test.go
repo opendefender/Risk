@@ -196,6 +196,16 @@ func TestUsesRetiredDefaultPassword(t *testing.T) {
 		assert.True(t, usesRetiredDefaultPassword(db, hasher))
 	})
 
+	t.Run("flags an administrator seeded under the legacy address", func(t *testing.T) {
+		db := newSeedDB(t)
+		hash, err := hasher.Hash(retiredDefaultAdminPassword)
+		require.NoError(t, err)
+		require.NoError(t, db.Create(&domain.User{ID: uuid.New(), Email: LegacyInitialAdminEmail, Username: "admin", Password: hash}).Error)
+		email, ok := retiredDefaultPasswordAdmin(db, hasher)
+		assert.True(t, ok)
+		assert.Equal(t, LegacyInitialAdminEmail, email)
+	})
+
 	t.Run("stays quiet once the password was changed", func(t *testing.T) {
 		db := newSeedDB(t)
 		hash, err := hasher.Hash("Something-Else-Entirely-4")

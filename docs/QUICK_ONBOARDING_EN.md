@@ -44,7 +44,7 @@ curl http://localhost:8080/health
 
 ### First sign-in
 ```
-📧 Email: admin@opendefender.io
+📧 Email: admin@opendefender.app
 🔑 Password: the one install.sh printed, or INITIAL_ADMIN_PASSWORD
 ```
 There is no default password. Without `INITIAL_ADMIN_PASSWORD`, the backend
@@ -330,7 +330,7 @@ docker compose down -v
 docker compose up -d
 ```
 
-### "Can't log in as admin@opendefender.io"
+### "Can't log in as admin@opendefender.app"
 
 ```bash
 # The first admin password is rejected

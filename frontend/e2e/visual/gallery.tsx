@@ -358,7 +358,7 @@ function States() {
       <TabPanel tabsId="states" id="audit" active={tab === 'audit'}>
         <div className="rounded-lg border border-subtle bg-surface-1 px-4">
           <AuditEntry
-            actor="admin@opendefender.io"
+            actor="admin@opendefender.app"
             action="changed the lifecycle state to"
             target="IN_TREATMENT"
             timestamp="2026-08-25 09:14"

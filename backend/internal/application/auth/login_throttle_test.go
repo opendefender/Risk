@@ -64,11 +64,11 @@ func TestLogin_EmailCaseInsensitive(t *testing.T) {
 	uc := NewLoginUseCase(exact, base.tokenManager, fakeHasher{}).WithClock(base.now)
 
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "  Admin@OpenDefender.IO ", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "  Admin@OpenDefender.APP ", Password: "Ancre-Vitrail7-Cobalt",
 	})
 	require.NoError(t, err)
 	require.NotNil(t, out.TokenPair)
-	assert.Equal(t, []string{"admin@opendefender.io"}, exact.asked)
+	assert.Equal(t, []string{"admin@opendefender.app"}, exact.asked)
 }
 
 // #688 reproduction 2: an unknown address used to answer before any hashing,
@@ -156,7 +156,7 @@ func TestLogin_PerAccountBackoff(t *testing.T) {
 		uc, users, _ := newThrottleHarness(t)
 		uc.WithAttemptLimits(authmfa.NewMemoryAttemptStore())
 		for i := 0; i < LoginMaxFailuresPerAddress; i++ {
-			failLogin(t, uc, map[bool]string{true: "ADMIN@opendefender.io", false: "admin@OpenDefender.io"}[i%2 == 0])
+			failLogin(t, uc, map[bool]string{true: "ADMIN@opendefender.app", false: "admin@OpenDefender.app"}[i%2 == 0])
 		}
 		_, err := uc.Execute(ctx, LoginInput{Email: users.user.Email, Password: right})
 		var locked *LoginLockedError
