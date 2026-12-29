@@ -1030,6 +1030,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RateLimitedError'
+  /auth/oauth2/providers:
+    get:
+      tags:
+        - Authentication
+      summary: List the OAuth2 providers this deployment can sign in with
+      description: >-
+        The providers that have a client ID and secret configured (Microsoft only once it is
+        pinned to one directory). The login screen shows a button for each and no other. Names
+        providers only, never a client ID or secret.
+      operationId: oauth2Providers
+      security: []
+      responses:
+        '200':
+          description: Configured providers, possibly none
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - providers
+                properties:
+                  providers:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - google
+                        - github
+                        - azure
   /auth/oauth2/login/{provider}:
     get:
       tags:
