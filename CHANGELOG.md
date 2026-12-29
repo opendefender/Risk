@@ -9,6 +9,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **UMOA cybersecurity framework** (#1891): Circulaire n°011-2026/CB/CS of the UMOA Banking
+  Commission, in force on 1 January 2027, is importable: 107 controls on articles 4 to 46
+  and 49, each citing its article. It is suggested at onboarding to banking and finance
+  organisations in the eight UMOA countries. The content is not yet reviewed by a qualified
+  professional (#1469). Incident deadlines are stated, not tracked (#1813), and the official
+  self-assessment template (art. 49) is not included.
 - **Start from a model** (#1781): the risk register offers the common IT risks for your
   sector and country, 9 to 11 of them, at any time. Those you keep are added as drafts,
   and a risk already in the register, even from the CSV template, is not added twice.

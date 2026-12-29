@@ -116,6 +116,23 @@ func TestSuggestedFrameworks_EUSectoralOverlay(t *testing.T) {
 	}
 }
 
+// Circulaire n°011-2026/CB/CS binds the financial institutions of the eight UMOA
+// states: suggested there right after bceao, and nowhere else (#1891).
+func TestSuggestedFrameworks_UMOACyberCircular(t *testing.T) {
+	for _, country := range []string{"BJ", "BF", "CI", "GW", "ML", "NE", "SN", "TG"} {
+		got := SuggestedFrameworks("banking", country, "")
+		if len(got) < 2 || got[0] != "bceao" || got[1] != "umoa-cyber-2026" {
+			t.Errorf("%s banking should lead with bceao then umoa-cyber-2026, got %v", country, got)
+		}
+		assertNoDuplicates(t, got)
+	}
+	for _, tc := range [][2]string{{"banking", "CM"}, {"banking", "FR"}, {"health", "SN"}} {
+		if contains(SuggestedFrameworks(tc[0], tc[1], ""), "umoa-cyber-2026") {
+			t.Errorf("umoa-cyber-2026 must not be suggested for %v", tc)
+		}
+	}
+}
+
 // A country code typed in lower case is the same country.
 func TestSuggestedFrameworks_CountryCaseInsensitive(t *testing.T) {
 	upper := SuggestedFrameworks("tech", "SN", "")
