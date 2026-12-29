@@ -7,7 +7,7 @@
 
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
-import { CalendarClock, Plus, Wand2, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Plus, Wrench } from 'lucide-react';
 import { useNavigate, Link } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -300,7 +300,7 @@ export function AuditsPage() {
                                   'Generate remediation plans for the gaps',
                                 )}
                               >
-                                <Wand2 size={13} /> {tr('Remédier', 'Remediate')}
+                                <Wrench size={13} /> {tr('Remédier', 'Remediate')}
                               </button>
                             </Hint>
                           )}

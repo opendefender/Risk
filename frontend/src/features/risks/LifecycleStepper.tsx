@@ -21,6 +21,7 @@ import {
   Lock,
   RotateCcw,
   ShieldCheck,
+  Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
@@ -35,7 +36,7 @@ import {
 
 /** Icon for the way out of each guard, so a blocked step is never a dead end. */
 const GUARD_ACTION: Record<TransitionGuard, { icon: typeof ShieldCheck }> = {
-  active_mitigation: { icon: ShieldCheck },
+  active_mitigation: { icon: Wrench },
   subactions_complete: { icon: ShieldCheck },
   governance_approval: { icon: Lock },
 };

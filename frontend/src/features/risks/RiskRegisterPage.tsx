@@ -31,9 +31,9 @@ import {
   Pencil,
   Plus,
   ShieldAlert,
-  ShieldCheck,
   Trash2,
   Upload,
+  Wrench,
 } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
@@ -364,7 +364,7 @@ export function RiskRegisterPage() {
         // Derived from what exists: offering "create" on a risk that already has
         // three plans is how duplicates get made.
         label: t('riskRegister.row.mitigate'),
-        icon: ShieldCheck,
+        icon: Wrench,
         hidden: () => !canUpdate,
         onSelect: (r) => {
           const n = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
