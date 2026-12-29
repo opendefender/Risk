@@ -155,6 +155,22 @@ func TestRiskRegister_Postgres(t *testing.T) {
 			for _, in := range inputs {
 				assert.NotEmpty(t, in.Criticality, "criticality must be read for the reference ALE")
 			}
+
+			// #1867: the loss components are returned, so the register composes
+			// the SLE as GET /financial/summary does.
+			require.NoError(t, tx.Model(&domain.Risk{}).Where("id = ?", noReview.ID).
+				Update("fines_xaf", 5000).Error)
+			inputs, err = repo.ActiveExposureInputs(ctx, tenant)
+			require.NoError(t, err)
+			quantified := 0
+			for _, in := range inputs {
+				if in.Quantified {
+					quantified++
+					require.NotNil(t, in.FinesXAF)
+					assert.InDelta(t, 5000, *in.FinesXAF, 0.001)
+				}
+			}
+			assert.Equal(t, 1, quantified)
 		})
 
 		t.Run("next_review_at_sorts_nulls_last_both_ways", func(t *testing.T) {
@@ -229,6 +245,8 @@ func TestRiskRegister_Postgres(t *testing.T) {
 			_, err = repo.CountActive(ctx, uuid.Nil)
 			require.ErrorIs(t, err, domain.ErrUnauthorized)
 			_, err = repo.ActiveExposureInputs(ctx, uuid.Nil)
+			require.ErrorIs(t, err, domain.ErrUnauthorized)
+			_, err = repo.ListRisksForFinancial(ctx, uuid.Nil)
 			require.ErrorIs(t, err, domain.ErrUnauthorized)
 		})
 

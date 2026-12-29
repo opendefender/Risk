@@ -115,6 +115,10 @@ func substitute(prose string, params map[string]oscalParam, depth int) string {
 	})
 }
 
+// linkRE matches the markdown cross-references in NIST's prose, such as
+// "[AU-3](#au-3)". NIST's PDF prints the label alone, and so do we.
+var linkRE = regexp.MustCompile(`\[([^\[\]]+)\]\(#[^()\s]*\)`)
+
 // statementText flattens a control's statement part into one line, keeping
 // NIST's own item labels ("a.", "1.") so a reader can cite them.
 func statementText(parts []oscalPart, params map[string]oscalParam) string {
@@ -136,7 +140,7 @@ func statementText(parts []oscalPart, params map[string]oscalParam) string {
 			walk(p)
 		}
 	}
-	return clean(b.String())
+	return clean(linkRE.ReplaceAllString(b.String(), "$1"))
 }
 
 func nistRows(cat oscalCatalog, sourceURL string) ([]row, error) {

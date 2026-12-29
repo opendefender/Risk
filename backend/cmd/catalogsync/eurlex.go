@@ -62,13 +62,24 @@ type article struct {
 	body  []string // lines after the title, up to the next article
 }
 
+// cutImprint drops the page footer the Official Journal prints after the last
+// annex ("ELI: http://…", "ISSN 1977-0693 …"). It is not part of the act.
+func cutImprint(lines []string) []string {
+	for i, l := range lines {
+		if strings.HasPrefix(l, "ELI: ") || strings.HasPrefix(l, "ISSN ") {
+			return lines[:i]
+		}
+	}
+	return lines
+}
+
 func parseAct(lines []string) (act, error) {
 	a := act{articles: map[int]article{}}
 	cur := -1
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
 		if l == "ANNEXE" {
-			a.annex = lines[i+1:]
+			a.annex = cutImprint(lines[i+1:])
 			break
 		}
 		m := articleRE.FindStringSubmatch(l)

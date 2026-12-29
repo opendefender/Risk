@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -255,6 +256,9 @@ func (r *GormComplianceRepository) ApplyCatalogImport(ctx context.Context, plan 
 
 		updates := map[string]interface{}{}
 		if plan.CatalogKey != "" {
+			if err := refuseSecondFrameworkOfCatalog(tx, plan); err != nil {
+				return err
+			}
 			updates["catalog_key"] = plan.CatalogKey
 			updates["catalog_version"] = plan.CatalogVersion
 			updates["catalog_revision"] = plan.CatalogRevision
@@ -276,6 +280,9 @@ func (r *GormComplianceRepository) ApplyCatalogImport(ctx context.Context, plan 
 			}
 		}
 
+		if err := applyControlMoves(tx, plan); err != nil {
+			return err
+		}
 		for _, control := range plan.Controls {
 			control.TenantID = plan.TenantID
 			control.FrameworkID = plan.FrameworkID
@@ -308,6 +315,68 @@ func (r *GormComplianceRepository) ApplyCatalogImport(ctx context.Context, plan 
 		return domain.NewConflictError("catalog import", "pack_item_key")
 	}
 	return err
+}
+
+// refuseSecondFrameworkOfCatalog keeps one live framework per catalogue and tenant
+// (#1893). The lock makes two simultaneous first imports queue, so the second one
+// sees the first. A framework already stamped with the catalogue never gets here.
+func refuseSecondFrameworkOfCatalog(tx *gorm.DB, plan *domain.CatalogImportPlan) error {
+	if tx.Dialector.Name() == "postgres" {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+			"catalog_import:"+plan.TenantID.String()+":"+plan.CatalogKey).Error; err != nil {
+			return err
+		}
+	}
+	var held []domain.ComplianceFramework
+	if err := tx.Where("tenant_id = ? AND catalog_key = ? AND id <> ?", plan.TenantID, plan.CatalogKey, plan.FrameworkID).
+		Limit(1).Find(&held).Error; err != nil {
+		return err
+	}
+	if len(held) == 0 {
+		return nil
+	}
+	return domain.NewCatalogAlreadyImportedError(held[0].Name)
+}
+
+// applyControlMoves gives held rows their new code. Pack item keys are unique per
+// framework, as codes are on older databases, and one row's new code can be
+// another's old one. So every moved row first takes a key of its own and no code. Deleted rows move too: a tombstone must keep
+// covering the item the tenant deleted. Table(), not Model(): the row-level audit
+// plugin would journal the temporary code, and the use case records the moves.
+func applyControlMoves(tx *gorm.DB, plan *domain.CatalogImportPlan) error {
+	for _, m := range plan.Moves {
+		b := m.Before
+		res := tx.Table(domain.ComplianceControl{}.TableName()).
+			Where("id = ? AND tenant_id = ? AND framework_id = ?", b.ID, plan.TenantID, plan.FrameworkID).
+			Where("reference_code = ? AND name = ? AND COALESCE(description, '') = ? AND source_reference = ?", b.ReferenceCode, b.Name, b.Description, b.SourceReference).
+			Where("pack_key = ? AND pack_item_key = ? AND pack_version = ?", b.PackKey, b.PackItemKey, b.PackVersion).
+			Updates(map[string]interface{}{"pack_item_key": "moving:" + b.ID.String(), "reference_code": ""})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return &domain.AppError{
+				Err:     domain.ErrConflict,
+				Message: "un contrôle a été modifié pendant l'import : relancez-le, rien n'a été enregistré",
+				Detail:  "control changed since it was read",
+				Code:    http.StatusConflict,
+			}
+		}
+	}
+	for _, m := range plan.Moves {
+		a := m.After
+		if err := tx.Table(domain.ComplianceControl{}.TableName()).
+			Where("id = ? AND tenant_id = ? AND framework_id = ?", m.Before.ID, plan.TenantID, plan.FrameworkID).
+			Updates(map[string]interface{}{
+				"reference_code": a.ReferenceCode, "name": a.Name, "description": a.Description,
+				"source_reference": a.SourceReference, "pack_key": a.PackKey, "pack_item_key": a.PackItemKey,
+				"pack_version": a.PackVersion, "pack_base": a.PackBase, "pack_base_hash": a.PackBaseHash,
+				"updated_at": time.Now().UTC(),
+			}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // verifyLinkEnds runs inside the import transaction, after the plan's controls

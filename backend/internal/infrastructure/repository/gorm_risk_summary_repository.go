@@ -231,9 +231,10 @@ func (r *GormRiskRepository) CountActive(ctx context.Context, tenantID uuid.UUID
 	return n, nil
 }
 
-// ActiveExposureInputs returns the ALE inputs (SLE, ARO, criticality) of every
-// not-closed risk, three columns each. The sum is taken by the caller with the
-// same quantifier the list uses per row.
+// ActiveExposureInputs returns the ALE inputs (SLE, ARO, criticality and the
+// SLE's loss components) of every not-closed risk. The sum is taken by the
+// caller with the same quantifier function the list uses per row and the
+// financial summary uses per risk (crq.Quantifier.AnnualLoss, #1867).
 func (r *GormRiskRepository) ActiveExposureInputs(ctx context.Context, tenantID uuid.UUID) ([]domain.RiskExposureInput, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("tenant required")
@@ -250,10 +251,15 @@ func (r *GormRiskRepository) ActiveExposureInputs(ctx context.Context, tenantID 
 	out := make([]domain.RiskExposureInput, len(risks))
 	for i := range risks {
 		out[i] = domain.RiskExposureInput{
-			SLEXAF:      risks[i].SLEXAF,
-			ARO:         risks[i].ARO,
-			Criticality: risks[i].Criticality,
-			Quantified:  risks[i].HasLossFigures(),
+			SLEXAF:                risks[i].SLEXAF,
+			ARO:                   risks[i].ARO,
+			Criticality:           risks[i].Criticality,
+			FinesXAF:              risks[i].FinesXAF,
+			DataLossCostXAF:       risks[i].DataLossCostXAF,
+			OtherDirectCostXAF:    risks[i].OtherDirectCostXAF,
+			DowntimeHours:         risks[i].DowntimeHours,
+			HourlyDowntimeCostXAF: risks[i].HourlyDowntimeCostXAF,
+			Quantified:            risks[i].HasLossFigures(),
 		}
 	}
 	return out, nil
