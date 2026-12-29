@@ -99,6 +99,7 @@ var Exemptions = []Exemption{
 	{Method: "POST", Path: "/api/v1/users", Reason: "id not in body: creates a user in the caller's tenant, tenant taken from the session", NotApplicable: true},
 	{Method: "DELETE", Path: "/api/v1/users/me/avatar", Reason: "id not in body: the caller's own avatar, tenant taken from the session", NotApplicable: true},
 	{Method: "PUT", Path: "/api/v1/users/me/avatar", Reason: "id not in body: the caller's own avatar, tenant taken from the session", NotApplicable: true},
+	{Method: "POST", Path: "/api/v1/setup/admin", Reason: "pre-authentication surface (#1917): the one-time setup token is the credential, and the route works only while the users table is empty, so no tenant exists to cross", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/vendor-questionnaire-templates", Reason: "id not in body: creates a template in the caller's tenant, tenant taken from the session", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/vulnerabilities/integrations/:id/pull", Reason: "the owner's control records the pull outcome through an update without a tenant filter, which the tenant guard refuses, so a probe would fail the guard-silence check (#1561). The lookup before it filters by tenant (GetIntegration)", RegisterID: "RR-19"},
 	{Method: "POST", Path: "/api/v1/vulnerabilities/integrations", Reason: "id not in body: creates or updates the caller's own connector for a source, keyed by tenant and source (the tenant taken from the session)", NotApplicable: true},

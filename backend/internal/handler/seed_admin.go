@@ -13,25 +13,30 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
-	"time"
+	"strings"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"github.com/opendefender/openrisk/internal/application/setup"
 	"github.com/opendefender/openrisk/internal/auth"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/database"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
+	"github.com/opendefender/openrisk/internal/infrastructure/setuptoken"
 )
 
-// InitialAdminEmail is the account the first boot creates. scripts/install.sh
-// and the E2E seed sign in with it.
-const InitialAdminEmail = "admin@opendefender.app"
-
-// legacyInitialAdminEmail is the address the first boot used before the
-// project moved to opendefender.app (#1913). Existing databases still hold an
-// administrator under it, so the retired-password check below looks it up too.
-// Nothing seeds or signs in with it any more.
-const legacyInitialAdminEmail = "admin@opendefender.io"
+// There is no default administrator address (#1917). The first administrator is
+// created under INITIAL_ADMIN_EMAIL, or by whoever holds the setup token. The two
+// addresses below are only the ones earlier releases seeded; existing databases
+// still hold an administrator under them, so the retired-password check looks
+// them up. Nothing seeds or signs in with them any more.
+const (
+	// legacyAdminEmailIO was seeded before the move to opendefender.app (#1913).
+	legacyAdminEmailIO = "admin@opendefender.io"
+	// legacyAdminEmailApp was seeded from #1913 to #1917.
+	legacyAdminEmailApp = "admin@opendefender.app"
+)
 
 // defaultInitialAdminPasswordFile is where a generated first password is
 // written when INITIAL_ADMIN_PASSWORD_FILE is unset. Relative to the working
@@ -58,46 +63,77 @@ type passwordHasher interface {
 	Verify(hashedPassword, plainPassword string) bool
 }
 
-// SeedAdminUser creates the first administrator when the database holds no
+// SeedAdminUser prepares the first administrator when the database holds no
 // user at all, and warns when an existing one still uses the retired default.
 // Called once at boot from main.go.
 //
-// The password comes from INITIAL_ADMIN_PASSWORD. Without it, a random one is
+// With INITIAL_ADMIN_EMAIL set, the administrator is created under that address.
+// The password comes from INITIAL_ADMIN_PASSWORD; without it, a random one is
 // generated and written to INITIAL_ADMIN_PASSWORD_FILE with mode 0600. It is
-// never logged: only the file path is. A boot that cannot write that file
-// stops, since an administrator nobody knows the password of is no use.
+// never logged: only the file path is. Without INITIAL_ADMIN_EMAIL, nothing is
+// created: a one-time setup token is written to SETUP_TOKEN_FILE and the
+// operator creates the account on the /setup page (#1917).
+//
+// A boot that cannot write the password or token file, or that is given an
+// address it cannot use, stops: an administrator nobody can reach is no use.
 func SeedAdminUser() {
 	hasher := auth.NewConfiguredArgon2idPasswordHasher()
 	seeded, err := seedInitialAdmin(database.DB, hasher, os.Getenv)
 	if err != nil {
 		var fileErr *passwordFileError
-		if errors.As(err, &fileErr) {
+		var refusal *bootRefusal
+		var tokenErr *setuptoken.WriteError
+		if errors.As(err, &fileErr) || errors.As(err, &refusal) || errors.As(err, &tokenErr) {
 			log.Fatalf("FATAL: %v", err)
 		}
 		log.Printf("initial admin not seeded: %v", err)
 		return
 	}
 	if seeded != nil {
-		if seeded.PasswordFile != "" {
+		switch {
+		case seeded.SetupTokenFile != "":
+			verb := "written"
+			if seeded.SetupTokenReused {
+				verb = "kept from an earlier boot"
+			}
+			log.Printf("No administrator exists yet. Open %s/setup and create it with the one-time setup token, %s in %s (mode 0600). The token is never logged.",
+				setupBaseURL(os.Getenv), verb, seeded.SetupTokenFile)
+		case seeded.PasswordFile != "":
 			log.Printf("Initial admin %s created. Its generated password is in %s (mode 0600): read it, sign in, change it, then delete the file.",
-				InitialAdminEmail, seeded.PasswordFile)
-		} else {
-			log.Printf("Initial admin %s created with the password from INITIAL_ADMIN_PASSWORD.", InitialAdminEmail)
+				seeded.Email, seeded.PasswordFile)
+		default:
+			log.Printf("Initial admin %s created with the password from INITIAL_ADMIN_PASSWORD.", seeded.Email)
 		}
 		return
 	}
-	warnIfRetiredDefaultPassword(database.DB, hasher)
+	warnIfRetiredDefaultPassword(database.DB, hasher, os.Getenv)
 }
 
-// seededAdmin describes what seedInitialAdmin created.
+// setupBaseURL is where the app is served: APP_BASE_URL, with the dev default
+// main.go uses when it is unset.
+func setupBaseURL(getenv func(string) string) string {
+	base := strings.TrimRight(strings.TrimSpace(getenv("APP_BASE_URL")), "/")
+	if base == "" {
+		return "http://localhost:5173"
+	}
+	return base
+}
+
+// seededAdmin describes what the first boot did.
 type seededAdmin struct {
 	UserID uuid.UUID
+	Email  string
 	// PasswordFile is the file holding a generated password, or "" when the
 	// operator supplied INITIAL_ADMIN_PASSWORD.
 	PasswordFile string
+	// SetupTokenFile is set, and UserID is nil, when no account was created
+	// because INITIAL_ADMIN_EMAIL is unset: the file holds the setup token.
+	SetupTokenFile string
+	// SetupTokenReused is true when that file was already there and valid.
+	SetupTokenReused bool
 }
 
-// passwordFileError marks the one failure that must stop the boot.
+// passwordFileError marks the failure that must stop the boot.
 type passwordFileError struct {
 	path string
 	err  error
@@ -109,20 +145,49 @@ func (e *passwordFileError) Error() string {
 
 func (e *passwordFileError) Unwrap() error { return e.err }
 
+// bootRefusal is a configuration the boot must not guess around.
+type bootRefusal struct{ msg string }
+
+func (e *bootRefusal) Error() string { return e.msg }
+
 // seedInitialAdmin returns (nil, nil) when users already exist.
+//
+// With an empty users table it either creates the administrator under
+// INITIAL_ADMIN_EMAIL or, without it, makes sure the setup token file exists.
 //
 // User, organisation and membership are written in one transaction, so a
 // failure leaves no half-created administrator. A generated password is written
 // to disk before the transaction and removed if the transaction fails: when
 // several replicas boot together, only the one that created the account keeps a
 // file, and that file matches the account.
+//
+// Setup token and replicas: the token file is created atomically and a valid one
+// is reused, so replicas sharing a volume (and restarts) agree on one token.
+// Replicas with private volumes each hold their own; see docs/SELF_HOSTING.md.
 func seedInitialAdmin(db *gorm.DB, hasher passwordHasher, getenv func(string) string) (*seededAdmin, error) {
 	var count int64
 	if err := db.Model(&domain.User{}).Count(&count).Error; err != nil {
 		return nil, fmt.Errorf("count users: %w", err)
 	}
+	tokens := setuptoken.New(getenv("SETUP_TOKEN_FILE"))
 	if count > 0 {
+		// A token left from an install that has since been set up (another
+		// replica's private volume) is dead weight and a secret: remove it.
+		_ = tokens.Consume()
 		return nil, nil
+	}
+
+	rawEmail := strings.TrimSpace(getenv("INITIAL_ADMIN_EMAIL"))
+	if rawEmail == "" {
+		created, err := tokens.Ensure()
+		if err != nil {
+			return nil, err
+		}
+		return &seededAdmin{SetupTokenFile: tokens.Path(), SetupTokenReused: !created}, nil
+	}
+	email, err := setup.NormaliseAdminEmail(rawEmail)
+	if err != nil {
+		return nil, &bootRefusal{msg: "INITIAL_ADMIN_EMAIL is not a valid email address. Set it to the address the administrator signs in with, or unset it to create the administrator on the /setup page"}
 	}
 
 	password := getenv("INITIAL_ADMIN_PASSWORD")
@@ -148,51 +213,18 @@ func seedInitialAdmin(db *gorm.DB, hasher passwordHasher, getenv func(string) st
 		return nil, fmt.Errorf("hash initial admin password: %w", err)
 	}
 
-	admin := domain.User{
-		ID:       uuid.New(),
-		Email:    InitialAdminEmail,
-		Username: "admin",
-		Password: hash,
-		FullName: "System Administrator",
-		IsActive: true,
-	}
-
-	// No legacy role row. The `roles` table belongs to domain.RoleEnhanced
-	// (rbac.go) and has no `permissions` column, so inserting a domain.Role
-	// there always failed. The old seed ignored that error and left RoleID
-	// nil, which is what every deployment has. The administrator's authority
-	// comes from the root membership below.
+	var adminID uuid.UUID
 	err = db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(&admin).Error; err != nil {
-			return fmt.Errorf("create admin user: %w", err)
+		admin, _, err := repository.CreateInitialAdmin(tx, domain.InitialAdmin{
+			Email:            email,
+			FullName:         strings.TrimSpace(getenv("INITIAL_ADMIN_NAME")),
+			PasswordHash:     hash,
+			OrganizationName: strings.TrimSpace(getenv("INITIAL_ADMIN_ORG")),
+		})
+		if err != nil {
+			return err
 		}
-
-		// The multi-tenant LoginUseCase requires a default organization and a
-		// membership to authenticate (application/auth/login.go). Mirror what
-		// registration does so the seeded admin can sign in.
-		org := domain.Organization{
-			ID:       uuid.New(),
-			Name:     "OpenDefender",
-			Slug:     "opendefender",
-			OwnerID:  admin.ID,
-			IsActive: true,
-		}
-		if err := tx.Create(&org).Error; err != nil {
-			return fmt.Errorf("create default organization: %w", err)
-		}
-		if err := tx.Model(&admin).Update("default_org_id", org.ID).Error; err != nil {
-			return fmt.Errorf("set default organization: %w", err)
-		}
-		if err := tx.Create(&domain.OrganizationMember{
-			ID:             uuid.New(),
-			OrganizationID: org.ID,
-			UserID:         admin.ID,
-			Role:           domain.RoleRoot,
-			IsActive:       true,
-			JoinedAt:       time.Now(),
-		}).Error; err != nil {
-			return fmt.Errorf("create membership: %w", err)
-		}
+		adminID = admin.ID
 		return nil
 	})
 	if err != nil {
@@ -200,26 +232,30 @@ func seedInitialAdmin(db *gorm.DB, hasher passwordHasher, getenv func(string) st
 		return nil, err
 	}
 
-	return &seededAdmin{UserID: admin.ID, PasswordFile: passwordFile}, nil
+	return &seededAdmin{UserID: adminID, Email: email, PasswordFile: passwordFile}, nil
 }
 
 // warnIfRetiredDefaultPassword logs when the initial administrator still signs
 // in with the pre-#485 default. Deployments seeded before that change, Helm
 // installs included (the chart never set APP_ENV), are exposed until someone
 // changes it. The password itself is never logged.
-func warnIfRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) {
-	if email, exposed := adminOnRetiredDefaultPassword(db, hasher); exposed {
+func warnIfRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher, getenv func(string) string) {
+	if email, exposed := adminOnRetiredDefaultPassword(db, hasher, getenv); exposed {
 		log.Printf("SECURITY WARNING: %s still uses the retired default password published in this repository. Change it now: anyone who has read the source can sign in as this administrator.", email)
 	}
 }
 
-// adminOnRetiredDefaultPassword returns the initial administrator, under the
-// current or the legacy address, that still verifies against the retired
-// default password.
-func adminOnRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) (string, bool) {
+// adminOnRetiredDefaultPassword returns the initial administrator that still
+// verifies against the retired default password. The candidates are the two
+// addresses earlier releases seeded and INITIAL_ADMIN_EMAIL when set.
+func adminOnRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher, getenv func(string) string) (string, bool) {
+	candidates := []string{legacyAdminEmailIO, legacyAdminEmailApp}
+	if configured := domain.NormaliseEmail(getenv("INITIAL_ADMIN_EMAIL")); configured != "" {
+		candidates = append(candidates, configured)
+	}
 	var admins []domain.User
 	if err := db.Select("id", "email", "password").
-		Where("email IN ?", []string{InitialAdminEmail, legacyInitialAdminEmail}).
+		Where("email IN ?", candidates).
 		Find(&admins).Error; err != nil {
 		return "", false
 	}

@@ -83,6 +83,7 @@ var mutatingRouteDefences = map[string]csrfDefence{
 	"POST /auth/password/forgot":            notCookie("email in the body, no session"),
 	"POST /auth/password/reset":             notCookie("the reset token in the body is the credential"),
 	"POST /auth/password/check":             notCookie("stateless strength check on the body"),
+	"POST /setup/admin":                     notCookie("the one-time setup token in the body is the credential, and the route reads no cookie and is closed once a user exists (#1917)"),
 	"POST /auth/saml2/acs":                  notCookie("the IdP's signed assertion is the credential; a cross-site POST is how SAML works"),
 	"POST /auth/sso/mfa":                    acceptedRisk("reads the single-use or_sso_mfa cookie before any session, so no CSRF cookie exists yet; a forgery only burns the pending step, and CORS keeps the response unreadable"),
 	"POST /auth/mfa/challenge":              notCookie("MFATokenMiddleware reads the Authorization header only"),

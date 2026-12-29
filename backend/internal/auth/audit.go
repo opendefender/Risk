@@ -33,6 +33,9 @@ const (
 	AuditActionPatCreate    AuditAction = "pat_create"
 	AuditActionPatRevoke    AuditAction = "pat_revoke"
 	AuditActionPatUse       AuditAction = "pat_use"
+	// AuditActionSetupAdmin records an attempt to create the first administrator
+	// from the setup page (#1917). The setup token is never written.
+	AuditActionSetupAdmin AuditAction = "setup_admin"
 
 	// AuditActionMfaDisable records a request to remove the second factor
 	// (#754). Failures carry a reason ("wrong_password", "wrong_code",
