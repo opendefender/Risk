@@ -26,6 +26,7 @@ vi.mock('../../auth/authService', () => ({
   verifyMFA: vi.fn(),
   requestPasswordReset: vi.fn(),
   checkPassword: () => new Promise<never>(() => {}),
+  configuredOAuthProviders: () => Promise.resolve<string[]>([]),
 }));
 vi.mock('../../../hooks/useAuthStore', () => {
   const state = { user: undefined, login: vi.fn(), adoptSession: vi.fn() };
