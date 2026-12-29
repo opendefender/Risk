@@ -35,7 +35,7 @@ func (unlinkedRepo) TouchLogin(context.Context, uuid.UUID, uuid.UUID, time.Time)
 
 func TestOAuthCallback_PasswordAccountIsRefusedAndNotLinked(t *testing.T) {
 	user := &domain.User{
-		ID: uuid.New(), Email: "member@opendefender.io", Username: "member",
+		ID: uuid.New(), Email: "member@opendefender.app", Username: "member",
 		Password: "$argon2id$v=19$m=65536,t=3,p=2$c2FsdA$aGFzaA", IsActive: true,
 	}
 	p := newStubProvider(t)

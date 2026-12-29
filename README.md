@@ -420,7 +420,7 @@ Source files declare their edition via their `SPDX-License-Identifier` header
 (`AGPL-3.0-only`, `LicenseRef-OpenRisk-Commercial` or `Apache-2.0`). The
 authoritative boundary between the three is [`LICENSING.md`](LICENSING.md).
 
-For commercial licensing: **licensing@opendefender.io**
+For commercial licensing: **licensing@opendefender.app**
 
 </details>
 

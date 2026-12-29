@@ -404,7 +404,7 @@ still fails. Not caused by, and not addressed by, this work.
 
 **Playwright is BLOCKED**, for two independent reasons, both predating W0-04:
 
-1. `tests/e2e/global-setup.ts` logs in with `admin@opendefender.io` and has no
+1. `tests/e2e/global-setup.ts` logs in with `admin@opendefender.app` and has no
    TOTP step, while W0-03 made MFA mandatory for `admin`/`root`. The seed aborts
    with `admin login returned no access_token`.
 2. With that worked around, `storageState` still authenticates nothing: the

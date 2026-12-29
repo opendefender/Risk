@@ -249,7 +249,7 @@ func Seed(db *gorm.DB, tenantID, createdBy uuid.UUID) (Result, error) {
 				Severity:     fi.Severity,
 				Status:       fi.Status,
 				Source:       "internal",
-				ReportedBy:   "demo@opendefender.io",
+				ReportedBy:   "demo@opendefender.app",
 			}
 			if fi.Status == "resolved" || fi.Status == "closed" {
 				inc.ResolvedAt = &now

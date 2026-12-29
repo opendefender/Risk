@@ -77,6 +77,8 @@ type TransitionRiskStateInput struct {
 	// when To is RESIDUAL_ACCEPTED; nil means the default (12 months, capped
 	// by the tenant maximum).
 	AcceptanceExpiresAt *time.Time
+	// Origin is where the request came from, for the trail entry.
+	Origin domain.AuditOrigin
 }
 
 // TransitionRiskStateUseCase moves a risk through the single canonical
@@ -91,7 +93,7 @@ type TransitionRiskStateUseCase struct {
 	approvals   ApprovalChecker
 	notices     NoticeDeliverer
 	policy      AcceptancePolicy
-	journal     AuditJournal
+	runTx       LifecycleTxRunner
 	now         func() time.Time
 }
 
@@ -101,8 +103,10 @@ type NoticeDeliverer interface {
 	Deliver(ctx context.Context, n domain.Notice) error
 }
 
-func NewTransitionRiskStateUseCase(riskRepo domain.RiskRepository) *TransitionRiskStateUseCase {
-	return &TransitionRiskStateUseCase{riskRepo: riskRepo}
+// NewTransitionRiskStateUseCase takes the transaction runner as a required
+// argument: without one no change is written, since none could be recorded.
+func NewTransitionRiskStateUseCase(riskRepo domain.RiskRepository, runTx LifecycleTxRunner) *TransitionRiskStateUseCase {
+	return &TransitionRiskStateUseCase{riskRepo: riskRepo, runTx: runTx}
 }
 
 // WithMitigations attaches the inspector backing the treatment guards. Nil-safe.
@@ -127,13 +131,6 @@ func (uc *TransitionRiskStateUseCase) WithNotices(n NoticeDeliverer) *Transition
 // WithAcceptancePolicy attaches the tenant maximum for acceptances. Nil-safe.
 func (uc *TransitionRiskStateUseCase) WithAcceptancePolicy(p AcceptancePolicy) *TransitionRiskStateUseCase {
 	uc.policy = p
-	return uc
-}
-
-// WithJournal attaches the hash-chained audit trail. An acceptance and its
-// renewal are recorded there with approver, date and expiry (#811).
-func (uc *TransitionRiskStateUseCase) WithJournal(j AuditJournal) *TransitionRiskStateUseCase {
-	uc.journal = j
 	return uc
 }
 
@@ -231,14 +228,15 @@ type TransitionsView struct {
 }
 
 // Execute validates and applies a transition. Tenant-scoped; a risk owned by
-// another tenant reads back as not found, never as forbidden.
-func (uc *TransitionRiskStateUseCase) Execute(ctx context.Context, tenantID, riskID uuid.UUID, in TransitionRiskStateInput) (*domain.Risk, error) {
+// another tenant reads back as not found, never as forbidden. The change and its
+// trail entry are written in one transaction (#1516).
+func (uc *TransitionRiskStateUseCase) Execute(ctx context.Context, tenantID, riskID uuid.UUID, in TransitionRiskStateInput) (*LifecycleResult, error) {
 	target, err := domain.ParseRiskState(string(in.To))
 	if err != nil {
 		return nil, err
 	}
-	if len(in.Comment) > 1000 {
-		return nil, domain.NewValidationError("comment must be 1000 characters or less")
+	if err := validateComment(in.Comment); err != nil {
+		return nil, err
 	}
 
 	r, err := uc.riskRepo.GetByID(ctx, riskID, tenantID)
@@ -267,71 +265,65 @@ func (uc *TransitionRiskStateUseCase) Execute(ctx context.Context, tenantID, ris
 		return nil, domain.NewValidationError(reason)
 	}
 
-	now := uc.clock()
-	before := r.AcceptanceSnapshot()
+	decidedOn := lifecycleSnapshot(r)
+	var approval *domain.AcceptanceApproval
 	if target == domain.StateResidualAccepted {
 		// The guard above proved an unspent approval exists; read it again to
 		// record who gave it and when. Both reads are tenant-scoped.
-		approval, _, err := uc.approvals.AcceptanceApproval(ctx, tenantID, r.ID, r.AcceptedAt)
+		approval, _, err = uc.approvals.AcceptanceApproval(ctx, tenantID, r.ID, r.AcceptedAt)
 		if err != nil {
 			return nil, err
 		}
 		if approval == nil {
 			return nil, domain.NewValidationError("no unspent governance approval for this acceptance")
 		}
+	}
+
+	// Read after the approval, so accepted_at is never before the decision it
+	// spends.
+	now := uc.clock()
+	var accept func(*domain.Risk)
+	if target == domain.StateResidualAccepted {
 		expiresAt, err := uc.resolveExpiry(ctx, tenantID, now, in.AcceptanceExpiresAt)
 		if err != nil {
 			return nil, err
 		}
-		r.BeginAcceptance(now, expiresAt, *approval)
+		accept = func(locked *domain.Risk) { locked.BeginAcceptance(now, expiresAt, *approval) }
 	}
 
-	// Leaving ASSESSED after an expiry means someone has picked the risk up
-	// again; the Action Center item that asked for it goes away.
-	if current == domain.StateAssessed && target != domain.StateResidualAccepted {
-		r.AcceptanceExpiredAt = nil
+	res, err := uc.commit(ctx, lifecycleChange{
+		tenantID:  tenantID,
+		riskID:    riskID,
+		decidedOn: decidedOn,
+		in:        in,
+		apply: func(locked *domain.Risk) {
+			if accept != nil {
+				accept(locked)
+			}
+			// Leaving ASSESSED after an expiry means someone has picked the risk
+			// up again; the Action Center item that asked for it goes away.
+			if current == domain.StateAssessed && target != domain.StateResidualAccepted {
+				locked.AcceptanceExpiredAt = nil
+			}
+			locked.SetState(target)
+			if target == domain.StateMitigated || target == domain.StateResidualAccepted {
+				locked.LastMitigatedAt = &now
+			}
+			locked.UpdatedAt = now
+		},
+		summary: func() string {
+			if target == domain.StateResidualAccepted {
+				return "residual risk accepted"
+			}
+			return fmt.Sprintf("risk lifecycle moved from %s to %s", current, target)
+		},
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	r.SetState(target)
-	if target == domain.StateMitigated || target == domain.StateResidualAccepted {
-		r.LastMitigatedAt = &now
-	}
-	r.UpdatedAt = now
-
-	if err := uc.riskRepo.Update(ctx, r); err != nil {
-		return nil, domain.NewInternalError(fmt.Sprintf("failed to transition risk: %v", err))
-	}
-
-	// Audit trail (best-effort — the risk is already updated).
-	newValue := map[string]interface{}{
-		"lifecycle_state": target,
-		"status":          r.Status,
-		"lifecycle_phase": r.LifecyclePhase,
-		"comment":         in.Comment,
-	}
-	if target == domain.StateResidualAccepted {
-		for k, v := range r.AcceptanceSnapshot() {
-			newValue[k] = v
-		}
-	}
-	entry := &domain.AuditLogEntry{
-		ID:        uuid.New(),
-		RiskID:    riskID,
-		Timestamp: now,
-		ChangedBy: in.Actor,
-		Action:    "lifecycle_transition",
-		OldValue:  map[string]interface{}{"lifecycle_state": current},
-		NewValue:  newValue,
-	}
-	if err := uc.riskRepo.CreateAuditEntry(ctx, entry); err != nil {
-		fmt.Printf("Warning: failed to audit lifecycle transition on risk %s: %v\n", riskID, err)
-	}
-	if target == domain.StateResidualAccepted {
-		uc.journalAcceptance(ctx, tenantID, r, in.Actor, "residual risk accepted", before, in.Comment)
-	}
-
-	uc.notifyOwner(ctx, tenantID, r, current, target, in.Actor)
-	return r, nil
+	uc.notifyOwner(ctx, tenantID, res.Risk, current, target, in.Actor)
+	return res, nil
 }
 
 // notifyOwner tells the risk's owner that it changed state — best-effort, the
@@ -491,41 +483,6 @@ func (uc *TransitionRiskStateUseCase) resolveExpiry(ctx context.Context, tenantI
 		maxMonths = m
 	}
 	return domain.ResolveAcceptanceExpiry(now, requested, maxMonths)
-}
-
-// journalAcceptance writes the acceptance to the hash-chained trail: the
-// approver, the request, the date and the expiry, so an auditor reading the
-// trail can tell whether the acceptance still stands without opening the risk.
-func (uc *TransitionRiskStateUseCase) journalAcceptance(ctx context.Context, tenantID uuid.UUID, r *domain.Risk, actor uuid.UUID, summary string, before map[string]interface{}, comment string) {
-	if uc.journal == nil {
-		return
-	}
-	var actorID *uuid.UUID
-	if actor != uuid.Nil {
-		a := actor
-		actorID = &a
-	}
-	after := r.AcceptanceSnapshot()
-	if comment != "" {
-		after["comment"] = comment
-	}
-	ev := &domain.AuditEvent{
-		ID:            uuid.New(),
-		TenantID:      tenantID,
-		ActorID:       actorID,
-		ActorType:     domain.AuditActorUser,
-		Action:        domain.AuditActionUpdate,
-		EntityType:    "risk",
-		EntityID:      r.ID.String(),
-		Summary:       summary,
-		Before:        domain.JSONMap(before),
-		After:         domain.JSONMap(after),
-		ChangedFields: domain.StringList{"lifecycle_state", "accepted_at", "acceptance_expires_at", "acceptance_approval_id", "acceptance_approved_by"},
-		Source:        domain.AuditSourceExplicit,
-	}
-	if err := uc.journal.Append(ctx, ev); err != nil {
-		fmt.Printf("Warning: failed to journal acceptance on risk %s: %v\n", r.ID, err)
-	}
 }
 
 // evaluate runs the guards a target state imposes. It returns ("", "") when the

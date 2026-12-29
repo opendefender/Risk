@@ -35,6 +35,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - `POST /onboarding/starter-risks` skips the risks the register already has and lists them
   in `skipped`; it no longer answers 409. `GET` returns `already_added` on each risk in
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
+- The project domain is now `opendefender.app` (#1913). A fresh install seeds its first
+  administrator as `admin@opendefender.app`. **Upgrading:** an existing install keeps its
+  `admin@opendefender.io` account, and that account still signs in. The product has no way
+  yet to change an account's email, so leave it as it is. A development database seeded
+  before this change does not get the demo data again: reseed it. The boot warning about
+  the retired default password still checks the old address.
 
 ### Security
 - A second identity at the same provider is no longer linked to an account that already has
@@ -1077,7 +1083,7 @@ What you may notice after upgrading:
   default database, Redis or Grafana passwords; and the guides stop showing them. See
   the operator actions above.
 - **A disclosure policy (#485).** `SECURITY.md` is rewritten: GitHub private reporting
-  and `security@opendefender.io`, response targets, coordinated disclosure, safe
+  and `security@opendefender.app`, response targets, coordinated disclosure, safe
   harbour, supported versions, and what is and is not in place today.
 - **The second factor can no longer be guessed (#689).** An MFA challenge token allows
   five attempts and is then revoked; ten failures in fifteen minutes lock the account

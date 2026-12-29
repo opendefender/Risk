@@ -60,6 +60,7 @@ export function ThreatIntel() {
 }
 
 function ThreatIntelScreen() {
+  const { fmt: nf } = useI18n();
   const L = useUIStrings();
   const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
@@ -248,7 +249,7 @@ function ThreatIntelScreen() {
               >
                 <div className="w-[52px] shrink-0 text-center">
                   <div className="mono text-[17px] font-bold" style={{ color: critColor[crit] }}>
-                    {v.cvss_v3 > 0 ? v.cvss_v3.toFixed(1) : '—'}
+                    {v.cvss_v3 > 0 ? nf.fixed(v.cvss_v3, 1) : '—'}
                   </div>
                   <div className="text-[9px] text-ink-muted tracking-[.04em]">CVSS</div>
                 </div>

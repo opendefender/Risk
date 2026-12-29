@@ -91,7 +91,7 @@ func newTenantRiskApp(t *testing.T) *tenantRiskApp {
 		applicationrisk.NewUpdateRiskUseCase(riskRepo),
 		applicationrisk.NewDeleteRiskUseCase(riskRepo),
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
-		applicationrisk.NewTransitionRiskStateUseCase(riskRepo),
+		applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(db, repository.NewGormAuditChainRepository(db))),
 		nil,
 		crq.NewQuantifier(0, crq.Reference{}),
 	).WithSummary(applicationrisk.NewGetRiskSummaryUseCase(riskRepo, crq.NewQuantifier(600, crq.DefaultReference()), nil))

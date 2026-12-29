@@ -3,6 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { ScoreRangeFields } from '../ScoreRangeFields';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, dialogMotion, motion } from '../../../shared/motion';
 import { Controller, useForm } from 'react-hook-form';
@@ -244,69 +245,18 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="edit-risk-impact"
-                    className="text-xs font-medium text-fg-secondary uppercase tracking-wider"
-                  >
-                    {t('risks.impact')} (0 – 10)
-                  </label>
-                  {/* The visible value sits in a separate row below, which is read
-                      as loose text rather than as the slider's value. */}
-                  <input
-                    id="edit-risk-impact"
-                    type="range"
-                    min={0}
-                    max={10}
-                    step={0.5}
-                    disabled={isLoading}
-                    aria-valuetext={(watch('impact') ?? 0).toFixed(1)}
-                    {...register('impact', { valueAsNumber: true })}
-                    className="w-full"
-                  />
-                  <div className="flex items-center justify-between text-xs text-fg-secondary">
-                    <span>0</span>
-                    <span className="font-semibold text-fg-primary">
-                      {(watch('impact') ?? 0).toFixed(1)}
-                    </span>
-                    <span>10</span>
-                  </div>
-                  {errors.impact && (
-                    <p className="text-xs text-danger-text mt-1">{errors.impact?.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="edit-risk-probability"
-                    className="text-xs font-medium text-fg-secondary uppercase tracking-wider"
-                  >
-                    {t('risks.probability')} (0 – 1)
-                  </label>
-                  <input
-                    id="edit-risk-probability"
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    disabled={isLoading}
-                    aria-valuetext={(watch('probability') ?? 0).toFixed(2)}
-                    {...register('probability', { valueAsNumber: true })}
-                    className="w-full"
-                  />
-                  <div className="flex items-center justify-between text-xs text-fg-secondary">
-                    <span>0</span>
-                    <span className="font-semibold text-fg-primary">
-                      {(watch('probability') ?? 0).toFixed(2)}
-                    </span>
-                    <span>1</span>
-                  </div>
-                  {errors.probability && (
-                    <p className="text-xs text-danger-text mt-1">{errors.probability?.message}</p>
-                  )}
-                </div>
-              </div>
+              <ScoreRangeFields
+                idPrefix="edit-risk"
+                probability={watch('probability')}
+                impact={watch('impact')}
+                probabilityProps={register('probability', { valueAsNumber: true })}
+                impactProps={register('impact', { valueAsNumber: true })}
+                probabilityLabel={t('risks.probability')}
+                impactLabel={t('risks.impact')}
+                probabilityError={errors.probability?.message}
+                impactError={errors.impact?.message}
+                disabled={isLoading}
+              />
 
               {/* Assets selector */}
               <div className="space-y-2 pt-2">

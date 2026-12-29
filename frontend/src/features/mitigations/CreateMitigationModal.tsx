@@ -9,11 +9,12 @@ import { AnimatePresence, dialogMotion, motion } from '../../shared/motion';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, Zap, ShieldAlert } from 'lucide-react';
+import { X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { mitigationService } from '../../services/mitigationService';
-import type { Mitigation } from '../../types/mitigation';
+import type { CreateMitigationInput, Mitigation } from '../../types/mitigation';
 import { Button, Field, Input, useDismissableLayer } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
 
@@ -23,6 +24,9 @@ const createMitigationSchema = z.object({
   due_date: z.string().optional(),
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
 });
+
+/** +30 days, as a date input value. Outside the component: not a render-time call. */
+const defaultDueDate = () => new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
 
 type CreateMitigationForm = z.infer<typeof createMitigationSchema>;
 
@@ -66,6 +70,7 @@ export const CreateMitigationModal = ({
   }, [isOpen]);
 
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const handleClose = () => {
     reset();
@@ -76,32 +81,32 @@ export const CreateMitigationModal = ({
     try {
       // Backend requires risk_id + due_date; default due_date to +30 days when the
       // user leaves it blank so a plan can always be created from the risk drawer.
-      const payload = {
+      const payload: CreateMitigationInput & { source: string } = {
+        risk_id: riskId ?? '',
         title: values.title,
         description: values.description,
-        due_date: values.due_date || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10),
+        due_date: values.due_date || defaultDueDate(),
         priority: values.priority || 'medium',
         source: 'manual',
-        ...(riskId ? { risk_id: riskId } : {}),
-      } as any;
+      };
 
       const created = await mitigationService.createMitigation(payload);
 
-      // §6: land the user ON the thing they just made, and give them the way
-      // back. Creating a plan and being dropped back on the risk with no sign
-      // of it is what made "j'ai créé une mitigation" feel like it failed.
-      toast.success("Plan d'atténuation créé", {
-        description: created.title,
-        action: riskId
-          ? {
-              label: 'Revenir au risque',
-              onClick: () => navigate(`/risks?focus=${riskId}`),
-            }
-          : undefined,
-      });
+      // Opened from a risk: stay on that risk. The mitigation shows in the
+      // risk's own list once its queries are refreshed, and the toast carries
+      // no "back to the risk" action since the user never left it.
+      // Opened without a risk (mitigations board): land on the new plan.
+      // From a risk, the caller confirms in its own (translated) toast; a second
+      // one here only stacked two messages for one action.
+      if (!riskId) toast.success("Plan d'atténuation créé", { description: created.title });
+      if (riskId) {
+        void queryClient.invalidateQueries({ queryKey: ['risks', 'detail', riskId] });
+        void queryClient.invalidateQueries({ queryKey: ['risks'] });
+      }
+      void queryClient.invalidateQueries({ queryKey: ['mitigations'] });
       onCreated?.(created);
       handleClose();
-      if (created.id) navigate(`/risks/mitigations/${created.id}`);
+      if (!riskId && created.id) navigate(`/risks/mitigations/${created.id}`);
     } catch (err) {
       console.error(err);
       toast.error('Impossible de créer le plan', { description: 'Erreur serveur' });

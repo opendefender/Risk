@@ -3035,6 +3035,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The risk changed while the request was processed (code risk_changed)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    enum: [risk_changed]
+        '500':
+          description: The change was not saved, the risk is unchanged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /risk-acceptance/policy:
     get:
@@ -9418,6 +9437,20 @@ components:
           type: array
           items:
             type: string
+        enum_labels:
+          type: object
+          description: >-
+            Display labels of the enum values, keyed by stored value. The stored
+            value is an unaccented machine key and never changes; clients show
+            the label for their locale.
+          additionalProperties:
+            type: object
+            required: [fr, en]
+            properties:
+              fr:
+                type: string
+              en:
+                type: string
         group:
           type: string
         help:

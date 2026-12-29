@@ -31,6 +31,8 @@ export interface Quote {
   fr: string;
   en: string;
   author: string;
+  /** English rendering of the attribution when it is not a plain name. */
+  authorEn?: string;
 }
 
 export const QUOTES: readonly Quote[] = [
@@ -68,6 +70,7 @@ export const QUOTES: readonly Quote[] = [
     fr: 'Avec assez d’yeux, tous les bugs deviennent évidents.',
     en: 'Given enough eyeballs, all bugs are shallow.',
     author: 'Loi de Linus — Eric S. Raymond',
+    authorEn: 'Linus’s law — Eric S. Raymond',
   },
   {
     fr: 'En Dieu nous croyons. Tous les autres doivent apporter des données.',
@@ -83,11 +86,6 @@ export const QUOTES: readonly Quote[] = [
     fr: 'Mieux vaut prévenir que guérir.',
     en: 'An ounce of prevention is worth a pound of cure.',
     author: 'Benjamin Franklin',
-  },
-  {
-    fr: 'La mesure de l’intelligence, c’est la capacité de changer.',
-    en: 'The measure of intelligence is the ability to change.',
-    author: 'Albert Einstein',
   },
   {
     fr: 'Ce que l’on anticipe arrive rarement ; ce que l’on attend le moins arrive généralement.',
@@ -152,6 +150,7 @@ export interface AuthCopy {
   forgotPassword: string;
   signIn: string;
   signingIn: string;
+  creatingAccount: string;
   orContinueWith: string;
   continueWithSaml: string;
   noAccount: string;
@@ -289,6 +288,7 @@ const fr: AuthCopy = {
   forgotPassword: 'Mot de passe oublié ?',
   signIn: 'Se connecter',
   signingIn: 'Connexion…',
+  creatingAccount: 'Création du compte…',
   orContinueWith: 'ou continuer avec',
   continueWithSaml: "SSO de l'entreprise (SAML)",
   noAccount: 'Pas encore de compte ?',
@@ -438,6 +438,7 @@ const en: AuthCopy = {
   forgotPassword: 'Forgot password?',
   signIn: 'Sign in',
   signingIn: 'Signing in…',
+  creatingAccount: 'Creating account…',
   orContinueWith: 'or continue with',
   continueWithSaml: 'Company SSO (SAML)',
   noAccount: 'No account yet?',

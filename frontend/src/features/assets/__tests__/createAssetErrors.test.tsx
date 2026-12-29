@@ -53,9 +53,10 @@ async function fillNameAndCategory(onClose = vi.fn()) {
   const user = userEvent.setup();
   render(<CreateAssetModal isOpen onClose={onClose} />);
   await user.type(screen.getByPlaceholderText('Production-DB-01'), 'DB-01');
+  // One type field (#1868): choosing Database selects the database schema.
   await user.selectOptions(
-    document.getElementById('create-asset-category') as HTMLSelectElement,
-    'database',
+    document.getElementById('create-asset-type') as HTMLSelectElement,
+    'Database',
   );
   return user;
 }

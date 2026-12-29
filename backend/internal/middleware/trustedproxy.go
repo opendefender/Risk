@@ -20,8 +20,8 @@ import (
 // bypassable.
 //
 // The fix is to let Fiber own the decision. With EnableTrustedProxyCheck=true,
-// c.IP() only honours the proxy header when the peer socket address is in this
-// list; otherwise it returns the real socket IP. An empty list therefore means
+// clientip.FromFiber only honours the proxy header when the peer socket address
+// is in this list; otherwise it returns the real socket IP. An empty list therefore means
 // "trust nobody", which is the correct default for a directly exposed service:
 // the forwarded header is ignored entirely rather than believed.
 //

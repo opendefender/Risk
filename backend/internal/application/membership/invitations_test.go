@@ -40,7 +40,7 @@ func tokenFromURL(t *testing.T, raw string) string {
 func (h *harness) inviteAndCaptureToken(t *testing.T, email string, role domain.MemberRole) (*InviteResult, string) {
 	t.Helper()
 	res, err := h.svc.Invite(context.Background(), h.tenantA, InviteInput{
-		ActorID: h.adminA.UserID, Email: email, Role: role,
+		ActorID: h.adminA.UserID, Email: email, Role: role, BusinessRole: "viewer",
 	})
 	if err != nil {
 		t.Fatalf("invite %s: %v", email, err)
@@ -105,7 +105,7 @@ func TestInvite_Validation(t *testing.T) {
 	ctx := context.Background()
 
 	for _, bad := range []string{"", "not-an-email", "no@domain", strings.Repeat("a", 320) + "@x.io"} {
-		if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: bad}); statusOf(err) != http.StatusBadRequest {
+		if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: bad, BusinessRole: "viewer"}); statusOf(err) != http.StatusBadRequest {
 			t.Errorf("email %q must be refused, got %v", bad, err)
 		}
 	}
@@ -121,14 +121,14 @@ func TestInvite_Validation(t *testing.T) {
 	}
 	// An existing member of THIS organization cannot be invited again.
 	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{
-		ActorID: h.adminA.UserID, Email: "admin@a.io",
+		ActorID: h.adminA.UserID, Email: "admin@a.io", BusinessRole: "viewer",
 	}); statusOf(err) != http.StatusConflict {
 		t.Errorf("inviting an existing member must conflict, got %v", err)
 	}
 	// A live invitation must not be duplicated — that would leave two working
 	// tokens for one seat. The admin wants Resend.
 	h.inviteAndCaptureToken(t, "dup@x.io", domain.RoleUser)
-	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "dup@x.io"}); statusOf(err) != http.StatusConflict {
+	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "dup@x.io", BusinessRole: "viewer"}); statusOf(err) != http.StatusConflict {
 		t.Errorf("a second live invitation must conflict, got %v", err)
 	}
 }
@@ -139,7 +139,7 @@ func TestInvite_MemberOfAnotherTenantIsNotABlocker(t *testing.T) {
 	h := newHarness(t)
 	h.addMember(t, h.tenantB, "consultant@x.io", domain.RoleUser, domain.MembershipActive)
 	if _, err := h.svc.Invite(context.Background(), h.tenantA, InviteInput{
-		ActorID: h.adminA.UserID, Email: "consultant@x.io",
+		ActorID: h.adminA.UserID, Email: "consultant@x.io", BusinessRole: "viewer",
 	}); err != nil {
 		t.Fatalf("a member of another tenant must be invitable here: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestInvite_DeliveryIsReportedHonestly(t *testing.T) {
 	ctx := context.Background()
 	h.mailer.err = errors.New("smtp: connection refused")
 
-	res, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "a@x.io"})
+	res, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "a@x.io", BusinessRole: "viewer"})
 	if err != nil {
 		t.Fatalf("a mail failure must not fail the invitation: %v", err)
 	}
@@ -170,7 +170,7 @@ func TestInvite_DeliveryIsReportedHonestly(t *testing.T) {
 
 	// No transport at all is a different, equally honest answer.
 	h.svc.mailer = nil
-	res, err = h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "b@x.io"})
+	res, err = h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "b@x.io", BusinessRole: "viewer"})
 	if err != nil || res.Delivery != DeliveryUnavailable || res.AcceptURL == "" {
 		t.Fatalf("no transport must report unavailable with a link: %v %+v", err, res)
 	}
@@ -271,7 +271,7 @@ func TestInvitations_CrossTenantIsolation(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
 	adminB := h.addMember(t, h.tenantB, "admin@b.io", domain.RoleAdmin, domain.MembershipActive)
-	resB, err := h.svc.Invite(ctx, h.tenantB, InviteInput{ActorID: adminB.UserID, Email: "target@b.io"})
+	resB, err := h.svc.Invite(ctx, h.tenantB, InviteInput{ActorID: adminB.UserID, Email: "target@b.io", BusinessRole: "viewer"})
 	if err != nil {
 		t.Fatalf("invite in B: %v", err)
 	}
@@ -484,7 +484,7 @@ func TestInvite_ExistingMemberIsRefusedWithTheRightVerb(t *testing.T) {
 	ctx := context.Background()
 	h.addMember(t, h.tenantA, "suspended@x.io", domain.RoleUser, domain.MembershipDeactivated)
 
-	_, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "suspended@x.io"})
+	_, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "suspended@x.io", BusinessRole: "viewer"})
 	if statusOf(err) != http.StatusConflict {
 		t.Fatalf("inviting a deactivated member must conflict, got %v", err)
 	}
@@ -494,7 +494,7 @@ func TestInvite_ExistingMemberIsRefusedWithTheRightVerb(t *testing.T) {
 
 	// A REVOKED membership is invitable again — re-admission is a deliberate act.
 	h.addMember(t, h.tenantA, "returning@x.io", domain.RoleUser, domain.MembershipRevoked)
-	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "returning@x.io"}); err != nil {
+	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "returning@x.io", BusinessRole: "viewer"}); err != nil {
 		t.Fatalf("a revoked membership must be re-invitable: %v", err)
 	}
 }
@@ -556,5 +556,41 @@ func TestAccept_ConcurrentReplayYieldsOneMembership(t *testing.T) {
 	page, _ := h.svc.ListMembers(ctx, h.tenantA, domain.MemberQuery{Search: "race"})
 	if page.Total != 1 {
 		t.Fatalf("exactly one membership must exist, got %d", page.Total)
+	}
+}
+
+// An invitation without a role used to be accepted and produced a member who
+// "will see almost nothing". The server now refuses it with a validation error.
+func TestInvite_RequiresARole(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	for name, in := range map[string]InviteInput{
+		"no role at all":             {ActorID: h.adminA.UserID, Email: "norole@x.io"},
+		"user with no business role": {ActorID: h.adminA.UserID, Email: "norole@x.io", Role: domain.RoleUser},
+	} {
+		_, err := h.svc.Invite(ctx, h.tenantA, in)
+		if statusOf(err) != http.StatusBadRequest || !errors.Is(err, domain.ErrValidation) {
+			t.Errorf("%s: want ErrValidation (400), got %v", name, err)
+		}
+	}
+	if page, err := h.svc.ListInvitations(ctx, h.tenantA, domain.InvitationQuery{}); err == nil && len(page.Items) != 0 {
+		t.Errorf("a refused invitation must not be persisted, got %d rows", len(page.Items))
+	}
+	// An administrator needs no business role, and a viewer is enough.
+	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "adm@x.io", Role: domain.RoleAdmin}); err != nil {
+		t.Errorf("admin invitation: %v", err)
+	}
+	if _, err := h.svc.Invite(ctx, h.tenantA, InviteInput{ActorID: h.adminA.UserID, Email: "v@x.io", BusinessRole: domain.BusinessRoleViewer}); err != nil {
+		t.Errorf("viewer invitation: %v", err)
+	}
+}
+
+func TestInvite_Unauthorized_NoOrganizationInContext(t *testing.T) {
+	h := newHarness(t)
+	_, err := h.svc.Invite(context.Background(), uuid.Nil, InviteInput{
+		ActorID: h.adminA.UserID, Email: "a@x.io", BusinessRole: domain.BusinessRoleViewer,
+	})
+	if statusOf(err) != http.StatusUnauthorized {
+		t.Errorf("a nil tenant must be refused with 401, got %v", err)
 	}
 }

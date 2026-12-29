@@ -500,7 +500,7 @@ func TestOrganizationMembers_FullLifecycle(t *testing.T) {
 func TestOrganizationCounts_TenantScopedAndOpenToMembers(t *testing.T) {
 	f := newOrgFixture(t)
 	f.mustCall(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations",
-		map[string]any{"email": "pending@a.io"}, 201)
+		map[string]any{"email": "pending@a.io", "business_role": "viewer"}, 201)
 
 	var counts domain.OrganizationCounts
 	f.mustCall(t, "member@a.io", http.MethodGet, "/api/v1/organization/counts", nil, 200).into(t, &counts)
@@ -571,7 +571,7 @@ func TestOrganizationMembers_CrossTenantIsRefused(t *testing.T) {
 	// B invites somebody, so A has a real invitation id to aim at.
 	var invB membership.InviteResult
 	f.mustCall(t, "admin@b.io", http.MethodPost, "/api/v1/organization/invitations",
-		map[string]any{"email": "target@b.io"}, 201).into(t, &invB)
+		map[string]any{"email": "target@b.io", "business_role": "viewer"}, 201).into(t, &invB)
 
 	// Enumeration.
 	var page membership.Page[membership.MemberView]
@@ -651,7 +651,7 @@ func TestOrganizationMembers_CrossTenantIsRefused(t *testing.T) {
 func TestInvitationAcceptance_TokenMisuse(t *testing.T) {
 	f := newOrgFixture(t)
 	f.mustCall(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations",
-		map[string]any{"email": "invitee@x.io"}, 201)
+		map[string]any{"email": "invitee@x.io", "business_role": "viewer"}, 201)
 	token := f.mailer.lastToken(t)
 
 	// Somebody else's session presenting the link.
@@ -689,7 +689,7 @@ func TestInvitationLifecycle_ResendRevokeAndExpiry(t *testing.T) {
 	f := newOrgFixture(t)
 	var created membership.InviteResult
 	f.mustCall(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations",
-		map[string]any{"email": "cycle@x.io"}, 201).into(t, &created)
+		map[string]any{"email": "cycle@x.io", "business_role": "viewer"}, 201).into(t, &created)
 	first := f.mailer.lastToken(t)
 	resendPath := "/api/v1/organization/invitations/" + created.Invitation.ID.String() + "/resend"
 
@@ -729,7 +729,7 @@ func TestInvitationLifecycle_ResendRevokeAndExpiry(t *testing.T) {
 	// Expiry: a fresh invitation, then time passes.
 	var second2 membership.InviteResult
 	f.mustCall(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations",
-		map[string]any{"email": "expiring@x.io"}, 201).into(t, &second2)
+		map[string]any{"email": "expiring@x.io", "business_role": "viewer"}, 201).into(t, &second2)
 	tok := f.mailer.lastToken(t)
 	f.now = f.now.Add(domain.InvitationTTL + time.Hour)
 	if r := f.call(t, "", http.MethodGet, "/api/v1/invitations/preview?token="+url.QueryEscape(tok), nil); r.status != http.StatusGone {
@@ -801,7 +801,9 @@ func TestOrganizationMembers_ValidationAndConflicts(t *testing.T) {
 		{"malformed email", map[string]any{"email": "not-an-email"}, 400},
 		{"root is not invitable", map[string]any{"email": "x@y.io", "role": "root"}, 400},
 		{"unknown business role", map[string]any{"email": "x@y.io", "business_role": "wizard"}, 400},
-		{"already a member", map[string]any{"email": "member@a.io"}, 409},
+		{"already a member", map[string]any{"email": "member@a.io", "business_role": "viewer"}, 409},
+		{"no role at all", map[string]any{"email": "norole@x.io"}, 400},
+		{"user without a business role", map[string]any{"email": "norole@x.io", "role": "user"}, 400},
 	} {
 		r := f.call(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations", tc.body)
 		if r.status != tc.want {
@@ -811,8 +813,8 @@ func TestOrganizationMembers_ValidationAndConflicts(t *testing.T) {
 
 	// A second live invitation for the same address is a conflict, not a second
 	// working token.
-	f.mustCall(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations", map[string]any{"email": "dup@x.io"}, 201)
-	if r := f.call(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations", map[string]any{"email": "DUP@x.io"}); r.status != http.StatusConflict {
+	f.mustCall(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations", map[string]any{"email": "dup@x.io", "business_role": "viewer"}, 201)
+	if r := f.call(t, "admin@a.io", http.MethodPost, "/api/v1/organization/invitations", map[string]any{"email": "DUP@x.io", "business_role": "viewer"}); r.status != http.StatusConflict {
 		t.Errorf("a duplicate invitation must be 409, got %d", r.status)
 	}
 

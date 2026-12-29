@@ -82,7 +82,7 @@ func TestLoginFallback_Unauthorized_WithdrawnDefaultWithNowhereElseIsRefused(t *
 	users.member.Status = domain.MembershipRevoked
 
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "admin@opendefender.io", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "admin@opendefender.app", Password: "Ancre-Vitrail7-Cobalt",
 	})
 	require.Error(t, err)
 	assert.Nil(t, out)
@@ -96,7 +96,7 @@ func TestLoginFallback_Unauthorized_InactiveOrganizationIsRefused(t *testing.T) 
 	users.org.IsActive = false
 
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "admin@opendefender.io", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "admin@opendefender.app", Password: "Ancre-Vitrail7-Cobalt",
 	})
 	require.Error(t, err)
 	assert.Nil(t, out)
@@ -111,7 +111,7 @@ func TestLoginFallback_Unauthorized_InactiveOrganizationWithoutMembership(t *tes
 	users.member = nil
 
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "admin@opendefender.io", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "admin@opendefender.app", Password: "Ancre-Vitrail7-Cobalt",
 	})
 	require.Error(t, err)
 	assert.Nil(t, out)
@@ -136,7 +136,7 @@ func TestLogin_IssuesExactlyOneOrgRoleKeyedByTenant(t *testing.T) {
 	uc, _, _, keys := newLoginHarness(t, domain.RoleUser)
 
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "admin@opendefender.io", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "admin@opendefender.app", Password: "Ancre-Vitrail7-Cobalt",
 	})
 	require.NoError(t, err)
 	require.NotNil(t, out.TokenPair)

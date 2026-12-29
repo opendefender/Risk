@@ -44,7 +44,7 @@ k6 version
 cd load_tests
 # The script signs in first. There is no default account password:
 # pass the one of the instance you are testing.
-k6 run --env ADMIN_EMAIL=admin@opendefender.io --env ADMIN_PASSWORD="$ADMIN_PASSWORD" cache_test.js
+k6 run --env ADMIN_EMAIL=admin@opendefender.app --env ADMIN_PASSWORD="$ADMIN_PASSWORD" cache_test.js
 ```
 
 ### 2. Custom Configuration
@@ -346,7 +346,7 @@ During test execution:
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d "{\"email\":\"admin@opendefender.io\",\"password\":\"$ADMIN_PASSWORD\"}"
+  -d "{\"email\":\"admin@opendefender.app\",\"password\":\"$ADMIN_PASSWORD\"}"
 ```
 
 ### Slow Response Times (No Improvement)

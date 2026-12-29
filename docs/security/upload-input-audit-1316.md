@@ -30,9 +30,9 @@ the refusal is built from a typed domain error (`importUploadError`).
 
 - `internal/handler/organization_handler.go:262` `MigrationHandler.UploadMigrationFile`: only reachable through
   `RegisterMigrationRoutes` (`:367`), which nothing calls (grep over `backend/`: definition only).
-- `internal/api/http/handlers/risks.go:515` `ImportRisks`: package `internal/api/http/handlers` is imported by no file.
+- `internal/api/http/handlers/risks.go` `ImportRisks`: removed with its package (#1516); no file imported it.
 
-If either is ever wired it must go through `fileupload` first.
+If `UploadMigrationFile` is ever wired it must go through `fileupload` first.
 
 ## 2. Downloads
 

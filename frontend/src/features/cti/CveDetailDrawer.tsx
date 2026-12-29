@@ -11,6 +11,7 @@ import { critColor, type Criticality } from '../../shared/riskColors';
 import { useUIStore } from '../../store/uiStore';
 import { ctiService, type CTIVulnerability } from './ctiService';
 import { useEscapeToClose } from '../../shared/useBackTo';
+import { useI18n } from '../../hooks/useI18n';
 
 const sevToCrit = (s?: string): Criticality => {
   switch ((s ?? '').toUpperCase()) {
@@ -46,6 +47,7 @@ export function CveDetailDrawer({
   fallback?: CTIVulnerability;
   onClose: () => void;
 }) {
+  const { fmt: nf } = useI18n();
   useEscapeToClose(true, onClose);
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
@@ -94,7 +96,7 @@ export function CveDetailDrawer({
               <p className="text-[12px] text-ink-muted mt-0.5">
                 {tr('Sévérité', 'Severity')} {v.severity || '—'} · CVSS{' '}
                 <span className="mono font-semibold" style={{ color: critColor[crit] }}>
-                  {v.cvss_v3 > 0 ? v.cvss_v3.toFixed(1) : '—'}
+                  {v.cvss_v3 > 0 ? nf.fixed(v.cvss_v3, 1) : '—'}
                 </span>
               </p>
             )}
