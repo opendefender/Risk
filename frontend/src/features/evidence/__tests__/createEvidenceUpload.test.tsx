@@ -216,7 +216,7 @@ describe('record evidence: files', () => {
     expect(status).toBeEmptyDOMElement();
     drop([pdf('a.pdf')]);
     save();
-    await waitFor(() => expect(status).toHaveTextContent('0 of 1 files saved'));
+    await waitFor(() => expect(status).toHaveTextContent('0 of 1 file saved'));
   });
 
   it('still records evidence without a file', async () => {

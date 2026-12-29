@@ -32,12 +32,10 @@ const createResponse = (page: Page) =>
 
 test('a PDF added from the library downloads back identical', async ({ page }) => {
   // Random bytes after the PDF header: a text-only body would survive an
-  // encoding mistake that corrupts a real file.
-  const pdf = Buffer.concat([
-    Buffer.from('%PDF-1.4\n'),
-    randomBytes(64 * 1024),
-    Buffer.from('\n%%EOF\n'),
-  ]);
+  // encoding mistake that corrupts a real file. Exactly 3 MB, the size the
+  // dialog promises to accept.
+  const header = Buffer.from('%PDF-1.4\n');
+  const pdf = Buffer.concat([header, randomBytes(3 * 1024 * 1024 - header.length)]);
   const title = `E2E evidence ${Date.now()}-${randomBytes(3).toString('hex')}`;
 
   const dialog = await openRecordDialog(page);

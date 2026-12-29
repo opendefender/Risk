@@ -9,6 +9,7 @@ import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api, refreshSessionOutcome } from '../api';
+import * as connection from '../connection';
 import { getAccessToken, setAccessToken } from '../session';
 
 type MockCall = (config: unknown) => Promise<unknown>;
@@ -336,5 +337,23 @@ describe('api interceptor: FormData bodies (issue 1924)', () => {
 
     expect(sent[0].data).toBe('{"title":"A link"}');
     expect(sent[0].contentType).toContain('application/json');
+  });
+});
+
+describe('api interceptor: connection state (issue 1924)', () => {
+  it('ignores a request we cancelled, and reports one that got no answer', async () => {
+    const failed = vi.spyOn(connection, 'markApiFailure');
+
+    api.defaults.adapter = (async () => {
+      throw new axios.CanceledError();
+    }) as never;
+    await expect(api.get('/evidence')).rejects.toBeTruthy();
+    expect(failed).not.toHaveBeenCalled();
+
+    api.defaults.adapter = (async () => {
+      throw new axios.AxiosError('Network Error');
+    }) as never;
+    await expect(api.get('/evidence')).rejects.toBeTruthy();
+    expect(failed).toHaveBeenCalledTimes(1);
   });
 });

@@ -67,7 +67,7 @@ export function EvidenceFilePicker({
       {/* Always rendered: a live region that appears with its first text is
           commonly not announced. Percentages stay out of it. */}
       <p role="status" className="text-[12.5px] text-ink-muted">
-        {started ? t('evidence.upload.summary', { done, total: items.length }) : ''}
+        {started ? t('evidence.upload.summary', { done, count: items.length }) : ''}
       </p>
       {items.some((i) => i.status === 'refused') ? (
         <p role="alert" className="text-[12.5px] text-ink">

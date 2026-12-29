@@ -2809,7 +2809,10 @@
       "tooLarge": "Ce fichier dépasse 3 Mo.",
       "empty": "Ce fichier est vide.",
       "removeRefused": "Retirez les fichiers qui ne peuvent pas être envoyés avant d'enregistrer.",
-      "summary": "Fichiers enregistrés : {done} sur {total}",
+      "summary": {
+        "one": "Fichier enregistré : {done} sur {count}",
+        "other": "Fichiers enregistrés : {done} sur {count}"
+      },
       "partial": "Certains fichiers n'ont pas été enregistrés. Ceux qui le sont déjà ne seront pas renvoyés.",
       "retry": "Réessayer",
       "recorded": {

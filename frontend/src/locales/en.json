@@ -2809,7 +2809,10 @@
       "tooLarge": "This file is larger than 3 MB.",
       "empty": "This file is empty.",
       "removeRefused": "Remove the files that cannot be sent before saving.",
-      "summary": "{done} of {total} files saved",
+      "summary": {
+        "one": "{done} of {count} file saved",
+        "other": "{done} of {count} files saved"
+      },
       "partial": "Some files were not saved. Files already saved will not be sent again.",
       "retry": "Retry",
       "recorded": {
