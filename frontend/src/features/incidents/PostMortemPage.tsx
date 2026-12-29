@@ -17,6 +17,8 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
+import { useAuthStore } from '../../hooks/useAuthStore';
+import { useFormat } from '../../hooks/useI18n';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -122,15 +124,15 @@ function SectionTitle({ children, action }: { children: ReactNode; action?: Reac
 
 function AutosaveStatus({
   state,
-  lang,
   tr,
   onRetry,
 }: {
   state: AutosaveState;
-  lang: string;
   tr: Tr;
   onRetry: () => void;
 }) {
+  const fmt = useFormat();
+  const fmtTime = (d: Date) => fmt.time(d, { hour: '2-digit', minute: '2-digit' });
   let body: ReactNode = tr('Enregistrement automatique', 'Autosave on');
   let color = 'var(--fg-secondary)';
   if (state.kind === 'saving') {
@@ -140,10 +142,7 @@ function AutosaveStatus({
       </>
     );
   } else if (state.kind === 'saved') {
-    const hhmm = state.at.toLocaleTimeString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const hhmm = fmtTime(state.at);
     body = (
       <>
         <CheckCircle2 size={12} /> {tr(`Enregistré à ${hhmm}`, `Saved at ${hhmm}`)}
@@ -192,16 +191,34 @@ function httpStatus(err: unknown): number | undefined {
   return (err as { response?: { status?: number } } | null)?.response?.status;
 }
 
+/**
+ * The route element. Keyed by the incident id so that moving between two
+ * reviews remounts the editor: a draft seeded from incident A must never be
+ * autosaved onto incident B.
+ */
 export function PostMortemPage() {
   const { id } = useParams<{ id: string }>();
+  return <PostMortemEditor key={id ?? ''} id={id} />;
+}
+
+function PostMortemEditor({ id }: { id: string | undefined }) {
   const parsed = Number(id);
   const incidentId = Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
   const lang = useUIStore((s) => s.lang);
+  const fmt = useFormat();
+  // Saving and publishing need incidents:update server-side; without it the
+  // review is shown read-only rather than as a form that can only fail.
+  const canUpdate = useAuthStore((s) => s.hasPermission('incidents:update'));
   const tr: Tr = useCallback((fr, en) => (lang === 'fr' ? fr : en), [lang]);
 
   const incidentQ = useIncident(incidentId);
   const pmQ = usePostMortem(incidentId ?? null);
-  const { data: events = [], isLoading: eventsLoading } = useIncidentTimeline(incidentId);
+  const {
+    data: events = [],
+    isLoading: eventsLoading,
+    isError: eventsError,
+    refetch: refetchEvents,
+  } = useIncidentTimeline(incidentId);
   const { publish } = usePostMortemMutations(incidentId ?? null);
 
   const incident = incidentQ.data;
@@ -216,6 +233,7 @@ export function PostMortemPage() {
   if (view && !form) setForm(toPostMortemInput(view.post_mortem));
 
   const published = view?.post_mortem.status === 'published';
+  const locked = published || !canUpdate;
   // A published review is shown as stored — with the mitigation plans its
   // actions became — and never sent again.
   const shown = published && view ? toPostMortemInput(view.post_mortem) : form;
@@ -228,8 +246,17 @@ export function PostMortemPage() {
   const { state: autosave, saveNow } = usePostMortemAutosave(
     incidentId ?? 0,
     form,
-    !!incidentId && !!view && !published,
+    // Not before the incident is known: its risks are what risk_id is
+    // validated against.
+    !!incidentId && !!view && !!incident && !locked,
     validate,
+    () =>
+      toast.error(tr('Brouillon non enregistré', 'Draft not saved'), {
+        description: tr(
+          'La dernière modification n’a pas pu être enregistrée en quittant la page.',
+          'The last edit could not be saved when leaving the page.',
+        ),
+      }),
   );
 
   const set = <K extends keyof PostMortemInput>(k: K, v: PostMortemInput[K]) =>
@@ -294,7 +321,7 @@ export function PostMortemPage() {
       label={label}
       hint={hint}
       rows={rows}
-      disabled={published}
+      disabled={locked}
       value={(shown?.[k] as string | undefined) ?? ''}
       onChange={(v) => set(k, v)}
     />
@@ -316,8 +343,8 @@ export function PostMortemPage() {
             )
       }
       actions={
-        !published && view ? (
-          <AutosaveStatus state={autosave} lang={lang} tr={tr} onRetry={() => void saveNow()} />
+        !locked && view ? (
+          <AutosaveStatus state={autosave} tr={tr} onRetry={() => void saveNow()} />
         ) : undefined
       }
       loading={incidentQ.isLoading || pmQ.isLoading}
@@ -356,6 +383,22 @@ export function PostMortemPage() {
                   {tr(
                     'Un post-mortem publié n’est plus modifiable : c’est le compte rendu de ce que l’organisation a conclu.',
                     'A published post-mortem can no longer be edited: it is the record of what the organisation concluded.',
+                  )}
+                </span>
+              </div>
+            )}
+
+            {!published && !canUpdate && (
+              <div
+                data-testid="pm-readonly"
+                className="rounded-[10px] p-3 flex items-start gap-2.5 text-[12.5px]"
+                style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
+              >
+                <Lock size={15} className="shrink-0 mt-0.5" />
+                <span>
+                  {tr(
+                    'Lecture seule : modifier ou publier ce post-mortem demande la permission de mettre à jour les incidents.',
+                    'Read-only: editing or publishing this post-mortem needs the permission to update incidents.',
                   )}
                 </span>
               </div>
@@ -418,7 +461,7 @@ export function PostMortemPage() {
             <section aria-labelledby="pm-timeline">
               <SectionTitle
                 action={
-                  !published && (
+                  !locked && (
                     <button
                       type="button"
                       onClick={() =>
@@ -445,7 +488,7 @@ export function PostMortemPage() {
                       aria-label={tr('Date du moment', 'Moment date')}
                       className={FIELD}
                       style={{ ...FIELD_STYLE, maxWidth: 210 }}
-                      disabled={published}
+                      disabled={locked}
                       value={toLocalInput(e.at)}
                       onChange={(ev) => {
                         const at = fromLocalInput(ev.target.value);
@@ -456,12 +499,12 @@ export function PostMortemPage() {
                       aria-label={tr('Que s’est-il passé ?', 'What happened?')}
                       className={FIELD}
                       style={FIELD_STYLE}
-                      disabled={published}
+                      disabled={locked}
                       placeholder={tr('Que s’est-il passé ?', 'What happened?')}
                       value={e.title}
                       onChange={(ev) => updateMoment(i, { title: ev.target.value })}
                     />
-                    {!published && (
+                    {!locked && (
                       <button
                         type="button"
                         aria-label={tr('Retirer ce moment', 'Remove this moment')}
@@ -495,7 +538,7 @@ export function PostMortemPage() {
             <section aria-labelledby="pm-actions">
               <SectionTitle
                 action={
-                  !published && (
+                  !locked && (
                     <button
                       type="button"
                       onClick={() =>
@@ -534,7 +577,7 @@ export function PostMortemPage() {
                           aria-label={tr('Action corrective', 'Corrective action')}
                           className={FIELD}
                           style={FIELD_STYLE}
-                          disabled={published}
+                          disabled={locked}
                           placeholder={tr('Ce qu’il faut faire', 'What has to be done')}
                           value={a.title}
                           onChange={(ev) => updateAction(i, { title: ev.target.value })}
@@ -544,7 +587,7 @@ export function PostMortemPage() {
                             aria-label={tr('Priorité', 'Priority')}
                             className={FIELD}
                             style={{ ...FIELD_STYLE, maxWidth: 150 }}
-                            disabled={published}
+                            disabled={locked}
                             value={a.priority ?? 'medium'}
                             onChange={(ev) => updateAction(i, { priority: ev.target.value })}
                           >
@@ -558,7 +601,7 @@ export function PostMortemPage() {
                             aria-label={tr('Échéance', 'Due date')}
                             className={FIELD}
                             style={{ ...FIELD_STYLE, maxWidth: 170 }}
-                            disabled={published}
+                            disabled={locked}
                             value={a.due_date ? a.due_date.slice(0, 10) : ''}
                             onChange={(ev) =>
                               updateAction(i, {
@@ -573,7 +616,7 @@ export function PostMortemPage() {
                               aria-label={tr('Risque traité', 'Risk addressed')}
                               className={FIELD}
                               style={{ ...FIELD_STYLE, maxWidth: 280 }}
-                              disabled={published}
+                              disabled={locked}
                               value={a.risk_id ?? ''}
                               onChange={(ev) =>
                                 updateAction(i, { risk_id: ev.target.value || undefined })
@@ -587,6 +630,14 @@ export function PostMortemPage() {
                                   {riskLabel(rid)}
                                 </option>
                               ))}
+                              {a.risk_id && !riskIds.includes(a.risk_id) && (
+                                <option value={a.risk_id}>
+                                  {tr(
+                                    `${a.risk_id.slice(0, 8)} — n’est plus lié à l’incident`,
+                                    `${a.risk_id.slice(0, 8)} — no longer linked to the incident`,
+                                  )}
+                                </option>
+                              )}
                             </select>
                           )}
                         </div>
@@ -608,7 +659,7 @@ export function PostMortemPage() {
                           </p>
                         )}
                       </div>
-                      {!published && (
+                      {!locked && (
                         <button
                           type="button"
                           aria-label={tr('Retirer cette action', 'Remove this action')}
@@ -640,7 +691,7 @@ export function PostMortemPage() {
             </section>
 
             {/* The checklist — a reviewer sees the remaining fields, not a wall. */}
-            {!published && missing.length > 0 && (
+            {!locked && missing.length > 0 && (
               <div
                 data-testid="pm-missing"
                 className="rounded-[10px] p-3 text-[12.5px]"
@@ -653,7 +704,7 @@ export function PostMortemPage() {
               </div>
             )}
 
-            {!published && (
+            {!locked && (
               <div className="flex justify-end gap-2 pt-1">
                 <Btn
                   label={tr('Publier', 'Publish')}
@@ -671,7 +722,7 @@ export function PostMortemPage() {
             <Card style={{ padding: '12px 14px' }}>
               <SectionTitle
                 action={
-                  !published &&
+                  !locked &&
                   pendingEvents.length > 0 && (
                     <button
                       type="button"
@@ -702,6 +753,18 @@ export function PostMortemPage() {
                     <div key={k} className="h-9 rounded-[8px] or-skeleton" />
                   ))}
                 </div>
+              ) : eventsError ? (
+                <p className="text-[12px]" style={{ color: 'var(--critical)' }}>
+                  {tr('Chronologie indisponible. ', 'Timeline unavailable. ')}
+                  <button
+                    type="button"
+                    onClick={() => void refetchEvents()}
+                    className="font-semibold underline"
+                    style={{ color: 'var(--accent-500)' }}
+                  >
+                    {tr('Réessayer', 'Retry')}
+                  </button>
+                </p>
               ) : events.length === 0 ? (
                 <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
                   {tr('Aucun événement enregistré.', 'No event recorded.')}
@@ -715,9 +778,7 @@ export function PostMortemPage() {
                         <div className="flex-1 min-w-0">
                           <div style={{ color: 'var(--fg-primary)' }}>{ev.message}</div>
                           <div className="text-[11px]" style={{ color: 'var(--fg-secondary)' }}>
-                            {new Date(ev.created_at).toLocaleString(
-                              lang === 'fr' ? 'fr-FR' : 'en-GB',
-                            )}
+                            {fmt.dateTime(ev.created_at)}
                           </div>
                         </div>
                         {done ? (
@@ -728,7 +789,7 @@ export function PostMortemPage() {
                             <CheckCircle2 size={11} /> {tr('Importé', 'Imported')}
                           </span>
                         ) : (
-                          !published && (
+                          !locked && (
                             <button
                               type="button"
                               aria-label={tr(

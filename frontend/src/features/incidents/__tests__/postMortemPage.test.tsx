@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useUIStore } from '../../../store/uiStore';
+import { useAuthStore } from '../../../hooks/useAuthStore';
 import type {
   Incident,
   IncidentTimelineEvent,
@@ -24,8 +25,9 @@ import {
   toLocalInput,
 } from '../postMortemForm';
 
+const toastError = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: vi.fn(), error: toastError, warning: vi.fn() },
 }));
 
 const RISK_A = '11111111-1111-4111-8111-111111111111';
@@ -91,6 +93,13 @@ vi.mock('../../../lib/api', () => ({
           ? Promise.resolve({ data: pmView })
           : Promise.reject(httpError(incidentStatus, 'incident not found'));
       if (url === '/incidents/42/timeline') return Promise.resolve({ data: events });
+      // A second incident, to prove the editor is reset when :id changes.
+      if (url === '/incidents/43') return Promise.resolve({ data: { ...incident, id: 43 } });
+      if (url === '/incidents/43/post-mortem')
+        return Promise.resolve({
+          data: view('draft', { incident_id: 43, summary: 'Revue de INC-43' }),
+        });
+      if (url === '/incidents/43/timeline') return Promise.resolve({ data: [] });
       if (url === `/risks/${RISK_A}`)
         return Promise.resolve({ data: { id: RISK_A, title: 'Chiffrement du SI comptable' } });
       if (url === `/risks/${RISK_B}`)
@@ -112,6 +121,16 @@ vi.mock('../../../lib/api', () => ({
 }));
 
 import { PostMortemPage } from '../PostMortemPage';
+import { useNavigate } from 'react-router';
+
+function GoTo43() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate('/incidents/43/post-mortem')}>
+      aller à INC-43
+    </button>
+  );
+}
 
 function renderPage() {
   const qc = new QueryClient({
@@ -121,7 +140,15 @@ function renderPage() {
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/incidents/42/post-mortem']}>
         <Routes>
-          <Route path="/incidents/:id/post-mortem" element={<PostMortemPage />} />
+          <Route
+            path="/incidents/:id/post-mortem"
+            element={
+              <>
+                <GoTo43 />
+                <PostMortemPage />
+              </>
+            }
+          />
           <Route path="/incidents/:id/war-room" element={<p>war room</p>} />
         </Routes>
       </MemoryRouter>
@@ -140,7 +167,9 @@ beforeEach(() => {
   incidentStatus = 200;
   putRefusal = null;
   events = [];
+  toastError.mockReset();
   useUIStore.setState({ lang: 'fr' });
+  useAuthStore.setState({ hasPermission: () => true });
 });
 
 describe('PostMortemPage (#1941)', () => {
@@ -282,6 +311,47 @@ describe('PostMortemPage (#1941)', () => {
     expect(await screen.findByText('war room')).toBeInTheDocument();
     await waitFor(() => expect(pmPuts()).toHaveLength(1));
     expect(pmPuts()[0][1].summary).toBe('Écrit juste avant de partir');
+  });
+});
+
+describe('PostMortemPage — review fixes (#1941)', () => {
+  it('TestPostMortemPage_ReadOnlyWithoutUpdate — no incidents:update, no form and no save', async () => {
+    useAuthStore.setState({ hasPermission: (p: string) => p !== 'incidents:update' });
+    renderPage();
+    await screen.findByRole('heading', { name: /INC-42/ });
+
+    expect(screen.getByTestId('pm-readonly')).toBeInTheDocument();
+    expect(summaryField()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Publier/ })).toBeNull();
+    expect(screen.queryByTestId('pm-autosave')).toBeNull();
+  });
+
+  it('TestPostMortemPage_SwitchIncident — another incident gets its own draft, never the previous one', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: /INC-42/ });
+    fireEvent.change(summaryField(), { target: { value: 'Brouillon de INC-42' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'aller à INC-43' }));
+
+    await screen.findByRole('heading', { name: /INC-43/ });
+    expect(summaryField().value).toBe('Revue de INC-43');
+    // The pending INC-42 edit was flushed to INC-42, and nothing reached INC-43.
+    await waitFor(() => expect(pmPuts()).toHaveLength(1));
+    expect(puts.mock.calls.some(([url]) => url === '/incidents/43/post-mortem')).toBe(false);
+  });
+
+  it('TestPostMortemPage_LeaveFlushFails — a refused flush on leaving is reported', async () => {
+    putRefusal = { status: 500, error: 'database unavailable' };
+    renderPage();
+    await screen.findByRole('heading', { name: /INC-42/ });
+    fireEvent.change(summaryField(), { target: { value: 'Perdu ?' } });
+
+    fireEvent.click(screen.getByTestId('detail-back'));
+
+    await screen.findByText('war room');
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('Brouillon non enregistré', expect.anything()),
+    );
   });
 });
 

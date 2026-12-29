@@ -234,6 +234,8 @@ export function usePostMortemAutosave(
   form: PostMortemInput | null,
   enabled: boolean,
   validate: (f: PostMortemInput) => string | null,
+  /** Called when the flush on leaving the page could not save the draft. */
+  onLostOnLeave?: () => void,
 ) {
   const qc = useQueryClient();
   const [state, setState] = useState<AutosaveState>({ kind: 'idle' });
@@ -246,10 +248,13 @@ export function usePostMortemAutosave(
   const enabledRef = useRef(enabled);
   const mounted = useRef(true);
 
+  const onLostRef = useRef(onLostOnLeave);
+
   useEffect(() => {
     validateRef.current = validate;
     enabledRef.current = enabled;
-  }, [validate, enabled]);
+    onLostRef.current = onLostOnLeave;
+  }, [validate, enabled, onLostOnLeave]);
 
   const store = useCallback(
     (view: PostMortemView) => qc.setQueryData(['incidents', 'post-mortem', id], view),
@@ -334,7 +339,12 @@ export function usePostMortemAutosave(
     return () => {
       mounted.current = false;
       if (timer.current) clearTimeout(timer.current);
-      if (dirty.current) void send();
+      // The page is gone, so its status line cannot say a flush failed or was
+      // refused by validation: tell the user rather than drop the edit silently.
+      if (dirty.current)
+        void send().then((ok) => {
+          if (!ok) onLostRef.current?.();
+        });
     };
   }, [send]);
 
