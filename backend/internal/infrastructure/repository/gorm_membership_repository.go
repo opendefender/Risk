@@ -380,20 +380,8 @@ func (r *GormMembershipRepository) FindInvitationByToken(ctx context.Context, to
 // read-then-write would let both pass the read.
 func (r *GormMembershipRepository) AcceptInvitation(ctx context.Context, inv *domain.Invitation, member *domain.OrganizationMember) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Model(&domain.Invitation{}).
-			Where("id = ? AND organization_id = ? AND status = ?", inv.ID, inv.OrganizationID, domain.InvitationPending).
-			Updates(map[string]interface{}{
-				"status":         domain.InvitationAccepted,
-				"accepted_at":    inv.AcceptedAt,
-				"accepted_by_id": inv.AcceptedByID,
-				"updated_at":     time.Now(),
-			})
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			// Someone else consumed it between the check and here.
-			return domain.NewConflictError("invitation", "status")
+		if err := consumeInvitation(tx, inv); err != nil {
+			return err
 		}
 		if err := tx.Create(member).Error; err != nil {
 			if isUniqueViolation(err) {
@@ -403,6 +391,27 @@ func (r *GormMembershipRepository) AcceptInvitation(ctx context.Context, inv *do
 		}
 		return nil
 	})
+}
+
+// consumeInvitation marks a pending invitation accepted, once: the UPDATE is
+// conditional on it still being pending, and matching no row is a conflict.
+func consumeInvitation(tx *gorm.DB, inv *domain.Invitation) error {
+	res := tx.Model(&domain.Invitation{}).
+		Where("id = ? AND organization_id = ? AND status = ?", inv.ID, inv.OrganizationID, domain.InvitationPending).
+		Updates(map[string]interface{}{
+			"status":         domain.InvitationAccepted,
+			"accepted_at":    inv.AcceptedAt,
+			"accepted_by_id": inv.AcceptedByID,
+			"updated_at":     time.Now(),
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		// Someone else consumed it between the check and here.
+		return domain.NewConflictError("invitation", "status")
+	}
+	return nil
 }
 
 // isUniqueViolation recognises a duplicate-key error across the drivers this

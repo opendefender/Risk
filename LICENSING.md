@@ -114,7 +114,7 @@ Contact: **licensing@opendefender.io**
 | **Discovery collectors** | Asset discovery connectors for cloud and on-premise sources, with their console screens. |
 | **Scanner polling** | Pulling findings from vulnerability scanners. |
 | **Ticketing** | Jira and ServiceNow tickets. |
-| **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It never creates an account. It signs in an account already linked to the provider. It adds a link only to an account without a password, when the provider has verified its email, and never to an account that has a password. No screen creates an account without a password yet ([#1165](https://github.com/opendefender/Risk/issues/1165)). |
+| **OAuth2 sign-in** | Google, GitHub and Microsoft Entra. It signs in an account already linked to the provider. It creates an account when someone accepts an invitation with a provider, or when the operator allowed the domain of their verified address. It never adds a link to an account that has a password. |
 
 **SAML2 sign-in is turned off.** Its endpoints refuse every sign-in. Its files remain
 under the Enterprise Edition license, so they are in the list below.
@@ -168,6 +168,8 @@ decides.
 - `backend/internal/handler/oauth2_azure_tenant_test.go`
 - `backend/internal/handler/oauth2_flow_test.go`
 - `backend/internal/handler/oauth2_handler.go`
+- `backend/internal/handler/oauth2_invitation.go`
+- `backend/internal/handler/oauth2_invitation_test.go`
 - `backend/internal/handler/oauth2_password_account_test.go`
 - `backend/internal/handler/oauth2_providers_test.go`
 - `backend/internal/handler/oauth2_state_cookie_test.go`

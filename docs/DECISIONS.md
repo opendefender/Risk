@@ -33,6 +33,20 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-166 — password reset on an account that signs in with a provider, until #1151 · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — refuse it: no email is sent, and a link mailed earlier stops working.
+
+**Question** — #1165 creates the first accounts without a password. The reset flow would set one and leave the
+provider link, so the account would have two ways in, which #1150 forbids. The owner decided on 2026-10-29
+(#1151, decision 4) that a reset converts the account.
+
+**Options** — A, ship the conversion here: it also has to revoke MFA factors, tokens and devices in one
+transaction, and it is criterion 4 of #1151. B, refuse the reset until #1151 ships it. C, leave it open.
+
+**Reason** — B keeps #1150 true from the first such account and leaves the conversion to the issue that
+specifies it. The cost: someone who loses their provider account cannot get back in alone until then.
+The public answer stays the same for every address.
+
 ### D-165 — Catalogue corrections of 2026-12-28: ISO 27005 codes, SOX IT controls, corrigenda (#1893) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — under D-089.
 1. **ISO 27005 numbering (#1035).** Options: (A) keep the wrong codes and add the missing clauses under
