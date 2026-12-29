@@ -99,7 +99,7 @@ Redis Cloud (Cache - 30 MB)
 ## 🎯 First sign-in
 
 There are no default credentials. The first boot against an empty database
-creates `admin@opendefender.io` with the password in `INITIAL_ADMIN_PASSWORD`.
+creates `admin@opendefender.app` with the password in `INITIAL_ADMIN_PASSWORD`.
 Leave it empty and the backend generates one and writes it to
 `INITIAL_ADMIN_PASSWORD_FILE` (default `/app/secrets/initial_admin_password`, mode 0600). The password is never written to the logs.
 

@@ -131,9 +131,11 @@ describe('ScoreWorking', () => {
     getMock.mockResolvedValue(working());
     renderIt();
     const eq = await screen.findByTestId('score-working-equation');
-    expect(eq.textContent).toContain('0.500');
-    expect(eq.textContent).toContain('4.0');
-    expect(eq.textContent).toContain('6.000');
+    // French decimals, and the result at the score's own precision (#1868).
+    expect(eq.textContent).toContain('0,500');
+    expect(eq.textContent).toContain('4,0');
+    expect(eq.textContent).toContain('= 6,0/30'.replace(/ /g, ''));
+    expect(eq.textContent).not.toContain('0.500');
 
     const prob = screen.getByTestId('score-working-source-probability');
     expect(prob.textContent).toContain('analyst@bank.example');
@@ -167,8 +169,8 @@ describe('ScoreWorking', () => {
     getMock.mockResolvedValue(working({ stored: 2, consistent: false }));
     renderIt();
     const warn = await screen.findByTestId('score-working-inconsistent');
-    expect(warn.textContent).toContain('2.000');
-    expect(warn.textContent).toContain('6.000');
+    expect(warn.textContent).toContain('2,000');
+    expect(warn.textContent).toContain('6,000');
   });
 
   it('withholds origins from a reader without audit access, and says it did', async () => {

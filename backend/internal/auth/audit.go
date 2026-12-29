@@ -12,8 +12,10 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
+	"github.com/opendefender/openrisk/pkg/monitoring"
 )
 
 // AuditAction represents different audit actions
@@ -88,20 +90,56 @@ func NewAuditService(repo repository.AuthAuditLogRepository) *AuditService {
 
 // LogEvent logs an authentication event
 func (s *AuditService) LogEvent(ctx context.Context, userID *uuid.UUID, tenantID *uuid.UUID, action AuditAction, success bool, failureReason *string, ip, userAgent string, geoCountry *string, deviceFingerprint *string) error {
+	// Every value below can come straight from a request header. PostgreSQL
+	// refuses NUL, invalid UTF-8 and a value over the column, and the refused
+	// row is the sign-in event itself (GHSA-85r4-9cw2-62cx): clean and bound
+	// them here so every caller is covered.
 	log := &domain.AuthAuditLog{
 		UserID:            userID,
 		TenantID:          tenantID,
-		Action:            string(action),
-		IP:                ip,
-		UserAgent:         userAgent,
-		GeoCountry:        geoCountry,
+		Action:            domain.SanitizeAuditText(string(action), domain.AuthAuditActionMaxLen),
+		IP:                domain.SanitizeAuditText(ip, domain.AuthAuditIPMaxLen),
+		UserAgent:         domain.SanitizeAuditText(userAgent, domain.AuthAuditUserAgentMaxLen),
+		GeoCountry:        sanitizeGeo(geoCountry),
 		Success:           success,
 		FailureReason:     failureReason,
-		DeviceFingerprint: deviceFingerprint,
+		DeviceFingerprint: sanitizeOptional(deviceFingerprint, domain.AuthAuditFingerprintMaxLen),
 		CreatedAt:         time.Now(),
 	}
 
-	return s.repo.Create(ctx, log)
+	if err := s.repo.Create(ctx, log); err != nil {
+		// Best-effort callers discard this error: log and count it here, once,
+		// so no sign-in event is lost without a trace.
+		monitoring.RecordAuditWriteFailure(monitoring.AuditTrailAuthLogs, monitoring.AuditSourceAuthLogin, err)
+		return err
+	}
+	return nil
+}
+
+// sanitizeGeo keeps a country code only when it is exactly two ASCII letters;
+// anything else is dropped (NULL), not truncated.
+func sanitizeGeo(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	cc := domain.SanitizeCountryCode(*p)
+	if cc == "" {
+		return nil
+	}
+	return &cc
+}
+
+// sanitizeOptional cleans and bounds an optional value; a value that is empty
+// once cleaned is dropped (NULL).
+func sanitizeOptional(p *string, maxBytes int) *string {
+	if p == nil {
+		return nil
+	}
+	v := domain.SanitizeAuditText(*p, maxBytes)
+	if v == "" {
+		return nil
+	}
+	return &v
 }
 
 // LogFiber records an authentication event from a Fiber context, capturing the
@@ -109,10 +147,11 @@ func (s *AuditService) LogEvent(ctx context.Context, userID *uuid.UUID, tenantID
 // userID/tenantID are passed explicitly because most auth events (login, refresh,
 // OAuth/SAML callbacks) fire BEFORE any auth middleware populates the context.
 func (s *AuditService) LogFiber(c *fiber.Ctx, userID, tenantID *uuid.UUID, action AuditAction, success bool, failureReason *string) error {
-	// c.IP() only, never the raw X-Forwarded-For (#877). Fiber resolves the
-	// forwarded address only when the peer is a trusted proxy (F-04); reading the
-	// header directly let any client write the IP of its choice into the trail.
-	ip := c.IP()
+	// clientip.FromFiber only, never the raw X-Forwarded-For (#877). It reads the
+	// forwarded address only when the peer is a trusted proxy (F-04), and then
+	// from the right (GHSA-85r4-9cw2-62cx); reading the header directly let any
+	// client write the IP of its choice into the trail.
+	ip := clientip.FromFiber(c)
 	userAgent := c.Get("User-Agent")
 
 	var deviceFP *string

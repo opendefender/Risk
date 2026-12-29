@@ -44,7 +44,7 @@ curl http://localhost:8080/health
 
 ### Premier accès
 ```
-📧 Email: admin@opendefender.io
+📧 Email: admin@opendefender.app
 🔑 Mot de passe: celui affiché par install.sh, ou INITIAL_ADMIN_PASSWORD
 ```
 Il n'existe aucun mot de passe par défaut. Sans `INITIAL_ADMIN_PASSWORD`, le
@@ -331,7 +331,7 @@ docker compose down -v
 docker compose up -d
 ```
 
-### "Impossible de se connecter en admin@opendefender.io"
+### "Impossible de se connecter en admin@opendefender.app"
 
 ```bash
 # Le mot de passe du premier admin est refusé

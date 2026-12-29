@@ -75,7 +75,7 @@ kubectl get nodes
 
 ```bash
 # If deploying from a Helm repository
-helm repo add opendefender https://charts.opendefender.io
+helm repo add opendefender https://charts.opendefender.app
 helm repo update
 ```
 

@@ -61,7 +61,7 @@ func newRehashHarness(t *testing.T) (*LoginUseCase, *rehashUsers) {
 func TestLoginRehash_Success(t *testing.T) {
 	uc, repo := newRehashHarness(t)
 
-	out, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.io", Password: rehashPassword})
+	out, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.app", Password: rehashPassword})
 	require.NoError(t, err)
 	require.NotNil(t, out)
 
@@ -72,7 +72,7 @@ func TestLoginRehash_Success(t *testing.T) {
 func TestLoginRehash_NotFound(t *testing.T) {
 	uc, repo := newRehashHarness(t)
 
-	_, err := uc.Execute(context.Background(), LoginInput{Email: "nobody@opendefender.io", Password: rehashPassword})
+	_, err := uc.Execute(context.Background(), LoginInput{Email: "nobody@opendefender.app", Password: rehashPassword})
 	require.Error(t, err)
 	assert.Empty(t, repo.written)
 }
@@ -80,7 +80,7 @@ func TestLoginRehash_NotFound(t *testing.T) {
 func TestLoginRehash_Unauthorized(t *testing.T) {
 	uc, repo := newRehashHarness(t)
 
-	_, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.io", Password: "wrong-password"})
+	_, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.app", Password: "wrong-password"})
 	require.Error(t, err)
 	assert.Empty(t, repo.written, "no rehash without the password")
 }
@@ -92,7 +92,7 @@ func TestLogin_LegacySHA256IsRefused(t *testing.T) {
 	sum := sha256.Sum256([]byte(rehashPassword))
 	repo.user.Password = hex.EncodeToString(sum[:])
 
-	_, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.io", Password: rehashPassword})
+	_, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.app", Password: rehashPassword})
 	require.Error(t, err)
 	assert.Empty(t, repo.written)
 }
@@ -105,7 +105,7 @@ func TestLoginRehash_FailedWriteDoesNotBlockSignIn(t *testing.T) {
 	repo.failFirstUpdate = true
 	legacy := repo.user.Password
 
-	out, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.io", Password: rehashPassword})
+	out, err := uc.Execute(context.Background(), LoginInput{Email: "admin@opendefender.app", Password: rehashPassword})
 	require.NoError(t, err)
 	require.NotNil(t, out)
 

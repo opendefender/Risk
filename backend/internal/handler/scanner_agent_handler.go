@@ -17,6 +17,7 @@ import (
 
 	invapp "github.com/opendefender/openrisk/internal/application/inventory"
 	scanapp "github.com/opendefender/openrisk/internal/application/scanner"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 	scanpkg "github.com/opendefender/openrisk/internal/scanner"
@@ -145,7 +146,7 @@ func (h *ScannerHandler) RegisterAgent(c *fiber.Ctx) error {
 		ConfigID: &claims.Sub,
 		Name:     in.Name,
 		Version:  in.Version,
-		IP:       c.IP(),
+		IP:       clientip.FromFiber(c),
 		Hostname: in.Hostname,
 		OS:       in.OS,
 	})

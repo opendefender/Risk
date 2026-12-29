@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/monitoring"
 )
 
 // AcceptanceReminderStage names which notice a reminder stamp records.
@@ -231,7 +232,9 @@ func (uc *SweepAcceptancesUseCase) journalExpiry(ctx context.Context, r *domain.
 		Source:        domain.AuditSourceExplicit,
 		CreatedAt:     now,
 	}
-	_ = uc.journal.Append(ctx, ev)
+	if err := uc.journal.Append(ctx, ev); err != nil {
+		monitoring.RecordAuditWriteFailure(monitoring.AuditTrailEvents, monitoring.AuditSourceSweep, err)
+	}
 }
 
 func riskLabel(r *domain.Risk) string {

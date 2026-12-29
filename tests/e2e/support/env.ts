@@ -39,7 +39,7 @@ export const API_BASE = `${API_URL}/`;
  * run without it.
  */
 export const ADMIN = {
-  email: process.env.E2E_ADMIN_EMAIL || 'admin@opendefender.io',
+  email: process.env.E2E_ADMIN_EMAIL || 'admin@opendefender.app',
   password: process.env.E2E_ADMIN_PASSWORD ?? '',
 };
 

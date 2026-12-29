@@ -67,6 +67,7 @@ import (
 	tprmapp "github.com/opendefender/openrisk/internal/application/tprm"
 	vulnapp "github.com/opendefender/openrisk/internal/application/vulnerability"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/config"
 	"github.com/opendefender/openrisk/internal/domain"
 	handlers "github.com/opendefender/openrisk/internal/handler"
@@ -344,7 +345,7 @@ func main() {
 	// content is never allowed to pass for a customer's real posture.
 	if demoseed.Enabled() {
 		var demoAdmin domain.User
-		if err := database.DB.Where("email = ?", "admin@opendefender.io").First(&demoAdmin).Error; err != nil {
+		if err := database.DB.Where("email = ?", "admin@opendefender.app").First(&demoAdmin).Error; err != nil {
 			log.Printf("DEMO_MODE: no seed admin found, skipping demo data: %v", err)
 		} else if demoAdmin.DefaultOrgID == nil {
 			log.Println("DEMO_MODE: seed admin has no default organization, skipping demo data")
@@ -536,12 +537,19 @@ func main() {
 		// scoring-config store. Copying every value costs a few allocations per
 		// request and closes the whole class instead of one call site at a time.
 		Immutable: true,
-		// Trusted proxies (audit finding F-04). Fiber only resolves ProxyHeader
-		// into c.IP() when the peer socket address is in TrustedProxies. With an
-		// empty TRUSTED_PROXIES the check trusts nobody, so a client-supplied
-		// X-Forwarded-For is ignored and c.IP() falls back to the real socket IP
-		// — the safe posture for a directly exposed service. Deployments behind a
-		// load balancer must set TRUSTED_PROXIES to the balancer's addresses.
+		// Trusted proxies (audit finding F-04). The client address is resolved by
+		// clientip.FromFiber from THIS TrustedProxies list: with an empty
+		// TRUSTED_PROXIES nobody is trusted, a client-supplied X-Forwarded-For is
+		// ignored and the real socket IP is used — the safe posture for a directly
+		// exposed service. Deployments behind a load balancer must set
+		// TRUSTED_PROXIES to the balancer's addresses.
+		//
+		// Never call c.IP() in backend code (guarded by clientip's
+		// TestNoRawClientAddressReadsInBackend). Behind a trusted proxy it returns the raw
+		// X-Forwarded-For, whose first entry the client chooses, and
+		// EnableIPValidation (kept false) would only pick that leftmost entry, so
+		// neither fixes it (GHSA-85r4-9cw2-62cx). clientip.FromFiber reads the
+		// header from the right and skips the trusted proxies.
 		EnableTrustedProxyCheck: true,
 		TrustedProxies:          middleware.TrustedProxies(),
 		ProxyHeader:             fiber.HeaderXForwardedFor,
@@ -575,7 +583,7 @@ func main() {
 	if allowOrigins == "" {
 		allowOrigins = "http://localhost:5173,http://localhost:3000"
 		if os.Getenv("APP_ENV") == "production" {
-			allowOrigins = "https://app.opendefender.io"
+			allowOrigins = "https://app.opendefender.app"
 		}
 	}
 	// AllowCredentials is required for the HttpOnly session cookies: without it a
@@ -1255,9 +1263,9 @@ func main() {
 			c.SetUserContext(audittrailinfra.WithActor(c.UserContext(), audittrailinfra.Actor{
 				ID:        actorID,
 				TenantID:  mw.OrganizationID,
-				IPAddress: c.IP(),
+				IPAddress: clientip.FromFiber(c),
 				UserAgent: c.Get("User-Agent"),
-				RequestID: c.Get("X-Request-ID"),
+				RequestID: middleware.RequestIDHeader(c),
 			}))
 		}
 		return c.Next()
@@ -1611,17 +1619,16 @@ func main() {
 	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
 	// every sub-action done" and "RESIDUAL_ACCEPTED needs a validated Governance
 	// approval" are answered from real data rather than trusted from the client.
-	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo).
+	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
 		WithMitigations(newMitigationInspector(
 			repository.NewGormMitigationRepository(database.DB),
 			repository.NewGormMitigationSubActionRepository(database.DB),
 		)).
 		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
 		WithNotices(requestNoticeDispatcher).
-		// #811 — an acceptance is dated: the tenant caps its length, and the
-		// approver, date and expiry go into the hash-chained trail.
-		WithAcceptancePolicy(orgRepo).
-		WithJournal(auditChainRepo)
+		// #811 — an acceptance is dated: the tenant caps its length. The approver,
+		// date and expiry go into the hash-chained trail with the change.
+		WithAcceptancePolicy(orgRepo)
 	riskHandler := handlers.NewRiskHandler(createRiskUseCase, getRiskUseCase, listRisksUseCase, updateRiskUseCase, deleteRiskUseCase, markReviewedUseCase, transitionStateUseCase, redisClientInstance, riskQuantifier).
 		WithFinancialPresenters(financialPresenters).
 		// #913 — register header, view tabs and band pills. ale_xaf is null unless
@@ -1715,11 +1722,6 @@ func main() {
 	//
 	// Registered BEFORE the parameterised risk routes so "bulk" can never be
 	// parsed as a risk id, the same Fiber trap as /assets/statistics.
-	//
-	// Until now this endpoint existed only inside the RegisterRoutes method of
-	// internal/api/http/handlers, which nothing calls — the package is not wired
-	// into main.go (see gorm_risk_repository.go:638). So the use case was
-	// unreachable, and #581's fixes would have landed in dead code.
 	protected.Post("/risks/bulk", riskUpdate, riskHandler.BulkAction)
 
 	// Governed bulk operations on the risk register (#599), the same engine and

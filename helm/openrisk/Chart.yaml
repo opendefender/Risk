@@ -9,7 +9,7 @@ sources:
   - https://github.com/opendefender/Risk
 maintainers:
   - name: OpenDefender Team
-    email: team@opendefender.io
+    email: team@opendefender.app
 keywords:
   - risk-management
   - enterprise-security

@@ -55,16 +55,6 @@ type RiskRepository interface {
 	// Called when asset criticality changes (to trigger risk recalculation).
 	GetRisksByAssetID(ctx context.Context, assetID uuid.UUID, tenantID uuid.UUID) ([]RiskForScoring, error)
 
-	// Audit & History
-
-	// GetHistory retrieves paginated audit log entries for a risk.
-	// Returns old_value and new_value for each change.
-	GetHistory(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, page, limit int) ([]AuditLogEntry, error)
-
-	// CreateAuditEntry creates an audit log entry for a risk change.
-	// Called by use cases to track mutations.
-	CreateAuditEntry(ctx context.Context, entry *AuditLogEntry) error
-
 	// Advanced Queries
 
 	// GetBySource retrieves risks filtered by source (manual, cti_auto, scan_auto, etc.).

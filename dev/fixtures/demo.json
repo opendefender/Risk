@@ -5,121 +5,121 @@
       "name": "payments-api",
       "type": "Application",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "ledger-db",
       "type": "Database",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "web-prod-01",
       "type": "Server",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "web-prod-02",
       "type": "Server",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "edge-lb",
       "type": "Network",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "customer-portal",
       "type": "Application",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "identity-provider",
       "type": "Application",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "db-core-01",
       "type": "Database",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "db-replica-01",
       "type": "Database",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "backup-nas",
       "type": "Storage",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "object-store",
       "type": "Storage",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "k8s-prod",
       "type": "Infrastructure",
       "criticality": "CRITICAL",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "k8s-staging",
       "type": "Infrastructure",
       "criticality": "MEDIUM",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "ci-runner-fleet",
       "type": "Infrastructure",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "vpn-gateway",
       "type": "Network",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "mail-relay",
       "type": "Server",
       "criticality": "MEDIUM",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "hr-laptop-fleet",
       "type": "Laptop",
       "criticality": "MEDIUM",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "finance-workstations",
       "type": "Laptop",
       "criticality": "HIGH",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "branch-wifi",
       "type": "Network",
       "criticality": "LOW",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     },
     {
       "name": "legacy-reporting",
       "type": "Application",
       "criticality": "LOW",
-      "owner": "demo@opendefender.io"
+      "owner": "demo@opendefender.app"
     }
   ],
   "dependencies": [

@@ -5,6 +5,21 @@ recommends, and surfaces these in the daily brief. Run `/decide` to clear them.
 
 ## Open
 
+### D-170-open — Keep the opendefender.io domain registered after the move to opendefender.app (#1913) · raised 2026-12-29
+**Raised by** — devsecops, while reviewing #1913. Renewing a domain costs money, so this is the owner's call.
+
+**Question** — The repository now points to `opendefender.app`. Every self-hosted install seeded before #1913
+still has its initial administrator under `admin@opendefender.io`. If `opendefender.io` lapses, whoever
+registers it gets the password-reset mail for those administrator accounts.
+1. **Keep `opendefender.io` registered**, with its MX record (or a null MX), for the foreseeable future.
+2. **Confirm that the `opendefender.app` mailboxes receive mail** before the merge: `security@` (SECURITY.md
+   sends vulnerability reports there), `licensing@`, `team@` (Helm chart maintainer), and the contact
+   addresses in CLA.md and COPYRIGHT.md.
+
+**Recommendation** — Do 1 and 2. Operators cannot move that account to the new domain themselves: the
+product has no way to change an account's email (`PATCH /users/me` takes no email field), so the old
+domain has to keep receiving its mail.
+
 ### D-145-open — Licences and verification copies for proprietary standards (#1479) · raised 2026-12-12
 **Raised by** — legal-counsel, #1479. Spends money, so it is the owner's call.
 
@@ -68,6 +83,32 @@ let a tenant paste text from its own licensed copy into its own controls.
    query filters on the signed-in user's id or on the token hash.
 
 ---
+
+### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
+
+Decided (agent, 2026-12-28).
+
+**Question.** A transition, an acceptance and a renewal wrote their lifecycle
+detail into `audit_logs` after the risk was saved, and that write failed on
+Postgres. The chained trail held the request's entry, without the lifecycle state
+or the comment; an acceptance and a renewal added a second entry. How should they
+be recorded?
+
+**Options.** (a) Repair the `audit_logs` write. (b) Write the hash-chained entry
+after the save. (c) Write the hash-chained entry in the risk's transaction.
+
+**Choice.** (c), the pattern of the control exceptions (#1428).
+
+- One entry per action, in the transaction of the risk update. It fails closed:
+  no entry, no change, no owner notice.
+- A risk whose lifecycle or acceptance fields changed between the decision and the
+  write answers 409 (`risk_changed`) instead of being overwritten.
+- The sealed entry is handed to the realtime observers.
+- The entry is sealed before the response exists, so it carries no status code.
+
+**Reason.** An acceptance an auditor cannot read back did not happen as far as
+the trail is concerned. No migration, dependency or chain format change, so no
+ADR.
 
 ### D-166 — password reset on an account that signs in with a provider, until #1151 · decided 2026-12-29
 **Decided (agent, 2026-12-29)** — refuse it: no email is sent, and a link mailed earlier stops working.
@@ -412,7 +453,7 @@ the rename go before it?
 - **One English word on its own domain.** Every short candidate checked (.com, then .app)
   was already registered.
 - **Parent brand plus one word (chosen).** The pattern large vendors use for a suite. Nothing
-  to buy: the product lives under the opendefender.io domain.
+  to buy: the product lives under the opendefender.app domain.
 
 **What changes now**: everything a person reads: the logo (a tilted blue to violet ring,
 `frontend/public/brand/`), the lockup with "OpenDefender" small above "Risk" bold, the
@@ -3659,7 +3700,7 @@ A rewrite is irreversible, so it is not an agent's call.
 **Options**
 - **A — no rewrite, rotate.** Change the administrator password on every instance seeded before
   #485, and on any instance that ever used the `ccsc7T…` password. The backend now logs a
-  `SECURITY WARNING` at every boot while `admin@opendefender.io` still accepts `admin123`.
+  `SECURITY WARNING` at every boot while `admin@opendefender.app` still accepts `admin123`.
 - **B — rewrite history** (`git filter-repo`) to drop those values. It does not unpublish them
   (forks, clones, caches and archives keep them), it invalidates every clone, fork and open PR,
   and it breaks the commit references in `docs/JOURNAL.md`, the CHANGELOG and the issues.

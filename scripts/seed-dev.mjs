@@ -28,7 +28,7 @@ const DATASET_FILE = path.resolve(HERE, '../dev/fixtures/dev-dataset.json');
 const STATE_FILE = path.resolve(HERE, '../dev/.seed-dev-state.json');
 
 const API_URL = (process.env.SEED_API_URL || 'http://localhost:8080/api/v1').replace(/\/$/, '');
-const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@opendefender.io';
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@opendefender.app';
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || '';
 
 const dataset = JSON.parse(fs.readFileSync(DATASET_FILE, 'utf8'));

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	ctlexc "github.com/opendefender/openrisk/internal/application/controlexception"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
 	"github.com/opendefender/openrisk/internal/middleware"
@@ -57,7 +58,7 @@ func controlExceptionCaller(c *fiber.Ctx) ctlexc.Caller {
 	perms, _ := c.Locals("permissions").([]string)
 	origin := ctlexc.Origin{
 		ActorType: domain.AuditActorUser,
-		IPAddress: c.IP(),
+		IPAddress: clientip.FromFiber(c),
 		UserAgent: c.Get("User-Agent"),
 		RequestID: middleware.RequestID(c),
 	}
@@ -76,6 +77,14 @@ func controlExceptionCaller(c *fiber.Ctx) ctlexc.Caller {
 func markJournaled(c *fiber.Ctx) {
 	if col, ok := audittrail.CollectorFromContext(c.UserContext()); ok {
 		col.MarkJournaled()
+	}
+}
+
+// markJournaledWith is markJournaled for a use case that hands over the sealed
+// entry, so the middleware's observers still hear about the change.
+func markJournaledWith(c *fiber.Ctx, ev *domain.AuditEvent) {
+	if col, ok := audittrail.CollectorFromContext(c.UserContext()); ok {
+		col.MarkJournaledWith(ev)
 	}
 }
 

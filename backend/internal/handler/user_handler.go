@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	// "github.com/golang-jwt/jwt/v5"
 	"github.com/opendefender/openrisk/internal/auth"
+	"github.com/opendefender/openrisk/internal/clientip"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/database"
 	"github.com/opendefender/openrisk/internal/middleware"
@@ -289,7 +290,7 @@ func CreateUser(c *fiber.Ctx) error {
 		Resource:   domain.ResourceUser,
 		ResourceID: &newUser.ID,
 		Result:     domain.ResultSuccess,
-		IPAddress:  parseIPAddressHelper(c.IP()),
+		IPAddress:  parseIPAddressHelper(clientip.FromFiber(c)),
 		UserAgent:  c.Get("User-Agent"),
 	}); err != nil {
 		log.Warn().Err(err).Str("tenant_id", tenantID.String()).Str("stage", "create_user.audit_log").

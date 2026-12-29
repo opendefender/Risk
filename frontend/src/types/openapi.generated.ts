@@ -4920,6 +4920,13 @@ export interface components {
             type: "string" | "text" | "number" | "integer" | "boolean" | "enum" | "multi_enum" | "date" | "ip" | "ip_list" | "hostname" | "cidr" | "url" | "email" | "string_list";
             required?: boolean;
             enum?: string[];
+            /** @description Display labels of the enum values, keyed by stored value. The stored value is an unaccented machine key and never changes; clients show the label for their locale. */
+            enum_labels?: {
+                [key: string]: {
+                    fr: string;
+                    en: string;
+                };
+            };
             group?: string;
             help?: string;
             min?: number;
@@ -9446,6 +9453,28 @@ export interface operations {
             };
             /** @description Risk not found in the caller's tenant */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The risk changed while the request was processed (code risk_changed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        /** @enum {string} */
+                        code?: "risk_changed";
+                    };
+                };
+            };
+            /** @description The change was not saved, the risk is unchanged */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

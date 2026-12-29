@@ -22,7 +22,7 @@ func init() {
 		Key:         "iso27001-2022",
 		Name:        "ISO/IEC 27001",
 		Version:     "2022",
-		Description: "Information security management system (ISMS) — Annex A reference controls.",
+		Description: "Système de management de la sécurité de l'information (SMSI) — mesures de référence de l'annexe A.",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    iso27001_2022Controls,

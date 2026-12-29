@@ -25,8 +25,6 @@ type MockRiskRepository struct {
 	updateScoreFunc       func(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, score float64, criticality string) error
 	getRiskScoreFunc      func(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID) (float64, error)
 	getRisksByAssetIDFunc func(ctx context.Context, assetID uuid.UUID, tenantID uuid.UUID) ([]domain.RiskForScoring, error)
-	getHistoryFunc        func(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, page, limit int) ([]domain.AuditLogEntry, error)
-	createAuditEntryFunc  func(ctx context.Context, entry *domain.AuditLogEntry) error
 	getBySourceFunc       func(ctx context.Context, tenantID uuid.UUID, source string) ([]domain.Risk, error)
 	getByCVEFunc          func(ctx context.Context, cveID string, tenantID uuid.UUID) (*domain.Risk, error)
 	bulkUpdateFunc        func(ctx context.Context, tenantID uuid.UUID, updates []domain.RiskUpdate) (int64, error)
@@ -116,20 +114,6 @@ func (m *MockRiskRepository) GetRisksByAssetID(ctx context.Context, assetID uuid
 		return m.getRisksByAssetIDFunc(ctx, assetID, tenantID)
 	}
 	return []domain.RiskForScoring{}, nil
-}
-
-func (m *MockRiskRepository) GetHistory(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, page, limit int) ([]domain.AuditLogEntry, error) {
-	if m.getHistoryFunc != nil {
-		return m.getHistoryFunc(ctx, riskID, tenantID, page, limit)
-	}
-	return []domain.AuditLogEntry{}, nil
-}
-
-func (m *MockRiskRepository) CreateAuditEntry(ctx context.Context, entry *domain.AuditLogEntry) error {
-	if m.createAuditEntryFunc != nil {
-		return m.createAuditEntryFunc(ctx, entry)
-	}
-	return nil
 }
 
 func (m *MockRiskRepository) GetBySource(ctx context.Context, tenantID uuid.UUID, source string) ([]domain.Risk, error) {

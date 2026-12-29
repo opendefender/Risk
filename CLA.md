@@ -126,7 +126,7 @@ Signed-off-by: Jane Doe <jane@example.com>
 Agreement and that Your Contribution is submitted under it.
 
 Corporate contributors whose employer requires a countersigned agreement should contact
-**licensing@opendefender.io** before submitting.
+**licensing@opendefender.app** before submitting.
 
 > **Status of automated enforcement.** Acceptance is recorded by the `Signed-off-by`
 > trailer in the git history, and that record is now **checked automatically**: the
@@ -145,4 +145,4 @@ This Agreement is governed by the laws applicable to OpenDefender, without regar
 conflict-of-law principles. If any provision is held unenforceable, the remainder stays
 in effect.
 
-Questions: **licensing@opendefender.io**
+Questions: **licensing@opendefender.app**
