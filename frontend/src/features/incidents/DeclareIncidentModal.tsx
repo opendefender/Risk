@@ -30,7 +30,6 @@ import {
 } from './incidentMeta';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { useI18n } from '../../hooks/useI18n';
 import type { Asset } from '../../hooks/useAssetStore';
 import type { Risk } from '../../hooks/useRiskStore';
 import { ownershipService, type Assignee } from '../../services/ownershipService';

@@ -279,7 +279,9 @@ func (s *IncidentService) ListIncidents(tenantID string, query domain.IncidentQu
 // resolveReporters fills ReporterName from reported_by, in one lookup per call
 // (#1878). Users are global rows; the ids come from incidents already read
 // under the caller's tenant filter, so the query is gated through its parent
-// entity, the same rule as GormUserRepository.EmailsByIDs.
+// entity, the same rule as GormUserRepository.EmailsByIDs. That gate holds
+// because IncidentHandler.CreateIncident always stamps reported_by with the
+// caller's id and refuses a request without one: never let a client set it.
 //
 // A reported_by that is a user id nobody holds any more is flagged deleted. A
 // value that is not a UUID is a legacy free-text name and is left as it is.
