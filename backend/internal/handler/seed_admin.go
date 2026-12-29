@@ -33,6 +33,12 @@ const InitialAdminEmail = "admin@opendefender.app"
 // Nothing seeds or signs in with it any more.
 const legacyInitialAdminEmail = "admin@opendefender.io"
 
+// InitialAdminEmails lists both addresses of the initial administrator, current
+// first, for lookups that must find an install seeded before the move.
+func InitialAdminEmails() []string {
+	return []string{InitialAdminEmail, legacyInitialAdminEmail}
+}
+
 // defaultInitialAdminPasswordFile is where a generated first password is
 // written when INITIAL_ADMIN_PASSWORD_FILE is unset. Relative to the working
 // directory, so /app/secrets in the container, which the dev compose file
@@ -219,7 +225,7 @@ func warnIfRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) {
 func adminOnRetiredDefaultPassword(db *gorm.DB, hasher passwordHasher) (string, bool) {
 	var admins []domain.User
 	if err := db.Select("id", "email", "password").
-		Where("email IN ?", []string{InitialAdminEmail, legacyInitialAdminEmail}).
+		Where("email IN ?", InitialAdminEmails()).
 		Find(&admins).Error; err != nil {
 		return "", false
 	}

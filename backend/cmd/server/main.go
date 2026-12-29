@@ -345,7 +345,7 @@ func main() {
 	// content is never allowed to pass for a customer's real posture.
 	if demoseed.Enabled() {
 		var demoAdmin domain.User
-		if err := database.DB.Where("email = ?", "admin@opendefender.app").First(&demoAdmin).Error; err != nil {
+		if err := database.DB.Where("email IN ?", handlers.InitialAdminEmails()).First(&demoAdmin).Error; err != nil {
 			log.Printf("DEMO_MODE: no seed admin found, skipping demo data: %v", err)
 		} else if demoAdmin.DefaultOrgID == nil {
 			log.Println("DEMO_MODE: seed admin has no default organization, skipping demo data")
