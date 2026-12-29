@@ -28,6 +28,54 @@ import { postMortemFieldLabel } from './incidentMeta';
 import { useEscapeToClose } from '../../shared/useBackTo';
 import type { CorrectiveAction, PostMortemTimelineEntry, PostMortemInput } from './incidentService';
 
+const TEXT_FIELD = 'w-full px-3 py-2 rounded-[9px] text-[13px] outline-none';
+const TEXT_FIELD_STYLE = {
+  border: '1px solid var(--border-strong)',
+  background: 'var(--bg)',
+  color: 'var(--fg-primary)',
+} as const;
+
+// Declared at module level, not inside the panel's render (#1937): a component
+// created during render is a new type on every render, so React remounted each
+// textarea on every keystroke — and every second inside the War Room, whose
+// timer re-renders the page — and the field lost focus mid-word.
+function PostMortemText({
+  k,
+  label,
+  hint,
+  rows = 3,
+  form,
+  published,
+  onChange,
+}: {
+  k: keyof PostMortemInput;
+  label: string;
+  hint: string;
+  rows?: number;
+  form: PostMortemInput | null;
+  published: boolean;
+  onChange: (k: keyof PostMortemInput, v: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+        {label}
+      </span>
+      <span className="block text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
+        {hint}
+      </span>
+      <textarea
+        rows={rows}
+        className={TEXT_FIELD}
+        style={TEXT_FIELD_STYLE}
+        disabled={published}
+        value={(form?.[k] as string) ?? ''}
+        onChange={(e) => onChange(k, e.target.value)}
+      />
+    </label>
+  );
+}
+
 export function PostMortemPanel({
   incidentId,
   onClose,
@@ -66,6 +114,8 @@ export function PostMortemPanel({
 
   const set = <K extends keyof PostMortemInput>(k: K, v: PostMortemInput[K]) =>
     setForm((f) => (f ? { ...f, [k]: v } : f));
+  // The free-text fields only ever carry strings.
+  const setText = (k: keyof PostMortemInput, v: string) => set(k, v as never);
 
   const doSave = async () => {
     if (!form) return;
@@ -106,35 +156,6 @@ export function PostMortemPanel({
     background: 'var(--bg)',
     color: 'var(--fg-primary)',
   } as const;
-
-  const Text = ({
-    k,
-    label,
-    hint,
-    rows = 3,
-  }: {
-    k: keyof PostMortemInput;
-    label: string;
-    hint: string;
-    rows?: number;
-  }) => (
-    <label className="block">
-      <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-        {label}
-      </span>
-      <span className="block text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
-        {hint}
-      </span>
-      <textarea
-        rows={rows}
-        className={field}
-        style={fieldStyle}
-        disabled={published}
-        value={(form?.[k] as string) ?? ''}
-        onChange={(e) => set(k, e.target.value as never)}
-      />
-    </label>
-  );
 
   const addTimelineEntry = () =>
     set('timeline', [
@@ -230,7 +251,10 @@ export function PostMortemPanel({
 
           {form && (
             <>
-              <Text
+              <PostMortemText
+                form={form}
+                published={published}
+                onChange={setText}
                 k="summary"
                 label={tr('Résumé', 'Summary')}
                 hint={tr(
@@ -238,7 +262,10 @@ export function PostMortemPanel({
                   'What happened, in three sentences, for somebody who was not there.',
                 )}
               />
-              <Text
+              <PostMortemText
+                form={form}
+                published={published}
+                onChange={setText}
                 k="root_cause"
                 label={tr('Cause racine', 'Root cause')}
                 hint={tr(
@@ -246,7 +273,10 @@ export function PostMortemPanel({
                   'Why it happened — not what happened. Go down to the decision, or the missing one.',
                 )}
               />
-              <Text
+              <PostMortemText
+                form={form}
+                published={published}
+                onChange={setText}
                 k="contributing_factors"
                 label={tr('Facteurs aggravants', 'Contributing factors')}
                 hint={tr(
@@ -255,7 +285,10 @@ export function PostMortemPanel({
                 )}
                 rows={2}
               />
-              <Text
+              <PostMortemText
+                form={form}
+                published={published}
+                onChange={setText}
                 k="impact"
                 label={tr('Impact', 'Impact')}
                 hint={tr(
@@ -264,7 +297,10 @@ export function PostMortemPanel({
                 )}
                 rows={2}
               />
-              <Text
+              <PostMortemText
+                form={form}
+                published={published}
+                onChange={setText}
                 k="detection"
                 label={tr('Détection', 'Detection')}
                 hint={tr(
@@ -273,7 +309,10 @@ export function PostMortemPanel({
                 )}
                 rows={2}
               />
-              <Text
+              <PostMortemText
+                form={form}
+                published={published}
+                onChange={setText}
                 k="what_went_well"
                 label={tr('Ce qui a bien fonctionné', 'What went well')}
                 hint={tr(
