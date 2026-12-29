@@ -367,8 +367,8 @@ func TestCatalogReviewContract(t *testing.T) {
 				t.Errorf("catalog %q is %q but no committed review record exists", cat.Key, cat.Review.Status)
 			}
 		}
-		if n != 18 {
-			t.Errorf("expected 18 available catalogs, got %d", n)
+		if n != 19 {
+			t.Errorf("expected 19 available catalogs, got %d", n)
 		}
 	})
 

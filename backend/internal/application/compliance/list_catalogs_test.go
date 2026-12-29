@@ -73,5 +73,5 @@ func TestListCatalogsUseCase_AllAvailableCatalogsUnreviewed(t *testing.T) {
 		available++
 		assert.Equal(t, "unreviewed", c.Review.Status, "catalog %q", c.Key)
 	}
-	assert.Equal(t, 18, available)
+	assert.Equal(t, 19, available)
 }
