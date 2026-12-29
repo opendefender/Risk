@@ -15,19 +15,23 @@ import (
 
 // Incident represents a security incident
 type Incident struct {
-	ID             uint           `gorm:"primaryKey" json:"id"`
-	TenantID       string         `gorm:"index" json:"tenant_id"`
-	Title          string         `gorm:"index" json:"title"`
-	Description    string         `gorm:"type:text" json:"description"`
-	IncidentType   string         `json:"incident_type"`            // vulnerability, breach, attack, data_loss, etc
-	Severity       string         `gorm:"index" json:"severity"`    // critical, high, medium, low
-	Status         string         `gorm:"index" json:"status"`      // open, investigating, resolved, closed
-	Source         string         `json:"source"`                   // internal, external, third_party
-	ExternalID     string         `gorm:"index" json:"external_id"` // external system ref (TheHive, OpenCTI, etc)
-	ReportedBy     string         `json:"reported_by"`              // user who reported
-	AssignedTo     string         `json:"assigned_to"`              // Deprecated: free-text member, superseded by Ownership.AssigneeID
-	RiskID         *uint          `gorm:"index" json:"risk_id"`     // Deprecated: risks use UUIDs; see RiskIDs
-	ImpactedAssets datatypes.JSON `gorm:"type:jsonb" json:"impacted_assets"`
+	ID           uint   `gorm:"primaryKey" json:"id"`
+	TenantID     string `gorm:"index" json:"tenant_id"`
+	Title        string `gorm:"index" json:"title"`
+	Description  string `gorm:"type:text" json:"description"`
+	IncidentType string `json:"incident_type"`            // vulnerability, breach, attack, data_loss, etc
+	Severity     string `gorm:"index" json:"severity"`    // critical, high, medium, low
+	Status       string `gorm:"index" json:"status"`      // open, investigating, resolved, closed
+	Source       string `json:"source"`                   // internal, external, third_party
+	ExternalID   string `gorm:"index" json:"external_id"` // external system ref (TheHive, OpenCTI, etc)
+	ReportedBy   string `json:"reported_by"`              // user who reported
+	// ReporterName and ReporterDeleted are computed on read, never stored
+	// (#1878): reported_by holds a user id, and nobody reads a UUID as a name.
+	ReporterName    string         `gorm:"-" json:"reported_by_name,omitempty"`
+	ReporterDeleted bool           `gorm:"-" json:"reported_by_deleted,omitempty"`
+	AssignedTo      string         `json:"assigned_to"`          // Deprecated: free-text member, superseded by Ownership.AssigneeID
+	RiskID          *uint          `gorm:"index" json:"risk_id"` // Deprecated: risks use UUIDs; see RiskIDs
+	ImpactedAssets  datatypes.JSON `gorm:"type:jsonb" json:"impacted_assets"`
 
 	// Real links. RiskID above is a *uint while risks are UUID-keyed, so
 	// incident → risk was structurally impossible; these two carry the actual
