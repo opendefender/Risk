@@ -61,14 +61,10 @@
   --breakpoint-3xl: 1920px;
 
   /* ---------------------------------------------------------------- families */
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Red Hat Text', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
-  /* Carries a default so the app always has a display face. The accent variant
-     re-points it at runtime (azure -> Inter, iris -> DM Sans) from tokens.css,
-     which sits in @layer base and therefore outranks this @layer theme value.
-     Non-inline on purpose: the utility emits var(--font-display), so the
-     runtime override reaches it. */
-  --font-display: 'DM Sans', 'Inter', system-ui, sans-serif;
+  /* Titles and large figures. Same design as the text face, drawn for size. */
+  --font-display: 'Red Hat Display', 'Red Hat Text', system-ui, sans-serif;
 
   /* --------------------------------------------------------------- type scale */
   /* Base is 14px, not 16px. OpenRisk is a console: a risk register, a control

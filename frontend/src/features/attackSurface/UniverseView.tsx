@@ -240,7 +240,7 @@ export function UniverseView({
     for (const p of planets) if (!isDot(p)) drawPlanet(ctx, p, px);
     ctx.restore();
 
-    ctx.font = `${size.w < 500 ? 11 : 12}px Inter, ui-sans-serif, system-ui, sans-serif`;
+    ctx.font = `${size.w < 500 ? 11 : 12}px 'Red Hat Text', ui-sans-serif, system-ui, sans-serif`;
     if (time === 0) namesRef.current = placeNames(ctx, at);
     ctx.textAlign = 'left';
     ctx.lineJoin = 'round';
