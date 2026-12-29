@@ -12,7 +12,7 @@ import {
   ClipboardCheck,
   Siren,
   ShieldAlert,
-  Atom,
+  Network,
   Plus,
   CalendarClock,
   type LucideIcon,
@@ -108,7 +108,7 @@ export function ReportsScreen() {
     [
       tr('Rapport de topologie', 'Topology report'),
       tr('Cartographie et chemins d’attaque', 'Topology and attack paths'),
-      Atom,
+      Network,
       () => navigate('/assets/topology'),
     ],
   ];
