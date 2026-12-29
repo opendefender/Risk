@@ -76,7 +76,7 @@ func (r *sharedRegister) ActiveExposureInputs(_ context.Context, tenant uuid.UUI
 	out := make([]domain.RiskExposureInput, len(rs))
 	for i := range rs {
 		out[i] = domain.RiskExposureInput{SLEXAF: rs[i].SLEXAF, ARO: rs[i].ARO,
-			Criticality: domain.CriticalityLevel(rs[i].Criticality), HasLossFigures: rs[i].HasLossFigures()}
+			Criticality: domain.CriticalityLevel(rs[i].Criticality), Quantified: rs[i].HasLossFigures()}
 	}
 	return out, nil
 }
@@ -114,6 +114,8 @@ func TestFinancialSummaryScope_Success(t *testing.T) {
 	assert.Equal(t, 2, fin.TotalRisks, "closed risks are out of the coverage count")
 	assert.Equal(t, 1, fin.QuantifiedRisks)
 	assert.Equal(t, int64(fin.TotalRisks), register.Active.Count)
+	require.NotNil(t, register.Active.QuantifiedRisks)
+	assert.Equal(t, int64(fin.QuantifiedRisks), *register.Active.QuantifiedRisks)
 	assert.Equal(t, FinancialDataOK, fin.DataStatus)
 	assert.Equal(t, fin.DataStatus, register.Active.DataStatus)
 	require.NotNil(t, register.Active.ALEXAF)
@@ -144,6 +146,8 @@ func TestFinancialSummaryScope_ClosedOnlyQuantified(t *testing.T) {
 	assert.Nil(t, register.Active.ALEXAF)
 	assert.Equal(t, 1, fin.TotalRisks)
 	assert.Equal(t, 0, fin.QuantifiedRisks)
+	require.NotNil(t, register.Active.QuantifiedRisks)
+	assert.Zero(t, *register.Active.QuantifiedRisks)
 }
 
 func TestFinancialSummaryScope_NotFound(t *testing.T) {

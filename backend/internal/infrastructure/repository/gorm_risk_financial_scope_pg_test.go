@@ -114,6 +114,8 @@ func TestFinancialScope_RegisterAndFinancialAgree_Postgres(t *testing.T) {
 		assert.Equal(t, 2, fin.TotalRisks)
 		assert.Equal(t, 1, fin.QuantifiedRisks)
 		assert.Equal(t, int64(fin.TotalRisks), register.Active.Count)
+		require.NotNil(t, register.Active.QuantifiedRisks)
+		assert.Equal(t, int64(fin.QuantifiedRisks), *register.Active.QuantifiedRisks)
 		require.NotNil(t, register.Active.ALEXAF)
 		want := 10_000_000 + crq.DefaultReference().For("medium")
 		assert.InDelta(t, want, fin.TotalALE.XAF, 0.01, "closed risks are out of the portfolio ALE")
