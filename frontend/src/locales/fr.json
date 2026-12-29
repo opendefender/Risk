@@ -2811,6 +2811,7 @@
     }
   },
   "accountEmail": {
+    "section": "Adresse e-mail",
     "change": "Modifier",
     "title": "Modifier votre adresse e-mail",
     "subtitle": "Nous enverrons un lien de confirmation à la nouvelle adresse.",

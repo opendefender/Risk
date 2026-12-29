@@ -40,6 +40,7 @@ import { useUIStore } from '../../store/uiStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
 import { ChangePasswordCard } from '../auth/ChangePasswordCard';
 import { AccountEmailRow } from './AccountEmailRow';
+import { useAuthStore } from '../../hooks/useAuthStore';
 import { MembersView } from '../organization/MembersView';
 import { useCustomFields, useTenants } from './adminData';
 import { ApiTokensPanel } from './ApiTokensPanel';
@@ -948,6 +949,7 @@ function IntegrationState({
  * offered; the rows for events that do not exist are gone rather than restyled.
  */
 function NotifTab({ tr }: { tr: Tr }) {
+  const user = useAuthStore((s) => s.user);
   const { prefs, isLoading, isError, refetch } = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
 
@@ -996,7 +998,9 @@ function NotifTab({ tr }: { tr: Tr }) {
 
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
         <Title>{tr('E-mail', 'E-mail')}</Title>
-        <AccountEmailRow fallback={tr('Adresse du compte', 'Account address')} />
+        <div className="text-[12.5px] text-ink-soft mb-1">
+          {user?.email || tr('Adresse du compte', 'Account address')}
+        </div>
         {(
           [
             [
@@ -1111,6 +1115,10 @@ function SecurityTab({ tr }: { tr: Tr }) {
       {/* #720 — change the password without leaving the session. */}
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
         <ChangePasswordCard />
+      </Card>
+      {/* #1916 — the account address is a credential: changing it lives with the password. */}
+      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+        <AccountEmailRow fallback={tr('Adresse du compte', 'Account address')} />
       </Card>
       <Card style={{ padding: '20px 22px' }}>
         <SessionsPanel />

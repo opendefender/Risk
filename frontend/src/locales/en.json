@@ -2811,6 +2811,7 @@
     }
   },
   "accountEmail": {
+    "section": "Email address",
     "change": "Change",
     "title": "Change your email address",
     "subtitle": "We will send a confirmation link to the new address.",

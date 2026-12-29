@@ -59,7 +59,10 @@ export function AccountEmailRow({ fallback }: { fallback: string }) {
   const managedByIdp = hasPassword.data === false;
 
   return (
-    <div className="mb-1">
+    <section aria-labelledby="account-email-title" data-testid="account-email-card">
+      <h3 id="account-email-title" className="text-[14px] font-semibold text-ink mb-3.5">
+        {t('accountEmail.section')}
+      </h3>
       <div className="flex items-center gap-3 flex-wrap">
         <span className="text-[12.5px] text-ink-soft" data-testid="account-email">
           {email || fallback}
@@ -82,7 +85,7 @@ export function AccountEmailRow({ fallback }: { fallback: string }) {
         </p>
       )}
       <ChangeEmailModal open={open} onClose={() => setOpen(false)} currentEmail={email} />
-    </div>
+    </section>
   );
 }
 

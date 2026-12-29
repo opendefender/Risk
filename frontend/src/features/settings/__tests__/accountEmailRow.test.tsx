@@ -59,6 +59,7 @@ describe('AccountEmailRow', () => {
     render(<AccountEmailRow fallback="Account address" />);
     expect(screen.getByTestId('account-email')).toHaveTextContent('old@example.org');
     expect(await screen.findByTestId('change-email-open')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Email address' })).toBeInTheDocument();
   });
 
   it('validates the form before calling the server', async () => {
