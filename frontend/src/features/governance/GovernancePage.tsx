@@ -7,9 +7,11 @@
 //  - Delegations: time-boxed grants of one user's rights to another.
 //  - Workflows: the admin config of approval chains (trigger = entity_type + action).
 
+import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { Modal, Drawer } from '../../shared/ds';
 import {
   Scale,
   Download,
@@ -155,13 +157,7 @@ export function GovernancePage() {
 
   return (
     <PageFrame>
-      <PageHeader
-        title={tr('Gouvernance', 'Governance')}
-        count={tr(
-          'Piste d’audit · Approbations · Délégations',
-          'Audit trail · Approvals · Delegations',
-        )}
-      />
+      <PageHeader title={tr('Gouvernance', 'Governance')} />
 
       <Tabs<Tab>
         id="governance"
@@ -434,103 +430,58 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
   const changed = e.changed_fields ?? [];
 
   return (
-    <div
-      className="fixed inset-0 z-70 flex justify-end"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
-      onClick={onClose}
+    <Drawer
+      open
+      onClose={onClose}
+      size="lg"
+      title={e.summary || `${e.action} ${e.entity_type}`}
+      subtitle={`${e.entity_type} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
+      closeLabel={tr('Fermer', 'Close')}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="governance-event-title"
-        onClick={(ev) => ev.stopPropagation()}
-        className="h-full flex flex-col"
-        style={{
-          width: 'min(94vw,560px)',
-          background: 'var(--bg-secondary)',
-          borderLeft: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-lg)',
-          animation: 'or-slidein var(--motion-panel)',
-        }}
-      >
-        <div
-          className="px-[22px] pt-5 pb-3.5 flex items-start gap-3"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <div className="flex-1">
-            <span
-              className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md"
-              style={{ color: 'var(--fg-inverse)', background: ACTION_COLOR[e.action] }}
-            >
-              {e.action}
-            </span>
-            <h2
-              id="governance-event-title"
-              className="disp text-[16px] font-medium text-ink leading-snug mt-2"
-            >
-              {e.summary || `${e.action} ${e.entity_type}`}
-            </h2>
-            <div className="text-[12px] mt-1" style={{ color: 'var(--fg-secondary)' }}>
-              {e.entity_type} ·{' '}
-              {e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} ·{' '}
-              {fmt(e.created_at)}
-            </div>
-            {e.ip_address && (
-              <div className="text-[12px] mt-1" style={{ color: 'var(--fg-secondary)' }}>
-                IP {e.ip_address}
-                {e.user_agent ? ` · ${e.user_agent}` : ''}
+      {e.ip_address && (
+        <p className="mb-4 text-[12px] text-fg-secondary">
+          IP {e.ip_address}
+          {e.user_agent ? ` · ${e.user_agent}` : ''}
+        </p>
+      )}
+      <div className="text-[12.5px]">
+        {changed.length > 0 ? (
+          <div className="space-y-2">
+            {changed.map((f) => (
+              <div key={f} className="flex items-start gap-2 flex-wrap">
+                <span className="mono font-medium" style={{ minWidth: 140 }}>
+                  {f}
+                </span>
+                <span
+                  className="mono px-1.5 rounded"
+                  style={{
+                    background: 'color-mix(in srgb, var(--critical) 12%, transparent)',
+                    textDecoration: 'line-through',
+                    opacity: 0.8,
+                  }}
+                >
+                  {renderVal(e.before?.[f])}
+                </span>
+                <ArrowRight size={12} style={{ marginTop: 3, color: 'var(--fg-secondary)' }} />
+                <span
+                  className="mono px-1.5 rounded"
+                  style={{ background: 'color-mix(in srgb, var(--low) 14%, transparent)' }}
+                >
+                  {renderVal(e.after?.[f])}
+                </span>
               </div>
-            )}
+            ))}
           </div>
-          <button
-            onClick={onClose}
-            aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft"
+        ) : (
+          <pre
+            className="text-[11.5px] mono overflow-x-auto p-2 rounded"
             style={{ background: 'var(--bg-hover)' }}
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-[22px] py-5 text-[12.5px]">
-          {changed.length > 0 ? (
-            <div className="space-y-2">
-              {changed.map((f) => (
-                <div key={f} className="flex items-start gap-2 flex-wrap">
-                  <span className="mono font-medium" style={{ minWidth: 140 }}>
-                    {f}
-                  </span>
-                  <span
-                    className="mono px-1.5 rounded"
-                    style={{
-                      background: 'color-mix(in srgb, var(--critical) 12%, transparent)',
-                      textDecoration: 'line-through',
-                      opacity: 0.8,
-                    }}
-                  >
-                    {renderVal(e.before?.[f])}
-                  </span>
-                  <ArrowRight size={12} style={{ marginTop: 3, color: 'var(--fg-secondary)' }} />
-                  <span
-                    className="mono px-1.5 rounded"
-                    style={{ background: 'color-mix(in srgb, var(--low) 14%, transparent)' }}
-                  >
-                    {renderVal(e.after?.[f])}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <pre
-              className="text-[11.5px] mono overflow-x-auto p-2 rounded"
-              style={{ background: 'var(--bg-hover)' }}
-            >
-              {JSON.stringify(e.after ?? e.before ?? {}, null, 2)}
-            </pre>
-          )}
-        </div>
+            {JSON.stringify(e.after ?? e.before ?? {}, null, 2)}
+          </pre>
+        )}
       </div>
-    </div>
+    </Drawer>
   );
 }
 
@@ -691,7 +642,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             <span className="text-[14px] font-medium">{req.title}</span>
             {parallel && (
               <span
-                className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
+                className="text-[11px] font-medium px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
               >
                 {tr('parallèle', 'parallel')}
@@ -699,7 +650,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             )}
             {isPending && hoursLeft !== null && (
               <span
-                className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
+                className="text-[11px] font-medium px-1.5 py-0.5 rounded"
                 style={{
                   background: `color-mix(in srgb, ${hoursLeft <= 12 ? 'var(--critical)' : 'var(--medium)'} 14%, transparent)`,
                   color: hoursLeft <= 12 ? 'var(--critical)' : 'var(--medium)',
@@ -961,7 +912,7 @@ function DelegationsView() {
     if (perms.includes('*')) return t('delegation.all');
     if (perms.length > 3) return t('delegation.more', { count: perms.length });
     return perms
-      .map((p) => permissionLabel(catalog, p, locale) ?? t('delegation.other'))
+      .map((p) => permissionLabel(catalog, p, locale) ?? t('delegation.unlisted'))
       .join(', ');
   };
   const lang = useUIStore((s) => s.lang);
@@ -970,8 +921,17 @@ function DelegationsView() {
   const { revokeDelegation } = useGovernanceMutations();
   const [showCreate, setShowCreate] = useState(false);
 
+  const { ask, dialog } = useConfirm();
   const revoke = async (d: Delegation) => {
-    if (!confirm(tr('Révoquer cette délégation ?', 'Revoke this delegation?'))) return;
+    const ok = await ask({
+      title: tr('Révoquer cette délégation ?', 'Revoke this delegation?'),
+      description: tr(
+        'La personne perd tout de suite les droits confiés.',
+        'The person loses the rights you lent right away.',
+      ),
+      confirmLabel: tr('Révoquer', 'Revoke'),
+    });
+    if (!ok) return;
     try {
       await revokeDelegation.mutateAsync(d.id);
       toast.success(tr('Révoquée', 'Revoked'));
@@ -982,6 +942,7 @@ function DelegationsView() {
 
   return (
     <div className="space-y-3">
+      {dialog}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="text-[12.5px]" style={{ color: 'var(--fg-secondary)' }}>
           {tr(
@@ -1179,8 +1140,14 @@ function WorkflowsView() {
   const { deleteWorkflow } = useGovernanceMutations();
   const [showCreate, setShowCreate] = useState(false);
 
+  const { ask, dialog } = useConfirm();
   const remove = async (w: ApprovalWorkflow) => {
-    if (!confirm(tr(`Supprimer « ${w.name} » ?`, `Delete "${w.name}"?`))) return;
+    const ok = await ask({
+      title: tr(`Supprimer « ${w.name} » ?`, `Delete "${w.name}"?`),
+      description: tr('Cette action est définitive.', 'This cannot be undone.'),
+      confirmLabel: tr('Supprimer', 'Delete'),
+    });
+    if (!ok) return;
     try {
       await deleteWorkflow.mutateAsync(w.id);
       toast.success(tr('Supprimé', 'Deleted'));
@@ -1191,6 +1158,7 @@ function WorkflowsView() {
 
   return (
     <div className="space-y-3">
+      {dialog}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="text-[12.5px]" style={{ color: 'var(--fg-secondary)' }}>
           {tr(
@@ -1246,7 +1214,7 @@ function WorkflowsView() {
                       {w.action ? `/${w.action}` : ''}
                     </span>
                     <span
-                      className="text-[10.5px] px-1.5 py-0.5 rounded"
+                      className="text-[11px] px-1.5 py-0.5 rounded"
                       style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                     >
                       {w.mode === 'parallel'
@@ -1255,7 +1223,7 @@ function WorkflowsView() {
                     </span>
                     {w.expires_in_hours > 0 && (
                       <span
-                        className="text-[10.5px] px-1.5 py-0.5 rounded"
+                        className="text-[11px] px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                       >
                         {tr(
@@ -1554,48 +1522,19 @@ function ModalShell({
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 motion-safe:animate-or-fadein"
-      style={{ background: 'var(--surface-overlay)' }}
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="governance-modal-title"
-        /* Stopgap (#751 phase 5): `or-scalein` had no matching CSS rule, so
-           this panel popped in with no motion at all. The house enter class
-           is the fix here, not an exit — this hand-rolled dialog has no exit
-           timer, same as before. Moving it onto the ds `Modal` (with its own
-           `data-state`-driven exit, see Modal.tsx) is its own issue. */
-        className="motion-safe:animate-or-rise w-full max-w-lg flex flex-col rounded-[14px]"
-        style={{
-          maxHeight: '90vh',
-          background: 'var(--surface-2)',
-          border: '1px solid var(--border-strong)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div
-          className="flex items-center justify-between px-5 py-3.5"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <h2 id="governance-modal-title" className="text-[15px] font-medium">
-            {title}
-          </h2>
-          <button onClick={onClose} aria-label={tr('Fermer', 'Close')}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="px-5 py-4 space-y-3 overflow-y-auto">{children}</div>
-        <div
-          className="flex items-center justify-end gap-2 px-5 py-3.5"
-          style={{ borderTop: '1px solid var(--border)' }}
-        >
+    <Modal
+      open
+      onClose={onClose}
+      title={title}
+      closeLabel={tr('Fermer', 'Close')}
+      footer={
+        <>
           <Btn label={tr('Annuler', 'Cancel')} onClick={onClose} />
           <Btn label={submitLabel} primary onClick={onSubmit} />
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <div className="space-y-3">{children}</div>
+    </Modal>
   );
 }

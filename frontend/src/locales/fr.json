@@ -320,7 +320,12 @@
     "fieldTitle": "Titre",
     "fieldDescription": "Description",
     "fieldDeadline": "Échéance",
-    "fieldPriority": "Priorité"
+    "fieldPriority": "Priorité",
+    "fieldRisk": "Risque à traiter",
+    "riskRequired": "Choisissez le risque que ce plan traite.",
+    "created": "Plan d’atténuation créé",
+    "createFailed": "Le plan n’a pas pu être créé",
+    "risksFailed": "Les risques n’ont pas pu être chargés."
   },
   "compliance": {
     "title": "Conformité",
@@ -655,9 +660,9 @@
   },
   "bulk": {
     "title": {
-      "delete": "Supprimer {n} {entity} ?",
-      "changeStatus": "Changer le statut de {n} {entity} ?",
-      "setOwner": "Changer le responsable de {n} {entity} ?"
+      "delete": "Supprimer {what} ?",
+      "changeStatus": "Changer le statut de {what} ?",
+      "setOwner": "Changer le responsable de {what} ?"
     },
     "subtitle": "Rien n'a encore changé. Voici ce qui changerait.",
     "previewing": "Calcul de ce qui changerait…",
@@ -671,13 +676,13 @@
     "refusedMoved": "Quelqu'un a modifié ces lignes pendant que vous lisiez l'aperçu : l'action a été refusée plutôt qu'appliquée à des lignes que vous n'avez pas vues. Rien n'a été modifié.",
     "confirmApply": "Appliquer",
     "confirmDelete": "Supprimer",
-    "selected": "Sélectionnées",
-    "willChange": "Seront modifiées",
-    "alreadyThere": "Déjà conformes",
+    "selected": "Sélection",
+    "willChange": "À modifier",
+    "alreadyThere": "Déjà à jour",
     "missing": "{n} des {total} lignes sélectionnées n'existent plus et seront refusées.",
-    "nothingToDo": "Aucune des {entity} sélectionnées ne changerait — elles portent déjà cette valeur.",
+    "nothingToDo": "Rien ne changerait : la sélection porte déjà cette valeur.",
     "noneFound": "Aucune des lignes sélectionnées n'existe encore. Rien ne changerait.",
-    "willBeDeleted": "supprimée",
+    "willBeDeleted": "à supprimer",
     "justification": "Motif (facultatif)",
     "justificationHelp": "Enregistré sur chaque entrée d'audit produite par cette action.",
     "entity": {
@@ -691,7 +696,21 @@
     "applied": "{n} {entity} mises à jour",
     "deleted": "{n} {entity} supprimées",
     "changesTitle": "Ce qui change",
-    "changesMore": "…et {n} de plus."
+    "changesMore": "…et {n} de plus.",
+    "noun": {
+      "risks": {
+        "one": "{count} risque",
+        "other": "{count} risques"
+      },
+      "assets": {
+        "one": "{count} actif",
+        "other": "{count} actifs"
+      },
+      "vulnerabilities": {
+        "one": "{count} vulnérabilité",
+        "other": "{count} vulnérabilités"
+      }
+    }
   },
   "vendorTemplates": {
     "title": "Questionnaires fournisseurs",
@@ -2973,6 +2992,10 @@
       "frozen": "Ce rapport est approuvé et ne peut plus être modifié.",
       "by": "Approuvé par {name} le {date}.",
       "on": "Approuvé le {date}."
+    },
+    "remove": {
+      "title": "Supprimer ce rapport ?",
+      "body": "Son texte et ses chiffres sont supprimés. Cette action est définitive."
     }
   },
   "settings": {
@@ -3072,7 +3095,7 @@
     "all": "Tous mes droits",
     "some": "Certains droits seulement",
     "pick": "Choisissez les droits à confier",
-    "other": "Autre droit",
+    "unlisted": "Autre droit",
     "more": "{count} droits",
     "required": "Choisissez une personne, au moins un droit et une date de fin."
   },

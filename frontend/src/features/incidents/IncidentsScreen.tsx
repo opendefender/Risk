@@ -9,6 +9,7 @@
 // incident context, the timeline, the responders, the persisted response task
 // board and the Close action.
 
+import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -343,6 +344,7 @@ export function IncidentsScreen() {
     [lang, canDelete, navigate],
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const { ask, dialog } = useConfirm();
   const bulkActions: BulkAction<Incident>[] = useMemo(
     () => [
       {
@@ -370,15 +372,29 @@ export function IncidentsScreen() {
         hidden: !canDelete,
         selectionOnly: true,
         run: async ({ rows }) => {
+          const n = rows.length;
+          const ok = await ask({
+            title:
+              n === 1
+                ? tr('Supprimer cet incident ?', 'Delete this incident?')
+                : tr(`Supprimer ${n} incidents ?`, `Delete ${n} incidents?`),
+            description: tr(
+              'Leur chronologie est supprimée avec eux.',
+              'Their timeline is deleted with them.',
+            ),
+            confirmLabel: tr('Supprimer', 'Delete'),
+          });
+          if (!ok) return;
           rows.forEach((inc) => remove(inc));
         },
       },
     ],
-    [lang, canUpdate, canDelete, updateIncident],
+    [lang, canUpdate, canDelete, updateIncident, ask],
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <PageFrame>
+      {dialog}
       <PageHeader
         title={tr('Incidents', 'Incidents')}
         count={stats ? `${stats.open_incidents} ${tr('ouverts', 'open')}` : undefined}

@@ -320,7 +320,12 @@
     "fieldTitle": "Title",
     "fieldDescription": "Description",
     "fieldDeadline": "Deadline",
-    "fieldPriority": "Priority"
+    "fieldPriority": "Priority",
+    "fieldRisk": "Risk to treat",
+    "riskRequired": "Choose the risk this plan treats.",
+    "created": "Mitigation plan created",
+    "createFailed": "The plan could not be created",
+    "risksFailed": "The risks could not be loaded."
   },
   "compliance": {
     "title": "Compliance",
@@ -655,9 +660,9 @@
   },
   "bulk": {
     "title": {
-      "delete": "Delete {n} {entity}?",
-      "changeStatus": "Change the status of {n} {entity}?",
-      "setOwner": "Change the owner of {n} {entity}?"
+      "delete": "Delete {what}?",
+      "changeStatus": "Change the status of {what}?",
+      "setOwner": "Change the owner of {what}?"
     },
     "subtitle": "Nothing has changed yet. This is what would.",
     "previewing": "Working out what would change…",
@@ -675,9 +680,9 @@
     "willChange": "Will change",
     "alreadyThere": "Already as asked",
     "missing": "{n} of the {total} selected rows no longer exist and will be refused.",
-    "nothingToDo": "None of the selected {entity} would change — they already hold that value.",
+    "nothingToDo": "Nothing would change: the selection already holds that value.",
     "noneFound": "None of the selected rows exist any more. Nothing would change.",
-    "willBeDeleted": "deleted",
+    "willBeDeleted": "to delete",
     "justification": "Reason (optional)",
     "justificationHelp": "Recorded on every audit entry this action writes.",
     "entity": {
@@ -691,7 +696,21 @@
     "applied": "{n} {entity} updated",
     "deleted": "{n} {entity} deleted",
     "changesTitle": "What changes",
-    "changesMore": "…and {n} more."
+    "changesMore": "…and {n} more.",
+    "noun": {
+      "risks": {
+        "one": "{count} risk",
+        "other": "{count} risks"
+      },
+      "assets": {
+        "one": "{count} asset",
+        "other": "{count} assets"
+      },
+      "vulnerabilities": {
+        "one": "{count} vulnerability",
+        "other": "{count} vulnerabilities"
+      }
+    }
   },
   "vendorTemplates": {
     "title": "Vendor questionnaires",
@@ -2973,6 +2992,10 @@
       "frozen": "This report is approved and can no longer be edited.",
       "by": "Approved by {name} on {date}.",
       "on": "Approved on {date}."
+    },
+    "remove": {
+      "title": "Delete this report?",
+      "body": "Its text and figures are deleted. This cannot be undone."
     }
   },
   "settings": {
@@ -3072,7 +3095,7 @@
     "all": "All my rights",
     "some": "Only some rights",
     "pick": "Choose the rights to hand over",
-    "other": "Other right",
+    "unlisted": "Other right",
     "more": "{count} rights",
     "required": "Choose a person, at least one right and an end date."
   },

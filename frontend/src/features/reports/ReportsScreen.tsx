@@ -183,7 +183,7 @@ export function ReportsScreen() {
                 {tr('Rapports programmés', 'Scheduled reports')}
               </span>
               <span
-                className="text-[10.5px] font-medium px-2 py-0.5 rounded-full"
+                className="text-[11px] font-medium px-2 py-0.5 rounded-full"
                 style={{ color: 'var(--fg-muted)', background: 'var(--bg-hover)' }}
                 data-testid="scheduled-reports-unavailable"
               >
