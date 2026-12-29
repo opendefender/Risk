@@ -8,6 +8,7 @@ package domain
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -70,4 +71,24 @@ func TestNetworkDeviceType_AllowsOperatorLinkAndOther(t *testing.T) {
 		return
 	}
 	t.Fatal("network schema has no device_type")
+}
+
+// #1868 review — the derived labels are an API concern; the JSONB column keeps
+// only the definitions, so a corrected label is never shadowed by a stale copy.
+func TestAttributeDefList_ValueStoresNoEnumLabels(t *testing.T) {
+	l := AttributeDefList{{Key: "environment", Type: AttrEnum, Enum: []string{"developpement"}}}
+	v, err := l.Value()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := v.(string)
+	if !ok {
+		t.Fatalf("Value() returned %T, want string", v)
+	}
+	if strings.Contains(s, "enum_labels") {
+		t.Fatalf("stored JSON carries enum_labels: %s", s)
+	}
+	if !strings.Contains(s, "developpement") {
+		t.Fatalf("stored JSON lost the enum value: %s", s)
+	}
 }
