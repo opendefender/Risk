@@ -185,27 +185,41 @@ func TestSeedInitialAdmin_RollsBackAndRemovesFileOnFailure(t *testing.T) {
 	assert.Zero(t, users, "the user insert must be rolled back")
 }
 
-func TestUsesRetiredDefaultPassword(t *testing.T) {
+func TestAdminOnRetiredDefaultPassword(t *testing.T) {
 	hasher := fastHasher()
+	seedAdmin := func(t *testing.T, db *gorm.DB, email, password string) {
+		t.Helper()
+		hash, err := hasher.Hash(password)
+		require.NoError(t, err)
+		require.NoError(t, db.Create(&domain.User{ID: uuid.New(), Email: email, Username: "admin", Password: hash}).Error)
+	}
 
 	t.Run("flags an administrator still on the old default", func(t *testing.T) {
 		db := newSeedDB(t)
-		hash, err := hasher.Hash(retiredDefaultAdminPassword)
-		require.NoError(t, err)
-		require.NoError(t, db.Create(&domain.User{ID: uuid.New(), Email: InitialAdminEmail, Username: "admin", Password: hash}).Error)
-		assert.True(t, usesRetiredDefaultPassword(db, hasher))
+		seedAdmin(t, db, InitialAdminEmail, retiredDefaultAdminPassword)
+		email, exposed := adminOnRetiredDefaultPassword(db, hasher)
+		assert.True(t, exposed)
+		assert.Equal(t, InitialAdminEmail, email)
+	})
+
+	t.Run("flags an administrator seeded under the legacy address", func(t *testing.T) {
+		db := newSeedDB(t)
+		seedAdmin(t, db, legacyInitialAdminEmail, retiredDefaultAdminPassword)
+		email, exposed := adminOnRetiredDefaultPassword(db, hasher)
+		assert.True(t, exposed, "a database seeded before the domain move must still raise the warning")
+		assert.Equal(t, legacyInitialAdminEmail, email)
 	})
 
 	t.Run("stays quiet once the password was changed", func(t *testing.T) {
 		db := newSeedDB(t)
-		hash, err := hasher.Hash("Something-Else-Entirely-4")
-		require.NoError(t, err)
-		require.NoError(t, db.Create(&domain.User{ID: uuid.New(), Email: InitialAdminEmail, Username: "admin", Password: hash}).Error)
-		assert.False(t, usesRetiredDefaultPassword(db, hasher))
+		seedAdmin(t, db, InitialAdminEmail, "Something-Else-Entirely-4")
+		_, exposed := adminOnRetiredDefaultPassword(db, hasher)
+		assert.False(t, exposed)
 	})
 
 	t.Run("stays quiet when there is no initial administrator", func(t *testing.T) {
-		assert.False(t, usesRetiredDefaultPassword(newSeedDB(t), hasher))
+		_, exposed := adminOnRetiredDefaultPassword(newSeedDB(t), hasher)
+		assert.False(t, exposed)
 	})
 }
 
