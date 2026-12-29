@@ -779,3 +779,68 @@ html.vt-theme::view-transition-new(root) {
     transition: transform var(--motion-panel);
   }
 }
+
+/* Toasts. Sonner injects its own unlayered stylesheet at runtime, so these
+   rules are unlayered too: anything inside an @layer would lose to it. The
+   repeated `.or-toast` lifts them above sonner's dark-theme selectors, whatever
+   order the two sheets load in. `transform` is left alone: sonner uses it for
+   the stack. themedToasterStyles.test.ts fails if this block goes missing, which
+   has already happened once. */
+[data-sonner-toast][data-styled='true'].or-toast.or-toast {
+  padding: 14px 48px 14px 16px;
+  gap: 10px;
+  background: var(--bg-elevated);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-3);
+  font-family: var(--font-sans);
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+[data-sonner-toast][data-removed='true'].or-toast.or-toast {
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-in);
+}
+.or-toast.or-toast [data-title].or-toast-title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+[data-sonner-toast].or-toast.or-toast [data-description].or-toast-description {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--fg-secondary);
+}
+/* The icon sits on the title's line, not halfway down a long description. */
+[data-sonner-toast][data-styled='true'].or-toast.or-toast [data-icon].or-toast-icon {
+  align-self: flex-start;
+  margin: 2px 0 0;
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast [data-button] {
+  height: 28px;
+  margin: -4px 0 -4px auto;
+  padding-inline: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--fg-primary);
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast [data-close-button] {
+  inset: 10px 10px auto auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  transform: none;
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast
+  :is([data-button], [data-close-button]):hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast
+  :is([data-button], [data-close-button]):focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}

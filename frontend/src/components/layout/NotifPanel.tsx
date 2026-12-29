@@ -15,6 +15,7 @@ import { useUIStrings } from '../../shared/uiStrings';
 import {
   categoryMeta,
   categoryForType,
+  isAlertType,
   type NotifCategory,
 } from '../../shared/notificationCategory';
 import {
@@ -86,7 +87,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
     return {
       id: n.id,
       category,
-      color: categoryMeta(category).color,
+      alert: isAlertType(n.type),
       icon: categoryMeta(category).icon,
       title: n.subject || n.message,
       body: n.subject ? n.message : (n.description ?? ''),
@@ -219,15 +220,16 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   }}
                   className="w-full text-left flex gap-3 px-3.5 py-3 border-b border-border-subtle cursor-pointer hover:bg-surface-3 focus-visible:bg-surface-3 outline-none transition-colors"
                 >
-                  <div
-                    className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center shrink-0"
-                    style={{
-                      background: `color-mix(in srgb,${it.color} 14%,transparent)`,
-                      color: it.color,
-                    }}
-                  >
-                    <Icon size={15} strokeWidth={1.8} />
-                  </div>
+                  <Icon
+                    size={17}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                    data-alert={it.alert}
+                    className={cn(
+                      'shrink-0 mt-px',
+                      it.alert ? 'text-[color:var(--danger-text)]' : 'text-ink-muted',
+                    )}
+                  />
                   <div className="flex-1 min-w-0">
                     <div
                       className={cn(
@@ -242,17 +244,8 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                         {it.body}
                       </div>
                     )}
-                    <div className="text-[11px] text-ink-muted mt-1 flex items-center gap-1.5">
-                      {it.time}
-                      <span
-                        className="px-1.5 py-px rounded-full text-[10px] font-medium"
-                        style={{
-                          color: categoryMeta(it.category).color,
-                          background: `color-mix(in srgb, ${categoryMeta(it.category).color} 14%, transparent)`,
-                        }}
-                      >
-                        {pickLocalized(lang, categoryMeta(it.category).label)}
-                      </span>
+                    <div className="text-[12px] text-ink-muted mt-1">
+                      {it.time} · {pickLocalized(lang, categoryMeta(it.category).label)}
                     </div>
                   </div>
                   {it.unread && (
