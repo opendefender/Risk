@@ -53,7 +53,7 @@ Budgets read `requests/window`.
 | `POST /api/v1/auth/password/forgot` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | 3 requests per address per hour (`domain.PasswordResetMaxPerHour`) |
 | `POST /api/v1/auth/password/reset` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | |
 | `POST /api/v1/auth/password/check` | secret | `ipQuota` 300/1m; `authLimits.Check` 120/5m | |
-| `GET /api/v1/auth/oauth2/providers` | public | `ipQuota` 300/1m | |
+| `GET /api/v1/auth/oauth2/providers` | public | `ipQuota` 300/1m | Names configured providers only (#1863) |
 | `GET /api/v1/auth/oauth2/login/:provider` | public | `ipQuota` 300/1m | |
 | `GET /api/v1/auth/oauth2/callback/:provider` | token | `ipQuota` 300/1m | |
 | `GET /api/v1/auth/saml2/login` | public | `ipQuota` 300/1m | |

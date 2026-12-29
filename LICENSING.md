@@ -171,6 +171,7 @@ decides.
 - `backend/internal/handler/oauth2_invitation.go`
 - `backend/internal/handler/oauth2_invitation_test.go`
 - `backend/internal/handler/oauth2_password_account_test.go`
+- `backend/internal/handler/oauth2_providers_test.go`
 - `backend/internal/handler/oauth2_state_cookie_test.go`
 - `backend/internal/handler/saml2_handler.go`
 - `backend/internal/handler/saml2_handler_test.go`
