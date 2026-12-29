@@ -5,6 +5,20 @@ recommends, and surfaces these in the daily brief. Run `/decide` to clear them.
 
 ## Open
 
+### D-170-open — Keep the opendefender.io domain registered after the move to opendefender.app (#1913) · raised 2026-12-29
+**Raised by** — devsecops, while reviewing #1913. Renewing a domain costs money, so this is the owner's call.
+
+**Question** — The repository now points to `opendefender.app`. Every self-hosted install seeded before #1913
+still has its initial administrator under `admin@opendefender.io`. If `opendefender.io` lapses, whoever
+registers it gets the password-reset mail for those administrator accounts.
+1. **Keep `opendefender.io` registered**, with its MX record (or a null MX), for the foreseeable future.
+2. **Confirm that the `opendefender.app` mailboxes receive mail** before the merge: `security@` (SECURITY.md
+   sends vulnerability reports there), `licensing@`, `team@` (Helm chart maintainer), and the contact
+   addresses in CLA.md and COPYRIGHT.md.
+
+**Recommendation** — Do 1 and 2. In the meantime, the upgrade note for #1913 tells operators to change the
+email of the seeded administrator.
+
 ### D-145-open — Licences and verification copies for proprietary standards (#1479) · raised 2026-12-12
 **Raised by** — legal-counsel, #1479. Spends money, so it is the owner's call.
 

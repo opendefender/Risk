@@ -26,6 +26,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - `POST /onboarding/starter-risks` skips the risks the register already has and lists them
   in `skipped`; it no longer answers 409. `GET` returns `already_added` on each risk in
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
+- The project domain is now `opendefender.app` (#1913). A fresh install seeds its first
+  administrator as `admin@opendefender.app`. **Upgrading:** an existing install keeps its
+  `admin@opendefender.io` account; change that account's email in the user settings. A
+  development database seeded before this change does not get the demo data again: reseed
+  it. The boot warning about the retired default password still checks the old address.
 
 ### Fixed
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
