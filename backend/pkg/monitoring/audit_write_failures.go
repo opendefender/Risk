@@ -6,6 +6,9 @@
 package monitoring
 
 import (
+	"errors"
+
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/rs/zerolog/log"
@@ -41,17 +44,33 @@ func init() {
 	}
 }
 
+// auditFailureClass names why a write failed without repeating the driver's
+// message: PostgreSQL's invalid-byte-sequence error echoes a byte of the
+// offending value, and the value is client-controlled. The five-character
+// SQLSTATE ("22021" invalid byte sequence, "22001" value too long, "22P05"
+// untranslatable character) says what an operator needs; anything that is not a
+// PostgreSQL error is "non_pg_error".
+func auditFailureClass(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code != "" {
+		return pgErr.Code
+	}
+	return "non_pg_error"
+}
+
 // RecordAuditWriteFailure logs and counts a best-effort audit write that
 // failed. It is the one place the discard is made observable, so every writer
 // reports the same way. The log carries the trail, the writer and the error
-// text; no entry content, header value or identifier, since the entry is what
-// failed and its fields are client-influenced.
+// class (SQLSTATE), never the driver message, and no entry content, header
+// value or identifier: the entry is what failed and its fields are
+// client-influenced.
 func RecordAuditWriteFailure(trail, source string, err error) {
 	if err == nil {
 		return
 	}
 	AuditWriteFailures.WithLabelValues(trail, source).Inc()
-	log.Error().Err(err).
+	log.Error().
+		Str("error_class", auditFailureClass(err)).
 		Str("event", "audit_write_failed").
 		Str("trail", trail).
 		Str("source", source).

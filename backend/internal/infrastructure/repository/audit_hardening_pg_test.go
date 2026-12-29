@@ -21,7 +21,9 @@ import (
 func hostileEvent(tenant uuid.UUID) *domain.AuditEvent {
 	return &domain.AuditEvent{
 		TenantID: tenant, Action: domain.AuditActionUpdate, EntityType: "risk",
-		EntityID: strings.Repeat("e", 200), Summary: "hostile origin values",
+		EntityID: strings.Repeat("e", 200), Summary: "update risk r\x00\xff-" + strings.Repeat("s", 5000),
+		Before:     domain.JSONMap{"title": "old\x00title", "nested": map[string]interface{}{"k": []interface{}{"a\x00\xffb"}}},
+		After:      domain.JSONMap{"title": "new\xfftitle"},
 		RequestID:  strings.Repeat("r", 65) + "\xff",                 // 65+ chars, invalid UTF-8
 		UserAgent:  "Mozilla\xff/5.0\x00" + strings.Repeat("u", 600), // invalid UTF-8, NUL, long
 		IPAddress:  strings.Repeat("9", 100),                         // over varchar(64)
@@ -65,6 +67,14 @@ func TestAuditChain_Postgres_HostileOriginValuesAreStoredBounded(t *testing.T) {
 				if len(c.v) > c.max || !utf8.ValidString(c.v) || strings.ContainsRune(c.v, 0) {
 					t.Errorf("%s stored unbounded or unclean: len=%d", name, len(c.v))
 				}
+			}
+		}
+		for _, e := range evs {
+			if len(e.Summary) > domain.AuditSummaryMaxLen || strings.ContainsRune(e.Summary, 0) || !utf8.ValidString(e.Summary) {
+				t.Errorf("summary stored unclean: len=%d", len(e.Summary))
+			}
+			if e.Before["title"] != "oldtitle" || e.After["title"] != "newtitle" {
+				t.Errorf("before/after not cleaned: %#v %#v", e.Before, e.After)
 			}
 		}
 		// The hash covers the stored values: the chain verifies as read back.

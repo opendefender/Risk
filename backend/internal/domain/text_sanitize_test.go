@@ -72,3 +72,37 @@ func TestSanitizeAuditEvent_BoundsEveryColumn(t *testing.T) {
 		}
 	}
 }
+
+func TestSanitizeAuditEvent_SummaryAndBeforeAfter(t *testing.T) {
+	nested := map[string]interface{}{"k\x00": []interface{}{"a\x00b", "x\xffy"}}
+	before := JSONMap{"title": "t\x00itle", "desc": "line1\nline2", "n": float64(3), "sub": nested, "tags": []string{"a\x00"}}
+	e := &AuditEvent{Summary: "update risk " + strings.Repeat("s", 5000) + "\x00", Before: before, After: JSONMap{"bad\xff": "v"}}
+	SanitizeAuditEvent(e)
+
+	if len(e.Summary) != AuditSummaryMaxLen || strings.ContainsRune(e.Summary, 0) {
+		t.Errorf("summary not bounded: len=%d", len(e.Summary))
+	}
+	if e.Before["title"] != "title" || e.Before["desc"] != "line1\nline2" || e.Before["n"] != float64(3) {
+		t.Errorf("before cleaned wrongly: %#v", e.Before)
+	}
+	sub := e.Before["sub"].(map[string]interface{})
+	list := sub["k"].([]interface{})
+	if list[0] != "ab" || list[1] != "xy" {
+		t.Errorf("nested strings: %#v", sub)
+	}
+	if got := e.Before["tags"].([]string); got[0] != "a" {
+		t.Errorf("string slice: %#v", got)
+	}
+	if _, ok := e.After["bad"]; !ok {
+		t.Errorf("keys must be cleaned: %#v", e.After)
+	}
+	// The caller's map is not mutated.
+	if before["title"] != "t\x00itle" {
+		t.Error("input map was mutated")
+	}
+	var nilEv AuditEvent
+	SanitizeAuditEvent(&nilEv)
+	if nilEv.Before != nil || nilEv.After != nil {
+		t.Error("nil maps must stay nil")
+	}
+}

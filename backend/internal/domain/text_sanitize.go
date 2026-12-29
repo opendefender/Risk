@@ -29,6 +29,8 @@ const (
 	AuditPathMaxLen       = 255 // audit_events.path varchar(255)
 	AuditMethodMaxLen     = 8   // audit_events.method varchar(8)
 
+	AuditSummaryMaxLen = 4096 // audit_events.summary text; the route id is part of it
+
 	AuthAuditIPMaxLen          = 45  // auth_audit_logs.ip varchar(45)
 	AuthAuditUserAgentMaxLen   = 512 // auth_audit_logs.user_agent text
 	AuthAuditFingerprintMaxLen = 255 // auth_audit_logs.device_fingerprint varchar(255)
@@ -111,4 +113,58 @@ func SanitizeAuditEvent(e *AuditEvent) {
 	e.EntityID = SanitizeAuditText(e.EntityID, AuditEntityIDMaxLen)
 	e.Path = SanitizeAuditText(e.Path, AuditPathMaxLen)
 	e.Method = SanitizeAuditText(e.Method, AuditMethodMaxLen)
+	// The summary embeds the route's resource id (a client-chosen path segment).
+	e.Summary = SanitizeAuditText(e.Summary, AuditSummaryMaxLen)
+	e.Before = cleanJSONMap(e.Before)
+	e.After = cleanJSONMap(e.After)
+}
+
+// stripUnstorable drops invalid UTF-8 and NUL, the two things a jsonb or text
+// column refuses. Unlike SanitizeAuditText it keeps other control characters
+// (a description may legitimately hold a newline) and does not truncate:
+// before/after record what a field held.
+func stripUnstorable(s string) string {
+	if utf8.ValidString(s) && !strings.ContainsRune(s, 0) {
+		return s
+	}
+	return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
+}
+
+// cleanJSONMap returns m with every string, key or value, at any depth, made
+// storable. It builds a copy: the maps belong to the caller (the request
+// collector), which must not see its data change under it.
+func cleanJSONMap(m JSONMap) JSONMap {
+	if m == nil {
+		return nil
+	}
+	out := make(JSONMap, len(m))
+	for k, v := range m {
+		out[stripUnstorable(k)] = cleanJSONValue(v)
+	}
+	return out
+}
+
+func cleanJSONValue(v interface{}) interface{} {
+	switch t := v.(type) {
+	case string:
+		return stripUnstorable(t)
+	case map[string]interface{}:
+		return map[string]interface{}(cleanJSONMap(JSONMap(t)))
+	case JSONMap:
+		return cleanJSONMap(t)
+	case []interface{}:
+		out := make([]interface{}, len(t))
+		for i, e := range t {
+			out[i] = cleanJSONValue(e)
+		}
+		return out
+	case []string:
+		out := make([]string, len(t))
+		for i, e := range t {
+			out[i] = stripUnstorable(e)
+		}
+		return out
+	default:
+		return v
+	}
 }

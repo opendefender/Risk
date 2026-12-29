@@ -552,7 +552,7 @@ func main() {
 		// TRUSTED_PROXIES to the balancer's addresses.
 		//
 		// Never call c.IP() in backend code (guarded by clientip's
-		// TestNoRawFiberIPInBackend). Behind a trusted proxy it returns the raw
+		// TestNoRawClientAddressReadsInBackend). Behind a trusted proxy it returns the raw
 		// X-Forwarded-For, whose first entry the client chooses, and
 		// EnableIPValidation (kept false) would only pick that leftmost entry, so
 		// neither fixes it (GHSA-85r4-9cw2-62cx). clientip.FromFiber reads the
