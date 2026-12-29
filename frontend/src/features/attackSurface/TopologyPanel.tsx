@@ -171,6 +171,43 @@ export function PathsPanel({
   );
 }
 
+/* --------------------------------------------------------------- first */
+
+/** The assets whose stop touches the most others. */
+export function FirstPanel({
+  items,
+  onSelect,
+}: {
+  items: readonly { id: string; name: string; count: number }[];
+  onSelect: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <section className={panel} data-testid="topo-first">
+      <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('topology.firstTitle')}</h2>
+      <p className="m-0 mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+        {t('topology.firstSub')}
+      </p>
+      <ul className="m-0 mt-2 p-0 list-none">
+        {items.map((it) => (
+          <li key={it.id} className="border-b border-border-subtle last:border-0">
+            <button
+              type="button"
+              onClick={() => onSelect(it.id)}
+              className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-[13px] text-ink hover:text-accent-strong"
+            >
+              <span className="truncate">{it.name}</span>
+              <span className="shrink-0 text-ink-soft">
+                {t('topology.touched', { count: it.count })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- node */
 
 export function NodePanel({
@@ -188,6 +225,7 @@ export function NodePanel({
   onChain,
   editor,
   startEditing = false,
+  impact,
 }: {
   node: TopologyNode;
   zoneLabel: string;
@@ -204,6 +242,8 @@ export function NodePanel({
   editor: React.ReactNode;
   /** Opens the dependency editor at once (the "add dependencies" path). */
   startEditing?: boolean;
+  /** How many assets stop with this one, directly or in a chain. */
+  impact: { count: number; atLeast: boolean };
 }) {
   const { t, locale } = useI18n();
   const canSeeVulns = useAuthStore((s) => s.hasPermission('vulnerabilities:read'));
@@ -239,6 +279,15 @@ export function NodePanel({
           {node.internet_exposed ? t('topology.exposed') : t('topology.internal')}
         </span>
       </div>
+
+      <p className="m-0 mt-4 text-[13px] leading-[1.45] text-ink-soft" data-testid="topo-impact">
+        {impact.count > 0 && (
+          <span className="mono block text-[34px] leading-[40px] font-medium text-ink">
+            {impact.atLeast ? t('topology.atLeast', { count: impact.count }) : impact.count}
+          </span>
+        )}
+        {t('topology.impact', { count: impact.count })}
+      </p>
 
       <div className="mt-4">
         {canSeeVulns ? (

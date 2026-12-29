@@ -1929,7 +1929,7 @@
   },
   "topology": {
     "title": "Topologie",
-    "subtitle": "Dépendances entre actifs. Sélectionnez un nœud pour isoler son voisinage.",
+    "subtitle": "Des postes de travail aux données. Sélectionnez un actif pour voir ce qui s'arrête avec lui.",
     "paths": "Chemins depuis Internet",
     "export": "Exporter",
     "exportSvg": "Exporter en SVG",
@@ -1939,13 +1939,10 @@
     "search": "Rechercher un actif…",
     "searchLabel": "Rechercher et centrer sur un actif",
     "noMatch": "Aucun actif ne correspond.",
-    "graph": "Graphe",
-    "list": "Liste",
+    "layers": "Couches",
+    "universe": "Univers",
     "viewLabel": "Présentation",
     "display": "Affichage",
-    "layout": "Disposition",
-    "layoutZones": "Topologie",
-    "layoutUniverse": "Univers",
     "color": "Couleur",
     "colorCrit": "Criticité",
     "colorExposure": "Exposition Internet",
@@ -1964,7 +1961,41 @@
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
     "fit": "Ajuster à l'écran",
-    "canvasLabel": "Graphe des dépendances entre actifs. La liste donne les mêmes informations au clavier.",
+    "canvasLabel": "Graphe des dépendances entre actifs. La vue Couches donne les mêmes informations au clavier.",
+    "legendHit": "s'arrête avec lui",
+    "legendNeeds": "ce dont il a besoin",
+    "legendRoute": "chaîne ou chemin affiché",
+    "layer": {
+      "user": "Postes de travail",
+      "network": "Réseau",
+      "platform": "Serveurs et plateforme",
+      "application": "Applications",
+      "data": "Données et stockage",
+      "misc": "Autres"
+    },
+    "assetLabel": {
+      "one": "{name}, {type}, criticité {crit}, {count} lien",
+      "other": "{name}, {type}, criticité {crit}, {count} liens"
+    },
+    "showMore": {
+      "one": "Voir {count} autre",
+      "other": "Voir {count} autres"
+    },
+    "showLess": "Réduire",
+    "impact": {
+      "exact": {
+        "0": "Aucun autre actif ne s'arrête avec lui."
+      },
+      "one": "actif s'arrête avec lui",
+      "other": "actifs s'arrêtent avec lui"
+    },
+    "atLeast": "au moins {count}",
+    "firstTitle": "À protéger en premier",
+    "firstSub": "Les actifs dont l'arrêt en touche le plus d'autres.",
+    "touched": {
+      "one": "{count} touché",
+      "other": "{count} touchés"
+    },
     "legendCrit": {
       "critical": "Criticité critique",
       "high": "Criticité élevée",
@@ -2039,14 +2070,6 @@
     "depAdded": "Dépendance ajoutée.",
     "depAddFailed": "La dépendance n'a pas pu être ajoutée.",
     "depRemoveFailed": "La dépendance n'a pas pu être retirée.",
-    "listCaption": "Actifs et dépendances",
-    "colAsset": "Actif",
-    "colCrit": "Criticité",
-    "colExposed": "Exposé",
-    "colUp": "Dépend de",
-    "colDown": "Alimente",
-    "yes": "Oui",
-    "no": "Non",
     "pathsNoEdges": "Aucune dépendance n'est encore cartographiée : un chemin suit les dépendances entre actifs. Ajoutez-les depuis un actif.",
     "addDeps": "Ajouter des dépendances",
     "pathN": "Chemin {n}",

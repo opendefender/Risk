@@ -6,14 +6,12 @@
 // Topology on the October 2026 redesign (#907): how assets depend on each
 // other and which routes lead from the internet to a critical asset.
 //
-// The design's frame (grid canvas, legend below, side panel with exposure
-// paths or the selected node) around our graph engine, which keeps zoom and
-// pan, dragging, the Topologie / Univers layouts, colour by criticality or
-// exposure, zone and criticality filters, the compromise chain, dependency
-// editing and SVG / PNG export. Added per the owner's review (D-069 D): search
-// and centre on an asset, labels that adapt to zoom and appear on hover and
-// selection, the neighbourhood isolated on selection, and a list view of the
-// same data for keyboard and screen-reader users.
+// Two views of the same graph (#1946). Layers sorts assets from the people to the
+// data and shows what stops with a selected one; it is made of buttons, so it is
+// also the keyboard and screen-reader way through the topology. Universe is the
+// force layout on a canvas, with zoom, pan and dragging. Search, filters, colour
+// by criticality or exposure, exposure paths, the compromise chain, dependency
+// editing and SVG / PNG export work in both.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -47,7 +45,6 @@ import {
   reheat,
   tick,
   type LaidOutNode,
-  type LayoutMode,
   type LayoutState,
 } from './forceLayout';
 import { downloadPng, downloadSvg } from './topologyExport';
@@ -56,6 +53,7 @@ import {
   TOPOLOGY_EDGE_TYPES,
   type ColorMode,
   type CompromiseChain,
+  type TopologyEdge,
   type TopologyEdgeType,
   type TopologyNode,
 } from './topologyTypes';
@@ -67,8 +65,9 @@ import {
   type Highlight,
   type LabelCandidate,
 } from './topologyModel';
-import { DependencyEditor, NodePanel, PathsPanel } from './TopologyPanel';
-import { TopologyList } from './TopologyList';
+import { DependencyEditor, FirstPanel, NodePanel, PathsPanel } from './TopologyPanel';
+import { LayersView } from './LayersView';
+import { impactCounts, reach, type LayersLayout } from './layerModel';
 import { ExposureDeclareDialog } from './ExposureDeclareDialog';
 import { AssetViews } from '../../shared/pageViews';
 
@@ -90,7 +89,9 @@ function resolveColor(cssVar: string, root: HTMLElement): string {
   return resolved || getComputedStyle(root).getPropertyValue('--fg-muted').trim();
 }
 
-type View = 'graph' | 'list';
+type View = 'layers' | 'universe';
+
+const NONE: ReadonlySet<string> = new Set();
 
 export default function TopologyView() {
   const { t } = useI18n();
@@ -99,6 +100,7 @@ export default function TopologyView() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const layoutRef = useRef<LayoutState | null>(null);
+  const layersRef = useRef<LayersLayout | null>(null);
   const rafRef = useRef<number | null>(null);
   // The camera lives in a ref: it changes on every wheel or drag event, and a
   // render per event would be the whole frame budget.
@@ -109,9 +111,8 @@ export default function TopologyView() {
   // caught the graph before it spread and left it small in a corner.
   const userCamRef = useRef(false);
 
-  const [view, setView] = useState<View>('graph');
+  const [view, setView] = useState<View>('layers');
   const [colorMode, setColorMode] = useState<ColorMode>('criticality');
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('zones');
   const [zoneFilter, setZoneFilter] = useState('');
   // Unticking a level drops those assets and every edge ending on one.
   const [critFilter, setCritFilter] = useState<Set<string>>(new Set(CRITS));
@@ -161,7 +162,28 @@ export default function TopologyView() {
   );
   const visibleCount = useMemo(() => nodes.filter(visible).length, [nodes, visible]);
 
-  const highlight: Highlight | null = useMemo(() => {
+  const shownNodes = useMemo(() => nodes.filter(visible), [nodes, visible]);
+  const impact = useMemo(() => impactCounts(nodes, edges), [nodes, edges]);
+  const hit = useMemo(
+    () => (selectedId ? reach(edges, selectedId, 'dependents') : NONE),
+    [edges, selectedId],
+  );
+  const needs = useMemo(
+    () => (selectedId ? reach(edges, selectedId, 'needs') : NONE),
+    [edges, selectedId],
+  );
+  const first = useMemo(
+    () =>
+      nodes
+        .map((n) => ({ id: n.id, name: n.name, count: impact.get(n.id) ?? 0 }))
+        .filter((n) => n.count > 0)
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+        .slice(0, 5),
+    [nodes, impact],
+  );
+
+  // What the user asked to follow: a compromise chain or exposure paths.
+  const route: Highlight | null = useMemo(() => {
     const chainSet = chain
       ? {
           nodes: new Set<string>([
@@ -182,10 +204,13 @@ export default function TopologyView() {
             : pathsOn
               ? paths
               : null,
-      selectedId,
       edges,
     });
-  }, [chain, paths, activePath, previewPath, pathsOn, selectedId, edges]);
+  }, [chain, paths, activePath, previewPath, pathsOn, edges]);
+  const highlight = useMemo(
+    () => route ?? highlightFor({ selectedId, edges }),
+    [route, selectedId, edges],
+  );
 
   const colorOf = useCallback(
     (n: TopologyNode): string => {
@@ -214,7 +239,7 @@ export default function TopologyView() {
   // --- build / rebuild the layout when the data or the filters change -------
   useEffect(() => {
     const wrap = wrapRef.current;
-    if (!wrap || nodes.length === 0 || view !== 'graph') {
+    if (!wrap || nodes.length === 0 || view !== 'universe') {
       layoutRef.current = null;
       return;
     }
@@ -226,11 +251,11 @@ export default function TopologyView() {
       ve,
       wrap.clientWidth || 900,
       wrap.clientHeight || 520,
-      layoutMode,
+      'universe',
     );
     userCamRef.current = false;
     fitToView();
-  }, [nodes, edges, visible, layoutMode, view, fitToView]);
+  }, [nodes, edges, visible, view, fitToView]);
 
   // --- render loop ----------------------------------------------------------
   useEffect(() => {
@@ -456,6 +481,10 @@ export default function TopologyView() {
     );
   };
 
+  const onLayersLayout = useCallback((l: LayersLayout) => {
+    layersRef.current = l;
+  }, []);
+
   /** Select a node and bring it to the middle of the canvas. */
   const select = (id: string, edit = false) => {
     setSelectedId(id);
@@ -471,28 +500,28 @@ export default function TopologyView() {
       cam.y = wrap.clientHeight / 2 - n.y * cam.k;
     }
   };
-  const showFromList = (id: string) => {
+  const showAsset = (id: string) => {
     const n = byId.get(id);
     if (n && !visible(n)) {
       setZoneFilter('');
       setCritFilter(new Set(CRITS));
     }
-    setView('graph');
-    // Wait one frame for the layout to exist, then centre.
+    // Wait for a filter change to rebuild the layout, then centre.
     requestAnimationFrame(() => requestAnimationFrame(() => select(id)));
   };
 
   // --- export ---------------------------------------------------------------
   const doExport = async (format: 'svg' | 'png') => {
-    const st = layoutRef.current;
+    const st = view === 'layers' ? exportable(layersRef.current, edges) : layoutRef.current;
     if (!st) return;
     const root = document.documentElement;
     const colors = new Map<string, string>();
     for (const n of st.nodes) colors.set(n.id, resolveColor(colorOf(n.node), root));
     const opts = {
       colorOf: (id: string) => colors.get(id) ?? resolveColor('var(--fg-muted)', root),
-      highlighted: highlight?.nodes,
-      highlightedEdges: highlight?.edges,
+      ...(view === 'layers' && !route && selectedId
+        ? litBySelection(selectedId, hit, needs, edges)
+        : { highlighted: highlight?.nodes, highlightedEdges: highlight?.edges }),
       background: resolveColor('var(--surface-1)', root),
       ink: resolveColor('var(--fg-primary)', root),
       title: `${t('topology.title')} — ${st.nodes.length}`,
@@ -585,14 +614,14 @@ export default function TopologyView() {
           results={results}
           onPick={(id) => {
             setQuery('');
-            showFromList(id);
+            showAsset(id);
           }}
         />
         <Tabs
           id="topo-view"
           items={[
-            { id: 'graph', label: t('topology.graph') },
-            { id: 'list', label: t('topology.list') },
+            { id: 'layers', label: t('topology.layers') },
+            { id: 'universe', label: t('topology.universe') },
           ]}
           value={view}
           onChange={(v) => setView(v as View)}
@@ -616,8 +645,6 @@ export default function TopologyView() {
           }
         >
           <DisplaySettings
-            layoutMode={layoutMode}
-            setLayoutMode={setLayoutMode}
             colorMode={colorMode}
             setColorMode={setColorMode}
             zones={zones}
@@ -646,12 +673,26 @@ export default function TopologyView() {
                 <p className="m-0 text-sm text-ink-soft">{t('topology.empty')}</p>
                 <p className="m-0 text-[12px] text-ink-muted">{t('topology.emptyHint')}</p>
               </div>
-            ) : view === 'list' ? (
-              <TopologyList
-                nodes={nodes.filter(visible)}
+            ) : view === 'layers' ? (
+              <LayersView
+                nodes={shownNodes}
                 edges={edges}
-                nameOf={nameOf}
-                onShow={showFromList}
+                impact={impact}
+                selectedId={selectedId}
+                hit={hit}
+                needs={needs}
+                route={route}
+                colorOf={colorOf}
+                exposedMark={EXPOSED_MARK}
+                onSelect={(id) => {
+                  setSelectedId(id);
+                  setActivePath(null);
+                  setPathsOn(false);
+                  setEditOnOpen(false);
+                  // A chain belongs to the asset it starts from.
+                  if (id !== chainOrigin) setChainOrigin(null);
+                }}
+                onLayout={onLayersLayout}
               />
             ) : (
               <div className="relative">
@@ -716,22 +757,33 @@ export default function TopologyView() {
                 </span>
               )}
               <span className="flex-1" />
-              {TOPOLOGY_EDGE_TYPES.map((ty) => (
-                <span key={ty} className="flex items-center gap-1.5">
-                  <svg width="22" height="6" aria-hidden="true">
-                    <line
-                      x1="0"
-                      y1="3"
-                      x2="22"
-                      y2="3"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeDasharray={EDGE_DASH[ty].join(' ') || undefined}
-                    />
-                  </svg>
-                  {t(`topology.rel.${ty}`)}
-                </span>
-              ))}
+              {view === 'layers' ? (
+                route ? (
+                  <LineKey label={t('topology.legendRoute')} />
+                ) : (
+                  <>
+                    <LineKey label={t('topology.legendHit')} />
+                    <LineKey label={t('topology.legendNeeds')} dashed />
+                  </>
+                )
+              ) : (
+                TOPOLOGY_EDGE_TYPES.map((ty) => (
+                  <span key={ty} className="flex items-center gap-1.5">
+                    <svg width="22" height="6" aria-hidden="true">
+                      <line
+                        x1="0"
+                        y1="3"
+                        x2="22"
+                        y2="3"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeDasharray={EDGE_DASH[ty].join(' ') || undefined}
+                      />
+                    </svg>
+                    {t(`topology.rel.${ty}`)}
+                  </span>
+                ))
+              )}
             </div>
           )}
         </section>
@@ -741,6 +793,7 @@ export default function TopologyView() {
             <NodePanel
               key={selected.id as string}
               startEditing={editOnOpen}
+              impact={{ count: hit.size, atLeast: !!data?.truncated }}
               node={selected}
               zoneLabel={zoneLabel(selected.zone as string)}
               slug={selected.slug ?? ''}
@@ -801,37 +854,40 @@ export default function TopologyView() {
               <BlockSkeleton lines={5} height={28} />
             </div>
           ) : data ? (
-            <PathsPanel
-              paths={paths}
-              infoOf={(id) => {
-                const n = byId.get(id);
-                return {
-                  name: n?.name ?? id.slice(0, 8),
-                  kev: n?.kev_count ?? 0,
-                  vulns: n?.vuln_count ?? 0,
-                };
-              }}
-              anyExposed={anyExposed}
-              anyEdges={edges.length > 0}
-              canEdit={canEdit}
-              activeIndex={activePath}
-              onPick={(i) => {
-                setActivePath(i);
-                setChainOrigin(null);
-              }}
-              onPreview={setPreviewPath}
-              onDeclare={() => setDeclaring(true)}
-              onAddDependencies={() => {
-                // Start from the most critical asset: that is where a missing
-                // dependency hides the most.
-                const first = [...nodes].sort(
-                  (a, b) =>
-                    (CRIT_WEIGHT[(b.criticality ?? 'LOW') as string] ?? 0) -
-                    (CRIT_WEIGHT[(a.criticality ?? 'LOW') as string] ?? 0),
-                )[0];
-                if (first) select(first.id as string, true);
-              }}
-            />
+            <div className="grid gap-4">
+              {first.length > 0 && <FirstPanel items={first} onSelect={showAsset} />}
+              <PathsPanel
+                paths={paths}
+                infoOf={(id) => {
+                  const n = byId.get(id);
+                  return {
+                    name: n?.name ?? id.slice(0, 8),
+                    kev: n?.kev_count ?? 0,
+                    vulns: n?.vuln_count ?? 0,
+                  };
+                }}
+                anyExposed={anyExposed}
+                anyEdges={edges.length > 0}
+                canEdit={canEdit}
+                activeIndex={activePath}
+                onPick={(i) => {
+                  setActivePath(i);
+                  setChainOrigin(null);
+                }}
+                onPreview={setPreviewPath}
+                onDeclare={() => setDeclaring(true)}
+                onAddDependencies={() => {
+                  // Start from the most critical asset: that is where a missing
+                  // dependency hides the most.
+                  const top = [...nodes].sort(
+                    (a, b) =>
+                      (CRIT_WEIGHT[(b.criticality ?? 'LOW') as string] ?? 0) -
+                      (CRIT_WEIGHT[(a.criticality ?? 'LOW') as string] ?? 0),
+                  )[0];
+                  if (top) select(top.id as string, true);
+                }}
+              />
+            </div>
           ) : null}
         </div>
       </div>
@@ -949,8 +1005,6 @@ function SearchBox({
 /* ------------------------------------------------------- display popover */
 
 function DisplaySettings({
-  layoutMode,
-  setLayoutMode,
   colorMode,
   setColorMode,
   zones,
@@ -959,8 +1013,6 @@ function DisplaySettings({
   critFilter,
   setCritFilter,
 }: {
-  layoutMode: LayoutMode;
-  setLayoutMode: (m: LayoutMode) => void;
   colorMode: ColorMode;
   setColorMode: (m: ColorMode) => void;
   zones: { key?: string; label?: string; count?: number }[];
@@ -973,17 +1025,6 @@ function DisplaySettings({
   const group = 'text-[10.5px] font-medium text-ink-muted mb-1.5';
   return (
     <div className="grid gap-3 p-3 w-[300px]" data-testid="topo-display">
-      <div>
-        <div className={group}>{t('topology.layout')}</div>
-        <div className="flex gap-1.5">
-          <Opt on={layoutMode === 'zones'} onClick={() => setLayoutMode('zones')}>
-            {t('topology.layoutZones')}
-          </Opt>
-          <Opt on={layoutMode === 'universe'} onClick={() => setLayoutMode('universe')}>
-            {t('topology.layoutUniverse')}
-          </Opt>
-        </div>
-      </div>
       <div>
         <div className={group}>{t('topology.color')}</div>
         <div className="flex gap-1.5">
@@ -1036,6 +1077,79 @@ function DisplaySettings({
       )}
     </div>
   );
+}
+
+function LineKey({ label, dashed = false }: { label: string; dashed?: boolean }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <svg width="22" height="6" aria-hidden="true">
+        <line
+          x1="1"
+          y1="3"
+          x2="21"
+          y2="3"
+          stroke={dashed ? 'var(--fg-secondary)' : 'var(--graph-edge-active)'}
+          strokeWidth={dashed ? 1.5 : 2}
+          strokeDasharray={dashed ? '2 5' : undefined}
+          strokeLinecap="round"
+        />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
+/** The layered layout in the shape the exporter draws. */
+function exportable(
+  layout: LayersLayout | null,
+  edges: readonly TopologyEdge[],
+): LayoutState | null {
+  if (!layout) return null;
+  const nodes: LaidOutNode[] = layout.placed.map(({ node, x, y, size }) => ({
+    id: node.id,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    fixed: true,
+    zone: node.zone,
+    r: size / 2,
+    node,
+  }));
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return {
+    nodes,
+    byId,
+    edges: edges.flatMap((edge) => {
+      const source = byId.get(edge.source);
+      const target = byId.get(edge.target);
+      return source && target ? [{ id: edge.id, source, target, edge }] : [];
+    }),
+    zoneAnchors: new Map(),
+    alpha: 0,
+    mode: 'universe',
+  };
+}
+
+function litBySelection(
+  id: string,
+  hit: ReadonlySet<string>,
+  needs: ReadonlySet<string>,
+  edges: readonly TopologyEdge[],
+) {
+  const inside = (set: ReadonlySet<string>, x: string) => x === id || set.has(x);
+  return {
+    highlighted: new Set([id, ...hit, ...needs]),
+    highlightedEdges: new Set(
+      edges
+        .filter(
+          (e) =>
+            (inside(hit, e.source) && inside(hit, e.target)) ||
+            (inside(needs, e.source) && inside(needs, e.target)),
+        )
+        .map((e) => e.id),
+    ),
+  };
 }
 
 function Opt({

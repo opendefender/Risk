@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // Topology on the redesign (#907): exposure paths, node panel, search, the
-// list view, and the pure helpers behind them.
+// layers (#1946), and the pure helpers behind them.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
@@ -276,16 +276,54 @@ describe('#907 — topology page', () => {
     );
   });
 
-  it('the list view gives the same graph as a table', async () => {
+  it('opens on the layers, and has no list any more (#1946)', async () => {
     renderPage();
-    await screen.findAllByTestId('topo-path');
-    fireEvent.click(screen.getByRole('tab', { name: 'Liste' }));
-    const table = await screen.findByTestId('topo-list');
-    const api = within(table).getByRole('rowheader', { name: 'API banque mobile' }).closest('tr');
-    expect(api).toHaveTextContent('Base clients');
-    expect(api).toHaveTextContent('Pare-feu périmétrique');
-    // Critical first.
-    expect(within(table).getAllByRole('rowheader')[0]).toHaveTextContent(/Base clients|Contrôleur/);
+    expect(await screen.findByTestId('topo-layers')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((el) => el.textContent)).toEqual(['Couches', 'Univers']);
+    expect(screen.getByRole('tab', { name: 'Couches' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Univers' }));
+    expect(await screen.findByTestId('topo-canvas')).toBeInTheDocument();
+  });
+
+  it('selecting an asset lights its whole chain and counts what stops with it', async () => {
+    renderPage();
+    const db = await screen.findByRole('button', {
+      name: 'Base clients, Serveur, criticité Critique, 1 lien',
+    });
+    fireEvent.click(db);
+    expect(db).toHaveAttribute('aria-pressed', 'true');
+    // The firewall is two links away; the domain controller is not in the chain.
+    const lit = (name: RegExp) => screen.getByRole('button', { name }).dataset.lit;
+    expect(lit(/^API banque mobile,/)).toBe('true');
+    expect(lit(/^Pare-feu périmétrique,/)).toBe('true');
+    expect(lit(/^Contrôleur de domaine AD,/)).toBe('false');
+    expect(await screen.findByTestId('topo-impact')).toHaveTextContent(
+      "2actifs s'arrêtent avec lui",
+    );
+    // A second click lets go.
+    fireEvent.click(db);
+    expect(lit(/^Contrôleur de domaine AD,/)).toBe('true');
+    expect(screen.queryByTestId('topo-node')).toBeNull();
+  });
+
+  it('says "au moins" when the estate is cut', async () => {
+    topology = { ...(topology as object), truncated: true, node_limit: 4 };
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /^Base clients,/ }));
+    expect(await screen.findByTestId('topo-impact')).toHaveTextContent('au moins 2');
+  });
+
+  it('lists the assets to protect first, and opens the one picked', async () => {
+    renderPage();
+    const first = await screen.findByTestId('topo-first');
+    const rows = within(first).getAllByRole('button');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      'Base clients2 touchés',
+      'API banque mobile1 touché',
+      'Contrôleur de domaine AD1 touché',
+    ]);
+    fireEvent.click(rows[0]);
+    expect(await screen.findByTestId('topo-node')).toHaveTextContent('Base clients');
   });
 
   it('an empty estate says what to do', async () => {
