@@ -118,6 +118,18 @@ func TestFinancialScope_RegisterAndFinancialAgree_Postgres(t *testing.T) {
 		want := 10_000_000 + crq.DefaultReference().For("medium")
 		assert.InDelta(t, want, fin.TotalALE.XAF, 0.01, "closed risks are out of the portfolio ALE")
 		assert.InDelta(t, fin.TotalALE.XAF, *register.Active.ALEXAF, 0.01, "both screens show one exposure")
+
+		// #1867: a risk quantified only by its loss components is valued by its
+		// composed SLE on both screens, read from the real columns.
+		comp := newRisk(tenant, "open-components", "critical")
+		comp.FinesXAF, comp.DowntimeHours, comp.HourlyDowntimeCostXAF, comp.ARO = v(2_000_000), v(8), v(250_000), v(0.5)
+		require.NoError(t, tx.Create(comp).Error)
+
+		register, fin = both(t, repo, tenant)
+		require.NotNil(t, register.Active.ALEXAF)
+		want += 2_000_000 // (2 M + 8 h × 250 k) × 0.5, not the 50 M reference
+		assert.InDelta(t, want, fin.TotalALE.XAF, 0.01)
+		assert.InDelta(t, fin.TotalALE.XAF, *register.Active.ALEXAF, 0.01, "component-only risk: one exposure")
 		return rollback
 	})
 	require.ErrorIs(t, err, rollback)
@@ -132,4 +144,6 @@ func TestFinancialScope_NilTenant_Unauthorized(t *testing.T) {
 	assert.ErrorIs(t, err, domain.ErrUnauthorized)
 	_, err = repo.TopRisksByScore(context.Background(), uuid.Nil, 10)
 	assert.ErrorIs(t, err, domain.ErrUnauthorized)
+	_, err = repo.ListRisksForFinancial(context.Background(), uuid.Nil)
+	assert.ErrorIs(t, err, domain.ErrUnauthorized, "#1867: no query with a zero tenant")
 }

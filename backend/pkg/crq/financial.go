@@ -241,15 +241,9 @@ func (q *Quantifier) assessCore(in FinancialInputs, criticality string) Financia
 		aro = *in.ARO
 	}
 
-	// 4. Annualized loss. Reuse the canonical ALE (explicit SLE×ARO or reference)
-	//    so per-risk figures stay consistent with the rest of the app.
-	aleXAF, aleBasis := q.ALEXAF(in.SLEXAF, in.ARO, criticality)
-	// When SLE was composed (not explicit) but we do have an ARO, annualize the
-	// composed SLE rather than falling back to the reference band.
-	if aleBasis == BasisReference && aro > 0 && sleXAF > 0 {
-		aleXAF = round2(sleXAF * aro)
-		aleBasis = BasisExplicit
-	}
+	// 4. Annualized loss: the one per-risk ALE definition (AnnualLoss), so the
+	//    register and the financial screens value a risk the same way (#1867).
+	aleXAF, aleBasis := q.annualLoss(in, sleXAF, criticality)
 	// Annualized worst/average loss preserve the single-event loss-band ratio
 	// applied to ALE. For explicit/composed risks this equals worst×ARO /
 	// avg×ARO; for reference-only risks (no ARO) it keeps a sensible envelope
@@ -292,6 +286,33 @@ func (q *Quantifier) assessCore(in FinancialInputs, criticality string) Financia
 		ROSI:            rosi,
 		ROSIComputable:  rosiOK,
 	}
+}
+
+// AnnualLoss is a risk's annual loss expectancy (XAF) from its full monetary
+// drivers: the explicit SLE × ARO; else the SLE composed from the loss
+// components (downtime + fines + data loss + other) × ARO; else the reference
+// band for the criticality (× ARO when an ARO is given, as the assessment has
+// always done). It is the ALE every assessment carries, exposed on its own so
+// GET /risks/summary and the register rows, which do not need the rest of the
+// model, give the figure GET /financial/summary gives (#1867). ALEXAF alone
+// ignores the components and would value a component-only risk at the
+// reference amount.
+func (q *Quantifier) AnnualLoss(in FinancialInputs, criticality string) (float64, Basis) {
+	downtime := DowntimeCostXAF(in.DowntimeHours, in.HourlyDowntimeCostXAF)
+	sleXAF, _ := q.effectiveSLE(in, downtime, criticality)
+	return q.annualLoss(in, sleXAF, criticality)
+}
+
+// annualLoss annualizes an already-resolved effective SLE. The canonical ALE
+// (explicit SLE × ARO, or reference) wins; when it fell back to the reference
+// but an ARO is known, the effective SLE (composed or reference) is annualized
+// instead.
+func (q *Quantifier) annualLoss(in FinancialInputs, sleXAF float64, criticality string) (float64, Basis) {
+	aleXAF, basis := q.ALEXAF(in.SLEXAF, in.ARO, criticality)
+	if basis == BasisReference && in.ARO != nil && *in.ARO > 0 && sleXAF > 0 {
+		return round2(sleXAF * *in.ARO), BasisExplicit
+	}
+	return aleXAF, basis
 }
 
 // effectiveSLE resolves the single-loss expectancy: an explicit figure wins;

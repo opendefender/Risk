@@ -168,6 +168,10 @@ func TestRiskRegister_Postgres(t *testing.T) {
 			for _, in := range inputs {
 				if in.HasLossFigures {
 					quantified++
+					// #1867: the component itself is returned, so the register
+					// composes the SLE as GET /financial/summary does.
+					require.NotNil(t, in.FinesXAF)
+					assert.InDelta(t, 5000, *in.FinesXAF, 0.001)
 				}
 			}
 			assert.Equal(t, 1, quantified)
@@ -245,6 +249,8 @@ func TestRiskRegister_Postgres(t *testing.T) {
 			_, err = repo.CountActive(ctx, uuid.Nil)
 			require.ErrorIs(t, err, domain.ErrUnauthorized)
 			_, err = repo.ActiveExposureInputs(ctx, uuid.Nil)
+			require.ErrorIs(t, err, domain.ErrUnauthorized)
+			_, err = repo.ListRisksForFinancial(ctx, uuid.Nil)
 			require.ErrorIs(t, err, domain.ErrUnauthorized)
 		})
 

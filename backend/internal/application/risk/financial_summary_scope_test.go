@@ -76,7 +76,11 @@ func (r *sharedRegister) ActiveExposureInputs(_ context.Context, tenant uuid.UUI
 	out := make([]domain.RiskExposureInput, len(rs))
 	for i := range rs {
 		out[i] = domain.RiskExposureInput{SLEXAF: rs[i].SLEXAF, ARO: rs[i].ARO,
-			Criticality: domain.CriticalityLevel(rs[i].Criticality), HasLossFigures: rs[i].HasLossFigures()}
+			Criticality: domain.CriticalityLevel(rs[i].Criticality),
+			FinesXAF:    rs[i].FinesXAF, DataLossCostXAF: rs[i].DataLossCostXAF,
+			OtherDirectCostXAF: rs[i].OtherDirectCostXAF, DowntimeHours: rs[i].DowntimeHours,
+			HourlyDowntimeCostXAF: rs[i].HourlyDowntimeCostXAF,
+			HasLossFigures:        rs[i].HasLossFigures()}
 	}
 	return out, nil
 }

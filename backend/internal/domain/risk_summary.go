@@ -40,11 +40,20 @@ type RiskActiveSummary struct {
 	DataStatus string `json:"data_status,omitempty"`
 }
 
-// RiskExposureInput is what the per-risk ALE is computed from.
+// RiskExposureInput is what the per-risk ALE is computed from: the explicit
+// SLE and ARO, and the loss components the SLE is composed from when there is
+// no explicit SLE (#1867), so the register values a risk as
+// GET /financial/summary does.
 type RiskExposureInput struct {
 	SLEXAF      *float64
 	ARO         *float64
 	Criticality CriticalityLevel
+	// SLE components (XAF, downtime in hours); nil when not entered.
+	FinesXAF              *float64
+	DataLossCostXAF       *float64
+	OtherDirectCostXAF    *float64
+	DowntimeHours         *float64
+	HourlyDowntimeCostXAF *float64
 	// HasLossFigures is Risk.HasLossFigures: the risk carries loss figures of
 	// its own rather than the reference model's.
 	HasLossFigures bool

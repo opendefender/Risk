@@ -499,7 +499,13 @@ func (r *GormRiskRepository) CountFinancialCoverage(ctx context.Context, tenantI
 	return int(res.Total), int(res.Quantified), err
 }
 
+// ListRisksForFinancial (documented above SearchByText) refuses tenantID ==
+// uuid.Nil (401) before any query: a zero tenant is unauthenticated, never
+// "no filter" (#1867).
 func (r *GormRiskRepository) ListRisksForFinancial(ctx context.Context, tenantID uuid.UUID) ([]domain.Risk, error) {
+	if tenantID == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("tenant required")
+	}
 	var risks []domain.Risk
 	err := r.db.WithContext(ctx).
 		Where("tenant_id = ?", tenantID).
