@@ -507,23 +507,16 @@ func main() {
 	// Ils respectent les interfaces définies dans core/ports
 	theHiveAdapter := thehive.NewTheHiveAdapter(cfg.Integrations.TheHive)
 
-	// Get organization ID for SyncEngine (multi-tenant scoping - Rule 1)
-	// In a multi-tenant setup, there would be one SyncEngine per organization
-	// For now, we use the default organization from environment or placeholder
-	organizationID := os.Getenv("SYNC_ORGANIZATION_ID")
-	if organizationID == "" {
-		// Fall back to first organization in DB or placeholder
-		// TODO: In production, each organization should have its own SyncEngine instance
-		organizationID = "550e8400-e29b-41d4-a716-446655440000" // Default placeholder
-		log.Println("Warning: SYNC_ORGANIZATION_ID not set, using default placeholder. Set this env var for proper multi-tenant operation.")
+	// The incident sync runs for one configured organization, and only when the
+	// incident source is enabled (#1863). Without both it stays off instead of
+	// polling every minute for a placeholder organization that does not exist.
+	if syncOrgID, reason := workers.IncidentSyncOrganization(cfg.Integrations.TheHive.Enabled, os.Getenv("SYNC_ORGANIZATION_ID")); reason != "" {
+		zeroLogger.Info().Str("reason", reason).Msg("incident sync disabled")
+	} else {
+		syncEngine := workers.NewSyncEngine(theHiveAdapter, syncOrgID)
+		syncEngine.Start(context.Background())
+		zeroLogger.Info().Str("organization_id", syncOrgID).Msg("incident sync started")
 	}
-
-	// Initialisation du Moteur de Synchro (Background Worker)
-	// Il tourne indépendamment de l'API HTTP
-	syncEngine := workers.NewSyncEngine(theHiveAdapter, organizationID)
-	syncEngine.Start(context.Background())
-
-	log.Println("OpenDefender SyncEngine started in background")
 
 	// =========================================================================
 	// 4. WEB SERVER SETUP (Fiber)
@@ -1107,6 +1100,7 @@ func main() {
 	api.Post("/auth/password/check", authLimits.Check, passwordHandler.CheckPassword)
 
 	// --- OAuth2 Routes ---
+	api.Get("/auth/oauth2/providers", handlers.OAuth2Providers)
 	api.Get("/auth/oauth2/login/:provider", handlers.OAuth2Login)
 	api.Get("/auth/oauth2/callback/:provider", handlers.OAuth2Callback)
 

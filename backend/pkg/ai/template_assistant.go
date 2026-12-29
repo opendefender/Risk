@@ -66,6 +66,7 @@ func (a *TemplateAssistant) SuggestTreatmentPlan(_ context.Context, in RiskConte
 			FormatFCFA(in.ALEXAF))
 	}
 
+	theme := matchTreatmentTheme(in)
 	actions := []TreatmentPlanAction{}
 	switch strategy {
 	case "accept":
@@ -75,15 +76,28 @@ func (a *TemplateAssistant) SuggestTreatmentPlan(_ context.Context, in RiskConte
 			Priority:    "low",
 		})
 	default:
+		// The measures follow what the risk is about (#1863). With no theme
+		// recognised the plan names none rather than guessing: a generic list of
+		// technical controls read as advice for risks it had nothing to do with.
+		likelihood := tr(in.Locale,
+			"Identifier les causes de ce risque et, dans votre référentiel, les contrôles préventifs qui y répondent ; les rattacher au risque.",
+			"Identify what causes this risk and, in your framework, the preventive controls that address it; map them to the risk.")
+		impact := tr(in.Locale,
+			"Définir comment détecter que le risque se réalise et comment en limiter les conséquences (mode dégradé, reprise, communication).",
+			"Define how to detect that the risk occurs and how to limit its consequences (degraded mode, recovery, communication).")
+		if theme != nil {
+			likelihood = tr(in.Locale, theme.likelihoodFR, theme.likelihoodEN)
+			impact = tr(in.Locale, theme.impactFR, theme.impactEN)
+		}
 		actions = append(actions,
 			TreatmentPlanAction{
 				Title:       tr(in.Locale, "Réduire la probabilité", "Reduce likelihood"),
-				Description: tr(in.Locale, "Renforcer les contrôles préventifs (durcissement, MFA, segmentation, gestion des correctifs) sur l'actif concerné.", "Strengthen preventive controls (hardening, MFA, segmentation, patch management) on the affected asset."),
+				Description: likelihood,
 				Priority:    ternary(crit == "critical" || crit == "high", "high", "medium"),
 			},
 			TreatmentPlanAction{
 				Title:       tr(in.Locale, "Réduire l'impact", "Reduce impact"),
-				Description: tr(in.Locale, "Mettre en place des mesures de détection et de résilience (journalisation, sauvegardes, plan de réponse).", "Put detection and resilience measures in place (logging, backups, response plan)."),
+				Description: impact,
 				Priority:    "medium",
 			},
 			TreatmentPlanAction{
@@ -97,6 +111,18 @@ func (a *TemplateAssistant) SuggestTreatmentPlan(_ context.Context, in RiskConte
 	rationale := tr(in.Locale,
 		"Stratégie déduite de la criticité et du score du risque, en cohérence avec le moteur de score P×I×criticité.",
 		"Strategy derived from the risk's criticality and score, consistent with the P×I×criticality score engine.")
+	if strategy != "accept" {
+		if theme != nil {
+			rationale += " " + fmt.Sprintf(tr(in.Locale,
+				"Mesures choisies d'après le titre et la description du risque (thème : %s).",
+				"Measures chosen from the risk's title and description (theme: %s)."),
+				tr(in.Locale, theme.labelFR, theme.labelEN))
+		} else {
+			rationale += " " + tr(in.Locale,
+				"Aucun thème reconnu dans le titre ni la description : le plan reste général. Une description plus précise donne des mesures plus ciblées.",
+				"No theme recognised in the title or description, so the plan stays general. A more precise description gives more targeted measures.")
+		}
+	}
 
 	return TreatmentPlan{
 		Summary:             strings.TrimSpace(summary),
