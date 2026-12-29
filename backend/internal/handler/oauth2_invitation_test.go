@@ -151,7 +151,7 @@ func TestOAuth2Providers_ListsOnlyTheConfiguredOnes(t *testing.T) {
 		want []string
 	}{
 		{nil, []string{}},
-		{&OAuth2Config{GoogleConfig: &oauth2.Config{}, GitHubConfig: &oauth2.Config{ClientID: "x"}}, []string{"github"}},
+		{&OAuth2Config{GoogleConfig: &oauth2.Config{}, GitHubConfig: &oauth2.Config{ClientID: "x", ClientSecret: "y"}}, []string{"github"}},
 	} {
 		oauth2Config = tc.cfg
 		resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/p", nil), -1)

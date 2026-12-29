@@ -278,6 +278,37 @@ func providerConfig(provider string) *oauth2.Config {
 	}
 }
 
+// oauthProviderOrder is the order the sign-in screen shows its buttons in.
+var oauthProviderOrder = []string{"google", "github", "azure"}
+
+// ConfiguredOAuthProviders lists the providers this deployment can actually
+// sign someone in with: those with a client ID and secret. Microsoft only counts
+// once it is pinned to one directory, since azureConfig blanks its client ID
+// otherwise.
+func ConfiguredOAuthProviders() []string {
+	out := []string{}
+	for _, p := range oauthProviderOrder {
+		cfg := providerConfig(p)
+		if cfg != nil && cfg.ClientID != "" && cfg.ClientSecret != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// OAuth2Providers answers which sign-in buttons the login screen should show
+// (#1863). It used to show Google, GitHub and Microsoft on every deployment,
+// and each one failed with "not configured" where the operator had set none of
+// them. Public by design: it names providers, never a client ID or secret.
+// SAML is listed as "saml2" when the operator configured it (#1045).
+func OAuth2Providers(c *fiber.Ctx) error {
+	providers := ConfiguredOAuthProviders()
+	if samlProvider != nil {
+		providers = append(providers, samlProviderName)
+	}
+	return c.JSON(fiber.Map{"providers": providers})
+}
+
 // OAuth2Login initiates the OAuth2 flow.
 //
 // Responds with a 302 straight to the provider rather than JSON holding a URL.

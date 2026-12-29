@@ -168,7 +168,12 @@ export const CreateRiskModal = ({
   }, [isOpen, fetchAssets]);
 
   // The live figure comes from the server, debounced at 300 ms.
-  const { data: preview } = useScorePreview({ scope: 'risk', probability, impact }, isOpen);
+  const previewQuery = useScorePreview({ scope: 'risk', probability, impact }, isOpen);
+  // #1863: the last good figure is kept while the next loads, so a preview
+  // that kept failing left the first number on screen whatever the pickers
+  // said. A failure now shows as one, never as a stale score.
+  const preview = previewQuery.isError ? undefined : previewQuery.data;
+  const previewStale = previewQuery.isPlaceholderData || previewQuery.isFetching;
 
   const handleClose = () => {
     reset();
@@ -353,15 +358,33 @@ export const CreateRiskModal = ({
           >
             <span
               className="mono text-[26px] font-semibold leading-none"
-              style={{ color: bandTextColor(band) }}
+              style={{ color: bandTextColor(band), opacity: previewStale ? 0.55 : 1 }}
+              aria-busy={previewStale}
             >
               {formatScoreOf30(locale, preview?.risk_score)}
             </span>
             <span className="flex-1 min-w-0 text-[12.5px] text-ink-soft">
               <span className="block">{t('risks.new.liveScore')}</span>
-              <span className="block text-[11.5px] text-ink-muted">
-                {t('risks.new.liveScoreHint')}
-              </span>
+              {previewQuery.isError ? (
+                <span
+                  className="block text-[11.5px] text-danger-text"
+                  role="alert"
+                  data-testid="create-risk-score-error"
+                >
+                  {t('risks.new.liveScoreError')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => void previewQuery.refetch()}
+                    className="font-semibold underline"
+                  >
+                    {t('risks.new.liveScoreRetry')}
+                  </button>
+                </span>
+              ) : (
+                <span className="block text-[11.5px] text-ink-muted">
+                  {t('risks.new.liveScoreHint')}
+                </span>
+              )}
             </span>
             {bandText && (
               <span

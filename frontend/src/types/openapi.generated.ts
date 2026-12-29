@@ -329,8 +329,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the configured OAuth2 providers
-         * @description The providers this deployment can sign in with, so a screen offers only those. Empty when the operator configured none.
+         * List the OAuth2 providers this deployment can sign in with
+         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory). The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
          */
         get: operations["oauth2Providers"];
         put?: never;
@@ -7099,7 +7099,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The configured providers */
+            /** @description Configured providers, possibly none */
             200: {
                 headers: {
                     [name: string]: unknown;

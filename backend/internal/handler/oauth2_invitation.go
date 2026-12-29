@@ -38,24 +38,6 @@ type OAuthInvitationAcceptor interface {
 // ConfigureOAuth2Invitations wires invitation acceptance through a provider.
 func ConfigureOAuth2Invitations(a OAuthInvitationAcceptor) { oauthInvitations = a }
 
-// OAuth2Providers lists the providers this deployment has configured, so a
-// screen offers only the ones that can work.
-//
-// GET /auth/oauth2/providers. Public: an invitee has no session. It says nothing
-// the sign-in redirects do not already say.
-func OAuth2Providers(c *fiber.Ctx) error {
-	configured := []string{}
-	for _, p := range []string{"google", "github", "azure"} {
-		if cfg := providerConfig(p); cfg != nil && cfg.ClientID != "" {
-			configured = append(configured, p)
-		}
-	}
-	if samlProvider != nil {
-		configured = append(configured, samlProviderName)
-	}
-	return c.JSON(fiber.Map{"providers": configured})
-}
-
 // acceptOAuthInvitation finishes a flow that carries an invitation.
 func acceptOAuthInvitation(c *fiber.Ctx, token string, identity appauth.OAuthIdentity, locale string) error {
 	if oauthInvitations == nil {
