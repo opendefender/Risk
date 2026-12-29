@@ -963,10 +963,12 @@ func main() {
 	patHandler := authhandler.NewPATHandler(patService, authAudit)
 
 	// Password reset use cases + handler.
-	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer)
+	// Neither half sets a password on an account that signs in through a provider.
+	requestResetUseCase := auth.NewRequestPasswordResetUseCase(userRepo, passwordResetRepo, securityMailer).
+		WithProviderLinks(oauthLinkRepo)
 	confirmResetUseCase := auth.NewConfirmPasswordResetUseCase(
 		userRepo, passwordResetRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
-	).WithLoginLockClearer(loginAttemptStore)
+	).WithLoginLockClearer(loginAttemptStore).WithProviderLinks(oauthLinkRepo)
 	passwordHandler := authhandler.NewPasswordHandler(
 		requestResetUseCase, confirmResetUseCase, passwordPolicy, appBaseURL, authAudit,
 	).WithChangePassword(auth.NewChangePasswordUseCase(
@@ -1009,9 +1011,9 @@ func main() {
 		WithTrustedDevices(deviceCookies)
 
 	// OAuth identity resolution: known link → verified-email link → provision.
-	// No provisioner is wired, so an identity with no OpenRisk account is refused
-	// rather than silently admitted — SSO here signs EXISTING members in, it does
-	// not create tenants. See internal/application/auth/oauth_link.go.
+	// An identity with no account is refused unless the operator allowed its
+	// domain: the provisioner is wired with the membership service (§5.10). SSO
+	// never creates a tenant. See internal/application/auth/oauth_link.go.
 	oauthResolveUseCase := auth.NewResolveOAuthIdentityUseCase(userRepo, oauthLinkRepo)
 	handlers.ConfigureOAuth2Resolver(oauthResolveUseCase, appBaseURL)
 
@@ -3094,7 +3096,21 @@ func main() {
 		// ask them. Without this the route guard would hold a newly joined
 		// colleague in front of a form about a tenant they cannot edit.
 		WithOnboarding(activationRepo).
+		WithSSOAccounts(oauthLinkRepo).
 		WithBaseURL(appBaseURL)
+	// #1165 — the two ways to get an account that signs in through a provider:
+	// accept an invitation with it, or hold an address on a domain the operator
+	// allowed. The second is off unless OAUTH2_ALLOWED_DOMAINS is set, and a
+	// half-made configuration stops the boot.
+	handlers.ConfigureOAuth2Invitations(membershipSvc)
+	domainProvisioner, err := membership.NewDomainProvisioner(context.Background(), membershipSvc, orgRepo,
+		os.Getenv("OAUTH2_ALLOWED_DOMAINS"), os.Getenv("OAUTH2_DEFAULT_ORGANIZATION"))
+	if err != nil {
+		log.Fatalf("FATAL: SSO account creation is misconfigured: %v", err)
+	}
+	if domainProvisioner != nil {
+		oauthResolveUseCase.WithProvisioner(domainProvisioner)
+	}
 	memberHandler := handlers.NewOrganizationMemberHandler(membershipSvc)
 
 	// Reading the organization and its member roster needs membership-read;

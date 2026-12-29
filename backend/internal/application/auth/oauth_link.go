@@ -76,6 +76,12 @@ var (
 	// ErrOAuthPasswordAccount — the address belongs to an account that signs in
 	// with a password. An account signs in one way, never both (#1150).
 	ErrOAuthPasswordAccount = errors.New("account signs in with a password")
+
+	// ErrOAuthIdentityChanged — the account already signs in through this
+	// provider, with another subject. The provider account was recreated, or the
+	// address was given to someone else; the two cannot be told apart here, and
+	// linking would hand the account to whoever holds the address now.
+	ErrOAuthIdentityChanged = errors.New("account is linked to another identity at this provider")
 )
 
 // OAuthProviderConflictError carries which provider already owns the address, so
@@ -102,6 +108,9 @@ type ResolveOAuthIdentityOutput struct {
 }
 
 // UserProvisioner creates an account for an identity that has none.
+//
+// It writes the user, its membership and its provider link in one transaction,
+// and returns ErrOAuthNoAccount for an identity it does not admit.
 //
 // Optional: when nil, an unknown identity is refused with ErrOAuthNoAccount
 // rather than silently admitted. Deployments that want SSO to be invite-only
@@ -143,6 +152,9 @@ func (uc *ResolveOAuthIdentityUseCase) WithProvisioner(p UserProvisioner) *Resol
 //
 //     If that account already signs in through a DIFFERENT provider, we stop and
 //     say so rather than quietly adding a second door to it.
+//
+//     If it is linked to another subject at the SAME provider, we stop as well:
+//     a recreated provider account and a reassigned address look alike.
 //
 //     If that account signs in with a password, we stop too (#1150). An account
 //     signs in one way: a password, or a provider. The address on a password
@@ -213,6 +225,9 @@ func (uc *ResolveOAuthIdentityUseCase) Execute(ctx context.Context, identity OAu
 				}
 			}
 		}
+		if len(others) > 0 {
+			return nil, ErrOAuthIdentityChanged
+		}
 
 		newLink := &domain.OAuthProvider{
 			UserID:         existing.ID,
@@ -242,19 +257,6 @@ func (uc *ResolveOAuthIdentityUseCase) Execute(ctx context.Context, identity OAu
 	user, err := uc.provisioner.ProvisionFromOAuth(ctx, identity)
 	if err != nil {
 		return nil, fmt.Errorf("failed to provision user: %w", err)
-	}
-
-	newLink := &domain.OAuthProvider{
-		UserID:         user.ID,
-		Provider:       identity.Provider,
-		ProviderUserID: identity.Subject,
-		Email:          email,
-	}
-	if user.DefaultOrgID != nil {
-		newLink.TenantID = *user.DefaultOrgID
-	}
-	if err := uc.links.Create(ctx, newLink); err != nil {
-		return nil, fmt.Errorf("failed to link provider: %w", err)
 	}
 
 	return &ResolveOAuthIdentityOutput{User: user, Linked: true, Provisioned: true}, nil
