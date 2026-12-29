@@ -25,6 +25,7 @@ import (
 
 	"github.com/crewjam/saml"
 	crewsamlsp "github.com/crewjam/saml/samlsp"
+	"github.com/rs/zerolog/log"
 
 	"github.com/opendefender/openrisk/internal/domain"
 )
@@ -143,8 +144,12 @@ func isSafeURL(u *url.URL) bool {
 // checkSigningCertificates refuses certificates no sign-in could be verified
 // with. The library reads them only when a response arrives, and one it cannot
 // read makes it refuse every response.
+//
+// Certificates that are all out of date are only reported: SAML sign-ins are
+// refused then, but time passing must not keep the whole product, and password
+// sign-in with it, from restarting.
 func checkSigningCertificates(idp *saml.EntityDescriptor, now time.Time) error {
-	valid := false
+	found, valid := false, false
 	for _, role := range idp.IDPSSODescriptors {
 		for _, key := range role.KeyDescriptors {
 			if key.Use != "" && key.Use != "signing" {
@@ -159,14 +164,18 @@ func checkSigningCertificates(idp *saml.EntityDescriptor, now time.Time) error {
 				if err != nil {
 					return fmt.Errorf("a signing certificate cannot be read: %w", err)
 				}
+				found = true
 				if !now.Before(cert.NotBefore) && !now.After(cert.NotAfter) {
 					valid = true
 				}
 			}
 		}
 	}
+	if !found {
+		return errors.New("the metadata has no signing certificate")
+	}
 	if !valid {
-		return errors.New("no signing certificate is valid today")
+		log.Error().Msg("saml: no signing certificate of the identity provider is valid today, so SAML sign-ins will be refused: replace SAML2_IDP_METADATA_FILE")
 	}
 	return nil
 }

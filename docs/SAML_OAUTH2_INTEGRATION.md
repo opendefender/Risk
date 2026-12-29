@@ -57,7 +57,7 @@ services:
 and set `SAML2_IDP_METADATA_FILE=/etc/openrisk/idp-metadata.xml` in `.env`.
 
 After a restart, the login screen shows *Company SSO (SAML)*. The backend refuses to start if
-the file is missing, is not identity provider metadata, has no signing certificate valid today or no
+the file is missing, is not identity provider metadata, has no readable signing certificate or no
 HTTPS sign-in address for the HTTP-Redirect binding, or if a required variable is missing.
 Our own metadata is then at `/api/v1/auth/saml2/metadata`.
 
@@ -78,7 +78,8 @@ started in the same browser, and never have been used. SHA-1 signatures are refu
 - **Sign-in starts from the login screen.** A tile in the provider's portal leads to an
   "expired session" message.
 - **One provider per deployment,** for all its organisations.
-- **Certificate change:** replace the metadata file and restart.
+- **Certificate change:** replace the metadata file and restart. Do it before the old
+  certificate expires: after that, SAML sign-ins are refused, and the backend logs it at boot.
 - **Not supported:** signed requests, encrypted assertions, single logout, SCIM, and roles or
   groups taken from the provider.
 

@@ -240,6 +240,15 @@ func TestMetadata_AsksForSignedAssertions(t *testing.T) {
 	require.NotContains(t, string(md), "HTTP-Artifact")
 }
 
+// An expired certificate does not stop the boot, and does not let anyone in.
+func TestVerify_RefusesAnExpiredCertificate(t *testing.T) {
+	idp := samltest.NewExpired(t)
+	p := newProvider(t, idp)
+	response, id := signIn(t, p, idp, ada())
+	_, err := p.Verify(response, id)
+	require.ErrorIs(t, err, saml.ErrInvalidSignature)
+}
+
 func TestNew_ConfigurationIsAllOrNothing(t *testing.T) {
 	good := Config{IDPMetadataFile: samltest.New(t).MetadataFile(), EntityID: samltest.EntityID, ACSURL: samltest.ACSURL}
 
@@ -266,7 +275,6 @@ func TestNew_ConfigurationIsAllOrNothing(t *testing.T) {
 		"unreadable certificate": func(c *Config) {
 			c.IDPMetadataFile = file(regexp.MustCompile(`(X509Certificate[^>]*>)[^<]+`).ReplaceAll(raw, []byte("${1}bm90IGEgY2VydGlmaWNhdGU=")))
 		},
-		"expired certificate": func(c *Config) { c.IDPMetadataFile = samltest.NewExpired(t).MetadataFile() },
 		"plain http sign-in": func(c *Config) {
 			c.IDPMetadataFile = file(bytes.ReplaceAll(raw, []byte("https://idp"), []byte("http://idp")))
 		},
