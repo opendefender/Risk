@@ -9,11 +9,12 @@
 // rather than a guess of ours, and above all that the product never tells an
 // administrator an invitation was emailed when it was not.
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { useUIStore } from '../../../store/uiStore';
 import { MembersView } from '../MembersView';
 import { organizationService } from '../organizationService';
 import type { MemberView, InvitationView, InviteResult, Page } from '../organizationService';
@@ -363,7 +364,44 @@ describe('members — the product never claims a delivery it did not make', () =
     expect(screen.queryByText(/invitation envoyée|invitation sent/i)).not.toBeInTheDocument();
   });
 
-  it('shows the server’s message when the invitation is refused', async () => {
+  it('defaults the invitation to the viewer role, so the colleague sees the product', async () => {
+    const spy = vi
+      .spyOn(organizationService, 'invite')
+      .mockResolvedValue({ invitation: PENDING_INVITE, delivery: 'sent' });
+    renderMembers();
+    fireEvent.click(await screen.findByTestId('invite-member'));
+    fireEvent.change(screen.getByLabelText(/adresse email|email address/i), {
+      target: { value: 'new@acme.io' },
+    });
+    // There is no "no role" choice any more.
+    expect(screen.queryByText(/aucun rôle métier|no business role/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /envoyer l'invitation|send invitation/i }));
+    await screen.findByText(/invitation envoyée|invitation sent/i);
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({
+      role: 'user',
+      business_role: 'viewer',
+    });
+  });
+
+  it('shows a refused invitation in French when the interface is French', async () => {
+    const previous = useUIStore.getState().lang;
+    useUIStore.setState({ lang: 'fr' });
+    onTestFinished(() => useUIStore.setState({ lang: previous }));
+    vi.spyOn(organizationService, 'invite').mockRejectedValue({
+      response: { status: 400, data: { error: 'an invitation requires a role' } },
+    });
+    renderMembers();
+    fireEvent.click(await screen.findByTestId('invite-member'));
+    fireEvent.change(screen.getByLabelText(/adresse email/i), {
+      target: { value: 'new@acme.io' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /envoyer l'invitation/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/invitation est invalide/i);
+    expect(alert).not.toHaveTextContent(/requires a role/i);
+  });
+
+  it('shows a refused invitation in the interface language, not the server’s English', async () => {
     vi.spyOn(organizationService, 'invite').mockRejectedValue({
       response: {
         status: 409,
@@ -376,6 +414,6 @@ describe('members — the product never claims a delivery it did not make', () =
       target: { value: 'owner@acme.io' },
     });
     fireEvent.click(screen.getByRole('button', { name: /envoyer l'invitation|send invitation/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/already a member/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/déjà membre/i);
   });
 });

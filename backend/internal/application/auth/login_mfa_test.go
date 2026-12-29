@@ -111,7 +111,7 @@ func newLoginHarness(t *testing.T, role domain.MemberRole) (*LoginUseCase, *logi
 
 	org := &domain.Organization{ID: uuid.New(), Name: "Acme", IsActive: true}
 	user := &domain.User{
-		ID: uuid.New(), Email: "admin@opendefender.io", Username: "admin",
+		ID: uuid.New(), Email: "admin@opendefender.app", Username: "admin",
 		FullName: "Admin Person", IsActive: true,
 		Password: "hashed:Ancre-Vitrail7-Cobalt", DefaultOrgID: &org.ID,
 	}
@@ -151,7 +151,7 @@ func enrolVerifiedMFA(t *testing.T, repo *MockMFARepository, userID, tenantID uu
 func login(t *testing.T, uc *LoginUseCase) *LoginOutput {
 	t.Helper()
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "admin@opendefender.io", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "admin@opendefender.app", Password: "Ancre-Vitrail7-Cobalt",
 	})
 	require.NoError(t, err)
 	return out
@@ -423,7 +423,7 @@ func TestLogin_RecordsDeviceProvenanceOnTheSession(t *testing.T) {
 	uc, _, _, _ := newLoginHarness(t, domain.MemberRole("user"))
 
 	out, err := uc.Execute(context.Background(), LoginInput{
-		Email: "admin@opendefender.io", Password: "Ancre-Vitrail7-Cobalt",
+		Email: "admin@opendefender.app", Password: "Ancre-Vitrail7-Cobalt",
 		DeviceFingerprint: "fp-abc", IP: "41.202.10.7",
 		UserAgent: "Mozilla/5.0 (Macintosh) Chrome/120 Safari/537",
 	})

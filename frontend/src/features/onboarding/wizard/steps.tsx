@@ -38,7 +38,7 @@ import { PlanCapNotice } from '../../billing/PlanCapNotice';
 
 const SIZES = ['1-50', '51-200', '201-1000', '1000+'];
 
-const CURRENCIES = ['XAF', 'XOF', 'EUR', 'USD', 'NGN', 'MAD', 'GHS', 'ZAR'];
+const CURRENCIES = ['XAF', 'XOF', 'EUR', 'USD', 'NGN', 'MAD', 'TND', 'DZD', 'CAD', 'GHS', 'ZAR'];
 
 export function OrganizationStep() {
   const lang = useUIStore((s) => s.lang);
@@ -194,7 +194,16 @@ export function OrganizationStep() {
             className={inputCls}
             style={inputStyle}
             value={country}
-            onChange={(e) => setCountry(e.target.value)}
+            onChange={(e) => {
+              const code = e.target.value;
+              setCountry(code);
+              // The country implies a currency and a time zone; both stay editable.
+              const known = COUNTRIES.find((c) => c.code === code);
+              if (known) {
+                setCurrency(known.currency);
+                setTimezone(known.timezone);
+              }
+            }}
           >
             <option value="">{tr('— Choisir —', '— Select —')}</option>
             {COUNTRIES.map((c) => (

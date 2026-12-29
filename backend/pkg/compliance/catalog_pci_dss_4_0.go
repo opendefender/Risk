@@ -24,7 +24,7 @@ func init() {
 		Key:         "pci-dss-4.0",
 		Name:        "PCI DSS",
 		Version:     "4.0",
-		Description: "Payment Card Industry Data Security Standard v4.0 — the 12 core requirements protecting cardholder data. PCI SSC retired v4.0 on 31 December 2024 in favour of v4.0.1, which keeps the same 12 requirements.",
+		Description: "Norme de sécurité des données de l'industrie des cartes de paiement, v4.0 — les 12 exigences fondamentales qui protègent les données des titulaires de cartes. Le PCI SSC a retiré la v4.0 le 31 décembre 2024 au profit de la v4.0.1, qui conserve les mêmes 12 exigences.",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    pciDSS40Controls,

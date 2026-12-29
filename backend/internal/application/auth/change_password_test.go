@@ -58,7 +58,7 @@ func changeHarness(user *domain.User) (*ChangePasswordUseCase, *fakeResetUsers, 
 }
 
 func userWithPassword(plain string) *domain.User {
-	u := activeUser("alice@opendefender.io")
+	u := activeUser("alice@opendefender.app")
 	u.Password = "hashed:" + plain
 	return u
 }
@@ -83,7 +83,7 @@ func TestChangePassword_Success(t *testing.T) {
 	if out.TokenPair == nil || out.TokenPair.AccessToken != "new-access" {
 		t.Fatalf("the calling device must get a fresh session: %+v", out)
 	}
-	if mailer.to != "alice@opendefender.io" || mailer.locale != "en" {
+	if mailer.to != "alice@opendefender.app" || mailer.locale != "en" {
 		t.Fatalf("notice: %+v", mailer)
 	}
 	_ = sessions
@@ -172,7 +172,7 @@ func TestChangePassword_PolicyViolation(t *testing.T) {
 }
 
 func TestChangePassword_NoLocalPassword(t *testing.T) {
-	user := activeUser("sso@opendefender.io") // provisioned by SAML/OAuth: no password
+	user := activeUser("sso@opendefender.app") // provisioned by SAML/OAuth: no password
 	uc, users, _, _ := changeHarness(user)
 	_, err := uc.Execute(context.Background(), ChangePasswordInput{UserID: user.ID, CurrentPassword: "anything", NewPassword: strongPassword})
 	if !errors.Is(err, ErrNoLocalPassword) {

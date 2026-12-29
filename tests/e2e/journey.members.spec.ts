@@ -139,7 +139,7 @@ test('revoking an invitation asks first, then kills the link', async ({ page, co
   const email = freshEmail();
   // Created through the API so the test is about the revoke UI, not the invite UI.
   const api = await adminApi();
-  const created = await api.post('organization/invitations', { data: { email, role: 'user' } });
+  const created = await api.post('organization/invitations', { data: { email, role: 'user', business_role: 'viewer' } });
   expect(created.status()).toBe(201);
   const acceptUrl: string | undefined = (await created.json()).accept_url;
 
@@ -173,7 +173,7 @@ test('withdrawing a member’s access asks first and offers the reversible optio
   // A member to act on, provisioned through the real flow.
   const email = freshEmail();
   const api = await adminApi();
-  const created = await api.post('organization/invitations', { data: { email, role: 'user' } });
+  const created = await api.post('organization/invitations', { data: { email, role: 'user', business_role: 'viewer' } });
   expect(created.status()).toBe(201);
   const acceptUrl: string | undefined = (await created.json()).accept_url;
   test.skip(!acceptUrl, 'needs the acceptance link, which is returned only when mail is unavailable');

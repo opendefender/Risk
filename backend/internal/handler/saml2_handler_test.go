@@ -56,7 +56,7 @@ func TestSAML2ACS_RefusesAWellFormedSuccessResponse(t *testing.T) {
 	app := newSAMLTestApp(t)
 	response := `<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="r1" Version="2.0">
   <samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>
-  <saml:Assertion><saml:Subject><saml:NameID>admin@opendefender.io</saml:NameID></saml:Subject></saml:Assertion>
+  <saml:Assertion><saml:Subject><saml:NameID>admin@opendefender.app</saml:NameID></saml:Subject></saml:Assertion>
 </samlp:Response>`
 
 	resp := postACS(t, app, url.Values{"SAMLResponse": {base64.StdEncoding.EncodeToString([]byte(response))}})

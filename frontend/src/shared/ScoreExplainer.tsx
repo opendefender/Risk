@@ -22,6 +22,7 @@ import { useEffect, useState } from 'react';
 import { Info, X, CheckCircle2, MinusCircle } from 'lucide-react';
 
 import { useUIStore } from '../store/uiStore';
+import { formatFixed } from '../i18n/format';
 import type { LocaleCode } from '../i18n/locales';
 import {
   bandColor,
@@ -31,6 +32,7 @@ import {
   type Score,
   type ScoreFactor,
 } from '../services/scoreService';
+import { useI18n } from '../hooks/useI18n';
 
 /** The "?" affordance placed next to a score. */
 export function ScoreExplainerButton({
@@ -77,6 +79,7 @@ export function ScoreExplainer({
   onClose?: () => void;
   inline?: boolean;
 }) {
+  const { fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
@@ -164,7 +167,7 @@ export function ScoreExplainer({
           style={{ background: 'var(--bg-hover)' }}
         >
           {tr('Les mitigations appliquées retirent ', 'Applied mitigations remove ')}
-          <span className="mono font-semibold text-ink">{treated.toFixed(1)}</span>
+          <span className="mono font-semibold text-ink">{nf.fixed(treated, 1)}</span>
           {tr(' points, soit ', ' points, i.e. ')}
           <span className="mono font-semibold text-ink">
             {Math.round(score.mitigation_effectiveness * 100)}%
@@ -191,7 +194,7 @@ export function ScoreExplainer({
         <span className="font-semibold text-ink">
           {tr('Total (risque inhérent)', 'Total (inherent risk)')}
         </span>
-        <span className="mono font-bold text-ink">{score.inherent.toFixed(1)} / 100</span>
+        <span className="mono font-bold text-ink">{nf.fixed(score.inherent, 1)} / 100</span>
       </div>
 
       {missing.length > 0 && (
@@ -284,6 +287,7 @@ function ScoreCard({
   lang: LocaleCode;
   emphasis?: boolean;
 }) {
+  const { fmt: nf } = useI18n();
   const color = bandColor(band);
   return (
     <div
@@ -296,7 +300,7 @@ function ScoreCard({
       <div className="text-[11.5px] text-ink-muted">{label}</div>
       <div className="flex items-baseline gap-1.5 mt-0.5">
         <span className="mono text-[22px] font-bold" style={{ color }}>
-          {value.toFixed(1)}
+          {nf.fixed(value, 1)}
         </span>
         <span className="text-[11px] text-ink-muted">/ 100</span>
       </div>
@@ -323,13 +327,17 @@ function FactorBar({ factor, max, lang }: { factor: ScoreFactor; max: number; la
             // An adjustment, not a weighted factor: the score is held at the floor.
             <>
               {lang === 'fr' ? 'min.' : 'min'} {factor.raw.toFixed(0)} → +
-              <span className="font-bold text-ink">{factor.contribution.toFixed(1)}</span>
+              <span className="font-bold text-ink">
+                {formatFixed(lang, factor.contribution, 1)}
+              </span>
             </>
           ) : (
             <>
               {/* The arithmetic, shown: weight × raw = contribution. */}
               {Math.round(factor.weight * 100)}% × {factor.raw.toFixed(0)} ={' '}
-              <span className="font-bold text-ink">{factor.contribution.toFixed(1)}</span>
+              <span className="font-bold text-ink">
+                {formatFixed(lang, factor.contribution, 1)}
+              </span>
             </>
           )}
         </span>

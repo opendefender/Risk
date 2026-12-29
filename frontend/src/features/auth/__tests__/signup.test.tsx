@@ -85,6 +85,14 @@ describe('signing up', () => {
     });
   });
 
+  it('says the account is being created, not that it is signing in (#1868)', async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    renderSignup();
+    await fillAndSubmit();
+    expect(await screen.findByText('Création du compte…')).toBeInTheDocument();
+    expect(screen.queryByText('Connexion…')).not.toBeInTheDocument();
+  });
+
   it('hands off to MFA enrolment instead of navigating with no session', async () => {
     // The only outcome a real signup produces.
     login.mockResolvedValue({ status: 'mfa_enrollment_required', mfa_token: 'enrol-token' });

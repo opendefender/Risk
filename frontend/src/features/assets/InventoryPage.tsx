@@ -38,6 +38,7 @@ import {
 } from '../../shared/datatable';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useI18n } from '../../hooks/useI18n';
+import { assetTypeLabel } from '../../shared/labels';
 import { formatDate } from '../../i18n/format';
 import { ImpactDialog } from '../../shared/ImpactDialog';
 import { critColor, type Criticality } from '../../shared/riskColors';
@@ -96,6 +97,7 @@ function isAssetList(cached: unknown): cached is Asset[] {
 }
 
 export function InventoryPage() {
+  const { fmt: nf } = useI18n();
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { open: openDrawer } = useDrawerController();
@@ -206,7 +208,7 @@ export function InventoryPage() {
           return (
             <span className="inline-flex items-center gap-[7px] text-[13px] text-ink-soft">
               <Icon size={15} className="text-ink-muted shrink-0" aria-hidden="true" />
-              {a.type || '—'}
+              {a.type ? assetTypeLabel(t, a.type) : '—'}
             </span>
           );
         },
@@ -317,7 +319,7 @@ export function InventoryPage() {
         render: (a) => {
           const sc = scoreOf(a);
           return sc != null ? (
-            <span className="mono font-semibold text-ink">{sc.toFixed(1)}</span>
+            <span className="mono font-semibold text-ink">{nf.fixed(sc, 1)}</span>
           ) : (
             <span className="text-ink-muted">—</span>
           );

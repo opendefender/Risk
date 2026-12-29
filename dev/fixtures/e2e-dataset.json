@@ -1,5 +1,5 @@
 {
-  "_comment": "Deterministic E2E dataset consumed by scripts/seed-e2e.mjs. Seeded into the admin tenant (admin@opendefender.io). Idempotent by title/CVE. Impact scale 0-10, probability 0-1 (Score Engine bounds).",
+  "_comment": "Deterministic E2E dataset consumed by scripts/seed-e2e.mjs. Seeded into the admin tenant (admin@opendefender.app). Idempotent by title/CVE. Impact scale 0-10, probability 0-1 (Score Engine bounds).",
   "personas": {
     "analyst": {
       "email": "e2e-analyst@openrisk.test",

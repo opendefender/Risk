@@ -20,7 +20,7 @@ func init() {
 		Key:         "iso31000-2018",
 		Name:        "ISO 31000",
 		Version:     "2018",
-		Description: "Risk management — Guidelines. The 8 principles, the risk management framework (leadership, integration, design, implementation, evaluation, improvement) and the risk management process.",
+		Description: "Management du risque — Lignes directrices. Les 8 principes, le cadre organisationnel (leadership, intégration, conception, mise en œuvre, évaluation, amélioration) et le processus de management du risque.",
 		Available:   true,
 		Review:      Review{Status: ReviewUnreviewed},
 		Controls:    iso310002018Controls,

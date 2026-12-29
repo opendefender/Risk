@@ -33,6 +33,8 @@ import {
 } from '../../shared/ui';
 import { TabPanel, Tabs } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
+import { useI18n } from '../../hooks/useI18n';
+import { assetTypeLabel, severityLabel } from '../../shared/labels';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useScanPreview } from './useScanner';
 import { PROVIDERS, severityColor, criticalityFromFactor } from './scannerMeta';
@@ -52,6 +54,7 @@ export function ScanPreviewPage() {
   const { jobId } = useParams<{ jobId: string }>();
   const navigate = useNavigate();
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const canImport = useAuthStore((s) => s.hasPermission)('scanner:import');
 
@@ -293,7 +296,7 @@ export function ScanPreviewPage() {
                         </div>
                       </div>
                       <span className="w-24 hidden sm:block text-[12px] text-ink-soft truncate">
-                        {a.type}
+                        {assetTypeLabel(t, a.type)}
                       </span>
                       <div className="w-28">
                         {canImport && sel ? (
@@ -372,7 +375,7 @@ export function ScanPreviewPage() {
                       className="text-[11px] font-semibold uppercase shrink-0"
                       style={{ color: severityColor(f.severity) }}
                     >
-                      {f.severity}
+                      {severityLabel(t, f.severity)}
                     </span>
                   </div>
                 ))}

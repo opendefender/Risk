@@ -8,21 +8,68 @@
 // needs to hear about it in the next five minutes. The form asks for exactly
 // those, and nothing that could be derived later.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
 import { toast } from 'sonner';
 import { Siren, X, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
+import { useI18n } from '../../hooks/useI18n';
+import { assetTypeLabel } from '../../shared/labels';
 import { useIncidents } from './useIncidents';
 import { apiErrorMessage } from '../../lib/apiError';
-import { SEVERITIES, SEV, TYPES } from './incidentMeta';
-import { useRiskStore } from '../../hooks/useRiskStore';
-import { useAssetStore } from '../../hooks/useAssetStore';
-import { useQuery } from '@tanstack/react-query';
+import {
+  SEVERITIES,
+  SEV,
+  TYPES,
+  CHANNELS,
+  STAKEHOLDER_ROLES,
+  typeLabel,
+  roleLabel,
+  channelLabel,
+} from './incidentMeta';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { api } from '../../lib/api';
+import type { Asset } from '../../hooks/useAssetStore';
+import type { Risk } from '../../hooks/useRiskStore';
 import { ownershipService, type Assignee } from '../../services/ownershipService';
 import type { IncidentSeverity, IncidentStakeholder } from './incidentService';
+import { LinkChecklist, type LinkOption } from './LinkChecklist';
 
-const CHANNELS = ['in_app', 'email', 'slack', 'teams', 'sms'] as const;
+/** How many risks one search asks for. The register can be far larger; the
+ *  search is how the rest are reached (#1878). */
+export const RISK_PAGE = 50;
+
+const declareSchema = z.object({
+  title: z.string().trim().min(3, 'title'),
+  description: z.string().trim().min(3, 'description'),
+});
+
+/** The form loads its own lists (#1878). It used to read the risk and asset
+ *  stores, which only a visit to those pages fills: opened straight from
+ *  /incidents it claimed the tenant had no assets and no risks. */
+async function fetchAssets(): Promise<Asset[]> {
+  const { data } = await api.get<Asset[] | { items?: Asset[] }>('/assets');
+  return Array.isArray(data) ? data : (data.items ?? []);
+}
+
+async function fetchRisks(q: string): Promise<{ items: Risk[]; total: number }> {
+  const { data } = await api.get<Risk[] | { items?: Risk[]; total?: number }>('/risks', {
+    params: { q: q || undefined, page: 1, limit: RISK_PAGE },
+  });
+  if (Array.isArray(data)) return { items: data, total: data.length };
+  const items = data.items ?? [];
+  return { items, total: data.total ?? items.length };
+}
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return v;
+}
 
 export function DeclareIncidentModal({
   onClose,
@@ -32,11 +79,25 @@ export function DeclareIncidentModal({
   onCreated?: (id: number) => void;
 }) {
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { createIncident } = useIncidents();
 
-  const risks = useRiskStore((s) => s.risks);
-  const assets = useAssetStore((s) => s.assets);
+  const [assetSearch, setAssetSearch] = useState('');
+  const [riskSearch, setRiskSearch] = useState('');
+  const riskQuery = useDebounced(riskSearch.trim(), 250);
+
+  const assetsQ = useQuery({
+    queryKey: ['incidents', 'declare', 'assets'],
+    queryFn: fetchAssets,
+    staleTime: 30_000,
+  });
+  const risksQ = useQuery({
+    queryKey: ['incidents', 'declare', 'risks', riskQuery],
+    queryFn: () => fetchRisks(riskQuery),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
   // The same list the API validates against — the picker cannot offer somebody
   // the server would then refuse.
   const { data: assignable } = useQuery({
@@ -51,12 +112,23 @@ export function DeclareIncidentModal({
   const [type, setType] = useState(TYPES[0]);
   const [riskIDs, setRiskIDs] = useState<string[]>([]);
   const [assetIDs, setAssetIDs] = useState<string[]>([]);
+  // A ticked risk stays listed when the search moves on, so it can be unticked.
+  const [pickedRisks, setPickedRisks] = useState<Record<string, LinkOption>>({});
   const [stakeholders, setStakeholders] = useState<IncidentStakeholder[]>([
     { role: 'admin', channels: ['in_app', 'email'] },
   ]);
   const [saving, setSaving] = useState(false);
+  const [touched, setTouched] = useState<{ title?: boolean; description?: boolean }>({});
+  const [attempted, setAttempted] = useState(false);
 
-  const canSubmit = title.trim().length > 2 && description.trim().length > 2;
+  // Say why "Déclarer" will not go, next to the field, instead of greying the
+  // button out without a word (#1878).
+  const validation = declareSchema.safeParse({ title, description });
+  const invalid = new Set(
+    validation.success ? [] : validation.error.issues.map((i) => String(i.path[0])),
+  );
+  const showTitleError = invalid.has('title') && (touched.title || attempted);
+  const showDescriptionError = invalid.has('description') && (touched.description || attempted);
 
   // A critical incident carries a commitment; say so before the click, not after.
   const criticalWarning = severity === 'critical';
@@ -64,8 +136,19 @@ export function DeclareIncidentModal({
   const toggleIn = (list: string[], set: (v: string[]) => void, id: string) =>
     set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
+  const toggleRisk = (o: LinkOption) => {
+    toggleIn(riskIDs, setRiskIDs, o.id);
+    setPickedRisks((m) => {
+      const next = { ...m };
+      if (next[o.id]) delete next[o.id];
+      else next[o.id] = o;
+      return next;
+    });
+  };
+
   const submit = async () => {
-    if (!canSubmit) return;
+    setAttempted(true);
+    if (!validation.success) return;
     setSaving(true);
     try {
       const inc = await createIncident.mutateAsync({
@@ -103,7 +186,26 @@ export function DeclareIncidentModal({
     color: 'var(--fg-primary)',
   } as const;
 
-  const sortedRisks = useMemo(() => risks.slice(0, 200), [risks]);
+  const assetOptions = useMemo<LinkOption[]>(() => {
+    const q = assetSearch.trim().toLowerCase();
+    return (assetsQ.data ?? [])
+      .map((a) => ({
+        id: a.id,
+        label: a.name,
+        meta: a.type ? assetTypeLabel(t, a.type) : undefined,
+      }))
+      .filter((o) => !q || `${o.label} ${o.meta ?? ''}`.toLowerCase().includes(q));
+  }, [assetsQ.data, assetSearch, t]);
+
+  const riskResults = risksQ.data?.items;
+  const riskTotal = risksQ.data?.total ?? 0;
+  const riskOptions = useMemo<LinkOption[]>(() => {
+    const found = (riskResults ?? []).map((r) => ({ id: r.id, label: r.title }));
+    const inResults = new Set(found.map((o) => o.id));
+    const kept = Object.values(pickedRisks).filter((o) => !inResults.has(o.id));
+    return [...kept, ...found];
+  }, [riskResults, pickedRisks]);
+  const riskShown = riskResults?.length ?? 0;
 
   return (
     <div
@@ -147,11 +249,23 @@ export function DeclareIncidentModal({
               style={fieldStyle}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => setTouched((x) => ({ ...x, title: true }))}
+              aria-invalid={showTitleError || undefined}
+              aria-describedby={showTitleError ? 'declare-title-error' : undefined}
               placeholder={tr(
                 'Ex : exfiltration suspectée depuis le serveur de facturation',
                 'e.g. suspected exfiltration from the billing server',
               )}
             />
+            {showTitleError && (
+              <span
+                id="declare-title-error"
+                className="block text-[11.5px] mt-1"
+                style={{ color: 'var(--critical)' }}
+              >
+                {t('incidents.declare.titleRequired', 'Donnez un titre d’au moins 3 caractères.')}
+              </span>
+            )}
           </label>
 
           <label className="block">
@@ -164,11 +278,26 @@ export function DeclareIncidentModal({
               style={fieldStyle}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => setTouched((x) => ({ ...x, description: true }))}
+              aria-invalid={showDescriptionError || undefined}
+              aria-describedby={showDescriptionError ? 'declare-description-error' : undefined}
               placeholder={tr(
                 'Les faits, pas les hypothèses. Elles iront dans le post-mortem.',
                 'Facts, not theories. Those belong in the post-mortem.',
               )}
             />
+            {showDescriptionError && (
+              <span
+                id="declare-description-error"
+                className="block text-[11.5px] mt-1"
+                style={{ color: 'var(--critical)' }}
+              >
+                {t(
+                  'incidents.declare.descriptionRequired',
+                  'Décrivez ce que l’on sait, même en une phrase.',
+                )}
+              </span>
+            )}
           </label>
 
           <div className="grid grid-cols-2 gap-3">
@@ -199,9 +328,9 @@ export function DeclareIncidentModal({
                 value={type}
                 onChange={(e) => setType(e.target.value)}
               >
-                {TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
+                {TYPES.map((code) => (
+                  <option key={code} value={code}>
+                    {typeLabel(t, code)}
                   </option>
                 ))}
               </select>
@@ -232,64 +361,56 @@ export function DeclareIncidentModal({
           )}
 
           {/* Links. Real ids, so the incident actually joins the register. */}
-          <div>
-            <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-              {tr('Actifs concernés', 'Assets affected')}
-            </span>
-            <div
-              className="mt-1 max-h-[120px] overflow-y-auto rounded-[9px] p-2 space-y-1"
-              style={{ border: '1px solid var(--border)' }}
-            >
-              {assets.length === 0 && (
-                <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
-                  {tr('Aucun actif dans l’inventaire.', 'No assets in the inventory.')}
-                </p>
-              )}
-              {assets.map((a) => (
-                <label key={a.id} className="flex items-center gap-2 text-[12.5px]">
-                  <input
-                    type="checkbox"
-                    checked={assetIDs.includes(a.id)}
-                    onChange={() => toggleIn(assetIDs, setAssetIDs, a.id)}
-                  />
-                  <span style={{ color: 'var(--fg-primary)' }}>{a.name}</span>
-                  <span style={{ color: 'var(--fg-secondary)' }}>· {a.type}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+          <LinkChecklist
+            label={t('incidents.declare.assets', 'Actifs concernés')}
+            options={assetOptions}
+            selected={assetIDs}
+            onToggle={(o) => toggleIn(assetIDs, setAssetIDs, o.id)}
+            search={assetSearch}
+            onSearch={setAssetSearch}
+            searchPlaceholder={t('incidents.declare.searchAssets', 'Rechercher un actif')}
+            isLoading={assetsQ.isPending}
+            isError={assetsQ.isError}
+            onRetry={() => void assetsQ.refetch()}
+            loadingText={t('incidents.declare.loadingAssets', 'Chargement de l’inventaire…')}
+            errorText={t(
+              'incidents.declare.errorAssets',
+              'L’inventaire n’a pas pu être chargé. Vous pouvez déclarer l’incident sans actif et le relier plus tard.',
+            )}
+            retryText={t('incidents.declare.retry', 'Réessayer')}
+            emptyText={t('incidents.declare.emptyAssets', 'Aucun actif dans l’inventaire.')}
+            noMatchText={t('incidents.declare.noMatch', 'Aucun résultat pour cette recherche.')}
+          />
 
-          <div>
-            <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-              {tr('Risques réalisés', 'Risks this realises')}
-            </span>
-            <p className="text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
-              {tr(
-                'Les actions correctives du post-mortem viendront s’y rattacher.',
-                'The post-mortem’s corrective actions will attach to it.',
-              )}
-            </p>
-            <div
-              className="max-h-[120px] overflow-y-auto rounded-[9px] p-2 space-y-1"
-              style={{ border: '1px solid var(--border)' }}
-            >
-              {sortedRisks.length === 0 && (
-                <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
-                  {tr('Aucun risque au registre.', 'No risks in the register.')}
-                </p>
-              )}
-              {sortedRisks.map((r) => (
-                <label key={r.id} className="flex items-center gap-2 text-[12.5px]">
-                  <input
-                    type="checkbox"
-                    checked={riskIDs.includes(r.id)}
-                    onChange={() => toggleIn(riskIDs, setRiskIDs, r.id)}
-                  />
-                  <span style={{ color: 'var(--fg-primary)' }}>{r.title}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+          <LinkChecklist
+            label={t('incidents.declare.risks', 'Risques réalisés')}
+            hint={t(
+              'incidents.declare.risksHint',
+              'Les actions correctives du post-mortem viendront s’y rattacher.',
+            )}
+            options={riskOptions}
+            selected={riskIDs}
+            onToggle={toggleRisk}
+            search={riskSearch}
+            onSearch={setRiskSearch}
+            searchPlaceholder={t('incidents.declare.searchRisks', 'Rechercher un risque')}
+            isLoading={risksQ.isPending}
+            isError={risksQ.isError && !risksQ.data}
+            onRetry={() => void risksQ.refetch()}
+            loadingText={t('incidents.declare.loadingRisks', 'Chargement du registre…')}
+            errorText={t(
+              'incidents.declare.errorRisks',
+              'Le registre n’a pas pu être chargé. Vous pouvez déclarer l’incident sans risque et le relier plus tard.',
+            )}
+            retryText={t('incidents.declare.retry', 'Réessayer')}
+            emptyText={t('incidents.declare.emptyRisks', 'Aucun risque au registre.')}
+            noMatchText={t('incidents.declare.noMatch', 'Aucun résultat pour cette recherche.')}
+            footer={
+              riskTotal > riskShown
+                ? t('incidents.declare.moreRisks', { shown: riskShown, total: riskTotal })
+                : undefined
+            }
+          />
 
           {/* Stakeholders. Recording the channel per person is what makes
               "notify the stakeholders" a promise rather than a hope. */}
@@ -333,7 +454,7 @@ export function DeclareIncidentModal({
                       <option value="">{tr('— par rôle —', '— by role —')}</option>
                       {users.map((u) => (
                         <option key={u.user_id} value={u.user_id}>
-                          {u.email}
+                          {u.full_name || u.email}
                         </option>
                       ))}
                     </select>
@@ -354,10 +475,11 @@ export function DeclareIncidentModal({
                       }
                     >
                       <option value="">{tr('— aucun rôle —', '— no role —')}</option>
-                      <option value="admin">admin</option>
-                      <option value="rssi">rssi</option>
-                      <option value="dsi">dsi</option>
-                      <option value="security_analyst">security_analyst</option>
+                      {STAKEHOLDER_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {roleLabel(t, r)}
+                        </option>
+                      ))}
                     </select>
                     <button
                       onClick={() => setStakeholders((list) => list.filter((_, j) => j !== i))}
@@ -396,7 +518,7 @@ export function DeclareIncidentModal({
                             color: on ? 'var(--accent)' : 'var(--fg-secondary)',
                           }}
                         >
-                          {ch}
+                          {channelLabel(t, ch)}
                         </button>
                       );
                     })}
@@ -425,7 +547,7 @@ export function DeclareIncidentModal({
             icon={Siren}
             primary
             onClick={submit}
-            disabled={!canSubmit || saving}
+            disabled={saving}
           />
         </div>
       </div>

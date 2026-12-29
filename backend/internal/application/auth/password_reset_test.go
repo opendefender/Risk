@@ -208,16 +208,16 @@ func TestRequestReset_KnownAndUnknownAddressesAreIndistinguishable(t *testing.T)
 	// The core property: for any address, existing or not, the caller gets the
 	// same output and the same error. The ONLY difference is an email landing in
 	// a mailbox the requester must already control.
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	tokens := &fakeResetTokens{}
 	mailer := &fakeMailer{}
 	uc := NewRequestPasswordResetUseCase(newFakeResetUsers(user), tokens, mailer)
 
 	known, errKnown := uc.Execute(context.Background(), RequestPasswordResetInput{
-		Email: "real@opendefender.io", BaseURL: "https://app.test",
+		Email: "real@opendefender.app", BaseURL: "https://app.test",
 	})
 	unknown, errUnknown := uc.Execute(context.Background(), RequestPasswordResetInput{
-		Email: "ghost@opendefender.io", BaseURL: "https://app.test",
+		Email: "ghost@opendefender.app", BaseURL: "https://app.test",
 	})
 
 	if errKnown != nil || errUnknown != nil {
@@ -257,12 +257,12 @@ func TestRequestReset_RateLimitCountsUnknownAddressesToo(t *testing.T) {
 	uc := NewRequestPasswordResetUseCase(newFakeResetUsers(), tokens, &fakeMailer{})
 
 	for i := 0; i < domain.PasswordResetMaxPerHour; i++ {
-		if _, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "ghost@opendefender.io"}); err != nil {
+		if _, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "ghost@opendefender.app"}); err != nil {
 			t.Fatalf("request %d should succeed: %v", i+1, err)
 		}
 	}
 
-	_, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "ghost@opendefender.io"})
+	_, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "ghost@opendefender.app"})
 	if !errors.Is(err, ErrResetRateLimited) {
 		t.Fatalf("expected the cap to apply to an address with no account, got %v", err)
 	}
@@ -273,11 +273,11 @@ func TestRequestReset_RateLimitIsPerAddress(t *testing.T) {
 	uc := NewRequestPasswordResetUseCase(newFakeResetUsers(), tokens, &fakeMailer{})
 
 	for i := 0; i < domain.PasswordResetMaxPerHour; i++ {
-		_, _ = uc.Execute(context.Background(), RequestPasswordResetInput{Email: "a@opendefender.io"})
+		_, _ = uc.Execute(context.Background(), RequestPasswordResetInput{Email: "a@opendefender.app"})
 	}
 
 	// A different address is unaffected.
-	if _, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "b@opendefender.io"}); err != nil {
+	if _, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "b@opendefender.app"}); err != nil {
 		t.Fatalf("a different address must have its own budget, got %v", err)
 	}
 }
@@ -287,11 +287,11 @@ func TestRequestReset_CaseAndWhitespaceCannotBypassTheCap(t *testing.T) {
 	tokens := &fakeResetTokens{}
 	uc := NewRequestPasswordResetUseCase(newFakeResetUsers(), tokens, &fakeMailer{})
 
-	for _, variant := range []string{"user@opendefender.io", "User@OpenDefender.io", "  USER@opendefender.io  "} {
+	for _, variant := range []string{"user@opendefender.app", "User@OpenDefender.app", "  USER@opendefender.app  "} {
 		_, _ = uc.Execute(context.Background(), RequestPasswordResetInput{Email: variant})
 	}
 
-	_, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "user@opendefender.io"})
+	_, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "user@opendefender.app"})
 	if !errors.Is(err, ErrResetRateLimited) {
 		t.Fatalf("case/whitespace variants must share one budget, got %v", err)
 	}
@@ -300,7 +300,7 @@ func TestRequestReset_CaseAndWhitespaceCannotBypassTheCap(t *testing.T) {
 func TestRequestReset_DisabledAccountGetsNoTokenButLooksIdentical(t *testing.T) {
 	// Bouncing a disabled account differently would advertise that the address is
 	// known. Record the attempt, send nothing, answer the same.
-	disabled := activeUser("disabled@opendefender.io")
+	disabled := activeUser("disabled@opendefender.app")
 	disabled.IsActive = false
 	tokens := &fakeResetTokens{}
 	mailer := &fakeMailer{}
@@ -329,13 +329,13 @@ func TestRequestReset_LookupFailureStillAnswersUniformly(t *testing.T) {
 	users.getErr = errors.New("database is down")
 	uc := NewRequestPasswordResetUseCase(users, &fakeResetTokens{}, &fakeMailer{})
 
-	if _, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "someone@opendefender.io"}); err != nil {
+	if _, err := uc.Execute(context.Background(), RequestPasswordResetInput{Email: "someone@opendefender.app"}); err != nil {
 		t.Fatalf("expected the uniform answer despite the lookup failure, got %v", err)
 	}
 }
 
 func TestRequestReset_LinkPointsAtTheSPAAndCarriesTheSecret(t *testing.T) {
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	tokens := &fakeResetTokens{}
 	mailer := &fakeMailer{}
 	uc := NewRequestPasswordResetUseCase(newFakeResetUsers(user), tokens, mailer)
@@ -385,7 +385,7 @@ func newConfirmUC(users *fakeResetUsers, tokens *fakeResetTokens, revoker *fakeR
 }
 
 func TestConfirmReset_SetsPasswordAndEndsEverySession(t *testing.T) {
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	secret := issueToken(t, users, tokens, user.Email)
 
@@ -412,7 +412,7 @@ func TestConfirmReset_SetsPasswordAndEndsEverySession(t *testing.T) {
 }
 
 func TestConfirmReset_TokenIsSingleUse(t *testing.T) {
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	secret := issueToken(t, users, tokens, user.Email)
 	uc := newConfirmUC(users, tokens, &fakeRevoker{}, &fakeMailer{})
@@ -430,7 +430,7 @@ func TestConfirmReset_TokenIsSingleUse(t *testing.T) {
 func TestConfirmReset_ConcurrentUseElectsExactlyOneWinner(t *testing.T) {
 	// The claim is a conditional update, not read-then-write. Two requests
 	// carrying the same link race here; one must win and one must be refused.
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	secret := issueToken(t, users, tokens, user.Email)
 	uc := newConfirmUC(users, tokens, &fakeRevoker{}, &fakeMailer{})
@@ -461,7 +461,7 @@ func TestConfirmReset_ConcurrentUseElectsExactlyOneWinner(t *testing.T) {
 }
 
 func TestConfirmReset_ExpiredTokenIsRefused(t *testing.T) {
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	secret := issueToken(t, users, tokens, user.Email)
 
@@ -476,7 +476,7 @@ func TestConfirmReset_ExpiredTokenIsRefused(t *testing.T) {
 }
 
 func TestConfirmReset_TTLIsThirtyMinutes(t *testing.T) {
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	_ = issueToken(t, users, tokens, user.Email)
 
@@ -505,7 +505,7 @@ func TestConfirmReset_WeakPasswordIsRefusedWithoutBurningTheLink(t *testing.T) {
 	// A rejected password must not spend the token: otherwise one typo sends the
 	// user back to their inbox, which is how people end up choosing worse
 	// passwords.
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	secret := issueToken(t, users, tokens, user.Email)
 	uc := newConfirmUC(users, tokens, &fakeRevoker{}, &fakeMailer{})
@@ -531,7 +531,7 @@ func TestConfirmReset_WeakPasswordIsRefusedWithoutBurningTheLink(t *testing.T) {
 
 func TestConfirmReset_PolicyIsServerAuthoritative(t *testing.T) {
 	// Whatever the browser decided, these are refused here.
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 
 	for _, weak := range []string{
 		"Sh0rt!",              // under 12
@@ -552,7 +552,7 @@ func TestConfirmReset_PolicyIsServerAuthoritative(t *testing.T) {
 func TestConfirmReset_InvalidatesOtherOutstandingLinks(t *testing.T) {
 	// If an attacker also requested a link, theirs must not outlive the
 	// legitimate reset.
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 
 	attackerSecret := issueToken(t, users, tokens, user.Email)
@@ -576,7 +576,7 @@ func TestConfirmReset_InvalidatesOtherOutstandingLinks(t *testing.T) {
 func TestConfirmReset_ReportsWhenSessionRevocationFailed(t *testing.T) {
 	// The password is already changed at that point, so the caller must not be
 	// told to retry the whole flow — but nor may we claim a clean sweep.
-	user := activeUser("real@opendefender.io")
+	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
 	secret := issueToken(t, users, tokens, user.Email)
 

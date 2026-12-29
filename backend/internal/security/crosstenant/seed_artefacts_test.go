@@ -109,7 +109,7 @@ func artefactSeeders() map[Kind]seeder {
 		},
 		KindInvitationAged: func(h *harness, p *principal) map[Kind]string {
 			id := h.create(p, "/api/v1/organization/invitations", jb(map[string]any{
-				"email": "xt-" + h.run + "-" + p.name + "-r" + randHex(3) + "@xt.example.com", "role": "user",
+				"email": "xt-" + h.run + "-" + p.name + "-r" + randHex(3) + "@xt.example.com", "role": "user", "business_role": "viewer",
 			}))
 			if id == "" {
 				return nil

@@ -1,0 +1,78 @@
+// Copyright (c) 2026 OpenDefender Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// #1868: choosing a country fills its currency and time zone; both stay editable.
+
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('../../../services/activationService', async () => {
+  const actual = await vi.importActual<typeof import('../../../services/activationService')>(
+    '../../../services/activationService',
+  );
+  return {
+    ...actual,
+    activationService: {
+      getState: vi.fn(),
+      markCelebrated: vi.fn(),
+      getOnboardingState: vi.fn().mockResolvedValue({
+        current_step: 'organization',
+        steps: ['organization', 'goal', 'framework', 'score', 'cover'],
+        skipped_steps: [],
+        step_index: 0,
+        completed: false,
+        percent: 0,
+        answers: {},
+        landing: '/dashboard',
+      }),
+      saveStep: vi.fn(),
+      complete: vi.fn(),
+      getSuggestions: vi.fn().mockResolvedValue({}),
+      getPosture: vi.fn(),
+    },
+  };
+});
+
+import { OrganizationStep } from '../wizard/steps';
+import { COUNTRIES } from '../countries';
+
+function renderStep() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/onboarding/organization']}>
+        <OrganizationStep />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('OrganizationStep country', () => {
+  it('fills currency and time zone, which stay editable', async () => {
+    const user = userEvent.setup();
+    renderStep();
+    const country = await screen.findByTestId('org-country');
+    await user.selectOptions(country, 'CM');
+
+    const currency = screen.getByLabelText(/devise/i) as HTMLSelectElement;
+    const tz = screen.getByLabelText(/fuseau horaire/i) as HTMLInputElement;
+    await waitFor(() => expect(currency.value).toBe('XAF'));
+    expect(tz.value).toBe('Africa/Douala');
+
+    await user.selectOptions(currency, 'EUR');
+    expect(currency.value).toBe('EUR');
+    await user.clear(tz);
+    await user.type(tz, 'Europe/Paris');
+    expect(tz.value).toBe('Europe/Paris');
+  });
+
+  it('offers every country currency in the currency list', async () => {
+    renderStep();
+    const currency = (await screen.findByLabelText(/devise/i)) as HTMLSelectElement;
+    const offered = Array.from(currency.options).map((o) => o.value);
+    for (const c of COUNTRIES) expect(offered).toContain(c.currency);
+  });
+});

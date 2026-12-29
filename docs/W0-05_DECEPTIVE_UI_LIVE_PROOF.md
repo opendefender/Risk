@@ -31,7 +31,7 @@ with a computed TOTP). No user was inserted by hand and no session was forged.
 | --- | --- |
 | `w005-a-…@openrisk.test` / *W005 a Co* | Owner of the incident, risk and preference data exercised below |
 | `w005-b-…@openrisk.test` / *W005 b Co* | The second tenant, used to prove isolation |
-| `admin@opendefender.io` / *OpenDefender* | The seeded E2E persona (14 risks, 3 frameworks, 5 vulnerabilities) |
+| `admin@opendefender.app` / *OpenDefender* | The seeded E2E persona (14 risks, 3 frameworks, 5 vulnerabilities) |
 | `w005-empty-…`, `w005-viewer-…` | Registered per-run by the E2E empty-state and permission scenarios |
 
 ---

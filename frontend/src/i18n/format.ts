@@ -78,6 +78,19 @@ export function formatCompact(
 }
 
 /**
+ * A figure with exactly `digits` decimals in the reader's convention: "9,5" in
+ * French, "9.5" in English. Scores and their workings use it so one screen never
+ * mixes "9.5" with "6,3/30" (#1868). `toFixed` always prints a point.
+ */
+export function formatFixed(locale: LocaleCode, value: number, digits: number): string {
+  if (!Number.isFinite(value)) return '—';
+  return numberFormat(localeTag(locale), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+/**
  * `value` is the ratio, not the percentage: pass 0.42 for 42 %. French puts a
  * non-breaking space before the sign and English does not; `Intl` handles that.
  */
@@ -230,6 +243,7 @@ export interface BoundFormatters {
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
   compact: (value: number, maximumFractionDigits?: number) => string;
   percent: (value: number, fractionDigits?: number) => string;
+  fixed: (value: number, digits: number) => string;
   coverage: (percent: number) => string;
   currency: (value: number, options?: CurrencyOptions) => string;
   date: (value: DateInput, options?: Intl.DateTimeFormatOptions) => string;
@@ -245,6 +259,7 @@ export function boundFormatters(locale: LocaleCode): BoundFormatters {
     number: (value, options) => formatNumber(locale, value, options),
     compact: (value, digits) => formatCompact(locale, value, digits),
     percent: (value, digits) => formatPercent(locale, value, digits),
+    fixed: (value, digits) => formatFixed(locale, value, digits),
     coverage: (percent) => formatCoverage(locale, percent),
     currency: (value, options) => formatCurrency(locale, value, options),
     date: (value, options) => formatDate(locale, value, options),
