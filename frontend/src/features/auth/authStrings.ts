@@ -263,6 +263,12 @@ export type OAuthErrorCode =
   | 'no_account'
   | 'password_account'
   | 'provider_conflict'
+  | 'identity_changed'
+  | 'seat_limit'
+  | 'invitation_invalid'
+  | 'invitation_mismatch'
+  | 'invitation_account_exists'
+  | 'identity_in_use'
   | 'mfa_restart'
   | 'internal';
 
@@ -389,6 +395,17 @@ const fr: AuthCopy = {
     password_account:
       'Ce compte se connecte avec un mot de passe. Utilisez votre adresse e-mail et votre mot de passe.',
     provider_conflict: 'Cette adresse est déjà associée à un autre fournisseur.',
+    identity_changed:
+      'Ce compte est lié à une autre identité chez ce fournisseur. Contactez votre administrateur.',
+    seat_limit:
+      "Votre organisation a atteint son nombre maximal d'utilisateurs. Contactez votre administrateur.",
+    invitation_invalid: "Cette invitation n'est plus valable. Demandez-en une nouvelle.",
+    invitation_mismatch:
+      "Le compte choisi chez le fournisseur ne correspond pas à l'adresse invitée. Choisissez le compte de cette adresse, ou définissez un mot de passe.",
+    invitation_account_exists:
+      'Un compte existe déjà pour cette adresse. Connectez-vous, puis rouvrez ce lien.',
+    identity_in_use:
+      'Cette identité ouvre déjà un autre compte OpenDefender Risk. Choisissez-en une autre, ou définissez un mot de passe.',
     mfa_restart:
       'Cette étape de vérification a expiré ou a été refusée. Relancez la connexion depuis cette page.',
     internal: 'Une erreur est survenue pendant la connexion. Réessayez dans un instant.',
@@ -518,6 +535,17 @@ const en: AuthCopy = {
       'No OpenDefender Risk account is linked to this address. Ask your administrator for an invitation.',
     password_account: 'This account signs in with a password. Use your email address and password.',
     provider_conflict: 'This address is already linked to a different provider.',
+    identity_changed:
+      'This account is linked to another identity at that provider. Contact your administrator.',
+    seat_limit:
+      'Your organization has reached its maximum number of users. Contact your administrator.',
+    invitation_invalid: 'This invitation is no longer valid. Ask for a new one.',
+    invitation_mismatch:
+      'The account you chose at the provider does not match the invited address. Choose the account for that address, or set a password.',
+    invitation_account_exists:
+      'An account already exists for this address. Sign in, then open this link again.',
+    identity_in_use:
+      'This identity already opens another OpenDefender Risk account. Choose another one, or set a password.',
     mfa_restart:
       'This verification step expired or was refused. Start the sign-in again from this page.',
     internal: 'Something went wrong during sign-in. Please try again shortly.',

@@ -81,6 +81,8 @@ var decisions = []Decision{
 		"provider name in path, no tenant resource touched; runs before a session exists"},
 	{"/api/v1/auth/oauth2/callback/{id}", PublicByDesign,
 		"provider name in path; issues the session rather than reading tenant data"},
+	{"/api/v1/auth/oauth2/providers", PublicByDesign,
+		"names the OAuth providers this deployment configured, for the login screen (#1863); runs before a session exists and reads no tenant data"},
 
 	// --- Machine identities ----------------------------------------------
 	{"/api/v1/vulnerabilities/webhook/{id}", MachineAuthenticated,

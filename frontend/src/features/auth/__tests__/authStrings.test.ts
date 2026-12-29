@@ -127,6 +127,12 @@ describe('auth copy', () => {
       'no_account',
       'password_account',
       'provider_conflict',
+      'identity_changed',
+      'seat_limit',
+      'invitation_invalid',
+      'invitation_mismatch',
+      'invitation_account_exists',
+      'identity_in_use',
       'mfa_restart',
       'internal',
     ];

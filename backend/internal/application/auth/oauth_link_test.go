@@ -185,23 +185,28 @@ func TestResolveOAuth_ProviderConflictNamesTheProviderThatOwnsTheAddress(t *test
 	}
 }
 
-func TestResolveOAuth_SameProviderDifferentSubjectIsNotAConflict(t *testing.T) {
-	// Same provider, new subject (e.g. the workspace account was recreated). That
-	// is an additional identity at a provider the account already trusts, not a
-	// cross-provider takeover.
-	user := activeUser("member@opendefender.app")
-	links := &fakeLinks{rows: []domain.OAuthProvider{{
-		ID: uuid.New(), UserID: user.ID, Provider: "google", ProviderUserID: "google-sub-old",
-	}}}
+func TestResolveOAuth_SameProviderDifferentSubjectIsRefused(t *testing.T) {
+	// A recreated provider account and an address given to somebody else look the
+	// same from here. An SSO account has no other way in to fall back on, so the
+	// second subject must not be linked (#1151 criterion 8).
+	for _, provider := range []string{"google", "github", "azure"} {
+		t.Run(provider, func(t *testing.T) {
+			user := activeUser("member@opendefender.app")
+			user.Password = ""
+			links := &fakeLinks{rows: []domain.OAuthProvider{{
+				ID: uuid.New(), UserID: user.ID, Provider: provider, ProviderUserID: "sub-old",
+			}}}
 
-	uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(user), links)
-	out, err := uc.Execute(context.Background(), verifiedIdentity("google", "google-sub-new", user.Email))
+			uc := NewResolveOAuthIdentityUseCase(newFakeResetUsers(user), links)
+			_, err := uc.Execute(context.Background(), verifiedIdentity(provider, "sub-new", user.Email))
 
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !out.Linked || out.User.ID != user.ID {
-		t.Errorf("expected the new subject linked to the same account, got %+v", out)
+			if !errors.Is(err, ErrOAuthIdentityChanged) {
+				t.Fatalf("expected ErrOAuthIdentityChanged, got %v", err)
+			}
+			if len(links.rows) != 1 {
+				t.Error("the second subject was linked")
+			}
+		})
 	}
 }
 
@@ -245,8 +250,11 @@ func TestResolveOAuth_ProvisionsWhenEnabled(t *testing.T) {
 	if !out.Provisioned || !out.Linked {
 		t.Errorf("expected the account created and linked, got %+v", out)
 	}
-	if len(prov.created) != 1 || len(links.rows) != 1 {
-		t.Error("expected exactly one account and one link")
+	if len(prov.created) != 1 {
+		t.Error("expected exactly one account")
+	}
+	if len(links.rows) != 0 {
+		t.Error("the provisioner writes the link in its own transaction; the resolver must not write a second one")
 	}
 }
 

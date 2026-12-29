@@ -159,7 +159,11 @@ curl -H "Authorization: Bearer orsk_a1b2c3d4_<secret>" \
 #### OAuth2 Flow
 
 1. Redirect to: `GET /api/v1/auth/oauth2/login/:provider`
-   - Supported providers: google, github, azure
+   - Supported providers: google, github, azure. `GET /api/v1/auth/oauth2/providers`
+     lists the ones configured
+   - `invitation=<token>` accepts an organisation invitation with the provider and
+     creates the account (#1165). The provider's verified address must be the
+     invited one. The token stays on the server and is never sent to the provider
    - `azure` is available only when `OAUTH2_AZURE_TENANT_ID` names your
      directory, preferably by its tenant ID (GUID). Empty, `common`,
      `organizations`, `consumers` and the consumers tenant ID leave it
