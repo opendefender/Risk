@@ -240,8 +240,8 @@ type PlanEntitlements struct {
 // (AI requests per month, a threat preview, a vendor count — D-078): the page
 // must not sell a quota the code does not apply. Compliance is the same module
 // on every plan, capped by active frameworks (D-076). SSO is granted by no
-// plan: SAML refuses every request since #866 and OAuth providers are set per
-// deployment, so there is no tenant SSO for a plan to sell. #1045 brings it back.
+// plan: OAuth and SAML providers are set per deployment, so there is no tenant
+// SSO for a plan to sell.
 //
 // These are HOSTED plans (D-075, ADR 0007). A self-hosted install is free and
 // complete (D-040); #612 keeps it off this matrix's Free row.
@@ -252,9 +252,8 @@ type PlanEntitlements struct {
 // ANTHROPIC_API_KEY, or on the no-LLM template fallback without one. SLA and
 // beyond-community support are services the owner renders, so they stay off.
 // SSO is on: the operator turns it on and configures it with the OAUTH2_*
-// variables of their own deployment (Google, GitHub, Microsoft Entra;
-// internal/handler/oauth2_handler.go). SAML is still refused for everyone
-// (#866) until #1045.
+// and SAML2_* variables of their own deployment (Google, GitHub, Microsoft Entra,
+// one SAML 2.0 identity provider).
 var matrix = map[Plan]PlanEntitlements{
 	PlanFree: {
 		Plan: PlanFree,

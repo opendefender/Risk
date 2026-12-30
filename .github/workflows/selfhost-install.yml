@@ -60,6 +60,9 @@ jobs:
           # stdout goes to a file rather than the job log: since #328 the
           # installer prints the generated first-administrator password, and a
           # public Actions log is not the place for it. Redacted before echoing.
+          # No terminal here, so the installer needs the administrator's address
+          # (#1917); .test is reserved (RFC 2606).
+          export INITIAL_ADMIN_EMAIL=admin@openrisk.test
           if ! ./install.sh > install.log 2>&1; then
             sed 's/Password: .*/Password: ***REDACTED***/' install.log
             exit 1

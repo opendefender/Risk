@@ -64,6 +64,12 @@ else
   WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/build-schema.XXXXXX")"
 fi
 chmod 700 "$WORK"
+# #1917: without INITIAL_ADMIN_EMAIL the boot creates no account and refuses
+# sign-up until /setup is completed. The suites register their own tenants, so
+# seed the first administrator the way every boot did before. The generated
+# password stays in the private work directory.
+export INITIAL_ADMIN_EMAIL="${INITIAL_ADMIN_EMAIL:-admin@openrisk.test}"
+export INITIAL_ADMIN_PASSWORD_FILE="${INITIAL_ADMIN_PASSWORD_FILE:-$WORK/initial_admin_password}"
 PID=""
 cleanup() {
   if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then

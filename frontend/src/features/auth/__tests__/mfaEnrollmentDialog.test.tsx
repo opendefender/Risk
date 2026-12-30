@@ -17,6 +17,7 @@ const toastSuccess = vi.fn();
 const toastError = vi.fn();
 
 vi.mock('../authService', () => ({
+  configuredOAuthProviders: () => Promise.resolve([]),
   setupMFA: (...a: unknown[]) => setupMFA(...a),
   verifyMFA: (...a: unknown[]) => verifyMFA(...a),
 }));

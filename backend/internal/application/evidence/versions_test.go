@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/fileupload"
 )
 
 // versionStorage gives every Save its own key, as the real storage does, so a
@@ -195,7 +196,7 @@ func TestReplaceFile_RejectedFileOrStorageFailure_LeavesNothing(t *testing.T) {
 	}{
 		"wrong type":      {content: []byte("<html><script>alert(1)</script></html>"), status: 400},
 		"empty":           {content: nil, status: 400},
-		"oversize":        {content: append(append([]byte{}, pdfSample...), make([]byte, 4<<20)...), status: 413},
+		"oversize":        {content: append(append([]byte{}, pdfSample...), make([]byte, fileupload.EvidenceMaxBytes)...), status: 413},
 		"storage failure": {content: pdfSampleV2, storErr: errors.New("disk full"), status: 500},
 	}
 	for name, tc := range cases {

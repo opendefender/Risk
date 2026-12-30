@@ -28,11 +28,17 @@ cp .env.example .env
 # Give the database a password: docker-compose refuses to start without one
 # (-i.bak works with both GNU and BSD sed)
 sed -i.bak "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" .env && rm .env.bak
+
+# The address the first administrator signs in with (.test is reserved, RFC 2606)
+sed -i.bak "s/^INITIAL_ADMIN_EMAIL=.*/INITIAL_ADMIN_EMAIL=admin@openrisk.test/" .env && rm .env.bak
 ```
 
-There is no default password anywhere in the stack (#485). Leave
-`INITIAL_ADMIN_PASSWORD` empty and the backend generates the first
-administrator's password on its first boot.
+There is no default password anywhere in the stack (#485), and no default
+address (#1917). Leave `INITIAL_ADMIN_PASSWORD` empty and the backend generates
+the first administrator's password on its first boot. Leave
+`INITIAL_ADMIN_EMAIL` empty and no account is created: open
+`http://localhost:5173/setup` and create it with the one-time token in
+`/app/secrets/setup_token`.
 
 ### 3. Start All Services
 
@@ -73,7 +79,14 @@ If your dev stack was started before #1243, stop it once with
 - **Backend API**: http://localhost:8080/api/v1
 - **Health Check**: http://localhost:8080/api/v1/health
 
-Sign in as `admin@opendefender.app`. If you did not set `INITIAL_ADMIN_PASSWORD`,
+Sign in as your `INITIAL_ADMIN_EMAIL` (`admin@openrisk.test` above), or create the
+account on `/setup` if you left it empty:
+
+```bash
+docker-compose exec backend cat /app/secrets/setup_token
+```
+
+If you did not set `INITIAL_ADMIN_PASSWORD`,
 the generated password is in the backend's secrets volume, never in the logs:
 
 ```bash
