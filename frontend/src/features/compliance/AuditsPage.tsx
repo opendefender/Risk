@@ -5,6 +5,7 @@
 // GET/POST/PATCH/DELETE /compliance/audits. Schedule an audit, move it through
 // its lifecycle (planned → in progress → completed), and keep the history.
 
+import { People } from '../../shared/people/People';
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, CalendarClock, Plus, Wrench } from 'lucide-react';
@@ -242,7 +243,9 @@ export function AuditsPage() {
                         {lang === 'fr' ? TYPE_LABEL[a.type]?.fr : TYPE_LABEL[a.type]?.en}
                       </td>
                       <td className="px-4 py-3 text-ink-soft">{fwName(a.framework_id)}</td>
-                      <td className="px-4 py-3 text-ink-soft">{a.auditor || '—'}</td>
+                      <td className="px-4 py-3 text-ink-soft">
+                        <People of={[{ name: a.auditor }]} className="max-w-[190px]" />
+                      </td>
                       <td className="px-4 py-3 text-ink-soft whitespace-nowrap">
                         {fmtDate(a.scheduled_start)} → {fmtDate(a.scheduled_end)}
                       </td>

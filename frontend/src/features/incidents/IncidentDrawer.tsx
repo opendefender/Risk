@@ -15,6 +15,7 @@ import { SkeletonRows } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
 import { useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
+import { PersonInput } from '../../shared/people/PersonInput';
 import { apiErrorMessage } from '../../lib/apiError';
 import { IncidentProvenance } from './IncidentProvenance';
 import { IncidentLinksSection } from './IncidentLinksSection';
@@ -309,13 +310,11 @@ export function IncidentDrawer({
 
           <label className="flex flex-col gap-1.5">
             <span className={labelCls}>{tr('Assigné à', 'Assigned to')}</span>
-            <input
+            <PersonInput
               value={assignedTo}
               disabled={!canWrite}
-              onChange={(e) => setAssignedTo(e.target.value)}
+              onChange={setAssignedTo}
               placeholder={tr('Responsable de la réponse', 'Response owner')}
-              className={inputCls}
-              style={fieldStyle}
             />
           </label>
 

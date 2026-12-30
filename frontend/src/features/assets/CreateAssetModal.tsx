@@ -5,10 +5,11 @@
 
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useState, useId } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Field, Input, Modal } from '../../shared/ds';
+import { PersonInput } from '../../shared/people/PersonInput';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { useAssets } from './useAssets';
@@ -48,6 +49,8 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
 
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     reset,
     watch,
@@ -61,6 +64,7 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
       owner: '',
     },
   });
+  const owner = useWatch({ control, name: 'owner' }) ?? '';
 
   const selectedType = watch('type');
   // One type field: the typed-attribute category is derived from it.
@@ -200,7 +204,11 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
         </div>
 
         <Field label={t('assets.form.owner')}>
-          <Input {...register('owner')} disabled={isSubmitting} placeholder="IT Dept" />
+          <PersonInput
+            value={owner}
+            onChange={(v) => setValue('owner', v, { shouldDirty: true })}
+            disabled={isSubmitting}
+          />
         </Field>
 
         {category && defs.length > 0 ? (

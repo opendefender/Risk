@@ -5,11 +5,12 @@
 
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useEffect, useState, useId } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { History, Trash2 } from 'lucide-react';
 import { Button, Field, Input, Modal } from '../../shared/ds';
+import { PersonInput } from '../../shared/people/PersonInput';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { useUIStore } from '../../store/uiStore';
@@ -59,10 +60,13 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
 
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const owner = useWatch({ control, name: 'owner' }) ?? '';
 
   useEffect(() => {
     if (asset) {
@@ -217,7 +221,11 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
           </div>
 
           <Field label={t('assets.form.owner')}>
-            <Input {...register('owner')} disabled={isSubmitting} />
+            <PersonInput
+              value={owner}
+              onChange={(v) => setValue('owner', v, { shouldDirty: true })}
+              disabled={isSubmitting}
+            />
           </Field>
 
           {category && defs.length > 0 ? (

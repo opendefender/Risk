@@ -9,6 +9,7 @@
 // incident context, the timeline, the responders, the persisted response task
 // board and the Close action.
 
+import { People } from '../../shared/people/People';
 import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -290,7 +291,11 @@ export function IncidentsScreen() {
           <>
             <div className="text-[12.5px] text-ink-soft">{relTime(inc.created_at, lang)}</div>
             {reporterLabel(inc, t) && (
-              <div className="text-[11.5px] text-ink-muted">{reporterLabel(inc, t)}</div>
+              <People
+                of={[{ id: inc.reported_by_name && inc.reported_by, name: reporterLabel(inc, t) }]}
+                size={18}
+                className="mt-1 max-w-[180px] text-[11.5px] text-ink-muted"
+              />
             )}
           </>
         ),

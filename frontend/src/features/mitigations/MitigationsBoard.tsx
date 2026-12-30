@@ -23,15 +23,7 @@ import {
   Rows3,
   Wrench,
 } from 'lucide-react';
-import {
-  PageFrame,
-  PageHeader,
-  Btn,
-  Avatar,
-  Skeleton,
-  EmptyState,
-  softFill,
-} from '../../shared/ui';
+import { PageFrame, PageHeader, Btn, Skeleton, EmptyState, softFill } from '../../shared/ui';
 import {
   DataTable,
   useTableState,
@@ -44,6 +36,7 @@ import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { mitigationService, type BoardStatus } from '../../services/mitigationService';
+import { People } from '../../shared/people/People';
 import { useMitigations, type Column, type UiMiti } from './useMitigations';
 import { useMitigationEvents } from './useMitigationEvents';
 
@@ -251,7 +244,7 @@ function KanbanCard({ c, onOpen }: { c: UiMiti; onOpen: () => void }) {
         />
       </div>
       <div className="flex items-center justify-between">
-        <Avatar initials={c.owner} size={24} />
+        <People of={c.people} className="max-w-[150px] text-[12px] text-ink-soft" />
         <span
           className="text-[11px] font-medium inline-flex items-center gap-1"
           style={{ color: c.overdue ? 'var(--critical)' : 'var(--fg-muted)' }}
@@ -486,7 +479,9 @@ function TableView({
         key: 'owner',
         header: lang === 'fr' ? 'Resp.' : 'Owner',
         exportValue: (m) => m.owner,
-        render: (m) => <Avatar initials={m.owner} size={24} />,
+        render: (m) => (
+          <People of={m.people} className="max-w-[180px] text-[12.5px] text-ink-soft" />
+        ),
       },
     ],
     [lang, statusLabel, statusColor],

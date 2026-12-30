@@ -28,7 +28,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { Check, Send, AlertTriangle, ArrowLeft } from 'lucide-react';
-import { Avatar, SkeletonRows, EmptyState } from '../../shared/ui';
+import { People } from '../../shared/people/People';
+import { PersonInput } from '../../shared/people/PersonInput';
+import { UserAvatar } from '../../shared/UserAvatar';
+import { resolvePeople } from '../../shared/people/people';
+import { useDirectory } from '../../shared/people/useDirectory';
+import { SkeletonRows, EmptyState } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
 import {
@@ -87,6 +92,7 @@ export function WarRoom() {
     setStatus,
     refetch: refetchActions,
   } = useIncidentActions(incidentId);
+  const { members } = useDirectory();
   const [newAction, setNewAction] = useState('');
   const [newAssignee, setNewAssignee] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -184,29 +190,16 @@ export function WarRoom() {
   // participants table yet (see docs/ENDPOINTS.md "Planned"), so the roster shows
   // who is really on the record rather than a cast of invented responders — it
   // previously listed four hardcoded names on every incident in every tenant.
-  const initialsOf = (v: string) =>
-    v
-      .split(/[\s@._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('') || '?';
-  const parts = [
-    incident.assigned_to
-      ? {
-          name: incident.assigned_to,
-          role: tr('Assigné', 'Assignee'),
-          init: initialsOf(incident.assigned_to),
-        }
-      : null,
-    reporterLabel(incident, t)
-      ? {
-          name: reporterLabel(incident, t),
-          role: tr('Déclarant', 'Reporter'),
-          init: initialsOf(reporterLabel(incident, t)),
-        }
-      : null,
-  ].filter((x): x is { name: string; role: string; init: string } => x !== null);
+  const reporter = reporterLabel(incident, t);
+  const parts = resolvePeople(members, [
+    { name: incident.assigned_to, role: tr('Assigné', 'Assignee') },
+    {
+      // Only a resolved name proves that reported_by is an account id.
+      id: incident.reported_by_name ? incident.reported_by : undefined,
+      name: reporter,
+      role: tr('Déclarant', 'Reporter'),
+    },
+  ]);
 
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 58px)' }}>
@@ -291,10 +284,10 @@ export function WarRoom() {
           ) : (
             parts.map((pp) => (
               <div
-                key={pp.role}
+                key={pp.id ?? pp.name}
                 className="flex items-center gap-2.5 px-2 py-2 rounded-[10px] mb-0.5"
               >
-                <Avatar initials={pp.init} size={34} />
+                <UserAvatar userId={pp.id} name={pp.name} hasAvatar={pp.hasAvatar} size={34} />
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-medium text-ink truncate">{pp.name}</div>
                   <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
@@ -370,19 +363,12 @@ export function WarRoom() {
                 }}
                 data-testid="warroom-action-title"
               />
-              <input
+              <PersonInput
                 value={newAssignee}
-                onChange={(e) => setNewAssignee(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void addAction();
-                }}
+                onChange={setNewAssignee}
+                onSubmit={() => void addAction()}
                 placeholder={tr('Assignée à (facultatif)', 'Assignee (optional)')}
                 aria-label={tr('Assignée à', 'Assignee')}
-                className="h-9 px-3 rounded-[10px] text-[13px] text-ink outline-none"
-                style={{
-                  border: '1px solid var(--border-strong)',
-                  background: 'var(--bg-elevated)',
-                }}
               />
               <button
                 onClick={() => void addAction()}
@@ -457,7 +443,11 @@ export function WarRoom() {
                           {a.title}
                         </div>
                         <div className="text-[11px] text-ink-muted mt-0.5">
-                          {a.assigned_to || tr('Non assignée', 'Unassigned')}
+                          <People
+                            of={[{ name: a.assigned_to }]}
+                            size={18}
+                            empty={tr('Non assignée', 'Unassigned')}
+                          />
                           {' · '}
                           {a.status === 'in_progress'
                             ? tr('en cours', 'in progress')

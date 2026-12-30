@@ -11,6 +11,7 @@
 // export, edit / history / delete per row, and creation, import and attribute
 // schemas in the "more" menu.
 
+import { People } from '../../shared/people/People';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -232,7 +233,7 @@ export function InventoryPage() {
         sortValue: (a) => (a.owner ?? '').toLowerCase(),
         exportValue: (a) => a.owner ?? '',
         render: (a) => (
-          <span className="text-[13px] text-ink-soft whitespace-nowrap">{a.owner || '—'}</span>
+          <People of={[{ name: a.owner }]} className="max-w-[190px] text-[13px] text-ink-soft" />
         ),
       },
       {

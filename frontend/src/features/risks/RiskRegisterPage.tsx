@@ -341,7 +341,7 @@ export function RiskRegisterPage() {
     [t, categories, members],
   );
 
-  const columns = useRiskColumns({ members, money, now });
+  const columns = useRiskColumns({ money, now });
 
   /* ------------------------------------------------------------- row actions */
   const rowActions: RowAction<UiRisk>[] = useMemo(

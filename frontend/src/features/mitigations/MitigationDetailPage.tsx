@@ -16,7 +16,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { DetailPage } from '../../shared/DetailPage';
-import { Card, Avatar } from '../../shared/ui';
+import { Card } from '../../shared/ui';
+import { People } from '../../shared/people/People';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { critColor, softFill } from '../../shared/riskColors';
@@ -166,7 +167,7 @@ export function MitigationDetailPage() {
               <div className="text-[11px] font-medium text-ink-muted mb-1">
                 {tr('Responsable', 'Owner')}
               </div>
-              <Avatar initials={miti.owner} size={26} />
+              <People of={miti.people} size={26} className="text-[13px] text-ink" />
             </div>
           </div>
 
