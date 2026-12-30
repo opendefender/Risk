@@ -90,7 +90,9 @@ export default function AssetSchemaSettings() {
   const { ask, dialog } = useConfirm();
   const reset = async () => {
     const ok = await ask({
-      title: t('assetSchemas.resetTitle'),
+      title: t('assetSchemas.resetTitle', {
+        category: current?.label || t(`assetSchemas.category.${selected}`),
+      }),
       description: t('assetSchemas.resetBody'),
       confirmLabel: t('assetSchemas.resetConfirm'),
     });

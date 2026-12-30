@@ -6,7 +6,6 @@
 // resolution), see its real timeline, jump into the War Room, or delete it.
 
 import { Drawer } from '../../shared/ds';
-import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -40,17 +39,20 @@ import type {
 export function IncidentDrawer({
   incident,
   canWrite,
+  onDelete,
   onClose,
 }: {
   incident: Incident;
   canWrite: boolean;
+  /** Same path as the list: the row goes, a toast offers to undo. Absent without the right to delete. */
+  onDelete?: () => void;
   onClose: () => void;
 }) {
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { t } = useI18n();
-  const { updateIncident, deleteIncident } = useIncidents();
+  const { updateIncident } = useIncidents();
   const { data: timeline = [], isLoading: tlLoading } = useIncidentTimeline(incident.id);
 
   // Loaded eagerly so the drawer can say up-front that a review is required.
@@ -97,23 +99,6 @@ export function IncidentDrawer({
     );
   };
 
-  const { ask, dialog } = useConfirm();
-  const remove = async () => {
-    const ok = await ask({
-      title: tr('Supprimer cet incident ?', 'Delete this incident?'),
-      description: incident.title,
-      confirmLabel: tr('Supprimer', 'Delete'),
-    });
-    if (!ok) return;
-    deleteIncident.mutate(incident.id, {
-      onSuccess: () => {
-        toast.success(tr('Incident supprimé', 'Incident deleted'));
-        onClose();
-      },
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
-    });
-  };
-
   const labelCls = 'text-[11px] font-medium text-ink-muted';
   const fieldStyle = {
     border: '1px solid var(--border-strong)',
@@ -124,7 +109,6 @@ export function IncidentDrawer({
 
   return (
     <>
-      {dialog}
       <Drawer
         open
         onClose={onClose}
@@ -149,9 +133,9 @@ export function IncidentDrawer({
               <ClipboardList size={15} /> {tr('Post-mortem', 'Post-mortem')}
             </button>
             <div className="flex-1" />
-            {canWrite && (
+            {onDelete && (
               <button
-                onClick={remove}
+                onClick={onDelete}
                 className="w-9 h-9 rounded-full inline-flex items-center justify-center transition hover:brightness-110"
                 style={{
                   border: '1px solid color-mix(in srgb,var(--critical) 30%,transparent)',

@@ -368,10 +368,13 @@ export function IncidentsScreen() {
                 : tr(`Supprimer ${n} incidents ?`, `Delete ${n} incidents?`),
             description:
               n === 1
-                ? tr('Sa chronologie est supprimée avec lui.', 'Its timeline is deleted with it.')
+                ? tr(
+                    `« ${rows[0].title} » et sa chronologie seront supprimés. Vous pourrez annuler pendant 5 secondes.`,
+                    `"${rows[0].title}" and its timeline will be deleted. You can undo for 5 seconds.`,
+                  )
                 : tr(
-                    'Leur chronologie est supprimée avec eux.',
-                    'Their timeline is deleted with them.',
+                    'Leurs chronologies seront supprimées aussi. Vous pourrez annuler pendant 5 secondes.',
+                    'Their timelines will be deleted too. You can undo for 5 seconds.',
                   ),
             confirmLabel: tr('Supprimer', 'Delete'),
           });
@@ -485,6 +488,14 @@ export function IncidentsScreen() {
         <IncidentDrawer
           incident={selected}
           canWrite={canUpdate}
+          onDelete={
+            canDelete
+              ? () => {
+                  remove(selected);
+                  setSelected(null);
+                }
+              : undefined
+          }
           onClose={() => setSelected(null)}
         />
       )}

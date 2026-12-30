@@ -11,10 +11,10 @@ import { People } from '../../shared/people/People';
 import { RiskChoice } from '../mitigations/RiskChoice';
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useConfirm } from '../../shared/useConfirm';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { Modal, Drawer } from '../../shared/ds';
+import { Button, Modal, Drawer } from '../../shared/ds';
 import {
   Scale,
   Download,
@@ -893,7 +893,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
   );
 }
 
-function SubmitModal({ onClose }: { onClose: () => void }) {
+export function SubmitModal({ onClose }: { onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { submitApproval } = useGovernanceMutations();
@@ -1192,10 +1192,11 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
         placeholder={tr('Congés annuels', 'Annual leave')}
       />
       <div>
-        <label className="text-[12px] font-medium">
+        <label htmlFor="delegation-end" className="text-[12px] font-medium">
           {tr('Fin de la délégation', 'Delegation ends')}
         </label>
         <input
+          id="delegation-end"
           type="datetime-local"
           value={endsAt}
           onChange={(e) => setEndsAt(e.target.value)}
@@ -1423,8 +1424,11 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         placeholder={tr('Acceptation de risque', 'Risk acceptance')}
       />
       <div>
-        <label className="text-[12px] font-medium">{tr('Type de demande', 'Request type')}</label>
+        <label htmlFor="workflow-type" className="text-[12px] font-medium">
+          {tr('Type de demande', 'Request type')}
+        </label>
         <select
+          id="workflow-type"
           value={requestType}
           onChange={(e) => setRequestType(e.target.value)}
           className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
@@ -1445,8 +1449,11 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
 
       <div className="flex gap-2">
         <div className="flex-1">
-          <label className="text-[12px] font-medium">{tr('Déroulement', 'Flow')}</label>
+          <label htmlFor="workflow-flow" className="text-[12px] font-medium">
+            {tr('Déroulement', 'Flow')}
+          </label>
           <select
+            id="workflow-flow"
             value={mode}
             onChange={(e) => setMode(e.target.value as 'sequential' | 'parallel')}
             className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
@@ -1460,10 +1467,11 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
           </select>
         </div>
         <div className="w-[170px]">
-          <label className="text-[12px] font-medium">
+          <label htmlFor="workflow-expiry" className="text-[12px] font-medium">
             {tr('Expire après (h)', 'Expires after (h)')}
           </label>
           <input
+            id="workflow-expiry"
             type="number"
             min={0}
             value={expiresInHours}
@@ -1480,9 +1488,9 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
       </p>
       <div>
         <div className="flex items-center justify-between">
-          <label className="text-[12px] font-medium">
+          <span className="text-[12px] font-medium">
             {tr('Étapes d’approbation', 'Approval steps')}
-          </label>
+          </span>
           <button
             type="button"
             onClick={addStep}
@@ -1505,12 +1513,14 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
                 value={s.name}
                 onChange={(e) => setStep(i, { name: e.target.value })}
                 placeholder={tr('Nom de l’étape', 'Step name')}
+                aria-label={tr(`Nom de l’étape ${i + 1}`, `Name of step ${i + 1}`)}
                 className={controlClasses('default', 'flex-1 h-(--control-h-md) text-sm')}
               />
               <input
                 value={s.approver_role}
                 onChange={(e) => setStep(i, { approver_role: e.target.value })}
                 placeholder={tr('rôle', 'role')}
+                aria-label={tr(`Rôle de l’étape ${i + 1}`, `Role for step ${i + 1}`)}
                 className={controlClasses('default', 'w-24 h-(--control-h-md) text-sm')}
               />
               <input
@@ -1518,6 +1528,10 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
                 min={1}
                 value={s.min_approvals}
                 title={tr('Nombre de signatures requises', 'Signatures required')}
+                aria-label={tr(
+                  `Signatures requises à l’étape ${i + 1}`,
+                  `Signatures for step ${i + 1}`,
+                )}
                 onChange={(e) =>
                   setStep(i, { min_approvals: Math.max(1, Number(e.target.value) || 1) })
                 }
@@ -1555,11 +1569,15 @@ function Field({
   placeholder?: string;
   textarea?: boolean;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="text-[12px] font-medium">{label}</label>
+      <label htmlFor={id} className="text-[12px] font-medium">
+        {label}
+      </label>
       {textarea ? (
         <textarea
+          id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
@@ -1568,6 +1586,7 @@ function Field({
         />
       ) : (
         <input
+          id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
@@ -1587,10 +1606,12 @@ function ModalShell({
 }: {
   title: string;
   onClose: () => void;
-  onSubmit: () => void;
+  onSubmit: () => Promise<void>;
   submitLabel: string;
   children: React.ReactNode;
 }) {
+  const formId = useId();
+  const [busy, setBusy] = useState(false);
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
@@ -1602,11 +1623,31 @@ function ModalShell({
       footer={
         <>
           <Btn label={tr('Annuler', 'Cancel')} onClick={onClose} />
-          <Btn label={submitLabel} primary onClick={onSubmit} />
+          <Button type="submit" form={formId} variant="primary" loading={busy}>
+            {submitLabel}
+          </Button>
         </>
       }
     >
-      <div className="space-y-3">{children}</div>
+      <form
+        id={formId}
+        noValidate
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (busy) return;
+          setBusy(true);
+          void onSubmit().finally(() => setBusy(false));
+        }}
+        onKeyDown={(e) => {
+          // Enter in a search box looks for somebody, it does not send the form.
+          const el = e.target as HTMLElement;
+          if (e.key === 'Enter' && el.matches('input[type="search"], [role="combobox"]'))
+            e.preventDefault();
+        }}
+      >
+        {children}
+      </form>
     </Modal>
   );
 }

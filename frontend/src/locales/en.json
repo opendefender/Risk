@@ -3355,8 +3355,8 @@
   "assetSchemas": {
     "saveFailed": "The schema could not be saved.",
     "saved": "Schema saved.",
-    "resetTitle": "Restore the default schema?",
-    "resetBody": "Your own attributes for this category are removed from the form.",
+    "resetTitle": "Restore the default schema for \"{category}\"?",
+    "resetBody": "Your own attributes leave the form. Assets already recorded are not changed.",
     "resetConfirm": "Restore",
     "resetDone": "Default schema restored.",
     "resetFailed": "The default schema could not be restored.",
