@@ -20,13 +20,11 @@
  *
  * SIZES     sm 380 | md 480 (default) | lg 620 | xl 780
  *
- * MOTION    Slides in from its edge on --motion-panel (--dur-panel), and back
- *           out on the slower --dur-base/--ease-in — deliberately not the
- *           same pair reversed: a panel that has just travelled the width of
- *           the viewport reads as yanked off screen on the fast timing a
- *           small dialog exits on. Slide is the right verb here precisely
- *           because it says where the thing came from and where it will go
- *           back to — the continuity a modal's fade cannot express.
+ * MOTION    Slides from its edge on the damped spring of a dialog
+ *           (--ease-window over --dur-window) and back on --ease-window-back
+ *           over --dur-panel: it starts from rest both ways, so it reads as a
+ *           sheet being moved and not as one being thrown (#1948). A slide says
+ *           where the panel came from and where it goes back to.
  *
  *           Same mount/exit contract as Modal (#751 phase 5): `open` going
  *           false does not unmount the panel, it stays at

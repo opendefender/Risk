@@ -862,30 +862,32 @@ html.vt-theme::view-transition-new(root) {
       transform: translate3d(0, 100%, 0);
     }
     .or-modal-panel[data-state='open'] {
-      transition: transform var(--motion-scene);
+      transition: transform var(--dur-window) var(--ease-window);
     }
   }
-  /* A drawer's content settles after its surface, top to bottom. */
-  .or-drawer-panel > :is(header, div, form, footer) {
-    animation: or-settle var(--motion-scene) backwards;
-  }
-  .or-drawer-panel > :nth-child(1) {
-    animation-delay: 50ms;
-  }
-  .or-drawer-panel > :nth-child(2) {
-    animation-delay: 85ms;
-  }
-  .or-drawer-panel > :nth-child(n + 3) {
-    animation-delay: 120ms;
-  }
-
-  /* Drawer exit is --dur-base/--ease-in, not --motion-exit (--dur-fast) — see
-     the MOTION comment in Drawer.tsx for why the two directions differ. */
+  /* A drawer is one solid sheet too, content included: it starts from rest at its
+     edge, settles without a bounce, and goes back the way it came. */
   .or-drawer-panel {
     pointer-events: none;
     will-change: transform;
     transform: translateX(100%);
-    transition: transform var(--dur-base) var(--ease-in);
+    transition: transform var(--dur-panel) var(--ease-window-back);
+  }
+  /* The spring goes a fraction of a pixel past the edge: nothing shows behind it. */
+  .or-drawer-panel::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 100%;
+    width: 2px;
+    background: inherit;
+  }
+  .or-drawer-panel[data-side='left']::after {
+    left: auto;
+    right: 100%;
+  }
+  .or-scrim:has(> .or-drawer-panel) {
+    transition: opacity var(--dur-panel) var(--ease-window-back);
   }
   .or-drawer-panel[data-side='left'] {
     transform: translateX(-100%);
@@ -896,7 +898,7 @@ html.vt-theme::view-transition-new(root) {
   .or-drawer-panel[data-state='open'] {
     pointer-events: auto;
     transform: translateX(0);
-    transition: transform var(--motion-scene);
+    transition: transform var(--dur-window) var(--ease-window);
   }
 
   .or-nav-marker {

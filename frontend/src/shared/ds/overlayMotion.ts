@@ -21,8 +21,5 @@
 /** Matches --dur-panel (src/styles/primitives.css): the way back to the control. */
 export const MODAL_EXIT_MS = 400;
 
-/**
- * Matches --dur-base (src/styles/primitives.css) — Drawer's exit. A panel
- * that crossed the window reads as yanked off if it leaves any faster.
- */
-export const DRAWER_EXIT_MS = 180;
+/** Matches --dur-panel (src/styles/primitives.css): the way back to the edge. */
+export const DRAWER_EXIT_MS = 400;
