@@ -38,7 +38,13 @@ export function SuspendRuleDialog({
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {tr('Annuler', 'Cancel')}
           </Button>
-          <Button variant="primary" type="submit" form={formId} loading={busy} disabled={!reason.trim()}>
+          <Button
+            variant="primary"
+            type="submit"
+            form={formId}
+            loading={busy}
+            disabled={!reason.trim()}
+          >
             {tr('Suspendre', 'Suspend')}
           </Button>
         </>
