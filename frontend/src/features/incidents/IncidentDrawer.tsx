@@ -243,8 +243,8 @@ export function IncidentDrawer({
               <span className="text-[12.5px]" style={{ color: 'var(--fg-primary)' }}>
                 {pmView.post_mortem.status === 'published'
                   ? tr(
-                      'Post-mortem publié — ouvrir le compte rendu.',
-                      'Post-mortem published — open the record.',
+                      'Post-mortem publié. Ouvrir le compte rendu.',
+                      'Post-mortem published. Open the record.',
                     )
                   : (pmView.blocks_closure ?? tr('Post-mortem requis.', 'Post-mortem required.'))}
               </span>

@@ -16,8 +16,6 @@ import { useI18n } from '../../hooks/useI18n';
 import {
   ASSET_CATEGORIES,
   ATTRIBUTE_TYPES,
-  ATTRIBUTE_TYPE_LABELS,
-  CATEGORY_LABELS,
   isListType,
   type AssetCategory,
   type AttributeDef,
@@ -81,27 +79,27 @@ export default function AssetSchemaSettings() {
   const save = async () => {
     try {
       await updateSchema.mutateAsync({ category: selected, payload: { label, attributes: draft } });
-      toast.success('Schéma enregistré.');
+      toast.success(t('assetSchemas.saved'));
     } catch (err) {
       // The server validates the schema as a whole and names what is wrong
       // ("attribute #3: key must be snake_case"). That message is the fix.
-      toast.error(apiErrorMessage(err) || "Le schéma n'a pas pu être enregistré.");
+      toast.error(apiErrorMessage(err) || t('assetSchemas.saveFailed'));
     }
   };
 
   const { ask, dialog } = useConfirm();
   const reset = async () => {
     const ok = await ask({
-      title: 'Restaurer le schéma par défaut ?',
-      description: 'Vos attributs personnalisés de cette catégorie sont retirés du formulaire.',
-      confirmLabel: 'Restaurer',
+      title: t('assetSchemas.resetTitle'),
+      description: t('assetSchemas.resetBody'),
+      confirmLabel: t('assetSchemas.resetConfirm'),
     });
     if (!ok) return;
     try {
       await resetSchema.mutateAsync(selected);
-      toast.success('Schéma par défaut restauré.');
+      toast.success(t('assetSchemas.resetDone'));
     } catch (err) {
-      toast.error(apiErrorMessage(err) || 'La réinitialisation a échoué.');
+      toast.error(apiErrorMessage(err) || t('assetSchemas.resetFailed'));
     }
   };
 
@@ -112,14 +110,14 @@ export default function AssetSchemaSettings() {
     return (
       <div className="p-6">
         <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
-          Les schémas n'ont pas pu être chargés.
+          {t('assetSchemas.loadFailed')}
         </p>
         <button
           onClick={() => refetch()}
           className="mt-3 rounded-full border px-3 py-1.5 text-sm"
           style={{ borderColor: 'var(--border)', color: 'var(--fg-primary)' }}
         >
-          Réessayer
+          {t('assetSchemas.retry')}
         </button>
       </div>
     );
@@ -129,11 +127,8 @@ export default function AssetSchemaSettings() {
     <PageFrame>
       <div className="space-y-5">
         {dialog}
-        <PageHeader title="Attributs par catégorie d’actif" />
-        <p className="m-0 max-w-[72ch] mb-4 text-[13px] text-ink-soft">
-          Ce que vous décrivez ici devient le formulaire de saisie et la validation serveur pour
-          chaque actif de cette catégorie.
-        </p>
+        <PageHeader title={t('assetSchemas.title')} />
+        <p className="m-0 max-w-[72ch] mb-4 text-[13px] text-ink-soft">{t('assetSchemas.intro')}</p>
 
         <div className="flex flex-wrap gap-1.5">
           {ASSET_CATEGORIES.map((cat) => {
@@ -150,7 +145,7 @@ export default function AssetSchemaSettings() {
                   color: on ? 'var(--accent)' : 'var(--fg-secondary)',
                 }}
               >
-                {CATEGORY_LABELS[cat]}
+                {t(`assetSchemas.category.${cat}`)}
                 {customised ? ' •' : ''}
               </button>
             );
@@ -167,7 +162,7 @@ export default function AssetSchemaSettings() {
                 className="mb-1 block text-xs font-medium"
                 style={{ color: 'var(--fg-muted)' }}
               >
-                Nom affiché de la catégorie
+                {t('assetSchemas.categoryName')}
               </label>
               <input
                 className={inputCls}
@@ -180,7 +175,8 @@ export default function AssetSchemaSettings() {
             <div className="flex items-center gap-2">
               <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                 {t('common.attributes', { count: draft.length })}
-                {current?.customized ? ' · personnalisé' : ' · par défaut'}
+                {' · '}
+                {current?.customized ? t('assetSchemas.customized') : t('assetSchemas.default')}
                 {current?.version ? ` · v${current.version}` : ''}
               </span>
               {isAdmin && (
@@ -191,7 +187,7 @@ export default function AssetSchemaSettings() {
                     onClick={() => void reset()}
                     disabled={resetSchema.isPending}
                   >
-                    Valeurs par défaut
+                    {t('assetSchemas.defaults')}
                   </Button>
                   <Button
                     variant="primary"
@@ -200,7 +196,7 @@ export default function AssetSchemaSettings() {
                     disabled={!dirty}
                     loading={updateSchema.isPending}
                   >
-                    Enregistrer
+                    {t('common.save')}
                   </Button>
                 </>
               )}
@@ -209,7 +205,7 @@ export default function AssetSchemaSettings() {
 
           {!isAdmin && (
             <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-              Lecture seule — modifier un schéma est une action d'administrateur.
+              {t('assetSchemas.readOnly')}
             </p>
           )}
 
@@ -226,7 +222,7 @@ export default function AssetSchemaSettings() {
                     style={inputSty}
                     value={def.key ?? ''}
                     disabled={!isAdmin}
-                    placeholder="cle_technique"
+                    placeholder={t('assetSchemas.key')}
                     onChange={(e) => patch(i, { key: e.target.value })}
                   />
                   <input
@@ -234,7 +230,7 @@ export default function AssetSchemaSettings() {
                     style={inputSty}
                     value={def.label ?? ''}
                     disabled={!isAdmin}
-                    placeholder="Libellé affiché"
+                    placeholder={t('assetSchemas.label')}
                     onChange={(e) => patch(i, { label: e.target.value })}
                   />
                   <select
@@ -244,9 +240,9 @@ export default function AssetSchemaSettings() {
                     disabled={!isAdmin}
                     onChange={(e) => patch(i, { type: e.target.value as AttributeDef['type'] })}
                   >
-                    {ATTRIBUTE_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {ATTRIBUTE_TYPE_LABELS[t]}
+                    {ATTRIBUTE_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {t(`assetSchemas.type.${type}`)}
                       </option>
                     ))}
                   </select>
@@ -255,7 +251,7 @@ export default function AssetSchemaSettings() {
                     style={inputSty}
                     value={def.group ?? ''}
                     disabled={!isAdmin}
-                    placeholder="Groupe"
+                    placeholder={t('assetSchemas.group')}
                     onChange={(e) => patch(i, { group: e.target.value })}
                   />
                   <div className="flex items-center gap-1 sm:col-span-2">
@@ -269,19 +265,25 @@ export default function AssetSchemaSettings() {
                         disabled={!isAdmin}
                         onChange={(e) => patch(i, { required: e.target.checked })}
                       />
-                      requis
+                      {t('assetSchemas.required')}
                     </label>
                     <div className="ml-auto flex">
-                      <IconBtn onClick={() => move(i, -1)} disabled={!isAdmin || i === 0}>
+                      <IconBtn
+                        label={t('assetSchemas.moveUp')}
+                        onClick={() => move(i, -1)}
+                        disabled={!isAdmin || i === 0}
+                      >
                         <ArrowUp size={14} />
                       </IconBtn>
                       <IconBtn
+                        label={t('assetSchemas.moveDown')}
                         onClick={() => move(i, 1)}
                         disabled={!isAdmin || i === draft.length - 1}
                       >
                         <ArrowDown size={14} />
                       </IconBtn>
                       <IconBtn
+                        label={t('assetSchemas.remove')}
                         onClick={() => setDraft((d) => d.filter((_, idx) => idx !== i))}
                         disabled={!isAdmin}
                         danger
@@ -301,7 +303,7 @@ export default function AssetSchemaSettings() {
                       style={inputSty}
                       value={(def.enum ?? []).join(', ')}
                       disabled={!isAdmin}
-                      placeholder="valeurs autorisées, séparées par des virgules"
+                      placeholder={t('assetSchemas.values')}
                       onChange={(e) =>
                         patch(i, {
                           enum: e.target.value
@@ -317,17 +319,17 @@ export default function AssetSchemaSettings() {
                       style={inputSty}
                       value={def.help ?? ''}
                       disabled={!isAdmin}
-                      placeholder="Aide affichée sous le champ"
+                      placeholder={t('assetSchemas.help')}
                       onChange={(e) => patch(i, { help: e.target.value })}
                     />
                   )}
                   <label
                     className="flex items-center gap-1.5 text-xs sm:col-span-5"
                     style={{ color: 'var(--fg-muted)' }}
-                    title="Marque cet attribut comme signal d'identité pour corréler les vulnérabilités"
+                    title={t('assetSchemas.fingerprintHelp')}
                   >
                     <Fingerprint size={13} />
-                    Empreinte
+                    {t('assetSchemas.fingerprint')}
                     <select
                       className={inputCls}
                       style={inputSty}
@@ -339,7 +341,7 @@ export default function AssetSchemaSettings() {
                     >
                       {FINGERPRINT_ROLES.map((r) => (
                         <option key={r} value={r}>
-                          {r === '' ? 'aucune' : r}
+                          {r === '' ? t('assetSchemas.none') : r}
                         </option>
                       ))}
                     </select>
@@ -354,13 +356,18 @@ export default function AssetSchemaSettings() {
               onClick={() =>
                 setDraft((d) => [
                   ...d,
-                  { key: '', label: '', type: 'string', group: 'Général' } as AttributeDef,
+                  {
+                    key: '',
+                    label: '',
+                    type: 'string',
+                    group: t('assetSchemas.general'),
+                  } as AttributeDef,
                 ])
               }
               className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-3 py-2 text-sm"
               style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
             >
-              <Plus size={14} /> Ajouter un attribut
+              <Plus size={14} /> {t('assetSchemas.add')}
             </button>
           )}
         </div>
@@ -370,11 +377,13 @@ export default function AssetSchemaSettings() {
 }
 
 function IconBtn({
+  label,
   children,
   onClick,
   disabled,
   danger,
 }: {
+  label: string;
   children: React.ReactNode;
   onClick: () => void;
   disabled?: boolean;
@@ -383,6 +392,8 @@ function IconBtn({
   return (
     <button
       type="button"
+      aria-label={label}
+      title={label}
       onClick={onClick}
       disabled={disabled}
       className="rounded-full p-1.5 transition disabled:opacity-30"

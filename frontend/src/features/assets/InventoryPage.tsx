@@ -59,7 +59,7 @@ import {
 import { useFocusParam } from '../../shared/useFocusParam';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { AttributeSearchBar } from '../attackSurface/AttributeSearchBar';
-import { CATEGORY_LABELS, type AssetCategory } from '../attackSurface/schemaTypes';
+import { type AssetCategory } from '../attackSurface/schemaTypes';
 import type { Asset } from '../../types/asset';
 import { BulkPreviewDialog, useGovernedBulk, type BulkChangeInput } from '../../shared/bulk';
 import { AssetViews } from '../../shared/pageViews';
@@ -314,7 +314,7 @@ export function InventoryPage() {
         render: (a) =>
           a.category ? (
             <span className="text-[12.5px] text-ink-soft">
-              {CATEGORY_LABELS[a.category as AssetCategory] ?? a.category}
+              {t(`assetSchemas.category.${a.category}`, a.category)}
             </span>
           ) : (
             <span className="text-[12px] text-ink-muted">{t('inventory.untyped')}</span>

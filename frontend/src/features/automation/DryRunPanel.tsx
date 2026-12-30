@@ -309,8 +309,8 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
               <Database size={14} className="shrink-0 mt-0.5" />
               <span>
                 {report.real_subject
-                  ? tr('Données réelles — ', 'Real data — ')
-                  : tr('Données simulées — ', 'Simulated data — ')}
+                  ? tr('Données réelles : ', 'Real data: ')
+                  : tr('Données simulées : ', 'Simulated data: ')}
                 {report.subject_source}
               </span>
             </div>

@@ -527,8 +527,8 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={tr(
-            'Description (optionnel) — ex. « Politique SSI v2.1 signée »',
-            'Description (optional) — e.g. "Signed IS policy v2.1"',
+            'Description (facultatif), ex. « Politique SSI v2.1 signée »',
+            'Description (optional), e.g. "Signed IS policy v2.1"',
           )}
           className="w-full h-10 px-3.5 mb-2.5 rounded-[10px] text-[13px] text-ink outline-none"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}

@@ -278,7 +278,7 @@ export function UserPicker({
                     {query
                       ? tr('Aucun membre ne correspond.', 'No member matches.')
                       : tr(
-                          "Aucun membre assignable. Invitez quelqu'un depuis Paramètres › Membres.",
+                          'Aucun membre assignable. Invitez quelqu’un depuis Paramètres › Membres et accès.',
                           'No assignable member. Invite someone from Settings › Members.',
                         )}
                   </p>
