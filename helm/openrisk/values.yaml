@@ -67,6 +67,23 @@ backend:
     # "true" lets Docker scan configs use a unix socket mounted into the pod.
     # Any tenant with scanner:create can then read that daemon. Default off.
     SCANNER_DOCKER_SOCKET_ENABLED: "false"
+    # The first administrator (#1917). There is no default address: set
+    # INITIAL_ADMIN_EMAIL (--set backend.env.INITIAL_ADMIN_EMAIL=you@example.com)
+    # and the first boot on an empty database creates the administrator under it,
+    # with INITIAL_ADMIN_PASSWORD, or a generated password written to
+    # INITIAL_ADMIN_PASSWORD_FILE inside the pod. Optional:
+    # INITIAL_ADMIN_NAME, INITIAL_ADMIN_ORG.
+    # Left unset, nothing is created: the backend writes a one-time setup token
+    # to SETUP_TOKEN_FILE and logs its path (kubectl logs deploy/backend | grep
+    # "setup token"); open https://<global.domain>/setup, read the token with
+    #   kubectl -n openrisk exec deploy/backend -- cat /app/uploads/.setup/setup_token
+    # and create the account there. The token itself is never logged, and the
+    # file is deleted once the administrator exists. Set APP_BASE_URL to your
+    # public URL so the logged setup address is right.
+    # SETUP_TOKEN_FILE sits on the uploads volume, which every replica shares
+    # (the chart refuses more than one replica otherwise), so all replicas
+    # accept the same token.
+    SETUP_TOKEN_FILE: "/app/uploads/.setup/setup_token"
   
   livenessProbe:
     httpGet:
@@ -196,8 +213,9 @@ ingress:
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
     nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1.2 TLSv1.3"
     nginx.ingress.kubernetes.io/rate-limit: "100"
-    # The API's own body ceiling. The ingress default is 1m (#1924).
-    nginx.ingress.kubernetes.io/proxy-body-size: "4m"
+    # The API's ceiling on its evidence routes: a 15 MB file and its envelope.
+    # The ingress default is 1m (#1925).
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
   
   hosts:
     - host: openrisk.example.com

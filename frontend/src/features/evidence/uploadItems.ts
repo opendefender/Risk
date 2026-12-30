@@ -4,7 +4,7 @@
 // The files waiting in the "record evidence" dialog, and where each one stands.
 
 /** Mirrors EvidenceMaxBytes in backend/pkg/fileupload/fileupload.go. The server decides. */
-export const EVIDENCE_MAX_BYTES = 3 * 1024 * 1024;
+export const EVIDENCE_MAX_BYTES = 15 * 1024 * 1024;
 
 /** The evidence title column holds 255 characters. */
 const TITLE_MAX = 255;

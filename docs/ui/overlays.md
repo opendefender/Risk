@@ -12,7 +12,7 @@ overlay is the one place a developer is most tempted to hardcode a dark panel.
 `text-fg-primary`, `border-border-default`, and `bg-surface-overlay` for the
 scrim. Raw palette classes are rejected by `openrisk/no-raw-colors`.
 
-**Status:** 43/46 overlays carry no raw colour.
+**Status:** 42/45 overlays carry no raw colour.
 The `raw` column counts remaining literal palette classes; anything above zero
 is either a chart hue or a decorative gradient still awaiting a design decision
 (the colour codemod declines to guess those).
@@ -40,7 +40,6 @@ is either a chart hue or a decorative gradient still awaiting a design decision
 | `frontend/src/features/governance/GovernancePage.tsx` | modal/dialog, drawer | — |
 | `frontend/src/features/incidents/DeclareIncidentModal.tsx` | modal/dialog | — |
 | `frontend/src/features/incidents/IncidentDrawer.tsx` | modal/dialog, drawer | — |
-| `frontend/src/features/incidents/PostMortemPanel.tsx` | modal/dialog | — |
 | `frontend/src/features/incidents/WarRoom.tsx` | modal/dialog | — |
 | `frontend/src/features/infrastructure/AgentDeployModal.tsx` | modal/dialog | — |
 | `frontend/src/features/infrastructure/ScanConfigDrawer.tsx` | modal/dialog, drawer | — |

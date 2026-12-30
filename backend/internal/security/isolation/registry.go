@@ -350,6 +350,7 @@ var decisions = []Decision{
 
 	// --- Public / pre-authentication --------------------------------------
 	{"/api/v1/health", PublicByDesign, "liveness probe; returns no tenant data"},
+	{"/api/v1/setup/status", PublicByDesign, "#1917: returns only {needs_setup}, true while the install has no user at all; no tenant exists to leak and nothing else is returned"},
 	{"/api/v1/status", PublicByDesign, "public status page feed; returns no tenant data"},
 	{"/metrics", PublicByDesign, "Prometheus scrape endpoint; carries no tenant rows and is not mounted on the authenticated router"},
 	{"/api/v1/auth/saml2/metadata", PublicByDesign, "SAML service-provider metadata, published pre-authentication by design"},

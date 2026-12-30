@@ -8,7 +8,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { authFileFor } from './support/env';
+import { authFileFor, SEED_IDS_FILE } from './support/env';
 
 test.use({ storageState: authFileFor('admin') });
 
@@ -32,10 +32,10 @@ const createResponse = (page: Page) =>
 
 test('a PDF added from the library downloads back identical', async ({ page }) => {
   // Random bytes after the PDF header: a text-only body would survive an
-  // encoding mistake that corrupts a real file. Exactly 3 MB, the size the
+  // encoding mistake that corrupts a real file. Exactly 15 MB, the size the
   // dialog promises to accept.
   const header = Buffer.from('%PDF-1.4\n');
-  const pdf = Buffer.concat([header, randomBytes(3 * 1024 * 1024 - header.length)]);
+  const pdf = Buffer.concat([header, randomBytes(15 * 1024 * 1024 - header.length)]);
   const title = `E2E evidence ${Date.now()}-${randomBytes(3).toString('hex')}`;
 
   const dialog = await openRecordDialog(page);
@@ -79,6 +79,28 @@ test('several files dropped together are each recorded', async ({ page }) => {
   for (const name of names) {
     await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
   }
+});
+
+test('a file added from a control is saved, and an unsupported one explains why', async ({ page }) => {
+  const name = `control-${Date.now()}-${randomBytes(3).toString('hex')}.txt`;
+  const { frameworkId } = JSON.parse(fs.readFileSync(SEED_IDS_FILE, 'utf8'));
+  await page.goto(`/compliance/frameworks/${frameworkId}`, { waitUntil: 'domcontentloaded' });
+  await page.getByTitle(/^(Gérer les preuves|Manage evidence)$/).first().click({ timeout: 20_000 });
+
+  await page.locator('input[type="file"]').setInputFiles([
+    { name, mimeType: 'text/plain', buffer: Buffer.from(`proof ${name}`) },
+    { name: 'program.exe', mimeType: 'application/pdf', buffer: Buffer.from([0x4d, 0x5a, 0, 1, 2, 3]) },
+  ]);
+  await page.getByRole('button', { name: /^(Enregistrer|Save)$/ }).click();
+
+  const rows = page.getByTestId('evidence-file');
+  await expect(rows.filter({ hasText: name })).toHaveAttribute('data-status', 'done');
+  await expect(rows.filter({ hasText: 'program.exe' })).toContainText(
+    /Ce type de fichier n'est pas accepté|This file type is not accepted/,
+  );
+  await page.getByRole('button', { name: /^(Retirer|Remove) program\.exe$/ }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText(name)).toBeVisible();
 });
 
 test('evidence without a file is still recorded', async ({ page }) => {

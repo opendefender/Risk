@@ -39,6 +39,7 @@ vi.mock('../../../lib/api', () => ({
   api: { post: (...a: unknown[]) => post(...a), defaults: { baseURL: '' } },
 }));
 vi.mock('../authService', () => ({
+  configuredOAuthProviders: () => Promise.resolve([]),
   setupMFA: (...a: unknown[]) => setupMFA(...a),
   verifyMFA: (...a: unknown[]) => verifyMFA(...a),
   challengeMFA: (...a: unknown[]) => challengeMFA(...a),

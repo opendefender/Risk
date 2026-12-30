@@ -141,6 +141,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change the signed-in user's own email address
+         * @description Requires the current password. Sends a one-hour, single-use link to the NEW address and a notice to the current one (new address partly masked, e.g. `j***@example.org`). The account's email does not change until the link is confirmed (`/auth/email/confirm`). A new request makes the user's earlier unconfirmed links unusable. At most 5 requests per user per hour. An account with no local password is refused. Errors carry a stable `code`. Never logs or echoes a password or a token.
+         */
+        post: operations["requestEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an email change from the emailed link
+         * @description Public: the token from the link `<app>/confirm-email?token=...` is the credential. In one transaction the token is claimed (single use), the address is re-checked and `users.email` updated, and an audit entry is written. After commit every session of the user ends and the old address is notified. One generic 400 covers unknown, expired and already-used tokens and inactive accounts. Rate limited per IP like the password reset.
+         */
+        post: operations["confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -321,6 +361,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is the first-administrator setup open?
+         * @description Public. Answers `needs_setup: true` only while the install has no user at all and a one-time setup token is waiting on the server. It returns nothing else: not the token, not where it is stored. The web app calls it to decide between `/setup` and `/login`. Limited to 120 per 5 minutes per IP.
+         */
+        get: operations["getSetupStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the first administrator
+         * @description Public, for installs that booted without `INITIAL_ADMIN_EMAIL`. The credential is the one-time setup token the server wrote to `SETUP_TOKEN_FILE` (mode 0600), compared in constant time. Creates the user, the organization and the root membership in one transaction, only while the users table is empty: of two concurrent requests exactly one wins and the other gets `setup_already_done`. On success the token file is deleted. No session is issued: the client then signs in with /auth/login. Once a user exists the route answers `setup_not_available` (404) whatever the body says. Limited to 15 per 5 minutes per IP, shared with /auth/password/reset. A wrong token is 403, not 401, so the client does not read it as an expired session.
+         */
+        post: operations["completeSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oauth2/providers": {
         parameters: {
             query?: never;
@@ -330,7 +410,7 @@ export interface paths {
         };
         /**
          * List the OAuth2 providers this deployment can sign in with
-         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory). The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
+         * @description The providers that have a client ID and secret configured (Microsoft only once it is pinned to one directory), and `saml2` when SAML is configured. The login screen shows a button for each and no other. Names providers only, never a client ID or secret.
          */
         get: operations["oauth2Providers"];
         put?: never;
@@ -409,8 +489,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Start a SAML sign-in (disabled)
-         * @description SAML sign-in is turned off (#866). Every request is answered with a 302 to /login?error=provider_not_configured&provider=saml2.
+         * Start a SAML sign-in
+         * @description Sends the browser to the identity provider and sets the cookie that ties the flow to it. While SAML is off, answers a 302 to /login?error=provider_not_configured&provider=saml2.
          */
         get: operations["saml2Login"];
         put?: never;
@@ -431,8 +511,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * SAML assertion consumer service (disabled)
-         * @description Refuses every assertion, well-formed or not (#866). It creates no user and no session, and answers a 302 to /login?error=provider_not_configured&provider=saml2.
+         * SAML assertion consumer service
+         * @description Receives the identity provider's signed response. It must answer a sign-in started in the same browser. A refused response opens no session; `error` is then `assertion_rejected`, `state_invalid`, `provider_error`, or a code of the OAuth2 callback.
          */
         post: operations["saml2Acs"];
         delete?: never;
@@ -450,7 +530,7 @@ export interface paths {
         };
         /**
          * SAML service provider metadata
-         * @description Built from SAML2_SP_ENTITY_ID and SAML2_ACS_URL. Served even though SAML sign-in is disabled (#866).
+         * @description Asks for signed assertions. While SAML is off, answers a 302 to /login?error=provider_not_configured&provider=saml2.
          */
         get: operations["saml2Metadata"];
         put?: never;
@@ -1044,6 +1124,26 @@ export interface paths {
          * @description Hands the owner slot to another active member of the caller's organisation, and changes nothing else. The previous owner is captured before the write, the audit trail records a `transfer` entry (previous owner → new owner, actor), and the new owner receives an in-app notification unless they performed the transfer themselves. Requires `incidents:update`. An incident of another organisation reads as not found.
          */
         post: operations["transferIncidentOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the risks, assets and controls an incident is linked to
+         * @description Replaces each list that is present in the body; a list left out stays as it is, and an empty list removes every link of that kind. Every id is checked against the caller's organisation before anything is written: a foreign id and an unknown id both answer 404 with the same body, and nothing changes. Each added or removed link is recorded in the incident timeline in the same transaction. Requires `incidents:update`. The response is the incident with `links`, the name of each linked record.
+         */
+        put: operations["updateIncidentLinks"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5927,6 +6027,44 @@ export interface components {
             /** @description Seconds */
             retry_after?: number;
         };
+        SetupStatus: {
+            needs_setup: boolean;
+        };
+        SetupAdminInput: {
+            /** @description The one-time setup token read from the server's SETUP_TOKEN_FILE */
+            token: string;
+            full_name: string;
+            /**
+             * Format: email
+             * @description Normalised (trimmed, lower case) by the server
+             */
+            email: string;
+            /**
+             * Format: password
+             * @description Must satisfy the shared password policy
+             */
+            password: string;
+            organization_name: string;
+            /**
+             * @description Language of the error messages
+             * @enum {string}
+             */
+            locale?: "fr" | "en";
+        };
+        SetupAdminCreated: {
+            /**
+             * Format: email
+             * @description The normalised address to sign in with
+             */
+            email: string;
+        };
+        SetupError: {
+            /** @description Human-readable message */
+            error: string;
+            /** @enum {string} */
+            code: "setup_not_available" | "invalid_setup_token" | "invalid_email" | "invalid_fields" | "weak_password" | "setup_already_done" | "invalid_request" | "internal_error";
+            assessment?: components["schemas"]["PasswordAssessment"];
+        };
         TokenPair: {
             access_token?: string;
             refresh_token?: string;
@@ -6570,6 +6708,152 @@ export interface operations {
             503: components["responses"]["MFAStatusUnavailable"];
         };
     };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    new_email: string;
+                    /** Format: password */
+                    current_password: string;
+                    /** @enum {string} */
+                    locale?: "fr" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Link sent to the new address */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "pending";
+                    };
+                };
+            };
+            /** @description `invalid_email` (empty or malformed) or `same_email` (the current address after normalisation) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description No session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Called with a personal access token; `wrong_current_password` (same shape as the password change); or, from the middleware, `CSRF_FAILED` or `MFA_ENROLLMENT_REQUIRED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The session's user no longer exists or is inactive */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `email_taken` (another account uses the address) or `no_local_password` (the account signs in through an identity provider) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `rate_limited`: more than 5 requests in the last hour. Carries `Retry-After` (seconds) and `retry_after` in the body */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["MFAStatusUnavailable"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    /** @enum {string} */
+                    locale?: "fr" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Address changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        /** @description False only when the change was applied but ending the sessions failed */
+                        sessions_revoked?: boolean;
+                    };
+                };
+            };
+            /** @description `invalid_token`: unknown, expired or already used */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description `email_taken`: another account took the address meanwhile; the token stays spent */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error?: string;
+                        code?: string;
+                    };
+                };
+            };
+            /** @description Rate limited (per IP) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -6778,6 +7062,15 @@ export interface operations {
             };
             /** @description Malformed body, a missing field, or a password the policy refuses */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthError"];
+                };
+            };
+            /** @description `setup_pending`: the install has no administrator yet (no `INITIAL_ADMIN_EMAIL`, no user), so sign-up is closed until /setup/admin has created it. Otherwise a stranger could take the first tenant and close the setup (#1917). The message follows `locale`. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7097,6 +7390,115 @@ export interface operations {
             };
         };
     };
+    getSetupStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the setup page is open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupStatus"];
+                };
+            };
+            /** @description `RATE_LIMITED` */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateLimitedError"];
+                };
+            };
+        };
+    };
+    completeSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupAdminInput"];
+            };
+        };
+        responses: {
+            /** @description The administrator was created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupAdminCreated"];
+                };
+            };
+            /** @description `invalid_email`, `invalid_fields` (full name or organization name missing, over 200 characters), `weak_password` (with `assessment`, the same verdict as /auth/password/check) or `invalid_request` (malformed body) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `invalid_setup_token` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `setup_not_available`: no setup is pending, or a user already exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `setup_already_done`: another request created the administrator first */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+            /** @description `RATE_LIMITED` */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateLimitedError"];
+                };
+            };
+            /** @description `internal_error` */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupError"];
+                };
+            };
+        };
+    };
     oauth2Providers: {
         parameters: {
             query?: never;
@@ -7113,7 +7515,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        providers: ("google" | "github" | "azure")[];
+                        providers: ("google" | "github" | "azure" | "saml2")[];
                     };
                 };
             };
@@ -7212,14 +7614,21 @@ export interface operations {
     };
     saml2Login: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Path of the app to open afterwards */
+                return_to?: string;
+                /** @description Language of the messages, fr or en */
+                lang?: string;
+                /** @description Token of the organisation invitation to accept */
+                invitation?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description To /login with `error=provider_not_configured` */
+            /** @description To the identity provider, or to /login or /invitations/accept with `error` */
             302: {
                 headers: {
                     Location?: string;
@@ -7237,9 +7646,16 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    SAMLResponse: string;
+                    RelayState: string;
+                };
+            };
+        };
         responses: {
-            /** @description To /login with `error=provider_not_configured` */
+            /** @description To the app with the session cookies, or to /login or /invitations/accept with `error` */
             302: {
                 headers: {
                     Location?: string;
@@ -7265,17 +7681,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/xml": string;
+                    "application/samlmetadata+xml": string;
                 };
             };
-            /** @description SAML2_SP_ENTITY_ID or SAML2_ACS_URL is not set */
-            400: {
+            /** @description SAML is off */
+            302: {
                 headers: {
+                    Location?: string;
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["AuthError"];
-                };
+                content?: never;
             };
             429: components["responses"]["QuotaExceeded"];
         };
@@ -9136,6 +9551,70 @@ export interface operations {
             };
             /** @description The new owner already owns it */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateIncidentLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    risk_ids?: string[];
+                    asset_ids?: string[];
+                    control_ids?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Links replaced; the incident with its named links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An id that is not a UUID, or no list at all */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing `incidents:update` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The incident, or one of the ids, is not in the caller's organisation */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12027,7 +12506,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file is larger than the upload limit */
+            /** @description The file is larger than the upload limit (15 MB) */
             413: {
                 headers: {
                     [name: string]: unknown;

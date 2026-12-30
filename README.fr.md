@@ -52,7 +52,7 @@ cd Risk
 ./install.sh
 ```
 
-L'installeur génère les clés et les secrets, démarre tout, et affiche l'e-mail et le mot de passe de votre compte administrateur. Ouvrez ensuite `http://localhost:3000`. Le relancer conserve votre configuration et votre compte.
+L'installeur vous demande l'adresse e-mail de votre compte administrateur (ou la prend dans `./install.sh --admin-email vous@exemple.fr`), génère les clés et les secrets, démarre tout, et affiche cette adresse avec un mot de passe généré. Ouvrez ensuite `http://localhost:3000` et connectez-vous. Aucun compte n'est jamais créé sous une adresse que vous n'avez pas donnée. Si vous démarrez la pile autrement sans définir `INITIAL_ADMIN_EMAIL`, le serveur ne crée aucun compte : ouvrez `/setup` et créez-le avec le jeton d'installation à usage unique que le serveur a écrit dans un fichier ([comment](docs/SELF_HOSTING.md)). Relancer l'installeur conserve votre configuration et votre compte.
 
 Pour aller plus loin : [mises à jour et sauvegardes](docs/SELF_HOSTING.md) · [Kubernetes](docs/KUBERNETES_DEPLOYMENT.md) · [environnement de développement](docs/LOCAL_DEVELOPMENT.md). Vous préférez ne pas l'héberger ? La [bêta hébergée](https://risk.opendefender.app/?utm_source=github&utm_medium=readme_fr) ouvre le 18 janvier 2027.
 
@@ -100,7 +100,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
-| Travailler avec COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA et ANTIC Cameroun Loi 2010/012 | Beta | Texte reformulé, pas encore relu par un professionnel ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
+| Travailler avec COBAC R-2016/04 et R-2024/01, BCEAO 15/2002/CM/UEMOA et ANTIC Cameroun Loi 2010/012 | Beta | Texte reformulé, pas encore relu par un professionnel ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
 | Travailler avec la circulaire cybersécurité de la Commission Bancaire de l'UMOA, n°011-2026/CB/CS, en vigueur le 1er janvier 2027 | Beta | Même réserve. Les délais figurent dans le texte des contrôles ; le produit ne suit pas encore les échéances d'incident ([#1813](https://github.com/opendefender/Risk/issues/1813)), et le canevas officiel d'auto-évaluation n'est pas fourni. | C-098 |
 | Importer quatorze autres référentiels, d'ISO 27001 à DORA ([liste complète](#contenu-de-conformité)) | Beta | Même réserve. | C-024 |
 | Importer votre propre référentiel depuis un fichier JSON | **GA** | 2 Mio et 2000 contrôles au plus, tout ou rien. Ni CSV, ni OSCAL. | C-011 |
@@ -195,7 +195,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 
 Ce qui manque ou n'est pas prouvé aujourd'hui :
 
-- **La connexion SAML2 est désactivée** ([#1045](https://github.com/opendefender/Risk/issues/1045)). La connexion par Google, GitHub et Microsoft Entra fonctionne une fois configurée par l'opérateur ; un compte vient d'une invitation ou d'un domaine de messagerie autorisé. Un compte qui a un mot de passe ne peut pas passer à un fournisseur.
+- **L'authentification unique (SSO) se configure par l'opérateur, pas dans le produit.** Google, GitHub, Microsoft Entra et un fournisseur d'identité SAML 2.0 se règlent par variables d'environnement. SAML n'a pas encore été essayé avec un fournisseur d'identité du commerce et n'a pas de déconnexion unique. Un compte qui a un mot de passe ne peut pas passer à un fournisseur.
 - **Aucun référentiel n'a été relu par un professionnel qualifié** ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - **Les artefacts de version et les images conteneur ne sont pas signés** ([#795](https://github.com/opendefender/Risk/issues/795)).
 - **Les signatures de preuve sont stockées mais jamais vérifiées.** La chaîne de garde est enregistrée, mais aucun écran ne l'affiche et sa ligne de matrice attend une vérification ; le coffre inviolable est prévu ([#380](https://github.com/opendefender/Risk/issues/380)).
@@ -215,6 +215,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 | Référentiel | Édition | Contrôles | Portée | Clé |
 |---|---|---|---|---|
 | COBAC (CEMAC) — contrôle interne | R-2016/04 | 45 | Obligations de contrôle interne | `cobac` |
+| COBAC (CEMAC) — risque informatique | R-2024/01 | 85 | Gestion du risque informatique et sécurité des systèmes d'information ; articles 35 et 41 non couverts, leur texte n'a pas été lu | `cobac-r-2024-01` |
 | BCEAO / UEMOA — systèmes de paiement | Règlement 15/2002/CM/UEMOA | 56 | Le règlement et ses textes d'application en vigueur, dont la monnaie électronique modifiée par l'Instruction n°020 (2026) | `bceao` |
 | UMOA — cybersécurité | Circulaire n°011-2026/CB/CS | 107 | Articles 4 à 46 et 49. Banques, établissements de crédit, de paiement et de monnaie électronique, compagnies financières ; pas la microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroun) — cybersécurité | Loi 2010/012 | 25 | Obligations des opérateurs et des autorités de certification | `antic-cm` |

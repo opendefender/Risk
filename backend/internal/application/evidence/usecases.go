@@ -301,11 +301,11 @@ func (s *Service) Create(ctx context.Context, tenantID uuid.UUID, in CreateInput
 func fileValidationError(err error) error {
 	switch {
 	case errors.Is(err, fileupload.ErrTooLarge):
-		return domain.NewPayloadTooLargeError("The file is larger than 3 MB.")
+		return domain.WithReason(domain.NewPayloadTooLargeError("The file is larger than 15 MB."), domain.ReasonEvidenceFileTooLarge)
 	case errors.Is(err, fileupload.ErrEmpty):
-		return domain.NewValidationError("The file is empty.")
+		return domain.WithReason(domain.NewValidationError("The file is empty."), domain.ReasonEvidenceFileEmpty)
 	case errors.Is(err, fileupload.ErrUnsupported):
-		return domain.NewValidationError("This file type is not allowed. Attach a PDF, PNG, JPEG, WebP, text or Office (docx, xlsx, pptx) file.")
+		return domain.WithReason(domain.NewValidationError("This file type is not allowed. Attach a PDF, PNG, JPEG, WebP, text or Office (docx, xlsx, pptx) file."), domain.ReasonEvidenceFileType)
 	default:
 		return domain.NewInternalError("failed to read uploaded file: " + err.Error())
 	}

@@ -62,7 +62,6 @@ const NOT_YET_REGISTERED = new Set<string>([
   'frontend/src/features/governance/GovernancePage.tsx',
   'frontend/src/features/incidents/DeclareIncidentModal.tsx',
   'frontend/src/features/incidents/IncidentDrawer.tsx',
-  'frontend/src/features/incidents/PostMortemPanel.tsx',
   'frontend/src/features/incidents/WarRoom.tsx',
   'frontend/src/features/infrastructure/AgentDeployModal.tsx',
   'frontend/src/features/infrastructure/ScanConfigDrawer.tsx',

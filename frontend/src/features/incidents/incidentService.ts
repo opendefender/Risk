@@ -29,6 +29,9 @@ export interface Incident {
   risk_id?: number | null;
   risk_ids?: string[] | null;
   asset_ids?: string[] | null;
+  control_ids?: string[] | null;
+  /** Names of the linked records; on the detail read only (#1933). */
+  links?: IncidentLinks;
   stakeholders?: IncidentStakeholder[] | null;
   origin: IncidentOrigin;
   origin_rule_id?: string | null;
@@ -39,6 +42,27 @@ export interface Incident {
   resolved_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** One linked record as the sheet shows it (#1933). `deleted`: the id stays on
+ *  the incident, the record is gone. */
+export interface IncidentLink {
+  id: string;
+  label: string;
+  deleted?: boolean;
+}
+
+export interface IncidentLinks {
+  risks: IncidentLink[];
+  assets: IncidentLink[];
+  controls: IncidentLink[];
+}
+
+/** PUT /incidents/:id/links. A list left out stays as it is. */
+export interface UpdateIncidentLinksInput {
+  risk_ids?: string[];
+  asset_ids?: string[];
+  control_ids?: string[];
 }
 
 export type IncidentOrigin = 'manual' | 'automation' | 'scanner' | 'cti' | 'integration';
@@ -183,6 +207,10 @@ export interface IncidentListParams {
   type?: string;
   limit?: number;
   offset?: number;
+  /** Incidents linked to this risk, asset or control (#1933). */
+  risk_id?: string;
+  asset_id?: string;
+  control_id?: string;
 }
 
 export interface CreateIncidentInput {
@@ -218,6 +246,11 @@ export interface IncidentTimelineEvent {
 export const incidentService = {
   list: async (params: IncidentListParams = {}): Promise<IncidentListResponse> => {
     const response = await api.get<IncidentListResponse>('/incidents', { params });
+    return response.data;
+  },
+
+  updateLinks: async (id: number, input: UpdateIncidentLinksInput): Promise<Incident> => {
+    const response = await api.put<Incident>(`/incidents/${id}/links`, input);
     return response.data;
   },
 

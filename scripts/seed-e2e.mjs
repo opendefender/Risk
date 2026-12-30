@@ -4,8 +4,8 @@
 // records IDs for the parameterised routes. Runs standalone (`npm run seed:e2e`)
 // and from Playwright global-setup.
 //
-// It seeds the always-present admin tenant (admin@opendefender.app, created by
-// handlers.SeedAdminUser on every boot) rather than a throwaway registration,
+// It seeds the admin tenant (the administrator handlers.SeedAdminUser creates on
+// the first boot from INITIAL_ADMIN_EMAIL, admin@openrisk.test in CI) rather than a throwaway registration,
 // because that admin is a real tenant admin with permissions ["*"] and a resolved
 // org — the registration path returns no token and second-member creation has no
 // working API path (documented as OR-BUG in docs/UX_AUDIT_2026-07.md).
@@ -27,7 +27,7 @@ const DATASET_FILE = path.resolve(HERE, '../dev/fixtures/e2e-dataset.json');
 const API_URL = process.env.E2E_API_URL || process.env.API_URL || 'http://localhost:8080/api/v1';
 // No default password (#485): it must match the backend's INITIAL_ADMIN_PASSWORD.
 const ADMIN = {
-  email: process.env.E2E_ADMIN_EMAIL || 'admin@opendefender.app',
+  email: process.env.E2E_ADMIN_EMAIL || 'admin@openrisk.test',
   password: process.env.E2E_ADMIN_PASSWORD || '',
 };
 if (!ADMIN.password) {

@@ -31,13 +31,17 @@ var (
 	ErrEmpty = errors.New("file is empty")
 )
 
-// EvidenceMaxBytes is the largest accepted evidence file. The product promises
-// no figure (the upload control carries no size copy), so the limit is an
-// explicit constant kept under the API's 4 MB request-body ceiling: a file
-// between this and 4 MB is refused here with a clear message instead of being
-// accepted on a technicality, and multipart framing never pushes a file at the
-// limit over the body ceiling.
-const EvidenceMaxBytes = 3 << 20
+// EvidenceMaxBytes is the largest accepted evidence file: 15 MB, which fits
+// scanned reports and penetration test PDFs (#1925). The upload screens state
+// it. The routes that take evidence accept EvidenceMaxBody, every other route
+// keeps the API's 4 MB ceiling (middleware.RequestLimits).
+const EvidenceMaxBytes = 15 << 20
+
+// EvidenceMaxBody is the request-body ceiling of the evidence upload routes: the
+// file, plus room for the multipart framing and the other fields, so a file at
+// the limit is never refused for its envelope. The proxies in front of the API
+// (frontend/nginx.conf, Helm) allow the same figure.
+const EvidenceMaxBody = 16 << 20
 
 // CSVMaxBytes matches the import use cases' own 2 MB limit.
 const CSVMaxBytes = 2 << 20

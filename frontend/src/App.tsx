@@ -29,8 +29,6 @@ import {
 } from './features/onboarding/OnboardingGuard';
 
 // --- App shell ---
-import { PreferencesSync } from './features/profile/PreferencesSync';
-import { BrandingSync } from './features/organization/BrandingSync';
 import { Sidebar } from './components/layout/Sidebar';
 import { AppHeader } from './components/layout/AppHeader';
 // Command palette pulls @floating-ui + the search stack; it is only needed once
@@ -98,6 +96,12 @@ const SSOCompleteScreen = lazyScreen(() =>
 );
 const SwitchOrgMFAScreen = lazyScreen(() =>
   import('./features/auth/SwitchOrgMFAScreen').then((m) => ({ default: m.SwitchOrgMFAScreen })),
+);
+const SetupScreen = lazyScreen(() =>
+  import('./features/setup/SetupScreen').then((m) => ({ default: m.SetupScreen })),
+);
+const ConfirmEmailScreen = lazyScreen(() =>
+  import('./features/auth/ConfirmEmailScreen').then((m) => ({ default: m.ConfirmEmailScreen })),
 );
 const ResetPasswordScreen = lazyScreen(() =>
   import('./features/auth/ResetPasswordScreen').then((m) => ({ default: m.ResetPasswordScreen })),
@@ -230,6 +234,9 @@ const LeaderboardPage = lazyScreen(() =>
 const WarRoom = lazyScreen(() =>
   import('./features/incidents/WarRoom').then((m) => ({ default: m.WarRoom })),
 );
+const PostMortemPage = lazyScreen(() =>
+  import('./features/incidents/PostMortemPage').then((m) => ({ default: m.PostMortemPage })),
+);
 const IncidentsScreen = lazyScreen(() =>
   import('./features/incidents/IncidentsScreen').then((m) => ({ default: m.IncidentsScreen })),
 );
@@ -243,6 +250,13 @@ const ThreatIntel = lazyScreen(() =>
 );
 const ThreatsPage = lazyScreen(() =>
   import('./features/cti/ThreatsPage').then((m) => ({ default: m.ThreatsPage })),
+);
+// Both render nothing: they follow the first paint instead of delaying it.
+const PreferencesSync = lazyScreen(() =>
+  import('./features/profile/PreferencesSync').then((m) => ({ default: m.PreferencesSync })),
+);
+const BrandingSync = lazyScreen(() =>
+  import('./features/organization/BrandingSync').then((m) => ({ default: m.BrandingSync })),
 );
 const InfrastructurePage = lazyScreen(() =>
   import('./features/infrastructure/InfrastructurePage').then((m) => ({
@@ -486,9 +500,13 @@ const DashboardLayout = () => {
         {lang === 'fr' ? 'Aller au contenu principal' : 'Skip to main content'}
       </a>
       {/* Server-side profile preferences: theme, language, dates (#719). */}
-      <PreferencesSync />
-      {/* The organization's accent, worn by every member (#718). */}
-      <BrandingSync />
+      <QuietBoundary>
+        <Suspense fallback={null}>
+          <PreferencesSync />
+          {/* The organization's accent, worn by every member (#718). */}
+          <BrandingSync />
+        </Suspense>
+      </QuietBoundary>
       <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex-1 flex flex-col h-screen overflow-hidden relative min-w-0 bg-surface-0">
         {/* Demo (permanent, not dismissible by design — see shared/DemoBanner)
@@ -653,6 +671,12 @@ function App() {
             and the reset link in the email lands directly on /reset-password. */}
           <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
           <Route path="/reset-password" element={<ResetPasswordScreen />} />
+          {/* First-administrator setup (#1917). Public: nobody can be signed in
+            while no user exists. The server closes it once one does. */}
+          <Route path="/setup" element={<SetupScreen />} />
+          {/* #1916 — the link sent to a NEW email address. Public for the same
+            reason: it is opened from a mailbox, with or without a session. */}
+          <Route path="/confirm-email" element={<ConfirmEmailScreen />} />
           {/* SSO landing (#803). Public: the user holds session cookies but the
             SPA has no profile yet, so ProtectedRoute would bounce them to /login.
             The screen loads the session from the cookies and moves on. */}
@@ -774,6 +798,7 @@ function App() {
             <Route path="incidents" element={<IncidentsScreen />} />
             <Route path="incidents/sources" element={<IncidentSourcesPage />} />
             <Route path="incidents/:id/war-room" element={<WarRoom />} />
+            <Route path="incidents/:id/post-mortem" element={<PostMortemPage />} />
 
             {/* ---------------- Compliance ----------------
               Every sub-view is a route. They were reachable but had no rendered

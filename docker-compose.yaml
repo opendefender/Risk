@@ -103,6 +103,10 @@ services:
       DB_USER: ${DB_USER:-openrisk}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.example}
       DB_NAME: ${DB_NAME:-openrisk}
+      # First administrator (#1917): created on the first boot, under this
+      # address. Empty = nothing is created and /setup opens, guarded by the token
+      # in /app/secrets/setup_token (docker-compose exec backend cat it).
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
       # Server
       PORT: ${PORT:-8080}
       # CORS
