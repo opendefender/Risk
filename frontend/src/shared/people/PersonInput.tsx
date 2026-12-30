@@ -42,6 +42,7 @@ export function PersonInput({
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [focused, setFocused] = useState(false);
 
   // Only a member gets a bubble: half a word is not somebody.
   const match = resolvePerson(members, { email: value });
@@ -92,7 +93,9 @@ export function PersonInput({
     <div
       className="relative"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setFocused(false);
+        close();
       }}
     >
       {person && (
@@ -111,7 +114,10 @@ export function PersonInput({
       )}
       <Input
         id={id}
-        value={value}
+        // Read, it is a person; edited, it is the email the record keeps.
+        value={person && !focused ? person.name : value}
+        title={person ? value : undefined}
+        onFocus={() => setFocused(true)}
         disabled={disabled}
         placeholder={placeholder}
         autoComplete="off"

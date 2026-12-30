@@ -107,6 +107,11 @@ describe('<People>', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Eva Kane');
   });
 
+  it('keeps the email beside a name that anybody could take', async () => {
+    show(<People showEmail of={[{ id: awa.user_id }]} />);
+    expect(await screen.findByText('(awa@x.io)')).toBeInTheDocument();
+  });
+
   it('says so when nobody is named', () => {
     show(<People of={[{ name: '' }]} empty="Personne" />);
     expect(screen.getByText('Personne')).toBeInTheDocument();
@@ -126,13 +131,16 @@ describe('<PersonInput>', () => {
   it('writes the email of the member picked with the keyboard', async () => {
     show(<Host />);
     const input = screen.getByRole('combobox', { name: 'Assigné à' });
+    fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'sarr' } });
     expect(await screen.findAllByRole('option')).toHaveLength(1);
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(input).toHaveValue(ben.email);
     expect(screen.queryByRole('listbox')).toBeNull();
-    expect(screen.getByText('BS')).toBeInTheDocument();
+    expect(screen.getByText('B')).toBeInTheDocument();
+    fireEvent.blur(input);
+    expect(input).toHaveValue('Ben Sarr');
   });
 
   it('accepts a name that is not a member', async () => {

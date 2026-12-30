@@ -1149,7 +1149,7 @@ html.vt-theme::view-transition-new(root) {
   }
 }
 
-/* People on an item (#1949). The bubbles overlap by a fifth, which leaves the
+/* People on an item (#1949). The bubbles overlap by an eighth, which leaves the
    initials whole; they land one after
    the other, then part on hover or focus. The outer slot carries the parting and
    the inner bubble the landing and the lift, so the two never fight. */
@@ -1165,7 +1165,7 @@ html.vt-theme::view-transition-new(root) {
     transition: transform var(--dur-panel) var(--ease-window-back);
   }
   .or-people-slot + .or-people-slot {
-    margin-left: calc(var(--bubble) / -5);
+    margin-left: calc(var(--bubble) / -8);
   }
   .or-people-bubble {
     display: inline-flex;

@@ -17,12 +17,27 @@ const Bubble = ({ person, size }: { person: Person; size: number }) => (
   <UserAvatar userId={person.id} name={person.name} hasAvatar={person.hasAvatar} size={size} />
 );
 
-function PeopleStack({ people, max, size }: { people: Person[]; max: number; size: number }) {
+function PeopleStack({
+  people,
+  max,
+  size,
+  showEmail,
+}: {
+  people: Person[];
+  max: number;
+  size: number;
+  showEmail: boolean;
+}) {
   const { t } = useI18n();
   // "+1" would take the room of the person it hides.
   const shown = people.length > max ? people.slice(0, max - 1) : people;
   const hidden = people.length - shown.length;
-  const label = people.map((p) => (p.role ? `${p.name} (${p.role})` : p.name)).join(', ');
+  const label = people
+    .map((p) => {
+      const more = [p.role, showEmail && p.email !== p.name && p.email].filter(Boolean).join(', ');
+      return more ? `${p.name} (${more})` : p.name;
+    })
+    .join(', ');
 
   return (
     <Tooltip
@@ -33,6 +48,9 @@ function PeopleStack({ people, max, size }: { people: Person[]; max: number; siz
               <Bubble person={p} size={20} />
               <span className="min-w-0">
                 <span className="block truncate">{p.name}</span>
+                {p.email && p.email !== p.name && (
+                  <span className="block truncate text-fg-muted">{p.email}</span>
+                )}
                 {p.role && <span className="block text-fg-muted">{p.role}</span>}
               </span>
             </span>
@@ -63,7 +81,7 @@ function PeopleStack({ people, max, size }: { people: Person[]; max: number; siz
           <span className="or-people-slot" style={{ '--i': shown.length } as CSSProperties}>
             <span
               className="or-people-bubble or-people-more"
-              style={{ width: size, height: size, fontSize: Math.round(size * 0.37) }}
+              style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.4)) }}
             >
               +{hidden}
             </span>
@@ -82,16 +100,26 @@ export interface PeopleProps {
   max?: number;
   /** Shown when nobody is named. */
   empty?: ReactNode;
+  /** Names are free and not unique: where the exact account matters, say it. */
+  showEmail?: boolean;
   className?: string;
 }
 
 /** Whoever is on this item: a bubble and a name, or a row of bubbles. */
-export function People({ of, size = 24, max = 4, empty = '—', className }: PeopleProps) {
+export function People({
+  of,
+  size = 24,
+  max = 4,
+  empty = '—',
+  showEmail = false,
+  className,
+}: PeopleProps) {
   const { members } = useDirectory();
   const people = resolvePeople(members, of);
 
   if (people.length === 0) return <>{empty}</>;
-  if (people.length > 1) return <PeopleStack people={people} max={max} size={size} />;
+  if (people.length > 1)
+    return <PeopleStack people={people} max={max} size={size} showEmail={showEmail} />;
   const [only] = people;
   return (
     <span
@@ -100,7 +128,12 @@ export function People({ of, size = 24, max = 4, empty = '—', className }: Peo
       data-testid="person"
     >
       <Bubble person={only} size={size} />
-      <span className="min-w-0 truncate">{only.name}</span>
+      <span className="min-w-0 truncate">
+        {only.name}
+        {showEmail && only.email && only.email !== only.name && (
+          <span className="text-fg-muted"> ({only.email})</span>
+        )}
+      </span>
     </span>
   );
 }

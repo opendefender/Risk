@@ -1776,7 +1776,17 @@
     "retry": "Retry",
     "empty": "Nothing yet. What happens in the organisation shows up here.",
     "emptyFiltered": "Nothing in this category yet.",
-    "showAll": "Show everything"
+    "showAll": "Show everything",
+    "nounUnnamed": {
+      "risk": "a risk",
+      "incident": "an incident",
+      "vulnerability": "a vulnerability",
+      "mitigation": "a mitigation",
+      "evidence": "a piece of evidence",
+      "compliance": "a compliance item",
+      "report": "a report",
+      "asset": "an asset"
+    }
   },
   "inventory": {
     "title": "Inventory",

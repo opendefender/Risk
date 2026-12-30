@@ -209,6 +209,7 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
             <dt className="text-2xs text-fg-muted">Owner</dt>
             <dd className="mt-0.5 text-sm text-fg-primary">
               <People
+                showEmail
                 of={[
                   {
                     id: summary.owner.id,

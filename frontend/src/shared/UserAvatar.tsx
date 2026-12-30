@@ -37,14 +37,15 @@ export function UserAvatar({
         background: color,
         width: size,
         height: size,
-        fontSize: Math.round(size * 0.37),
+        // Two letters do not fit a small disc at a size anyone can read.
+        fontSize: Math.max(10, Math.round(size * 0.4)),
       }}
       aria-hidden="true"
     >
       {src ? (
         <img src={src} alt="" className="w-full h-full object-cover" />
       ) : (
-        initialsOf(name, fallback)
+        initialsOf(name, fallback).slice(0, size < 24 ? 1 : 2)
       )}
     </div>
   );

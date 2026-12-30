@@ -61,6 +61,8 @@ function peopleOf(m: Ownership & { assignee?: string }): PersonRef[] {
     { id: m.owner_id, email: m.owner_email },
     { id: m.reviewer_id, email: m.reviewer_email },
   ].filter((p) => p.id);
+  // An account that is gone has no email left: the old text still names it.
+  if (linked[0]?.id === m.assignee_id && m.assignee) linked[0].name = m.assignee;
   return linked.length > 0 ? linked : [{ name: m.assignee }];
 }
 

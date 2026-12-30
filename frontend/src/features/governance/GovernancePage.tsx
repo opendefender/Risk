@@ -725,6 +725,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             {' · '}
             {tr('demandé par', 'by')}{' '}
             <People
+              showEmail
               of={[
                 {
                   id: req.requested_by,
@@ -772,6 +773,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                   {p.required_approvals > 1 ? ` ${p.approvals}/${p.required_approvals}` : ''}
                 </span>
                 <People
+                  showEmail
                   of={(p.approvers ?? []).map((a) => (a.includes('@') ? { email: a } : { id: a }))}
                   size={20}
                   empty={null}
@@ -871,6 +873,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
               </span>{' '}
               · {tr('étape', 'step')} {d.step_order + 1} ·{' '}
               <People
+                showEmail
                 of={[
                   {
                     id: d.approver_id,
