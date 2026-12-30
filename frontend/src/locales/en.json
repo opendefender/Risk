@@ -1230,7 +1230,7 @@
       },
       "invite": {
         "heading": "Invite your team",
-        "body": "Share this link. Roles are chosen in Settings › Members.",
+        "body": "Share this link. Roles are chosen in Settings › Members and access.",
         "copy": "Copy link",
         "copied": "Copied"
       },

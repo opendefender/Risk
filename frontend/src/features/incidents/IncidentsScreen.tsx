@@ -416,7 +416,7 @@ export function IncidentsScreen() {
       {/* KPI header */}
       <div
         className="grid gap-3.5 mb-4"
-        style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}
+        style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}
       >
         {kpis.map((k) => (
           <Card
