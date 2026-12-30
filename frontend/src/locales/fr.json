@@ -3339,5 +3339,15 @@
       "errorTitle": "Confirmation impossible",
       "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien."
     }
+  },
+  "people": {
+    "group": "{count} personnes : {names}",
+    "suggestions": "Membres",
+    "role": {
+      "owner": "Responsable",
+      "assignee": "Exécutant",
+      "reviewer": "Validateur",
+      "reporter": "Déclarant"
+    }
   }
 }

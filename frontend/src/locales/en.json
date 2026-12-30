@@ -3339,5 +3339,15 @@
       "errorTitle": "Could not confirm",
       "errorBody": "Something went wrong. Check your connection, then open the link again."
     }
+  },
+  "people": {
+    "group": "{count} people: {names}",
+    "suggestions": "Members",
+    "role": {
+      "owner": "Owner",
+      "assignee": "Assignee",
+      "reviewer": "Reviewer",
+      "reporter": "Reporter"
+    }
   }
 }
