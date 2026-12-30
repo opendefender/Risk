@@ -387,6 +387,123 @@ paths:
         '503':
           $ref: '#/components/responses/MFAStatusUnavailable'
 
+  /auth/email/change:
+    post:
+      tags:
+        - Authentication
+      summary: Ask to change the signed-in user's own email address
+      description: >
+        Requires the current password. Sends a one-hour, single-use link to the
+        NEW address and a notice to the current one (new address partly masked,
+        e.g. `j***@example.org`). The account's email does not change until the
+        link is confirmed (`/auth/email/confirm`). A new request makes the user's
+        earlier unconfirmed links unusable. At most 5 requests per user per hour.
+        An account with no local password is refused. Errors carry a stable
+        `code`. Never logs or echoes a password or a token.
+      operationId: requestEmailChange
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_email, current_password]
+              properties:
+                new_email: { type: string, format: email }
+                current_password: { type: string, format: password }
+                locale: { type: string, enum: [fr, en] }
+      responses:
+        '202':
+          description: Link sent to the new address
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [pending] }
+        '400':
+          description: "`invalid_email` (empty or malformed) or `same_email` (the current address after normalisation)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+        '401':
+          description: No session
+        '403':
+          description: "Called with a personal access token; `wrong_current_password` (same shape as the password change); or, from the middleware, `CSRF_FAILED` or `MFA_ENROLLMENT_REQUIRED`"
+        '404':
+          description: The session's user no longer exists or is inactive
+        '409':
+          description: "`email_taken` (another account uses the address) or `no_local_password` (the account signs in through an identity provider)"
+        '429':
+          description: "`rate_limited`: more than 5 requests in the last hour. Carries `Retry-After` (seconds) and `retry_after` in the body"
+        '503':
+          $ref: '#/components/responses/MFAStatusUnavailable'
+
+  /auth/email/confirm:
+    post:
+      tags:
+        - Authentication
+      summary: Confirm an email change from the emailed link
+      description: >
+        Public: the token from the link `<app>/confirm-email?token=...` is the
+        credential. In one transaction the token is claimed (single use), the
+        address is re-checked and `users.email` updated, and an audit entry is
+        written. After commit every session of the user ends and the old address
+        is notified. One generic 400 covers unknown, expired and already-used
+        tokens and inactive accounts. Rate limited per IP like the password reset.
+      operationId: confirmEmailChange
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                locale: { type: string, enum: [fr, en] }
+      responses:
+        '200':
+          description: Address changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email]
+                properties:
+                  email: { type: string, format: email }
+                  sessions_revoked:
+                    type: boolean
+                    description: False only when the change was applied but ending the sessions failed
+        '400':
+          description: "`invalid_token`: unknown, expired or already used"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+        '409':
+          description: "`email_taken`: another account took the address meanwhile; the token stays spent"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+        '429':
+          description: Rate limited (per IP)
+
   /auth/me:
     get:
       tags:

@@ -167,6 +167,9 @@ var routesWithoutPermissionGuard = []string{
 	"POST /auth/mfa/backup-codes/regenerate",
 	// #720 — changes the session's own password; the current password is the proof.
 	"POST /auth/password/change",
+	// #1916 — moves the session's own account to a new address; the current
+	// password is the proof and the new address must confirm by link.
+	"POST /auth/email/change",
 	"POST /auth/pat",
 	"POST /auth/switch-org",
 	// D-034: deliberately open. Starting a trial spends nothing and sits on the

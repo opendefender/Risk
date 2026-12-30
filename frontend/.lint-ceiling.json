@@ -1,7 +1,7 @@
 {
-  "total": 76,
+  "total": 75,
   "rules": {
-    "@typescript-eslint/no-unused-vars": 23,
+    "@typescript-eslint/no-unused-vars": 22,
     "@typescript-eslint/no-explicit-any": 12,
     "react-hooks/set-state-in-effect": 11,
     "react-hooks/preserve-manual-memoization": 8,

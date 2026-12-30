@@ -48,6 +48,42 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-171 — Account email change: confirm the new address, notify the old, end every session (#1916) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — under D-089.
+1. **Instant change or confirmation.** Options: (A) change `users.email` as soon as the password is
+   re-proved; (B) send a one-hour, single-use link to the NEW address and change it on confirmation.
+   **Chosen: B.** A typo in A locks the owner out of reset mail, and a stolen session could redirect the
+   account to a mailbox the thief controls without ever proving it. The old address also gets a notice
+   at request time (new address partly masked) and one after the change.
+2. **Taken address: 409 or identical answer.** Options: (A) answer the same whether or not the address
+   is used, and tell the owner by mail; (B) answer 409 `email_taken`. **Chosen: B**, consistent with
+   D-073, which already discloses registered addresses at sign-up. The requester is authenticated and
+   has just re-proved the password, and the request is capped at 5 per user per hour. The address is
+   re-checked at confirmation, inside the same transaction that claims the token and writes the new
+   address: if another account took it meanwhile the answer is 409 and the token stays spent.
+3. **Sessions.** Every session of the user is revoked on confirmation, after the commit; the old address
+   is told. The confirming browser is not given a new session: the user signs in with the new address.
+4. **A password reset or change cancels pending changes.** A link requested with the old credentials
+   must not outlive them: an attacker holding the password and a session could otherwise request a
+   change to their own address, wait for the owner to reset the password after the notice, and still
+   confirm. A completed reset and an in-session password change spend every unused change link of the
+   user, and the notice to the old address links to the password reset and says that resetting cancels
+   the request. Conversely, confirming an email change spends the user's outstanding password-reset
+   links (inside the same transaction): they were issued to the old mailbox.
+5. **Refused attempts count.** A 409 `email_taken` is recorded as an already-spent row, so the cap of
+   5 per user per hour answers 429 whatever the outcome, and a refused attempt never cancels a valid
+   pending link. The count and the insert run in one transaction holding a `FOR UPDATE` lock on the
+   user's row, so concurrent requests cannot exceed the cap. The audit entry of a confirmed change
+   carries keyed hashes of the old and new address, never the addresses.
+6. **SSO-only accounts are refused** (409 `no_local_password`, as for the password change): their address
+   belongs to the identity provider. OAuth links identify by provider subject, so a changed address
+   does not break them.
+7. **Out of scope.** An administrator changing another member's email. An account's email stays global
+   (`users` has no `tenant_id`); the new table `email_change_tokens` is keyed by `user_id` and every
+   query filters on the signed-in user's id or on the token hash.
+
+---
+
 ### D-169 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
 **Decided (agent, 2026-12-28)** — for #1892, under D-089.
 **Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
