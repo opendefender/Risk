@@ -3399,5 +3399,10 @@
       "email": "Adresse e-mail",
       "string_list": "Liste de valeurs"
     }
+  },
+  "impact": {
+    "consequences": "Conséquences",
+    "alternatives": "Autres possibilités",
+    "none": "Rien d’autre n’est lié à cet élément."
   }
 }
