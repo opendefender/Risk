@@ -3,6 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { controlClasses } from '../../shared/ds/fieldContext';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -159,7 +160,7 @@ export const CreateMitigationModal = ({
             id="create-mitigation-description"
             {...register('description')}
             rows={4}
-            className="w-full rounded-lg border border-border bg-elevated px-3 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/40"
+            className={controlClasses('default', 'py-2 text-sm')}
             disabled={isSubmitting}
           />
           {errors.description && (
@@ -192,7 +193,7 @@ export const CreateMitigationModal = ({
             <select
               id="create-mitigation-priority"
               {...register('priority')}
-              className="w-full rounded-lg border border-border bg-elevated px-3 py-2.5 text-sm text-ink"
+              className={controlClasses('default', 'py-2 text-sm')}
             >
               {(['critical', 'high', 'medium', 'low'] as const).map((level) => (
                 <option key={level} value={level}>

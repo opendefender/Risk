@@ -130,7 +130,7 @@ export default function AssetSchemaSettings() {
       <div className="space-y-5">
         {dialog}
         <PageHeader title="Attributs par catégorie d’actif" />
-        <p className="m-0 max-w-[72ch] text-[13px] text-ink-soft">
+        <p className="m-0 max-w-[72ch] mb-4 text-[13px] text-ink-soft">
           Ce que vous décrivez ici devient le formulaire de saisie et la validation serveur pour
           chaque actif de cette catégorie.
         </p>

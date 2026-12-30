@@ -146,12 +146,12 @@ export function MitigationsBoard() {
           icon={Wrench}
           title={tr('Aucune mitigation', 'No mitigations yet')}
           description={tr(
-            'Créez une mitigation depuis un risque pour lancer son traitement.',
-            'Create a mitigation from a risk to start treating it.',
+            'Une mitigation réduit un risque. Elle a un responsable, une échéance et des étapes.',
+            'A mitigation reduces a risk. It has an owner, a due date and steps.',
           )}
           primaryAction={
             canCreate ? (
-              <Btn label={L.addPlan} icon={Plus} onClick={() => setAdding(true)} primary />
+              <Btn label={L.addPlan} icon={Plus} onClick={() => setAdding(true)} />
             ) : undefined
           }
         />

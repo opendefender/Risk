@@ -144,28 +144,20 @@ export function IncidentsScreen() {
 
   const kpis = [
     {
-      icon: Siren,
       label: tr('Total', 'Total'),
       value: stats?.total_incidents ?? 0,
-      color: 'var(--accent-500)',
     },
     {
-      icon: CircleDot,
       label: tr('Ouverts', 'Open'),
       value: stats?.open_incidents ?? 0,
-      color: 'var(--critical)',
     },
     {
-      icon: ShieldAlert,
       label: tr('Critiques', 'Critical'),
       value: stats?.critical_incidents ?? 0,
-      color: 'var(--high)',
     },
     {
-      icon: CheckCircle2,
       label: tr('Taux de résolution', 'Resolution rate'),
       value: `${Math.round(stats?.resolution_rate ?? 0)}%`,
-      color: 'var(--low)',
     },
   ];
 
@@ -378,10 +370,13 @@ export function IncidentsScreen() {
               n === 1
                 ? tr('Supprimer cet incident ?', 'Delete this incident?')
                 : tr(`Supprimer ${n} incidents ?`, `Delete ${n} incidents?`),
-            description: tr(
-              'Leur chronologie est supprimée avec eux.',
-              'Their timeline is deleted with them.',
-            ),
+            description:
+              n === 1
+                ? tr('Sa chronologie est supprimée avec lui.', 'Its timeline is deleted with it.')
+                : tr(
+                    'Leur chronologie est supprimée avec eux.',
+                    'Their timeline is deleted with them.',
+                  ),
             confirmLabel: tr('Supprimer', 'Delete'),
           });
           if (!ok) return;
@@ -423,29 +418,15 @@ export function IncidentsScreen() {
         className="grid gap-3.5 mb-4"
         style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}
       >
-        {kpis.map((k, i) => (
+        {kpis.map((k) => (
           <Card
             key={k.label}
             style={{
               padding: '16px 18px',
-              animation: 'or-fadeup var(--dur-slow) var(--ease-out) both',
-              animationDelay: `${i * 0.05}s`,
             }}
           >
-            <div className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0"
-                style={{ background: softFill(k.color, 14), color: k.color }}
-              >
-                <k.icon size={19} strokeWidth={1.9} />
-              </div>
-              <div>
-                <div className="disp tabular-nums text-[22px] font-medium text-ink leading-none">
-                  {k.value}
-                </div>
-                <div className="text-[12px] text-ink-muted mt-1">{k.label}</div>
-              </div>
-            </div>
+            <div className="text-[12.5px] text-ink-soft">{k.label}</div>
+            <div className="mt-1 text-[28px] leading-none text-ink tabular-nums">{k.value}</div>
           </Card>
         ))}
       </div>

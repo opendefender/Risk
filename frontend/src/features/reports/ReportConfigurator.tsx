@@ -11,6 +11,7 @@
 // The type catalogue comes from the server, so the picker cannot offer a format
 // the engine would refuse on submit.
 
+import { controlClasses } from '../../shared/ds/fieldContext';
 import { Modal } from '../../shared/ds';
 import { useEffect, useMemo, useState } from 'react';
 import { FileText, Loader2 } from 'lucide-react';
@@ -211,14 +212,14 @@ export function ReportConfigurator({
                       type="date"
                       value={from}
                       onChange={(e) => setFrom(e.target.value)}
-                      className="flex-1 px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                      className={controlClasses('default', 'h-(--control-h-md) flex-1 text-sm')}
                     />
                     <span className="text-ink-muted text-[13px]">→</span>
                     <input
                       type="date"
                       value={to}
                       onChange={(e) => setTo(e.target.value)}
-                      className="flex-1 px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                      className={controlClasses('default', 'h-(--control-h-md) flex-1 text-sm')}
                     />
                   </div>
                 </Section>

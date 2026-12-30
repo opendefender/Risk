@@ -3,6 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { controlClasses } from '../../shared/ds/fieldContext';
 import { useEffect, useState, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -183,7 +184,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                   },
                 })}
                 disabled={isSubmitting}
-                className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               >
                 {ASSET_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -203,7 +204,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                 id="edit-asset-criticality"
                 {...register('criticality')}
                 disabled={isSubmitting}
-                className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               >
                 {ASSET_CRITICALITIES.map((level) => (
                   <option key={level} value={level}>

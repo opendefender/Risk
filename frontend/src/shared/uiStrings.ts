@@ -143,7 +143,7 @@ const fr = {
   col_review: 'En révision',
   col_done: 'Terminé',
   overdue: 'En retard',
-  addPlan: 'Ajouter un plan',
+  addPlan: 'Ajouter une mitigation',
   uniTitle: 'Asset Universe',
   uniAssets: 'actifs',
   uniLinks: 'liens',

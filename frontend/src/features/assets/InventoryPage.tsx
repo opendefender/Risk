@@ -194,6 +194,12 @@ export function InventoryPage() {
             <div className="min-w-0">
               <div className="text-[13px] font-medium text-ink truncate">{a.name}</div>
               {slug && <div className="mono text-[11px] text-ink-muted truncate">{slug}</div>}
+              {/* The columns fold on a phone; how critical it is must not. */}
+              {a.criticality && (
+                <div className="mt-1 sm:hidden">
+                  <CritBadge crit={critOf(a)} />
+                </div>
+              )}
             </div>
           );
         },

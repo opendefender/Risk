@@ -30,6 +30,8 @@ export const TYPES = [
   'data_loss',
   'phishing',
   'malware',
+  'unauthorized_access',
+  'system_failure',
   'other',
 ];
 

@@ -1751,7 +1751,8 @@
       "evidence": "the evidence",
       "compliance": "the compliance item",
       "report": "the report",
-      "asset": "the asset"
+      "asset": "the asset",
+      "item": "an item"
     },
     "nounAfterDe": {
       "risk": "the risk",
@@ -1761,7 +1762,8 @@
       "evidence": "the evidence",
       "compliance": "the compliance item",
       "report": "the report",
-      "asset": "the asset"
+      "asset": "the asset",
+      "item": "of an item"
     },
     "loadMore": "Show older entries",
     "loadingMore": "Loading…",
@@ -3184,7 +3186,9 @@
       "data_loss": "Data loss",
       "phishing": "Phishing",
       "malware": "Malware",
-      "unspecified": "Other"
+      "unspecified": "Other",
+      "unauthorized_access": "Unauthorised access",
+      "system_failure": "System failure"
     },
     "role": {
       "admin": "Administrator",

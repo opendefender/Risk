@@ -416,9 +416,7 @@ export function InfrastructurePage() {
                 <span className="block text-[11.5px] text-ink-muted mt-0.5">
                   {configsQ.isLoading ? '…' : t('infra.providers.configs', { count: n })}
                   {canWrite && (
-                    <span className="ml-1" style={{ color: m.color }}>
-                      · {t('infra.providers.add')}
-                    </span>
+                    <span className="ml-1 text-accent">· {t('infra.providers.add')}</span>
                   )}
                 </span>
               </button>

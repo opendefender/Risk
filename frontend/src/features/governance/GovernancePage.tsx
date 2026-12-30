@@ -7,6 +7,8 @@
 //  - Delegations: time-boxed grants of one user's rights to another.
 //  - Workflows: the admin config of approval chains (trigger = entity_type + action).
 
+import { RiskChoice } from '../mitigations/RiskChoice';
+import { controlClasses } from '../../shared/ds/fieldContext';
 import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
@@ -104,6 +106,46 @@ const ACTION_COLOR: Record<AuditAction, string> = {
   export: 'var(--fg-secondary)',
   transfer: 'var(--warning)',
 };
+
+const ACTION_LABEL: Record<AuditAction, [string, string]> = {
+  create: ['Création', 'Created'],
+  update: ['Modification', 'Updated'],
+  delete: ['Suppression', 'Deleted'],
+  submit: ['Soumission', 'Submitted'],
+  approve: ['Approbation', 'Approved'],
+  reject: ['Refus', 'Rejected'],
+  delegate: ['Délégation', 'Delegated'],
+  revoke: ['Révocation', 'Revoked'],
+  login: ['Connexion', 'Signed in'],
+  export: ['Export', 'Exported'],
+  transfer: ['Transfert', 'Transferred'],
+};
+
+const ENTITY_LABEL: Record<string, [string, string]> = {
+  asset: ['Actif', 'Asset'],
+  risk: ['Risque', 'Risk'],
+  risk_acceptance: ['Acceptation de risque', 'Risk acceptance'],
+  compliance_control: ['Contrôle', 'Control'],
+  delegation: ['Délégation', 'Delegation'],
+  approval_request: ['Demande d’approbation', 'Approval request'],
+  audit_events: ['Piste d’audit', 'Audit trail'],
+  evidence: ['Preuve', 'Evidence'],
+  vendor: ['Fournisseur', 'Vendor'],
+  incident: ['Incident', 'Incident'],
+  user: ['Utilisateur', 'User'],
+  role: ['Rôle', 'Role'],
+  setup: ['Installation', 'Setup'],
+  organization_member: ['Membre', 'Member'],
+};
+/** A code with no label is at least spaced out. */
+const entityLabel = (code: string, lang: string) =>
+  ENTITY_LABEL[code]?.[lang === 'fr' ? 0 : 1] ?? code.replace(/_/g, ' ');
+const actionLabel = (a: AuditAction, lang: string) => ACTION_LABEL[a]?.[lang === 'fr' ? 0 : 1] ?? a;
+/** The recorded sentence, or one made from its two labels. */
+const eventTitle = (e: AuditEvent, lang: string) =>
+  e.summary && !e.summary.startsWith(`${e.action} ${e.entity_type}`)
+    ? e.summary
+    : `${actionLabel(e.action, lang)} · ${entityLabel(e.entity_type, lang)}`;
 
 const STATUS_COLOR: Record<string, string> = {
   pending: 'var(--warning)',
@@ -255,13 +297,17 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         key: 'action',
         label: tr('Action', 'Action'),
         single: true,
-        options: AUDIT_ACTIONS.map((a) => ({ value: a, label: a, color: ACTION_COLOR[a] })),
+        options: AUDIT_ACTIONS.map((a) => ({
+          value: a,
+          label: actionLabel(a, lang),
+          color: ACTION_COLOR[a],
+        })),
       },
       {
         key: 'entity_type',
         label: tr('Entité', 'Entity'),
         single: true,
-        options: AUDIT_ENTITIES.map((e) => ({ value: e, label: e })),
+        options: AUDIT_ENTITIES.map((e) => ({ value: e, label: entityLabel(e, lang) })),
       },
     ],
     [lang],
@@ -276,10 +322,10 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         exportValue: (e) => e.action,
         render: (e) => (
           <span
-            className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md"
+            className="text-[11px] font-medium px-2 py-0.5 rounded-md"
             style={{ color: 'var(--fg-inverse)', background: ACTION_COLOR[e.action] }}
           >
-            {e.action}
+            {actionLabel(e.action, lang)}
           </span>
         ),
       },
@@ -289,9 +335,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         frozen: true,
         exportValue: (e) => e.summary || `${e.action} ${e.entity_type}`,
         render: (e) => (
-          <span className="text-[13px] block max-w-[420px] truncate">
-            {e.summary || `${e.action} ${e.entity_type}`}
-          </span>
+          <span className="text-[13px] block max-w-[420px] truncate">{eventTitle(e, lang)}</span>
         ),
       },
       {
@@ -299,8 +343,8 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         header: tr('Entité', 'Entity'),
         exportValue: (e) => e.entity_type,
         render: (e) => (
-          <span className="text-[12px] mono" style={{ color: 'var(--fg-secondary)' }}>
-            {e.entity_type}
+          <span className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
+            {entityLabel(e.entity_type, lang)}
           </span>
         ),
       },
@@ -434,8 +478,8 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
       open
       onClose={onClose}
       size="lg"
-      title={e.summary || `${e.action} ${e.entity_type}`}
-      subtitle={`${e.entity_type} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
+      title={eventTitle(e, lang)}
+      subtitle={`${entityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
       closeLabel={tr('Fermer', 'Close')}
     >
       {e.ip_address && (
@@ -815,21 +859,18 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { submitApproval } = useGovernanceMutations();
-  const { data: workflows = [] } = useWorkflows();
-  const [entityType, setEntityType] = useState('');
-  const [action, setAction] = useState('');
+  const { data: requestTypes = [] } = useRequestTypes();
+  const [requestType, setRequestType] = useState('risk_acceptance');
+  const type = requestTypes.find((r) => r.key === requestType);
+  const entityType = type?.entity_type ?? requestType;
+  const action = type?.action;
   const [entityId, setEntityId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 
-  const pick = (w: ApprovalWorkflow) => {
-    setEntityType(w.entity_type);
-    setAction(w.action);
-  };
-
   const submit = async () => {
-    if (!entityType || !title) {
-      toast.error(tr('Type d’entité et titre requis', 'Entity type and title required'));
+    if (!title.trim()) {
+      toast.error(tr('Donnez un titre à la demande', 'Give the request a title'));
       return;
     }
     try {
@@ -855,36 +896,29 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       submitLabel={tr('Soumettre', 'Submit')}
     >
-      {workflows.length > 0 && (
-        <div>
-          <label className="text-[12px] font-medium">{tr('Workflow', 'Workflow')}</label>
-          <div className="flex gap-1.5 flex-wrap mt-1">
-            {workflows
-              .filter((w) => w.enabled)
-              .map((w) => (
-                <Chip
-                  key={w.id}
-                  label={`${w.entity_type}${w.action ? `/${w.action}` : ''}`}
-                  active={entityType === w.entity_type && action === w.action}
-                  onClick={() => pick(w)}
-                />
-              ))}
-          </div>
-        </div>
+      <div>
+        <label htmlFor="approval-type" className="text-[12px] font-medium">
+          {tr('Que faut-il approuver ?', 'What needs approval?')}
+        </label>
+        <select
+          id="approval-type"
+          value={requestType}
+          onChange={(e) => {
+            setRequestType(e.target.value);
+            setEntityId('');
+          }}
+          className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
+        >
+          {requestTypes.map((r) => (
+            <option key={r.key} value={r.key}>
+              {lang === 'fr' ? r.label : r.label_en}
+            </option>
+          ))}
+        </select>
+      </div>
+      {entityType.startsWith('risk') && (
+        <RiskChoice value={entityId} onChange={setEntityId} invalid={false} />
       )}
-      <Field
-        label={tr('Type d’entité', 'Entity type')}
-        value={entityType}
-        onChange={setEntityType}
-        placeholder="risk_acceptance"
-      />
-      <Field label="Action" value={action} onChange={setAction} placeholder="accept" />
-      <Field
-        label={tr('ID de l’entité (optionnel)', 'Entity ID (optional)')}
-        value={entityId}
-        onChange={setEntityId}
-        placeholder="risk-uuid"
-      />
       <Field
         label={tr('Titre', 'Title')}
         value={title}

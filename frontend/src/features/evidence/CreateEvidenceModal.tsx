@@ -9,6 +9,7 @@
 // three, because a row asserting a control is covered by nothing is worse than
 // no row.
 
+import { controlClasses } from '../../shared/ds/fieldContext';
 import { Modal } from '../../shared/ds';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Paperclip } from 'lucide-react';
@@ -207,7 +208,7 @@ export function CreateEvidenceModal({
                 "ex. Rapport de test d'intrusion 2026",
                 'e.g. Penetration test report 2026',
               )}
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -253,7 +254,7 @@ export function CreateEvidenceModal({
               value={externalUrl}
               onChange={(e) => setExternalUrl(e.target.value)}
               placeholder="https://…"
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -262,7 +263,7 @@ export function CreateEvidenceModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -278,7 +279,7 @@ export function CreateEvidenceModal({
                 type="date"
                 value={collectedAt}
                 onChange={(e) => setCollectedAt(e.target.value)}
-                className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               />
             </Field>
             <Field
@@ -289,7 +290,7 @@ export function CreateEvidenceModal({
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
-                className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               />
             </Field>
           </div>

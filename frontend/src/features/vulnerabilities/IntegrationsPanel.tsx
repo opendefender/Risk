@@ -146,9 +146,9 @@ export function IntegrationsPanel({
                     {meta.livePull && (
                       <span
                         className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[11px] font-medium"
-                        style={{ color: 'var(--accent-500)', background: 'var(--accent-soft)' }}
+                        style={{ color: 'var(--fg-secondary)', background: 'var(--surface-3)' }}
                       >
-                        <CircleDot size={11} /> Live
+                        {tr('Collecte par API', 'API collection')}
                       </span>
                     )}
                     {cfg?.has_credentials && (

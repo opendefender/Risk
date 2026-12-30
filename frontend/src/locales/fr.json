@@ -127,7 +127,7 @@
     "fieldTitle": "Titre",
     "tags": "Étiquettes (séparées par des virgules)",
     "frameworks": "Référentiels",
-    "affectedAssets": "Actifs affectés",
+    "affectedAssets": "Actifs concernés",
     "noAssets": "Aucun actif.",
     "updated": "Risque mis à jour",
     "updateFailed": "Erreur lors de la mise à jour",
@@ -315,16 +315,16 @@
     "save": "Sauvegarder",
     "dragHint": "Glissez des plans ici",
     "reviewPending": "en retard",
-    "createTitle": "Créer un plan d'atténuation",
+    "createTitle": "Créer une mitigation",
     "createSubtitle": "Créez un plan pour atténuer un risque",
     "fieldTitle": "Titre",
     "fieldDescription": "Description",
     "fieldDeadline": "Échéance",
     "fieldPriority": "Priorité",
     "fieldRisk": "Risque à traiter",
-    "riskRequired": "Choisissez le risque que ce plan traite.",
-    "created": "Plan d’atténuation créé",
-    "createFailed": "Le plan n’a pas pu être créé",
+    "riskRequired": "Choisissez le risque que cette mitigation traite.",
+    "created": "Mitigation créée",
+    "createFailed": "La mitigation n’a pas pu être créée",
     "risksFailed": "Les risques n’ont pas pu être chargés."
   },
   "compliance": {
@@ -1751,7 +1751,8 @@
       "evidence": "la preuve",
       "compliance": "l'élément de conformité",
       "report": "le rapport",
-      "asset": "l'actif"
+      "asset": "l'actif",
+      "item": "un élément"
     },
     "nounAfterDe": {
       "risk": "du risque",
@@ -1761,7 +1762,8 @@
       "evidence": "de la preuve",
       "compliance": "de l'élément de conformité",
       "report": "du rapport",
-      "asset": "de l'actif"
+      "asset": "de l'actif",
+      "item": "d'un élément"
     },
     "loadMore": "Afficher les entrées plus anciennes",
     "loadingMore": "Chargement…",
@@ -3184,7 +3186,9 @@
       "data_loss": "Perte de données",
       "phishing": "Hameçonnage",
       "malware": "Logiciel malveillant",
-      "unspecified": "Autre"
+      "unspecified": "Autre",
+      "unauthorized_access": "Accès non autorisé",
+      "system_failure": "Panne système"
     },
     "role": {
       "admin": "Administrateur",

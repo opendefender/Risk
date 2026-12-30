@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import { Crosshair, RefreshCw, Loader2, Rss, Search, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
-import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
+import { PageFrame, PageHeader, Btn, Chip, Card, SkeletonRows, EmptyState } from '../../shared/ui';
 import { critColor, type Criticality } from '../../shared/riskColors';
 import { useUIStore } from '../../store/uiStore';
 import { useCTIStats, useCTIVulnerabilities, useCTISync, useCTIMatch } from './useCTI';
@@ -174,24 +174,20 @@ function ThreatIntelScreen() {
           />
         </div>
         {['', 'CRITICAL', 'HIGH', 'MEDIUM'].map((s) => (
-          <button
+          <Chip
             key={s || 'all'}
-            onClick={() => setSev(s)}
-            className="h-9 px-3 rounded-full text-[12.5px] font-medium transition-colors"
-            style={
-              sev === s
-                ? { background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }
-                : { background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }
+            label={
+              s === ''
+                ? tr('Toutes', 'All')
+                : s === 'CRITICAL'
+                  ? tr('Critique', 'Critical')
+                  : s === 'HIGH'
+                    ? tr('Élevée', 'High')
+                    : tr('Moyenne', 'Medium')
             }
-          >
-            {s === ''
-              ? tr('Toutes', 'All')
-              : s === 'CRITICAL'
-                ? tr('Critique', 'Critical')
-                : s === 'HIGH'
-                  ? tr('Élevée', 'High')
-                  : tr('Moyenne', 'Medium')}
-          </button>
+            active={sev === s}
+            onClick={() => setSev(s)}
+          />
         ))}
       </div>
 

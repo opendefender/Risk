@@ -148,10 +148,10 @@ describe('hierarchy comes from size and colour, not from weight', () => {
     expect(heavy.sort()).toEqual([...ALLOWED].sort());
   });
 
-  it('keeps the bold of page titles on page titles', () => {
+  it('keeps the bold of titles on the titles of pages and dialogs', () => {
     const stray = SCANNED_DIRS.flatMap(sources).filter((f) =>
       blank(readFileSync(join(SRC, f), 'utf8'))
-        .replace(/<h1[^>]*>/g, '')
+        .replace(/<h[12][^>]*>/g, '')
         .includes('font-title'),
     );
     expect(stray).toEqual([]);
