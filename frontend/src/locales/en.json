@@ -3345,7 +3345,7 @@
     "saveFailed": "The schema could not be saved.",
     "saved": "Schema saved.",
     "resetTitle": "Restore the default schema for \"{category}\"?",
-    "resetBody": "Your own attributes leave the form. Assets already recorded are not changed.",
+    "resetBody": "Your own attributes leave the form. Values already entered stay on the assets, but an asset that has some can no longer be edited until those attributes are back in the schema.",
     "resetConfirm": "Restore",
     "resetDone": "Default schema restored.",
     "resetFailed": "The default schema could not be restored.",
