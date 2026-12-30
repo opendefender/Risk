@@ -308,3 +308,60 @@ func contains(haystack []string, needle string) bool {
 	}
 	return false
 }
+
+// #1941 — a corrective action names the risk it addresses.
+
+func TestPostMortemActionRisk_Success(t *testing.T) {
+	first, second := uuid.NewString(), uuid.NewString()
+	svc, tenant, _, mits := fixture(t, "critical", first, second)
+
+	in := completeInput()
+	in.CorrectiveActions[0].RiskID = second // the reviewer's choice
+	// CorrectiveActions[1] names no risk: it falls back to the incident's first.
+	if _, err := svc.Save(context.Background(), tenant, 42, uuid.New(), in); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	res, err := svc.Publish(context.Background(), tenant, 42, uuid.New())
+	if err != nil {
+		t.Fatalf("Publish: %v", err)
+	}
+	if res.MitigationsCreated != 2 || len(mits.created) != 2 {
+		t.Fatalf("both actions should become plans, got %d (%v)", res.MitigationsCreated, res.NotConverted)
+	}
+	if got := mits.created[0].RiskID.String(); got != second {
+		t.Errorf("the plan must hang off the chosen risk %s, got %s", second, got)
+	}
+	if got := mits.created[1].RiskID.String(); got != first {
+		t.Errorf("an action with no risk falls back to the incident's first risk %s, got %s", first, got)
+	}
+	if got := res.View.PostMortem.CorrectiveActions[0].RiskID; got != second {
+		t.Errorf("the published action must record its risk, got %q", got)
+	}
+}
+
+func TestPostMortemActionRisk_Unauthorized(t *testing.T) {
+	svc, tenant, _, _ := fixture(t, "critical", uuid.NewString())
+
+	// A risk the incident is not linked to — possibly another tenant's.
+	in := completeInput()
+	in.CorrectiveActions[0].RiskID = uuid.NewString()
+	_, err := svc.Save(context.Background(), tenant, 42, uuid.New(), in)
+	if !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("a foreign risk_id must be refused with ErrValidation, got %v", err)
+	}
+
+	in.CorrectiveActions[0].RiskID = "not-a-uuid"
+	if _, err := svc.Save(context.Background(), tenant, 42, uuid.New(), in); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("a malformed risk_id must be refused with ErrValidation, got %v", err)
+	}
+}
+
+func TestPostMortemActionRisk_NotFound(t *testing.T) {
+	svc, tenant, _, _ := fixture(t, "critical", uuid.NewString())
+	in := completeInput()
+	in.CorrectiveActions[0].RiskID = uuid.NewString()
+	// Another incident id of the same tenant: no incident, no risk to check.
+	if _, err := svc.Save(context.Background(), tenant, 7, uuid.New(), in); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("an unknown incident must be ErrNotFound, got %v", err)
+	}
+}

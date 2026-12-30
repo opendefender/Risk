@@ -185,6 +185,15 @@ func (s *PostMortemService) Save(ctx context.Context, tenantID uuid.UUID, incide
 	pm.LessonsLearned = strings.TrimSpace(in.LessonsLearned)
 	pm.Timeline = domain.PostMortemTimeline(in.Timeline)
 	pm.CorrectiveActions = normaliseActions(in.CorrectiveActions)
+	// A corrective action may name the risk it addresses (#1941), but only one
+	// of the incident's own risks: those were checked against the tenant when
+	// the incident was declared, so an arbitrary UUID can never hang a plan off
+	// another tenant's risk.
+	for _, a := range pm.CorrectiveActions {
+		if a.RiskID != "" && !incidentHasRisk(inc, a.RiskID) {
+			return nil, domain.NewValidationError("corrective action \"" + a.Title + "\": risk_id must be one of the risks this incident is linked to")
+		}
+	}
 
 	if err := s.repo.Upsert(ctx, pm); err != nil {
 		return nil, err
@@ -227,12 +236,23 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 	}
 
 	result := &PublishResult{}
-	riskID := firstRiskID(inc)
+	defaultRiskID := firstRiskID(inc)
 
 	for i := range pm.CorrectiveActions {
 		a := &pm.CorrectiveActions[i]
 		if a.Status == domain.CorrectiveActionConverted || a.MitigationID != "" {
 			continue
+		}
+		// The risk the reviewer chose wins; the incident's first risk is only
+		// the default for an action that names none (#1941).
+		riskID := defaultRiskID
+		if a.RiskID != "" {
+			if !incidentHasRisk(inc, a.RiskID) {
+				result.NotConverted = append(result.NotConverted,
+					a.Title+": the chosen risk is no longer linked to this incident — pick another one and publish again, or create the plan by hand")
+				continue
+			}
+			riskID = uuid.MustParse(strings.TrimSpace(a.RiskID))
 		}
 		if s.mitigations == nil {
 			result.NotConverted = append(result.NotConverted,
@@ -303,6 +323,21 @@ func firstRiskID(inc *domain.Incident) uuid.UUID {
 	return uuid.Nil
 }
 
+// incidentHasRisk reports whether raw is a valid UUID among the incident's
+// linked risks.
+func incidentHasRisk(inc *domain.Incident, raw string) bool {
+	id, err := uuid.Parse(strings.TrimSpace(raw))
+	if err != nil || id == uuid.Nil {
+		return false
+	}
+	for _, linked := range inc.RiskIDs {
+		if l, err := uuid.Parse(strings.TrimSpace(linked)); err == nil && l == id {
+			return true
+		}
+	}
+	return false
+}
+
 func normaliseActions(in []domain.CorrectiveAction) domain.CorrectiveActionList {
 	out := make(domain.CorrectiveActionList, 0, len(in))
 	for _, a := range in {
@@ -319,6 +354,7 @@ func normaliseActions(in []domain.CorrectiveAction) domain.CorrectiveActionList 
 		if a.Priority == "" {
 			a.Priority = "medium"
 		}
+		a.RiskID = strings.TrimSpace(a.RiskID)
 		out = append(out, a)
 	}
 	return out
