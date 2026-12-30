@@ -2354,16 +2354,15 @@
   },
   "infra": {
     "title": "Infrastructure",
-    "subtitle": "Agents de collecte et scans planifiés.",
+    "subtitle": "Scannez votre réseau et vos clouds, puis choisissez ce qui entre dans l’inventaire.",
     "topology": "Topologie",
-    "newConfig": "Nouvelle config",
+    "newConfig": "Ajouter une source",
     "launch": {
       "title": "Lancer un scan",
       "target": "Cible",
       "type": "Type",
       "start": "Démarrer",
-      "noTarget": "Choisissez une configuration",
-      "empty": "Aucune configuration de scan pour l’instant. Ajoutez-en une plus bas, la cible apparaîtra ici.",
+      "noTarget": "Choisissez une source",
       "providerType": "Défini par le fournisseur",
       "typeHint": {
         "discovery": "Hôtes actifs et versions des services, sans test de vulnérabilité",
@@ -2378,8 +2377,8 @@
       "started": "Scan lancé sur {name}",
       "queued": "Aucun agent en ligne : le scan est mis en file et part dès qu’un agent se connecte.",
       "failed": "Le scan n’a pas pu être lancé",
-      "created": "Configuration créée",
-      "deleted": "Configuration supprimée",
+      "created": "Source ajoutée",
+      "deleted": "Source supprimée",
       "deleteFailed": "Suppression impossible",
       "revoked": "Agent révoqué",
       "revokeFailed": "Échec de la révocation"
@@ -2390,7 +2389,8 @@
       "running": "En cours",
       "completed": "Terminé",
       "failed": "Échec",
-      "timeout": "Délai dépassé"
+      "timeout": "Délai dépassé",
+      "noAgent": "Attend un agent"
     },
     "scans": {
       "title": "Scans",
@@ -2408,7 +2408,7 @@
     },
     "agents": {
       "title": "Agents",
-      "empty": "Aucun agent connecté. Déployez-en un depuis une configuration réseau.",
+      "empty": "Aucun agent. Il en faut un pour scanner un réseau interne.",
       "version": "agent {version}",
       "lastSeen": "Vu {when}",
       "revoke": "Révoquer {name}",
@@ -2421,25 +2421,21 @@
         "scanning": "Scan en cours",
         "error": "Erreur",
         "revoked": "Révoqué"
+      },
+      "waiting": {
+        "one": "{count} scan attend un agent en ligne.",
+        "other": "{count} scans attendent un agent en ligne."
       }
     },
     "providers": {
-      "title": "Fournisseurs",
-      "onPrem": "Sur site (Agent)",
-      "configs": {
-        "exact": {
-          "0": "Aucune configuration"
-        },
-        "one": "{count} configuration",
-        "other": "{count} configurations"
-      },
-      "add": "Ajouter",
-      "online": "{count} en ligne"
+      "title": "Ajouter une première source",
+      "intro": "Que voulez-vous scanner ? Rien n’entre dans l’inventaire sans votre accord.",
+      "readOnly": "Aucune source de scan. Un administrateur peut en ajouter une.",
+      "onPrem": "Réseau interne (agent)",
+      "onPremShort": "Sur site"
     },
     "configs": {
-      "title": "Configurations de scan",
-      "emptyTitle": "Aucune configuration",
-      "emptyBody": "Ajoutez un cloud ou un scan sur site pour commencer.",
+      "title": "Sources",
       "noTargets": "aucune cible",
       "allRegions": "toutes régions",
       "next": "Prochain : {date}",
@@ -2447,7 +2443,7 @@
       "scan": "Scanner",
       "scanNow": "Scanner {name} maintenant",
       "delete": "Supprimer {name}",
-      "deleteTitle": "Supprimer cette configuration ?",
+      "deleteTitle": "Supprimer cette source ?",
       "deleteBody": "Les scans planifiés de « {name} » s’arrêtent. Les actifs déjà importés restent dans l’inventaire.",
       "deleteConfirm": "Supprimer"
     }

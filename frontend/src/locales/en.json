@@ -2354,16 +2354,15 @@
   },
   "infra": {
     "title": "Infrastructure",
-    "subtitle": "Collection agents and scheduled scans.",
+    "subtitle": "Scan your network and clouds, then choose what enters the inventory.",
     "topology": "Topology",
-    "newConfig": "New config",
+    "newConfig": "Add a source",
     "launch": {
       "title": "Run a scan",
       "target": "Target",
       "type": "Type",
       "start": "Start",
-      "noTarget": "Pick a configuration",
-      "empty": "No scan configuration yet. Add one below and its target shows up here.",
+      "noTarget": "Pick a source",
       "providerType": "Set by the provider",
       "typeHint": {
         "discovery": "Live hosts and service versions, no vulnerability checks",
@@ -2378,8 +2377,8 @@
       "started": "Scan started on {name}",
       "queued": "No agent online: the scan is queued and runs once an agent connects.",
       "failed": "The scan could not be started",
-      "created": "Configuration created",
-      "deleted": "Configuration deleted",
+      "created": "Source added",
+      "deleted": "Source deleted",
       "deleteFailed": "Could not delete",
       "revoked": "Agent revoked",
       "revokeFailed": "Revoke failed"
@@ -2390,7 +2389,8 @@
       "running": "Running",
       "completed": "Completed",
       "failed": "Failed",
-      "timeout": "Timed out"
+      "timeout": "Timed out",
+      "noAgent": "Needs an agent"
     },
     "scans": {
       "title": "Scans",
@@ -2408,7 +2408,7 @@
     },
     "agents": {
       "title": "Agents",
-      "empty": "No agent connected. Deploy one from a network configuration.",
+      "empty": "No agent. You need one to scan an internal network.",
       "version": "agent {version}",
       "lastSeen": "Seen {when}",
       "revoke": "Revoke {name}",
@@ -2421,25 +2421,21 @@
         "scanning": "Scanning",
         "error": "Error",
         "revoked": "Revoked"
+      },
+      "waiting": {
+        "one": "{count} scan is waiting for an online agent.",
+        "other": "{count} scans are waiting for an online agent."
       }
     },
     "providers": {
-      "title": "Providers",
-      "onPrem": "On-premise (Agent)",
-      "configs": {
-        "exact": {
-          "0": "No configuration"
-        },
-        "one": "{count} configuration",
-        "other": "{count} configurations"
-      },
-      "add": "Add",
-      "online": "{count} online"
+      "title": "Add a first source",
+      "intro": "What do you want to scan? Nothing enters the inventory without your approval.",
+      "readOnly": "No scan source. An administrator can add one.",
+      "onPrem": "Internal network (agent)",
+      "onPremShort": "On site"
     },
     "configs": {
-      "title": "Scan configurations",
-      "emptyTitle": "No configurations yet",
-      "emptyBody": "Add a cloud or on-prem scan to get started.",
+      "title": "Sources",
       "noTargets": "no targets",
       "allRegions": "all regions",
       "next": "Next: {date}",
@@ -2447,7 +2443,7 @@
       "scan": "Scan",
       "scanNow": "Scan {name} now",
       "delete": "Delete {name}",
-      "deleteTitle": "Delete this configuration?",
+      "deleteTitle": "Delete this source?",
       "deleteBody": "Scheduled scans of “{name}” stop. Assets already imported stay in the inventory.",
       "deleteConfirm": "Delete"
     }

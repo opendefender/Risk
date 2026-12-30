@@ -100,8 +100,8 @@ export function ScanConfigDrawer({
     <Drawer
       open
       onClose={onClose}
-      title={tr('Nouvelle configuration', 'New scan config')}
-      subtitle={meta.short}
+      title={tr('Nouvelle source', 'New source')}
+      subtitle={isCloud ? meta.short : tr('Sur site', 'On site')}
       closeLabel={tr('Fermer', 'Close')}
       footer={
         <>
@@ -179,8 +179,8 @@ export function ScanConfigDrawer({
           <>
             <Field
               label={tr(
-                'Cibles (une par ligne — CIDR ≤ /24 ou hôte)',
-                'Targets (one per line — CIDR ≤ /24 or host)',
+                'Cibles, une par ligne : une plage jusqu’à /24 ou un hôte',
+                'Targets, one per line: a range up to /24 or a host',
               )}
             >
               <textarea
@@ -198,8 +198,8 @@ export function ScanConfigDrawer({
               <Info size={15} className="shrink-0 mt-px" style={{ color: 'var(--info)' }} />
               <span>
                 {tr(
-                  'Le scan est exécuté par un Agent sur site (nmap/osquery), jamais par le SaaS. Déployez un agent après la création.',
-                  'Scans run on an on-prem Agent (nmap/osquery), never on the SaaS. Deploy an agent after creating.',
+                  'Un agent installé sur votre réseau fait le scan (nmap, osquery). Vous le déploierez juste après.',
+                  'An agent installed on your network runs the scan (nmap, osquery). You deploy it right after.',
                 )}
               </span>
             </div>
