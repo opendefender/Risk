@@ -195,7 +195,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 
 What is missing or not proven today:
 
-- **SAML2 sign-in is turned off** ([#1045](https://github.com/opendefender/Risk/issues/1045)). Google, GitHub and Microsoft Entra sign-in work once the operator configures them; an account comes from an invitation or an allowed email domain. An account that has a password cannot switch to a provider.
+- **Single sign-on is configured by the operator, not in the product.** Google, GitHub, Microsoft Entra and one SAML 2.0 identity provider are set with environment variables. SAML has not been tried with a commercial identity provider yet, and has no single logout. An account that has a password cannot switch to a provider.
 - **No framework has been reviewed by a qualified professional** ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - **Release artifacts and container images are not signed** ([#795](https://github.com/opendefender/Risk/issues/795)).
 - **Evidence signatures are stored but never verified.** The chain of custody is recorded, but no screen shows it yet and its matrix row awaits verification; the tamper-evident vault is planned ([#380](https://github.com/opendefender/Risk/issues/380)).

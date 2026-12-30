@@ -48,6 +48,20 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-168 — SAML library, and how far SAML goes in its first version (#1045) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — `github.com/crewjam/saml` 0.6.5 with `goxmldsig` 1.6.2 or later; sign-in
+started from the product only; one identity provider per deployment, from a local metadata file.
+
+**Question** — which maintained library verifies assertions, and which SAML features ship first.
+
+**Options** — `crewjam/saml`, `russellhaering/gosaml2`, or our own code. Both libraries are maintained and
+permissively licensed. Responses started at the provider: accept or refuse. Provider per organisation or per
+deployment.
+
+**Reason** — `crewjam/saml` covers every check of #1045 and can issue signed assertions in the tests. A
+response that answers no request cannot be tied to a browser, so it is refused. One provider per deployment
+matches how OAuth is configured today. Details and limits: `docs/adr/0018-saml-service-provider-library.md`.
+
 ### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
 
 Decided (agent, 2026-12-28).

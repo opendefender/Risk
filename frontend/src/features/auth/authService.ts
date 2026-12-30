@@ -299,12 +299,13 @@ export async function configuredOAuthProviders(): Promise<string[]> {
 }
 
 /**
- * Where the browser goes to accept an invitation with a provider. A navigation,
- * not a request: the backend answers with a redirect to the provider.
+ * Where the browser goes to sign in with a provider, or to accept an invitation
+ * with it. A navigation, not a request: the backend answers with a redirect.
  */
-export function oauthInvitationUrl(provider: string, lang: string, invitation: string): string {
-  const query = new URLSearchParams({ lang, invitation });
-  return `${api.defaults.baseURL ?? ''}/auth/oauth2/login/${provider}?${query}`;
+export function providerSignInUrl(provider: string, lang: string, invitation?: string): string {
+  const query = new URLSearchParams(invitation ? { lang, invitation } : { lang });
+  const path = provider === 'saml2' ? 'saml2/login' : `oauth2/login/${provider}`;
+  return `${api.defaults.baseURL ?? ''}/auth/${path}?${query}`;
 }
 
 /**

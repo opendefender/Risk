@@ -19,7 +19,7 @@ import (
 
 // OAuthIdentity is what a provider told us about the person signing in.
 type OAuthIdentity struct {
-	Provider string // "google" | "github" | "azure"
+	Provider string // "google" | "github" | "azure" | "saml2"
 	// Subject is the provider's stable user ID. This, not the email, is the
 	// identity: emails get changed and reassigned, subjects do not.
 	Subject string

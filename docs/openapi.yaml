@@ -920,8 +920,8 @@ paths:
       summary: List the OAuth2 providers this deployment can sign in with
       description: >-
         The providers that have a client ID and secret configured (Microsoft only once it is
-        pinned to one directory). The login screen shows a button for each and no other. Names
-        providers only, never a client ID or secret.
+        pinned to one directory), and `saml2` when SAML is configured. The login screen shows
+        a button for each and no other. Names providers only, never a client ID or secret.
       operationId: oauth2Providers
       security: []
       responses:
@@ -942,6 +942,7 @@ paths:
                         - google
                         - github
                         - azure
+                        - saml2
         '429':
           $ref: '#/components/responses/QuotaExceeded'
   /auth/oauth2/login/{provider}:
@@ -1098,14 +1099,31 @@ paths:
     get:
       tags:
         - Authentication
-      summary: Start a SAML sign-in (disabled)
+      summary: Start a SAML sign-in
       description: >-
-        SAML sign-in is turned off (#866). Every request is answered with a 302 to /login?error=provider_not_configured&provider=saml2.
+        Sends the browser to the identity provider and sets the cookie that ties the flow to it.
+        While SAML is off, answers a 302 to /login?error=provider_not_configured&provider=saml2.
       operationId: saml2Login
       security: []
+      parameters:
+        - name: return_to
+          in: query
+          description: Path of the app to open afterwards
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: Language of the messages, fr or en
+          schema:
+            type: string
+        - name: invitation
+          in: query
+          description: Token of the organisation invitation to accept
+          schema:
+            type: string
       responses:
         '302':
-          description: To /login with `error=provider_not_configured`
+          description: To the identity provider, or to /login or /invitations/accept with `error`
           headers:
             Location:
               schema:
@@ -1116,15 +1134,28 @@ paths:
     post:
       tags:
         - Authentication
-      summary: SAML assertion consumer service (disabled)
+      summary: SAML assertion consumer service
       description: >-
-        Refuses every assertion, well-formed or not (#866). It creates no user and no session,
-        and answers a 302 to /login?error=provider_not_configured&provider=saml2.
+        Receives the identity provider's signed response. It must answer a sign-in started in the
+        same browser. A refused response opens no session; `error` is then `assertion_rejected`,
+        `state_invalid`, `provider_error`, or a code of the OAuth2 callback.
       operationId: saml2Acs
       security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [SAMLResponse, RelayState]
+              properties:
+                SAMLResponse:
+                  type: string
+                RelayState:
+                  type: string
       responses:
         '302':
-          description: To /login with `error=provider_not_configured`
+          description: To the app with the session cookies, or to /login or /invitations/accept with `error`
           headers:
             Location:
               schema:
@@ -1137,23 +1168,23 @@ paths:
         - Authentication
       summary: SAML service provider metadata
       description: >-
-        Built from SAML2_SP_ENTITY_ID and SAML2_ACS_URL. Served even though SAML sign-in is
-        disabled (#866).
+        Asks for signed assertions. While SAML is off, answers a 302 to
+        /login?error=provider_not_configured&provider=saml2.
       operationId: saml2Metadata
       security: []
       responses:
         '200':
           description: The EntityDescriptor
           content:
-            application/xml:
+            application/samlmetadata+xml:
               schema:
                 type: string
-        '400':
-          description: SAML2_SP_ENTITY_ID or SAML2_ACS_URL is not set
-          content:
-            application/json:
+        '302':
+          description: SAML is off
+          headers:
+            Location:
               schema:
-                $ref: '#/components/schemas/AuthError'
+                type: string
         '429':
           $ref: '#/components/responses/QuotaExceeded'
   /auth/mfa/challenge:

@@ -18,6 +18,10 @@ vi.mock('../authService', () => ({
   challengeMFA: vi.fn(),
   setupMFA: vi.fn(),
   verifyMFA: vi.fn(),
+  // SAML (#1045) reads the list on its own; it stays off in these tests.
+  configuredOAuthProviders: () => Promise.resolve([]),
+  providerSignInUrl: (provider: string, lang: string) =>
+    `/auth/oauth2/login/${provider}?lang=${lang}`,
 }));
 vi.mock('../../../hooks/useAuthStore', () => {
   const state = { user: undefined, login: vi.fn() };

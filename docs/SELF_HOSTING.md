@@ -146,7 +146,7 @@ the code ever disagree. It is not a marketing table; it is the code.
 | Automation rules | yes | yes | yes | yes | yes |
 | AI advisor | advanced | — | yes | advanced | advanced |
 | Compliance frameworks | yes | yes | yes | yes | yes |
-| SSO (Google, GitHub, Microsoft Entra; SAML from #1045) | yes | — | — | — | — |
+| SSO (Google, GitHub, Microsoft Entra, SAML 2.0) | yes | — | — | — | — |
 | Multi-tenant | yes | — | — | — | yes |
 | On-premise entitlement | yes | — | — | — | yes |
 | Financial quantification | yes | basic | yes | yes | yes |
@@ -179,8 +179,10 @@ Two rows are worth reading closely:
   with Google, GitHub or Microsoft Entra and set the `OAUTH2_*` variables of
   `deploy/selfhost/.env.example`. Microsoft sign-in also needs
   `OAUTH2_AZURE_TENANT_ID` set to your own directory; without it the backend
-  keeps Microsoft off rather than admit any Entra tenant. SAML is off everywhere
-  until #1045. How people get an account is described next.
+  keeps Microsoft off rather than admit any Entra tenant. For a SAML 2.0 identity
+  provider, set the `SAML2_*` variables: see
+  [SAML_OAUTH2_INTEGRATION.md](SAML_OAUTH2_INTEGRATION.md). How people get an account
+  is described next.
 
 ### SSO accounts
 

@@ -15,6 +15,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   `OAUTH2_DEFAULT_ORGANIZATION` so that a verified address on their domain gets an account,
   with no permission, at first sign-in. This is off by default, and a wrong value stops the
   boot. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#sso-accounts).
+- **SAML 2.0 sign-in is back** (#1045), with one identity provider per deployment, set with the
+  `SAML2_*` variables and off by default. A response is accepted only if it is signed, on the
+  response or on the assertion, and answers a sign-in started here. See [docs/SAML_OAUTH2_INTEGRATION.md](docs/SAML_OAUTH2_INTEGRATION.md).
 - **UMOA cybersecurity framework** (#1891): Circulaire n°011-2026/CB/CS of the UMOA Banking
   Commission, in force on 1 January 2027, is importable: 107 controls on articles 4 to 46
   and 49, each citing its article. It is suggested at onboarding to banking and finance
