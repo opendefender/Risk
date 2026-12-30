@@ -191,7 +191,10 @@ export function Modal({
         >
           {leading}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="disp truncate text-lg leading-7 font-title text-fg-primary">
+            <h2
+              id={titleId}
+              className="disp text-balance break-words text-lg leading-6 font-title text-fg-primary"
+            >
               {title}
             </h2>
             {subtitle && (

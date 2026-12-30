@@ -434,7 +434,7 @@ export function Listbox<V extends string = string>({
             controlSize === 'sm' ? 'h-(--control-h-sm) text-xs' : 'h-(--control-h-md) text-sm',
           ),
           // A button matches :read-only; it must not look like a read-only input.
-          'read-only:bg-surface-1 read-only:text-fg-primary',
+          '[&:read-only:not(select)]:bg-surface-1 [&:read-only:not(select)]:text-fg-primary',
           'inline-flex items-center gap-2 text-left',
           open && 'border-accent',
           className,
