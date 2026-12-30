@@ -26,12 +26,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
-import { Check, Send, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { Check, Send, AlertTriangle, ArrowLeft, ClipboardList } from 'lucide-react';
 import { Avatar, SkeletonRows, EmptyState } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
-import { useIncident, useIncidentTimeline, useIncidents, useIncidentActions } from './useIncidents';
-import { sevMeta, statusMeta, reporterLabel, timelineMessage } from './incidentMeta';
+import {
+  useIncident,
+  useIncidentTimeline,
+  useIncidents,
+  useIncidentActions,
+  usePostMortem,
+} from './useIncidents';
+import {
+  sevMeta,
+  statusMeta,
+  postMortemFieldLabel,
+  reporterLabel,
+  timelineMessage,
+} from './incidentMeta';
+import { PostMortemPanel } from './PostMortemPanel';
+import { apiErrorMessage } from '../../lib/apiError';
 import { useI18n } from '../../hooks/useI18n';
 
 function elapsedParts(fromISO?: string, toMs?: number): string {
@@ -56,6 +70,10 @@ export function WarRoom() {
   const { data: incident, isLoading } = useIncident(incidentId);
   const { data: timeline = [] } = useIncidentTimeline(incidentId);
   const { updateIncident } = useIncidents();
+  // Read up-front so « Clore » can say what still blocks closure instead of
+  // sending a request the server is bound to refuse (#1937).
+  const { data: pmView } = usePostMortem(incidentId ?? null);
+  const [showPostMortem, setShowPostMortem] = useState(false);
 
   const [tick, setTick] = useState(0);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -114,8 +132,11 @@ export function WarRoom() {
           setConfirmClose(false);
           navigate('/incidents');
         },
-        onError: () => {
-          toast.error(tr('Clôture échouée', 'Close failed'));
+        onError: (err) => {
+          // The server's reason is the actionable part; never drop it.
+          toast.error(tr('Clôture échouée', 'Close failed'), {
+            description: apiErrorMessage(err) || undefined,
+          });
           setConfirmClose(false);
         },
       },
@@ -153,6 +174,14 @@ export function WarRoom() {
   const sev = sevMeta(incident.severity);
   const st = statusMeta(incident.status);
   const closed = incident.status === 'closed' || incident.status === 'resolved';
+  // A CRITICAL incident closes only once its post-mortem is published.
+  const reviewBlocksClosure =
+    pmView?.required === true && pmView.post_mortem.status !== 'published';
+  const reviewMissing = (pmView?.missing ?? []).map((m) => postMortemFieldLabel(m, lang));
+  const openPostMortem = () => {
+    setConfirmClose(false);
+    setShowPostMortem(true);
+  };
 
   // Responders are the two people the incident record actually names. There is no
   // participants table yet (see docs/ENDPOINTS.md "Planned"), so the roster shows
@@ -486,9 +515,33 @@ export function WarRoom() {
               id="warroom-close-body"
               className="text-[13.5px] text-ink-soft leading-relaxed mb-[22px]"
             >
-              {tr(
-                'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
-                'The status will be set to "Closed" and it will leave the active incidents.',
+              {!reviewBlocksClosure &&
+                tr(
+                  'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
+                  'The status will be set to "Closed" and it will leave the active incidents.',
+                )}
+              {reviewBlocksClosure && (
+                <>
+                  <p>
+                    {tr(
+                      'Un incident critique ne peut être clos qu’une fois son post-mortem publié.',
+                      'A critical incident can only be closed once its post-mortem is published.',
+                    )}
+                  </p>
+                  <p className="mt-2" data-testid="warroom-review-missing">
+                    {reviewMissing.length > 0 ? (
+                      <>
+                        {tr('Reste à remplir : ', 'Still to fill in: ')}
+                        <strong className="text-ink">{reviewMissing.join(' · ')}</strong>
+                      </>
+                    ) : (
+                      tr(
+                        'Le post-mortem est complet mais pas encore publié.',
+                        'The post-mortem is complete but not published yet.',
+                      )
+                    )}
+                  </p>
+                </>
               )}
             </div>
             <div className="flex gap-2.5">
@@ -499,17 +552,32 @@ export function WarRoom() {
               >
                 {tr('Annuler', 'Cancel')}
               </button>
-              <button
-                onClick={closeIncident}
-                disabled={updateIncident.isPending}
-                className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-semibold text-fg-on-solid disabled:opacity-60"
-                style={{ background: 'var(--danger-solid)' }}
-              >
-                {tr('Clore', 'Close')}
-              </button>
+              {reviewBlocksClosure ? (
+                <button
+                  onClick={openPostMortem}
+                  className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-semibold text-fg-on-solid inline-flex items-center justify-center gap-1.5"
+                  style={{ background: 'var(--accent-solid)' }}
+                >
+                  <ClipboardList size={15} />
+                  {tr('Compléter le post-mortem', 'Complete the post-mortem')}
+                </button>
+              ) : (
+                <button
+                  onClick={closeIncident}
+                  disabled={updateIncident.isPending}
+                  className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-semibold text-fg-on-solid disabled:opacity-60"
+                  style={{ background: 'var(--danger-solid)' }}
+                >
+                  {tr('Clore', 'Close')}
+                </button>
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {showPostMortem && incidentId != null && (
+        <PostMortemPanel incidentId={incidentId} onClose={() => setShowPostMortem(false)} />
       )}
     </div>
   );

@@ -34,6 +34,7 @@ import type {
   UpdateIncidentInput,
 } from './incidentService';
 import { useEscapeToClose } from '../../shared/useBackTo';
+import { apiErrorMessage } from '../../lib/apiError';
 
 export function IncidentDrawer({
   incident,
@@ -86,7 +87,12 @@ export function IncidentDrawer({
       { id: incident.id, input },
       {
         onSuccess: () => toast.success(tr('Incident mis à jour', 'Incident updated')),
-        onError: () => toast.error(tr('Mise à jour échouée', 'Update failed')),
+        // The server says why (a CRITICAL incident cannot close without a
+        // published post-mortem); a bare "failed" hides the one actionable part.
+        onError: (err) =>
+          toast.error(tr('Mise à jour échouée', 'Update failed'), {
+            description: apiErrorMessage(err) || undefined,
+          }),
       },
     );
   };
@@ -115,11 +121,15 @@ export function IncidentDrawer({
   const inputCls =
     'w-full h-10 px-3.5 rounded-[10px] text-[13px] text-ink outline-none focus:border-accent transition-colors disabled:opacity-70';
 
+  // The post-mortem replaces the drawer on screen instead of stacking under it
+  // (#1937: it rendered at z-50 behind the drawer's z-70 and could not be used).
+  // The drawer stays mounted, so its unsaved edits survive the round trip.
+  if (showPostMortem) {
+    return <PostMortemPanel incidentId={incident.id} onClose={() => setShowPostMortem(false)} />;
+  }
+
   return (
     <>
-      {showPostMortem && (
-        <PostMortemPanel incidentId={incident.id} onClose={() => setShowPostMortem(false)} />
-      )}
       <div
         className="fixed inset-0 z-70 flex justify-end"
         style={{
