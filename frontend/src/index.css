@@ -1006,8 +1006,8 @@ html.vt-theme::view-transition-new(root) {
 /* Toasts. Sonner injects its own unlayered stylesheet at runtime, so these
    rules are unlayered too: anything inside an @layer would lose to it. The
    repeated `.or-toast` lifts them above sonner's dark-theme selectors, whatever
-   order the two sheets load in. `transform` is left alone: sonner uses it for
-   the stack. themedToasterStyles.test.ts fails if this block goes missing, which
+   order the two sheets load in. `transform` carries sonner's stack, so the slide
+   from the edge is on `translate`. themedToasterStyles.test.ts fails if this block goes missing, which
    has already happened once. */
 [data-sonner-toast][data-styled='true'].or-toast.or-toast {
   padding: 14px 48px 14px 16px;
@@ -1018,12 +1018,49 @@ html.vt-theme::view-transition-new(root) {
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-3);
   font-family: var(--font-sans);
-  transition-duration: var(--dur-base);
-  transition-timing-function: var(--ease-out);
+  /* As a macOS notification: it slides in from the edge of the screen, whole and
+     opaque, the ones above make room on the same spring, and it leaves by the
+     edge it came from. */
+  --toast-edge: calc(100% + 40px) 0;
+  translate: 0 0;
+  transition:
+    translate var(--dur-window) var(--ease-window),
+    transform var(--dur-window) var(--ease-window),
+    height var(--dur-window) var(--ease-window),
+    opacity var(--dur-fast) var(--ease-out),
+    box-shadow var(--motion-hover);
 }
-[data-sonner-toast][data-removed='true'].or-toast.or-toast {
-  transition-duration: var(--dur-fast);
-  transition-timing-function: var(--ease-in);
+[data-sonner-toast][data-mounted='false'].or-toast.or-toast {
+  --y: translateY(0);
+  translate: var(--toast-edge);
+}
+/* Sonner takes the node away after 200ms: the way out has to fit in --dur-base. */
+[data-sonner-toast][data-removed='true'][data-swipe-out='false'].or-toast.or-toast {
+  translate: var(--toast-edge);
+  opacity: 0;
+  /* Sonner forgets the height of the card it removes; the delay keeps it level. */
+  transition:
+    transform 0s 1s,
+    translate var(--dur-base) var(--ease-in),
+    opacity var(--dur-fast) var(--ease-in) 60ms;
+}
+/* On a phone the toast is as wide as the screen: up from the bottom, and back. */
+@media (max-width: 600px) {
+  [data-sonner-toast][data-styled='true'].or-toast.or-toast {
+    --toast-edge: 0 calc(100% + 40px);
+  }
+}
+/* The mark lands once the card has stopped. */
+[data-sonner-toast][data-mounted='true'].or-toast.or-toast
+  [data-icon].or-toast-icon
+  svg:not(.animate-spin) {
+  animation: or-toast-mark var(--dur-panel) var(--ease-window) 200ms backwards;
+}
+@keyframes or-toast-mark {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
 }
 .or-toast.or-toast [data-title].or-toast-title {
   font-size: var(--text-sm);
