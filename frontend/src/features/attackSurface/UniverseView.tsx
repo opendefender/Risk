@@ -169,8 +169,18 @@ export function UniverseView({
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Dust, then orbits.
+    // The sun, dust, then orbits.
     if (outer) {
+      const reach = outer.rx * 0.62;
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
+      glow.addColorStop(0, color('var(--sun)'));
+      glow.addColorStop(0.18, color('var(--sun-halo)'));
+      glow.addColorStop(1, color('var(--sun-clear)'));
+      ctx.save();
+      ctx.scale(1, outer.ry / outer.rx);
+      ctx.fillStyle = glow;
+      ctx.fillRect(-reach, -reach, reach * 2, reach * 2);
+      ctx.restore();
       ctx.save();
       ctx.rotate(TILT);
       ctx.fillStyle = color('var(--dust)');
@@ -178,13 +188,19 @@ export function UniverseView({
         ctx.globalAlpha = d.alpha;
         ctx.fillRect(d.u * outer.rx, d.v * outer.ry, d.size * px, d.size * px);
       }
-      ctx.globalAlpha = 0.55;
       ctx.strokeStyle = color('var(--graph-edge)');
       ctx.lineWidth = px;
+      // Seen from the side: the near half of an orbit is stronger than the far one.
       for (const o of orbits) {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, o.rx, o.ry, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        for (const [alpha, from] of [
+          [0.28, Math.PI],
+          [0.7, 0],
+        ]) {
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, o.rx, o.ry, 0, from, from + Math.PI);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -201,7 +217,7 @@ export function UniverseView({
     const dash = (l: (typeof links)[number]) =>
       ctx.setLineDash((EDGE_DASH[l.edge.type] ?? []).map((d) => d * px));
     // Hundreds of links at full strength would hide the assets.
-    const rest = Math.max(0.16, Math.min(0.9, 90 / links.length));
+    const rest = Math.max(0.16, Math.min(0.6, 60 / links.length));
     const lit = [];
     for (const l of links) {
       const tone = light.edge(l.edge);
@@ -209,9 +225,11 @@ export function UniverseView({
         lit.push({ ...l, tone });
         continue;
       }
-      ctx.globalAlpha = tone === 'dim' ? Math.min(0.18, rest) : rest;
-      ctx.strokeStyle = color('var(--graph-edge)');
-      ctx.lineWidth = px;
+      // Pointing at an asset brings its own links forward.
+      const near = l.a.id === hoverRef.current || l.b.id === hoverRef.current;
+      ctx.globalAlpha = near ? 1 : tone === 'dim' ? Math.min(0.18, rest) : rest;
+      ctx.strokeStyle = color(near ? 'var(--fg-secondary)' : 'var(--graph-edge)');
+      ctx.lineWidth = near ? 1.6 * px : px;
       dash(l);
       trace(l);
     }
@@ -351,8 +369,8 @@ export function UniverseView({
 
       const critical = p.node.criticality === 'CRITICAL';
       const ring = (from: number, to: number) => {
-        c.strokeStyle = color('var(--fg-primary)');
-        c.lineWidth = Math.max(1.6, 1.2 * unit);
+        c.strokeStyle = color(colorOf(p.node));
+        c.lineWidth = Math.max(2, 1.4 * unit);
         c.beginPath();
         c.ellipse(x, y, r * 1.55, r * 0.36, (-18 * Math.PI) / 180, from, to);
         c.stroke();
@@ -361,7 +379,11 @@ export function UniverseView({
       c.fillStyle = color(colorOf(p.node).replace('var(--', 'var(--planet-'));
       disc();
       c.fill();
-      const shade = c.createRadialGradient(x - r * 0.36, y - r * 0.44, 0, x, y, r * 1.15);
+      // Lit by the sun: the bright side faces the centre.
+      const far = Math.hypot(x, y) || 1;
+      const sx = x - (x / far) * r * 0.5;
+      const sy = y - (y / far) * r * 0.5;
+      const shade = c.createRadialGradient(sx, sy, 0, sx, sy, r * 1.55);
       shade.addColorStop(0, color('var(--planet-shine)'));
       shade.addColorStop(0.45, color('var(--planet-clear)'));
       shade.addColorStop(1, color('var(--planet-shade)'));
@@ -384,8 +406,19 @@ export function UniverseView({
       c.restore();
       if (critical) ring(0.12, Math.PI - 0.12);
 
-      c.fillStyle = color('var(--fg-primary)');
-      for (let i = 0; i < (p.minor ? 0 : Math.min(p.node.risk_count, MAX_MOONS)); i++) {
+      const moons = p.minor ? 0 : Math.min(p.node.risk_count, MAX_MOONS);
+      if (moons > 0) {
+        // Their path, so they read as moons and not as stray dots.
+        c.globalAlpha = dim ? 0.15 : 0.45;
+        c.strokeStyle = color('var(--fg-muted)');
+        c.lineWidth = unit;
+        c.beginPath();
+        c.arc(x, y, r + 9, -1.75, 0.05);
+        c.stroke();
+        c.globalAlpha = dim ? 0.35 : 1;
+      }
+      c.fillStyle = color('var(--fg-secondary)');
+      for (let i = 0; i < moons; i++) {
         const angle = -1.05 + i * 0.42;
         c.beginPath();
         c.arc(x + (r + 9) * Math.cos(angle), y + (r + 9) * Math.sin(angle), 3, 0, Math.PI * 2);
@@ -535,7 +568,7 @@ export function UniverseView({
           aria-label={t('topology.canvasLabel')}
           width={Math.round(size.w * (window.devicePixelRatio || 1))}
           height={Math.round(size.h * (window.devicePixelRatio || 1))}
-          className="block touch-none"
+          className="block touch-none motion-safe:animate-[or-universe-in_1100ms_var(--ease-glide)_backwards]"
           style={{ width: size.w, height: size.h, cursor: 'grab' }}
           data-testid="topo-canvas"
           onPointerDown={(e) => {

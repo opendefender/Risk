@@ -42,6 +42,10 @@
   --planet-clear: rgb(255 255 255 / 0);
   --planet-shade: rgb(0 0 0 / 0.6);
   --planet-icon: #14100f;
+  /* The light at the centre, where the data is. */
+  --sun: rgb(255 226 176 / 0.42);
+  --sun-halo: rgb(150 150 255 / 0.2);
+  --sun-clear: rgb(120 130 255 / 0);
 
   color: var(--fg-primary);
   background: radial-gradient(
@@ -75,5 +79,8 @@
   --low: #166b32;
   --warning-text: #7a4a00;
   --dust: #6a71a6;
-  --planet-shade: rgb(0 0 0 / 0.32);
+  --planet-shade: rgb(0 0 0 / 0.36);
+  --sun: rgb(255 205 120 / 0.42);
+  --sun-halo: rgb(255 236 200 / 0.4);
+  --sun-clear: rgb(255 240 215 / 0);
 }

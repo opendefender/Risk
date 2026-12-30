@@ -444,10 +444,11 @@ export default function TopologyView() {
                 )}
                 {view === 'universe' && (
                   <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-ink-soft" />
                     {t('topology.legendMoon')}
                   </span>
                 )}
+                {view === 'universe' && <span className="h-0 basis-full" />}
                 {view === 'universe' &&
                   TOPOLOGY_EDGE_TYPES.map((ty) => (
                     <span key={ty} className="flex items-center gap-1.5">
@@ -455,7 +456,7 @@ export default function TopologyView() {
                       {t(`topology.rel.${ty}`)}
                     </span>
                   ))}
-                <span className="flex-1" />
+                <span className="h-0 basis-full" />
                 {route ? (
                   <LineKey label={t('topology.legendRoute')} />
                 ) : (
