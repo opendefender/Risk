@@ -65,7 +65,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
   /* Titles and large figures. Same design as the text face, drawn for size. */
   --font-display: 'Red Hat Display', 'Red Hat Text', system-ui, sans-serif;
-  /* Page titles only (`font-title` on an h1); everything else stays at 500. */
+  /* Titles of pages and dialogs only (`font-title`); everything else stays at 500. */
   --font-weight-title: 700;
 
   /* --------------------------------------------------------------- type scale */
@@ -166,6 +166,46 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A damped spring for surfaces that arrive (dialogs, the sidebar marker): 1 %
+     past the mark, then rest. Sampled from the spring equation. */
+  --ease-spring: linear(
+    0,
+    0.022,
+    0.078,
+    0.155,
+    0.243,
+    0.336,
+    0.427,
+    0.515,
+    0.596,
+    0.668,
+    0.733,
+    0.788,
+    0.836,
+    0.875,
+    0.908,
+    0.935,
+    0.956,
+    0.972,
+    0.985,
+    0.994,
+    1.001,
+    1.005,
+    1.008,
+    1.01,
+    1.011,
+    1.011,
+    1.011,
+    1.01,
+    1.009,
+    1.008,
+    1.007,
+    1.006,
+    1
+  );
+  /* The curve of an iOS sheet: moves at once, lands without a stop. Pages,
+     drawers, sheets, content that arrives. */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-emphasized: cubic-bezier(0.2, 0.9, 0.25, 1.06);
   /* A bare `transition-*` utility takes the house hover timing, not Tailwind's
      150ms and its own curve (#1948). */
@@ -187,7 +227,7 @@
      anchored to the page instead of the viewport, its top hidden under the
      header (#732). The end keyframe equals the natural style, so dropping the
      forwards fill changes nothing on screen. */
-  --animate-route: or-route var(--dur-base) var(--ease-out) backwards;
+  --animate-route: or-fadein var(--dur-base) var(--ease-out) backwards;
   --animate-fade-in: or-fadein var(--dur-slow) var(--ease-out) both;
   --animate-or-fadeup: or-fadeup var(--dur-slow) var(--ease-out) backwards;
   --animate-or-fadein: or-fadein var(--dur-base) var(--ease-out) both;

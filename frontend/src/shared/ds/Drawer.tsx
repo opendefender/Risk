@@ -125,8 +125,6 @@ export function Drawer({
       data-state={state}
       style={{
         background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
-        WebkitBackdropFilter: 'blur(var(--overlay-blur))',
       }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -149,9 +147,14 @@ export function Drawer({
           className,
         )}
       >
-        <header className="flex items-start gap-3 border-b border-subtle px-5 py-4">
+        <header
+          className={cn(
+            'flex gap-3 border-b border-subtle px-5 py-4',
+            subtitle ? 'items-start' : 'items-center',
+          )}
+        >
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-md font-medium text-fg-primary">
+            <h2 id={titleId} className="disp truncate text-lg leading-7 font-title text-fg-primary">
               {title}
             </h2>
             {subtitle && (

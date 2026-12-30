@@ -43,7 +43,7 @@
  * the drawer" happens.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
@@ -51,6 +51,7 @@ import { useDismissableLayer } from './useDismissableLayer';
 import { useExitGhost } from './useExitGhost';
 import { useExitTimer } from './useExitTimer';
 import { MODAL_EXIT_MS } from './overlayMotion';
+import { pressOrigin } from './pressOrigin';
 import { Button } from './Button';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -131,6 +132,21 @@ export function Modal({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
+  // Set before the first paint, so the panel starts from the control pressed.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const from = open && panel ? pressOrigin(panel.offsetWidth) : null;
+    if (!from || !panel) return;
+    // Without the pause, moving the starting point is itself a transition and
+    // the panel leaves from the default place instead of from the control.
+    panel.style.transition = 'none';
+    panel.style.setProperty('--from-x', `${Math.round(from.x)}px`);
+    panel.style.setProperty('--from-y', `${Math.round(from.y)}px`);
+    panel.style.setProperty('--from-scale', from.scale.toFixed(3));
+    panel.getBoundingClientRect();
+    panel.style.transition = '';
+  }, [open, mounted]);
+
   useExitGhost(rootRef, open);
 
   if (!mounted) return null;
@@ -142,8 +158,6 @@ export function Modal({
       data-state={state}
       style={{
         background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
-        WebkitBackdropFilter: 'blur(var(--overlay-blur))',
       }}
       /* Clicking the scrim dismisses; clicking the panel must not. The check is
          on the target rather than a stopPropagation on the panel so that a drag
@@ -169,10 +183,15 @@ export function Modal({
           className,
         )}
       >
-        <header className="flex items-start gap-3 border-b border-subtle px-(--modal-padding) py-4">
+        <header
+          className={cn(
+            'flex gap-3 border-b border-subtle px-(--modal-padding) py-4',
+            subtitle ? 'items-start' : 'items-center',
+          )}
+        >
           {leading}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-md font-medium text-fg-primary">
+            <h2 id={titleId} className="disp truncate text-lg leading-7 font-title text-fg-primary">
               {title}
             </h2>
             {subtitle && (
@@ -187,7 +206,9 @@ export function Modal({
         </header>
 
         {/* The only scrolling region. */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-(--modal-padding) py-4">{children}</div>
+        {children != null && children !== false && (
+          <div className="min-h-0 flex-1 overflow-y-auto px-(--modal-padding) py-4">{children}</div>
+        )}
 
         {footer && (
           <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface-1 px-(--modal-padding) py-3">

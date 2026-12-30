@@ -18,13 +18,11 @@
  * runtime constant needs its own module.
  */
 
-/** Matches --dur-fast (src/styles/primitives.css) — Modal's exit, --motion-exit. */
-export const MODAL_EXIT_MS = 120;
+/** Matches --dur-panel (src/styles/primitives.css): the way back to the control. */
+export const MODAL_EXIT_MS = 400;
 
 /**
- * Matches --dur-base (src/styles/primitives.css) — Drawer's exit. Slower than
- * the modal's --motion-exit (--dur-fast) on purpose: a panel that has just
- * travelled the width of the viewport reads as yanked off screen if it
- * disappears on the same fast timing as a small dialog's fade.
+ * Matches --dur-base (src/styles/primitives.css) — Drawer's exit. A panel
+ * that crossed the window reads as yanked off if it leaves any faster.
  */
 export const DRAWER_EXIT_MS = 180;

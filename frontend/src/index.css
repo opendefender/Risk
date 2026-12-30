@@ -182,19 +182,30 @@ layer(base);
       transform: scale(1.35);
     }
   }
-  /* The route transition. 6px rather than or-fadeup's 14px: this moves the
-     WHOLE page, and a large travel on a full-viewport element reads as the
-     layout settling rather than as content arriving. Matches, exactly, the
-     framer-motion transition it replaces — opacity 0->1, y 6->0, --dur-base
-     (180ms), --ease-out. See #462. */
-  @keyframes or-route {
+  @keyframes or-page-in {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translate3d(var(--move-x, 0px), var(--move-y, 0px), 0) scale(0.985);
     }
-    to {
+    /* The old page is gone before the words of the new one show. */
+    14% {
+      opacity: 0;
+    }
+    55% {
       opacity: 1;
-      transform: translateY(0);
+    }
+  }
+  @keyframes or-settle {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+  }
+  /* The galaxy opens: a slow turn as it comes towards the reader. */
+  @keyframes or-universe-in {
+    from {
+      opacity: 0;
+      transform: rotate(-7deg) scale(0.86);
     }
   }
 
@@ -803,34 +814,73 @@ html.vt-theme::view-transition-new(root) {
 @layer components {
   .or-scrim {
     opacity: 0;
-    transition: opacity var(--motion-exit);
+    pointer-events: none;
+    transition: opacity var(--dur-slow) var(--ease-in);
   }
   .or-scrim[data-state='open'] {
     opacity: 1;
-    transition: opacity var(--motion-enter);
+    pointer-events: auto;
+    transition: opacity var(--dur-slow) var(--ease-out);
   }
 
+  /* A dialog opens as a macOS window does: one solid object, content included,
+     that grows out of the control pressed and goes back into it. Modal.tsx sets
+     --from-x/--from-y/--from-scale. Opened from the keyboard, it grows from its
+     own centre. It is opaque almost at once going in, and fades only as it
+     reaches the control going out, so the eye follows a thing and not a fade. */
   .or-modal-panel {
     opacity: 0;
     pointer-events: none;
-    transform: translateY(8px);
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0) scale(var(--from-scale, 0.9));
     transition:
-      opacity var(--motion-exit),
-      transform var(--motion-exit);
+      opacity var(--dur-base) var(--ease-in) 40ms,
+      transform var(--dur-panel) var(--ease-glide);
   }
   .or-modal-panel[data-state='open'] {
     opacity: 1;
     pointer-events: auto;
-    transform: translateY(0);
+    transform: none;
     transition:
-      opacity var(--motion-enter),
-      transform var(--motion-enter);
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--motion-scene);
+  }
+  /* On a phone a dialog is a sheet: up from the bottom edge, and down again. */
+  @media (max-width: 639px) {
+    .or-scrim:has(> .or-modal-panel) {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .or-modal-panel {
+      opacity: 1;
+      max-width: none;
+      max-height: 92dvh;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      transform: translate3d(0, 100%, 0);
+    }
+    .or-modal-panel[data-state='open'] {
+      transition: transform var(--motion-scene);
+    }
+  }
+  /* A drawer's content settles after its surface, top to bottom. */
+  .or-drawer-panel > :is(header, div, form, footer) {
+    animation: or-settle var(--motion-scene) backwards;
+  }
+  .or-drawer-panel > :nth-child(1) {
+    animation-delay: 50ms;
+  }
+  .or-drawer-panel > :nth-child(2) {
+    animation-delay: 85ms;
+  }
+  .or-drawer-panel > :nth-child(n + 3) {
+    animation-delay: 120ms;
   }
 
   /* Drawer exit is --dur-base/--ease-in, not --motion-exit (--dur-fast) — see
      the MOTION comment in Drawer.tsx for why the two directions differ. */
   .or-drawer-panel {
     pointer-events: none;
+    will-change: transform;
     transform: translateX(100%);
     transition: transform var(--dur-base) var(--ease-in);
   }
@@ -843,7 +893,110 @@ html.vt-theme::view-transition-new(root) {
   .or-drawer-panel[data-state='open'] {
     pointer-events: auto;
     transform: translateX(0);
-    transition: transform var(--motion-panel);
+    transition: transform var(--motion-scene);
+  }
+
+  .or-nav-marker {
+    transition:
+      transform var(--motion-surface),
+      opacity var(--motion-enter);
+  }
+
+  /* An empty page-level state stands on the same sheet as a table would. */
+  .or-scene [data-testid='empty-state']:not(.or-card *, [role='dialog'] *) {
+    background: var(--surface-2);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Put back in the document, its rows must not enter a second time. */
+  .or-page-leaving * {
+    transition: none !important;
+  }
+  .or-page-leaving {
+    animation: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* A page comes from where you went: from below when you move down the menu,
+     from above when you move up, from the right when you go deeper. PageScene
+     sets --move-x/--move-y, and the page that leaves goes the other way. */
+  .or-page {
+    animation: or-page-in var(--motion-scene) backwards;
+  }
+  /* Its blocks follow, a beat apart. Only while the page arrives. */
+  [data-arriving] .or-scene > * {
+    animation: or-settle var(--motion-scene) backwards;
+    animation-delay: calc(var(--arrive, 5) * 35ms + 60ms);
+  }
+  .or-scene > :nth-child(1) {
+    --arrive: 0;
+  }
+  .or-scene > :nth-child(2) {
+    --arrive: 1;
+  }
+  .or-scene > :nth-child(3) {
+    --arrive: 2;
+  }
+  .or-scene > :nth-child(4) {
+    --arrive: 3;
+  }
+  .or-scene > :nth-child(5) {
+    --arrive: 4;
+  }
+
+  /* What the server sends lands softly too. Before this, a table took the place
+     of its skeleton in a single frame, long after the page had arrived. These
+     are entry transitions: they play when a node is added, never on an update. */
+  .or-scene .or-card,
+  .or-scene [data-testid='empty-state'] {
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      translate var(--motion-scene);
+  }
+  .or-scene tbody > tr {
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      translate var(--motion-scene),
+      background-color var(--motion-hover);
+    transition-delay: calc(var(--row, 9) * 28ms), calc(var(--row, 9) * 28ms), 0s;
+  }
+  .or-scene tbody > tr:nth-child(1) {
+    --row: 0;
+  }
+  .or-scene tbody > tr:nth-child(2) {
+    --row: 1;
+  }
+  .or-scene tbody > tr:nth-child(3) {
+    --row: 2;
+  }
+  .or-scene tbody > tr:nth-child(4) {
+    --row: 3;
+  }
+  .or-scene tbody > tr:nth-child(5) {
+    --row: 4;
+  }
+  .or-scene tbody > tr:nth-child(6) {
+    --row: 5;
+  }
+  .or-scene tbody > tr:nth-child(7) {
+    --row: 6;
+  }
+  .or-scene tbody > tr:nth-child(8) {
+    --row: 7;
+  }
+  .or-scene tbody > tr:nth-child(9) {
+    --row: 8;
+  }
+  @starting-style {
+    .or-scene .or-card,
+    .or-scene [data-testid='empty-state'],
+    .or-scene tbody > tr {
+      opacity: 0;
+      translate: 0 14px;
+    }
   }
 }
 
@@ -926,16 +1079,17 @@ html.vt-theme::view-transition-new(root) {
   .or-pop {
     opacity: 1;
     scale: 1;
+    transform-origin: top;
     transition:
       opacity var(--motion-enter),
-      scale var(--motion-enter);
+      scale var(--dur-panel) var(--ease-spring);
   }
   .or-pop[data-leaving] {
     pointer-events: none;
   }
   .or-pop[data-state='closed'] {
     opacity: 0;
-    scale: 0.99;
+    scale: 0.96;
     transition:
       opacity var(--motion-exit),
       scale var(--motion-exit);
@@ -943,12 +1097,12 @@ html.vt-theme::view-transition-new(root) {
   @starting-style {
     .or-pop:not([data-leaving]) {
       opacity: 0;
-      scale: 0.97;
+      scale: 0.9;
     }
   }
   /* A layer on its way out must not replay the entrances inside it. */
   [data-leaving],
   [data-leaving] * {
-    animation-duration: 0s !important;
+    animation: none !important;
   }
 }

@@ -154,7 +154,6 @@ export function RiskDrawer({
       className="or-scrim fixed inset-0 z-70 flex justify-end"
       style={{
         background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
         animation: 'or-fadein var(--motion-enter)',
       }}
       onMouseDown={(e) => {
@@ -754,7 +753,7 @@ export function DrawerStatus({
   return createPortal(
     <div
       className="fixed inset-0 z-70 flex justify-end"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
+      style={{ background: 'var(--surface-overlay)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

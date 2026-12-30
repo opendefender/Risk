@@ -56,6 +56,7 @@ const ALLOWED = {
     '--content-max':
       'One width for every console page, wide enough for a nine-column table (#1333).',
     '--content-max-wide': 'See --content-max.',
+    '--overlay-blur': 'A full-screen blur halved the frame rate of every opening (#1948).',
   },
   ":root, :root[data-theme='dark']": {
     '--border-control':

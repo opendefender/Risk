@@ -50,7 +50,7 @@ export const Card = ({
 export const PageFrame = ({ children }: { children: React.ReactNode }) => (
   <div className="flex-1 overflow-y-auto">
     <div
-      className="mx-auto px-5 sm:px-8 pt-6 pb-8 motion-safe:animate-or-fadeup"
+      className="mx-auto px-5 sm:px-8 pt-6 pb-8 or-scene"
       style={{ maxWidth: 'var(--content-max)' }}
     >
       {children}
@@ -81,7 +81,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={`flex items-end justify-between flex-wrap gap-4 mb-[18px] ${className}`}>
+    <div className={`flex items-start justify-between flex-wrap gap-4 mb-[18px] ${className}`}>
       <div className="min-w-0 max-w-full">
         {eyebrow != null && (
           <div className="text-[12.5px] text-ink-muted whitespace-nowrap mb-0.5">{eyebrow}</div>
