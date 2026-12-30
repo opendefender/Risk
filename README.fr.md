@@ -100,7 +100,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 
 | Vous pouvez | Niveau | Bon à savoir | Preuve |
 |---|---|---|---|
-| Travailler avec COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA et ANTIC Cameroun Loi 2010/012 | Beta | Texte reformulé, pas encore relu par un professionnel ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
+| Travailler avec COBAC R-2016/04 et R-2024/01, BCEAO 15/2002/CM/UEMOA et ANTIC Cameroun Loi 2010/012 | Beta | Texte reformulé, pas encore relu par un professionnel ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
 | Travailler avec la circulaire cybersécurité de la Commission Bancaire de l'UMOA, n°011-2026/CB/CS, en vigueur le 1er janvier 2027 | Beta | Même réserve. Les délais figurent dans le texte des contrôles ; le produit ne suit pas encore les échéances d'incident ([#1813](https://github.com/opendefender/Risk/issues/1813)), et le canevas officiel d'auto-évaluation n'est pas fourni. | C-098 |
 | Importer quatorze autres référentiels, d'ISO 27001 à DORA ([liste complète](#contenu-de-conformité)) | Beta | Même réserve. | C-024 |
 | Importer votre propre référentiel depuis un fichier JSON | **GA** | 2 Mio et 2000 contrôles au plus, tout ou rien. Ni CSV, ni OSCAL. | C-011 |
@@ -215,6 +215,7 @@ Livrer un référentiel n'est pas une certification, et OpenDefender Risk n'en d
 | Référentiel | Édition | Contrôles | Portée | Clé |
 |---|---|---|---|---|
 | COBAC (CEMAC) — contrôle interne | R-2016/04 | 45 | Obligations de contrôle interne | `cobac` |
+| COBAC (CEMAC) — risque informatique | R-2024/01 | 85 | Gestion du risque informatique et sécurité des systèmes d'information ; articles 35 et 41 non couverts, leur texte n'a pas été lu | `cobac-r-2024-01` |
 | BCEAO / UEMOA — systèmes de paiement | Règlement 15/2002/CM/UEMOA | 56 | Le règlement et ses textes d'application en vigueur, dont la monnaie électronique modifiée par l'Instruction n°020 (2026) | `bceao` |
 | UMOA — cybersécurité | Circulaire n°011-2026/CB/CS | 107 | Articles 4 à 46 et 49. Banques, établissements de crédit, de paiement et de monnaie électronique, compagnies financières ; pas la microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroun) — cybersécurité | Loi 2010/012 | 25 | Obligations des opérateurs et des autorités de certification | `antic-cm` |

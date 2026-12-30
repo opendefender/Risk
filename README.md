@@ -100,7 +100,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
-| Work with COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA and ANTIC Cameroon Loi 2010/012 | Beta | Text reformulated, not yet reviewed by a professional ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
+| Work with COBAC R-2016/04 and R-2024/01, BCEAO 15/2002/CM/UEMOA and ANTIC Cameroon Loi 2010/012 | Beta | Text reformulated, not yet reviewed by a professional ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
 | Work with the UMOA Banking Commission's cybersecurity circular, n°011-2026/CB/CS, in force on 1 January 2027 | Beta | Same caveat. Deadlines are in the text of the controls; the product does not track the incident deadlines yet ([#1813](https://github.com/opendefender/Risk/issues/1813)), and the official self-assessment template is not included. | C-098 |
 | Import fourteen other frameworks, from ISO 27001 to DORA ([full list](#compliance-content)) | Beta | Same caveat. | C-024 |
 | Import your own framework from a JSON file | **GA** | 2 MiB and 2000 controls at most, all or nothing. No CSV, no OSCAL. | C-011 |
@@ -215,6 +215,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 | Catalogue | Edition | Controls | Scope | Key |
 |---|---|---|---|---|
 | COBAC (CEMAC) — internal control | R-2016/04 | 45 | Internal-control obligations | `cobac` |
+| COBAC (CEMAC) — IT risk | R-2024/01 | 85 | IT risk management and information-system security; articles 35 and 41 not covered, their text has not been read | `cobac-r-2024-01` |
 | BCEAO / UEMOA — payment systems | Règlement 15/2002/CM/UEMOA | 56 | The regulation and its instructions in force, incl. e-money as amended by Instruction n°020 (2026) | `bceao` |
 | UMOA — cybersecurity | Circulaire n°011-2026/CB/CS | 107 | Articles 4 to 46 and 49. Banks, credit, payment and e-money institutions, financial companies; not microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroon) — cybersecurity | Loi 2010/012 | 25 | Obligations of operators and certification authorities | `antic-cm` |

@@ -9,6 +9,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
+  institutions COBAC supervises, next to COBAC R-2016/04 and separate from it. Onboarding
+  suggests it to CEMAC countries and for the COBAC goal. Articles 35 and 41 are not covered
+  and the text used is not the official publication; the framework says so, and has not been
+  reviewed by a professional.
+- The framework import picker shows what each framework covers before you import it (#1892).
 - **Accounts that sign in with a provider** (#1165): an invitation can be accepted with
   Google, GitHub or Microsoft instead of a password, when the provider has verified the
   invited address. Operators can also set `OAUTH2_ALLOWED_DOMAINS` and
