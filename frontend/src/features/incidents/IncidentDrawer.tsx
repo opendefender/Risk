@@ -134,7 +134,7 @@ export function IncidentDrawer({
               className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             >
-              <MessagesSquare size={15} /> {tr('War Room', 'War Room')}
+              <MessagesSquare size={15} /> {tr('Cellule de crise', 'War room')}
             </button>
             <button
               onClick={() => setShowPostMortem(true)}

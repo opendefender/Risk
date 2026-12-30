@@ -1364,7 +1364,7 @@
     "eyebrow": "{date} · données à {time}",
     "incident": {
       "running": "en cours depuis {elapsed}",
-      "join": "Rejoindre la war room",
+      "join": "Rejoindre la cellule",
       "elapsed": "{h} h {m}",
       "elapsedMin": "{m} min"
     },
@@ -2126,7 +2126,7 @@
         "one": "{count} actif déclaré exposé.",
         "other": "{count} actifs déclarés exposés."
       },
-      "failed": "Non enregistré pour : {names}. Le schéma de ces actifs n'a peut-être pas l'attribut « Exposé sur Internet »."
+      "failed": "Non déclarés : {names}. Complétez d’abord leurs attributs obligatoires dans leur fiche."
     }
   },
   "vulns": {

@@ -482,7 +482,13 @@ function RulesView({
                 style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
               >
                 {tr('Suspendue : ', 'Suspended: ')}
-                {r.suspended_reason}
+                {/* The server writes this one in English for every adopted template. */}
+                {r.suspended_reason.startsWith('created from a template')
+                  ? tr(
+                      'Créée depuis un modèle. Testez-la, puis activez-la.',
+                      'Created from a template. Test it, then enable it.',
+                    )
+                  : r.suspended_reason}
               </div>
             )}
           </Card>

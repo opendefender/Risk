@@ -5,6 +5,7 @@
 // token and shows the per-OS downloads + a ready-to-run command with the token
 // embedded. The token is shown once — it enrols the agent for this tenant+config.
 
+import { api } from '../../lib/api';
 import { Modal } from '../../shared/ds';
 import { useEffect, useState } from 'react';
 import { Copy, Check, Download, Apple, Container, Terminal, Monitor } from 'lucide-react';
@@ -80,8 +81,8 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
       <div className="flex flex-col gap-4">
         <p className="text-[13px] text-ink-soft leading-relaxed">
           {tr(
-            `L'Agent OpenDefender Risk s'installe sur une machine ayant accès au réseau interne, tourne en arrière-plan (service) et exécute les scans localement — aucune donnée sensible ne quitte votre infrastructure.`,
-            `The OpenDefender Risk Agent installs on a machine with internal-network access, runs in the background (as a service) and executes scans locally — no sensitive data leaves your infrastructure.`,
+            `L'Agent OpenDefender Risk s'installe sur une machine de votre réseau interne. Il tourne en arrière-plan, lance les scans sur place et envoie leurs résultats à ce serveur.`,
+            `The OpenDefender Risk Agent installs on a machine inside your network. It runs in the background, scans from there and sends the results to this server.`,
           )}
         </p>
 
@@ -194,7 +195,7 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
 }
 
 // The download paths are backend-relative; resolve them against the API origin
-// (the Vite dev server on :5173 doesn't serve them).
+// this console calls, which may not be the origin that serves the page.
 function api_origin(): string {
-  return 'http://localhost:8080';
+  return new URL(api.defaults.baseURL ?? '/', window.location.origin).origin;
 }

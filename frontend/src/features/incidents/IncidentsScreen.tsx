@@ -319,7 +319,7 @@ export function IncidentsScreen() {
       },
       {
         key: 'warroom',
-        label: tr('War Room', 'War Room'),
+        label: tr('Cellule de crise', 'War room'),
         icon: MessagesSquare,
         onSelect: (inc) => navigate(`/incidents/${inc.id}/war-room`),
       },
@@ -400,7 +400,11 @@ export function IncidentsScreen() {
               icon={Download}
               onClick={exportCsv}
             />
-            <Btn label={tr('War Room', 'War Room')} icon={MessagesSquare} onClick={openWarRoom} />
+            <Btn
+              label={tr('Cellule de crise', 'War room')}
+              icon={MessagesSquare}
+              onClick={openWarRoom}
+            />
             {canCreate && (
               <Btn
                 label={tr('Déclarer un incident', 'Declare an incident')}

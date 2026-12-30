@@ -58,9 +58,8 @@ func ApprovalRequestTypes() []ApprovalRequestType {
 		{
 			Key: "risk_acceptance", EntityType: "risk_acceptance", Action: "accept",
 			Label: "Acceptation de risque résiduel", LabelEN: "Residual risk acceptance",
-			Description: "Accepter formellement un risque résiduel plutôt que de le traiter. Une décision, pas une case à cocher.",
-			LinkedToLifecycle: "Requis pour faire passer un risque à RESIDUAL_ACCEPTED : " +
-				"sans demande approuvée, la transition est refusée.",
+			Description:       "Accepter formellement un risque résiduel plutôt que de le traiter. Une décision, pas une case à cocher.",
+			LinkedToLifecycle: "Un risque ne peut être accepté sans une demande approuvée.",
 		},
 		{
 			Key: "security_exception", EntityType: "security_exception", Action: "grant",

@@ -150,10 +150,10 @@ export function PostMortemPanel({
       open
       onClose={onClose}
       size="xl"
-      title={`${tr('Post-mortem', 'Post-mortem')} — INC-${incidentId}`}
+      title={`Post-mortem INC-${incidentId}`}
       subtitle={
         published
-          ? tr('Publié — le compte rendu est figé.', 'Published — the record is frozen.')
+          ? tr('Publié. Le compte rendu est figé.', 'Published. The record is frozen.')
           : tr(
               'Brouillon. Publier fige le compte rendu et crée les plans de mitigation.',
               'Draft. Publishing freezes the record and creates the mitigation plans.',
@@ -215,8 +215,8 @@ export function PostMortemPanel({
               k: 'root_cause',
               label: tr('Cause racine', 'Root cause'),
               hint: tr(
-                'Pourquoi c’est arrivé — pas ce qui est arrivé. Descendez jusqu’à la décision ou l’absence de décision.',
-                'Why it happened — not what happened. Go down to the decision, or the missing one.',
+                'Pourquoi c’est arrivé. Remontez jusqu’à la décision, ou à celle qui a manqué.',
+                'Why it happened. Go back to the decision, or the missing one.',
               ),
             })}
             {text({
@@ -241,8 +241,8 @@ export function PostMortemPanel({
               k: 'detection',
               label: tr('Détection', 'Detection'),
               hint: tr(
-                'Comment on l’a su. Y compris « un client nous l’a dit » — c’est le constat qui change les feuilles de route.',
-                'How we found out. Including "a customer told us" — that is the finding that changes roadmaps.',
+                'Comment on l’a su, même si c’est un client qui l’a dit.',
+                'How we found out, even if a customer told us.',
               ),
               rows: 2,
             })}
@@ -313,6 +313,7 @@ export function PostMortemPanel({
                             form.timeline.filter((_, j) => j !== i),
                           )
                         }
+                        aria-label={tr('Retirer la ligne', 'Remove line')}
                         className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                         style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                       >
@@ -442,6 +443,7 @@ export function PostMortemPanel({
                               form.corrective_actions.filter((_, j) => j !== i),
                             )
                           }
+                          aria-label={tr('Retirer la ligne', 'Remove line')}
                           className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                           style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                         >

@@ -2126,7 +2126,7 @@
         "one": "{count} asset declared exposed.",
         "other": "{count} assets declared exposed."
       },
-      "failed": "Not saved for: {names}. Their schema may not have the \"Internet exposed\" attribute."
+      "failed": "Not declared: {names}. Fill in their required attributes on their own page first."
     }
   },
   "vulns": {

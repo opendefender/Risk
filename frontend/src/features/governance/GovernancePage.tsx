@@ -136,6 +136,10 @@ const ENTITY_LABEL: Record<string, [string, string]> = {
   role: ['Rôle', 'Role'],
   setup: ['Installation', 'Setup'],
   organization_member: ['Membre', 'Member'],
+  pat: ['Jeton API', 'API token'],
+  preview: ['Aperçu', 'Preview'],
+  report_job: ['Rapport', 'Report'],
+  scanner_config: ['Configuration de scan', 'Scan configuration'],
 };
 /** A code with no label is at least spaced out. */
 const entityLabel = (code: string, lang: string) =>
@@ -456,8 +460,8 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
             icon={FileClock}
             title={tr('La piste d’audit est vide', 'The audit trail is empty')}
             description={tr(
-              'Chaque création, modification et suppression d’une entité auditée est enregistrée ici — qui, quoi, quand, et le détail Avant → Après. Elle se remplit dès votre première action.',
-              'Every create, update and delete on an audited entity is recorded here — who, what, when, and the before/after diff. It fills up with your first action.',
+              'Chaque création, modification et suppression d’une entité auditée est enregistrée ici : qui, quoi, quand, et la valeur avant et après. Elle se remplit dès votre première action.',
+              'Every create, update and delete on an audited entity is recorded here: who, what, when, and the value before and after. It fills up with your first action.',
             )}
           />
         }
@@ -516,6 +520,10 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
               </div>
             ))}
           </div>
+        ) : !e.after && !e.before ? (
+          <p className="text-fg-secondary">
+            {tr('Aucune valeur n’a été enregistrée.', 'No value was recorded.')}
+          </p>
         ) : (
           <pre
             className="text-[11.5px] mono overflow-x-auto p-2 rounded"
@@ -625,8 +633,8 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
     if (decision === 'reject' && !comment.trim()) {
       toast.error(
         tr(
-          'Un commentaire est obligatoire pour refuser — dites ce qui devrait changer.',
-          'A comment is required to refuse — say what would have to change.',
+          'Pour refuser, dites ce qui devrait changer.',
+          'To refuse, say what would have to change.',
         ),
       );
       return;
@@ -796,8 +804,8 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={tr(
-                'Commentaire — obligatoire pour refuser',
-                'Comment — required to refuse',
+                'Commentaire (obligatoire pour refuser)',
+                'Comment (required to refuse)',
               )}
               className="flex-1 min-w-[160px] h-9 px-2.5 rounded-[9px] bg-transparent text-[13px]"
               style={{ border: '1px solid var(--border-strong)' }}
@@ -1002,8 +1010,8 @@ function DelegationsView() {
           icon={UserPlus}
           title={tr('Aucune délégation', 'No delegations')}
           description={tr(
-            'Une délégation confie temporairement vos droits à un collègue — pendant un congé, par exemple. Elle expire d’elle-même à la date de fin.',
-            'A delegation temporarily hands your rights to a colleague — during leave, for instance. It expires on its own end date.',
+            'Une délégation confie vos droits à un collègue pour un temps, un congé par exemple. Elle expire d’elle-même à la date de fin.',
+            'A delegation hands your rights to a colleague for a while, during leave for instance. It expires on its own end date.',
           )}
         />
       ) : (
@@ -1312,8 +1320,12 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
   const [steps, setSteps] = useState<
     Array<{ name: string; approver_role: string; min_approvals: number; quorum_percent?: number }>
   >([
-    { name: 'Asset owner', approver_role: 'manager', min_approvals: 1 },
-    { name: 'CISO sign-off', approver_role: 'admin', min_approvals: 1 },
+    {
+      name: tr('Propriétaire du risque', 'Risk owner'),
+      approver_role: 'manager',
+      min_approvals: 1,
+    },
+    { name: tr('Validation du RSSI', 'CISO sign-off'), approver_role: 'admin', min_approvals: 1 },
   ]);
   const selectedType = requestTypes.find((t) => t.key === requestType);
 
@@ -1380,8 +1392,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         <select
           value={requestType}
           onChange={(e) => setRequestType(e.target.value)}
-          className="w-full mt-1 h-9 px-2.5 rounded-[9px] bg-transparent text-[13px]"
-          style={{ border: '1px solid var(--border-strong)' }}
+          className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
         >
           {requestTypes.map((t) => (
             <option key={t.key} value={t.key}>
@@ -1392,14 +1403,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         {selectedType && (
           <p className="text-[11.5px] mt-1" style={{ color: 'var(--fg-secondary)' }}>
             {selectedType.description}
-            {selectedType.linked_to_lifecycle && (
-              <>
-                {' '}
-                <strong style={{ color: 'var(--medium)' }}>
-                  {selectedType.linked_to_lifecycle}
-                </strong>
-              </>
-            )}
+            {selectedType.linked_to_lifecycle && <> {selectedType.linked_to_lifecycle}</>}
           </p>
         )}
       </div>
@@ -1410,14 +1414,13 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
           <select
             value={mode}
             onChange={(e) => setMode(e.target.value as 'sequential' | 'parallel')}
-            className="w-full mt-1 h-9 px-2.5 rounded-[9px] bg-transparent text-[13px]"
-            style={{ border: '1px solid var(--border-strong)' }}
+            className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
           >
             <option value="sequential">
-              {tr('Séquentiel — une étape après l’autre', 'Sequential — one step after another')}
+              {tr('Une étape après l’autre', 'One step after another')}
             </option>
             <option value="parallel">
-              {tr('Parallèle — toutes les étapes en même temps', 'Parallel — every step at once')}
+              {tr('Toutes les étapes en même temps', 'Every step at once')}
             </option>
           </select>
         </div>
@@ -1430,15 +1433,14 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
             min={0}
             value={expiresInHours}
             onChange={(e) => setExpiresInHours(Math.max(0, Number(e.target.value) || 0))}
-            className="w-full mt-1 h-9 px-2.5 rounded-[9px] bg-transparent text-[13px] mono"
-            style={{ border: '1px solid var(--border-strong)' }}
+            className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
           />
         </div>
       </div>
       <p className="text-[11.5px] -mt-2" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          '0 = n’expire jamais. Sinon, une demande non décidée dans le délai se clôt comme « expirée » — ce qui n’est pas un refus.',
-          '0 = never expires. Otherwise a request nobody decides in time closes as "expired" — which is not a refusal.',
+          'Laissez 0 pour ne jamais expirer. Passé le délai, la demande est close comme expirée, sans être refusée.',
+          'Leave 0 to never expire. After the delay the request closes as expired, without being refused.',
         )}
       </p>
       <div>
@@ -1447,6 +1449,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
             {tr('Étapes d’approbation', 'Approval steps')}
           </label>
           <button
+            type="button"
             onClick={addStep}
             className="text-[12px] inline-flex items-center gap-1"
             style={{ color: 'var(--accent-500)' }}
@@ -1467,15 +1470,13 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
                 value={s.name}
                 onChange={(e) => setStep(i, { name: e.target.value })}
                 placeholder={tr('Nom de l’étape', 'Step name')}
-                className="flex-1 h-8 px-2 rounded-[8px] bg-transparent text-[12.5px]"
-                style={{ border: '1px solid var(--border-strong)' }}
+                className={controlClasses('default', 'flex-1 h-(--control-h-md) text-sm')}
               />
               <input
                 value={s.approver_role}
                 onChange={(e) => setStep(i, { approver_role: e.target.value })}
                 placeholder={tr('rôle', 'role')}
-                className="w-24 h-8 px-2 rounded-[8px] bg-transparent text-[12.5px]"
-                style={{ border: '1px solid var(--border-strong)' }}
+                className={controlClasses('default', 'w-24 h-(--control-h-md) text-sm')}
               />
               <input
                 type="number"
@@ -1485,10 +1486,14 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
                 onChange={(e) =>
                   setStep(i, { min_approvals: Math.max(1, Number(e.target.value) || 1) })
                 }
-                className="w-14 h-8 px-2 rounded-[8px] bg-transparent text-[12.5px]"
-                style={{ border: '1px solid var(--border-strong)' }}
+                className={controlClasses('default', 'w-14 h-(--control-h-md) text-sm')}
               />
-              <button onClick={() => removeStep(i)} style={{ color: 'var(--danger)' }}>
+              <button
+                type="button"
+                onClick={() => removeStep(i)}
+                aria-label={tr(`Retirer l’étape ${i + 1}`, `Remove step ${i + 1}`)}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-danger-text"
+              >
                 <X size={14} />
               </button>
             </div>
@@ -1524,16 +1529,14 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           rows={3}
-          className="w-full mt-1 px-2.5 py-2 rounded-[9px] bg-transparent text-[13px]"
-          style={{ border: '1px solid var(--border-strong)' }}
+          className={controlClasses('default', 'mt-1 py-2 text-sm')}
         />
       ) : (
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full mt-1 h-9 px-2.5 rounded-[9px] bg-transparent text-[13px]"
-          style={{ border: '1px solid var(--border-strong)' }}
+          className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
         />
       )}
     </div>

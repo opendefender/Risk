@@ -124,7 +124,7 @@ export const CLOUD_CRED_FIELDS: Partial<Record<ScannerProvider, CredField[]>> = 
       placeholder: '••••••••',
       kind: 'password',
     },
-    { key: 'session_token', label: 'Session Token (optional)', placeholder: '', kind: 'password' },
+    { key: 'session_token', label: 'Session token (optionnel)', placeholder: '', kind: 'password' },
   ],
   azure: [
     { key: 'tenant_id', label: 'Tenant ID', placeholder: '00000000-0000-…', kind: 'text' },
