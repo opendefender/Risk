@@ -157,7 +157,7 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
   const type = e.target.type;
 
   const objectText = object || null;
-  const objectClass = 'mono text-[12.5px] text-accent hover:underline';
+  const objectClass = 'text-[13px] text-accent hover:underline';
   let objectNode = null;
   if (objectText) {
     if (type && isEntityType(type)) {
@@ -173,7 +173,7 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
         </Link>
       );
     } else {
-      objectNode = <span className="mono text-[12.5px] text-ink">{objectText}</span>;
+      objectNode = <span className="text-[13px] text-ink">{objectText}</span>;
     }
   }
 

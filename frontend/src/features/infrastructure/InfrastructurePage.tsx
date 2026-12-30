@@ -416,7 +416,7 @@ export function InfrastructurePage() {
                 <span className="block text-[11.5px] text-ink-muted mt-0.5">
                   {configsQ.isLoading ? '…' : t('infra.providers.configs', { count: n })}
                   {canWrite && (
-                    <span className="ml-1 text-accent">· {t('infra.providers.add')}</span>
+                    <span className="block text-accent">{t('infra.providers.add')}</span>
                   )}
                 </span>
               </button>
@@ -441,12 +441,7 @@ export function InfrastructurePage() {
               {t('infra.configs.emptyBody')}
             </BlockEmpty>
             {canWrite && (
-              <Button
-                variant="primary"
-                size="sm"
-                icon={Plus}
-                onClick={() => setDrawerProvider('aws')}
-              >
+              <Button size="sm" icon={Plus} onClick={() => setDrawerProvider('aws')}>
                 {t('infra.newConfig')}
               </Button>
             )}

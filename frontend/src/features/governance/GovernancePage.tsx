@@ -585,8 +585,8 @@ function ApprovalsView() {
           icon={ShieldCheck}
           title={tr('Rien à approuver', 'Nothing to approve')}
           description={tr(
-            'Les demandes soumises via un workflow Maker-Checker atterrissent ici pour validation. Vous ne pouvez jamais approuver vos propres demandes.',
-            'Requests submitted through a Maker-Checker workflow land here for sign-off. You can never approve your own request.',
+            'Les demandes à valider arrivent ici. Personne n’approuve sa propre demande.',
+            'Requests waiting for sign-off arrive here. Nobody approves their own request.',
           )}
         />
       ) : (

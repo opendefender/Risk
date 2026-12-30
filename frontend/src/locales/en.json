@@ -2429,7 +2429,7 @@
         "one": "{count} configuration",
         "other": "{count} configurations"
       },
-      "add": "add",
+      "add": "Add",
       "online": "{count} online"
     },
     "configs": {
@@ -3188,7 +3188,8 @@
       "malware": "Malware",
       "unspecified": "Other",
       "unauthorized_access": "Unauthorised access",
-      "system_failure": "System failure"
+      "system_failure": "System failure",
+      "security_breach": "Security breach"
     },
     "role": {
       "admin": "Administrator",
