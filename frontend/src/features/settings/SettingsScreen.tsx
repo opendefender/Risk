@@ -27,6 +27,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
 import { ChangePasswordCard } from '../auth/ChangePasswordCard';
+import { AccountEmailRow } from './AccountEmailRow';
 import { MembersView } from '../organization/MembersView';
 import { useCustomFields } from './adminData';
 import { ApiTokensPanel } from './ApiTokensPanel';
@@ -891,6 +892,7 @@ function NotifTab({ tr }: { tr: Tr }) {
 }
 
 function SecurityTab() {
+  const { t } = useI18n();
   return (
     <div className={TWO_COLUMNS}>
       <div className="grid gap-4 [&>*]:!mb-0">
@@ -898,6 +900,10 @@ function SecurityTab() {
         {/* #720 — change the password without leaving the session. */}
         <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
           <ChangePasswordCard />
+        </Card>
+        {/* #1916 — the account address is a credential: changing it lives with the password. */}
+        <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+          <AccountEmailRow fallback={t('accountEmail.section')} />
         </Card>
       </div>
       {/* Real device list, backed by GET/DELETE /auth/sessions. This card used to

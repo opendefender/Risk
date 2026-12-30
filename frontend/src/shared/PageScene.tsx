@@ -9,7 +9,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { activeNavKey, ALL_NAV_ITEMS } from './navModel';
+import { travel } from './pageTravel';
 
 /** Longest arrival: the last delay plus --dur-scene (index.css). */
 const ARRIVAL_MS = 1000;
@@ -20,21 +20,6 @@ const GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const still = () =>
   typeof window.matchMedia !== 'function' ||
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** Where an address sits in the menu, top to bottom. */
-const rank = (path: string) => {
-  const key = activeNavKey(ALL_NAV_ITEMS, path, '');
-  return ALL_NAV_ITEMS.findIndex((item) => item.key === key);
-};
-
-/** The way from one page to the other, in pixels of travel for the new one. */
-export function travel(from: string | null, to: string): { x: number; y: number } {
-  if (from === null || from === to) return { x: 0, y: 18 };
-  const inside = (a: string, b: string) => a !== '/' && b.startsWith(`${a}/`);
-  if (inside(from, to)) return { x: 72, y: 0 };
-  if (inside(to, from)) return { x: -72, y: 0 };
-  return { x: 0, y: rank(to) < rank(from) ? -44 : 44 };
-}
 
 let lastPath: string | null = null;
 

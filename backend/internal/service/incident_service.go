@@ -19,6 +19,7 @@ import (
 	"github.com/opendefender/openrisk/internal/infrastructure/database"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // IncidentNotifier delivers an incident alert across the tenant's configured
@@ -157,18 +158,43 @@ func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCre
 // not-found with the same message for both, so the answer is no existence
 // oracle (#1520). Duplicates are collapsed before the lookup.
 func (s *IncidentService) checkRiskIDs(tenantID string, riskIDs []string) ([]string, error) {
-	return s.checkOwnedIDs(tenantID, riskIDs, &domain.Risk{}, "risk", "risk_ids")
+	return s.checkOwnedIDs(tenantID, riskIDs, linkRisks, "risk", "risk_ids")
 }
 
 // checkAssetIDs is checkRiskIDs for asset_ids (#1878): one tenant-scoped query,
 // and a foreign id answers exactly like an unknown one.
 func (s *IncidentService) checkAssetIDs(tenantID string, assetIDs []string) ([]string, error) {
-	return s.checkOwnedIDs(tenantID, assetIDs, &domain.Asset{}, "asset", "asset_ids")
+	return s.checkOwnedIDs(tenantID, assetIDs, linkAssets, "asset", "asset_ids")
+}
+
+// checkControlIDs is the same rule for control_ids (#1933): ids of the tenant's
+// live internal controls.
+func (s *IncidentService) checkControlIDs(tenantID string, controlIDs []string) ([]string, error) {
+	return s.checkOwnedIDs(tenantID, controlIDs, linkControls, "control", "control_ids")
+}
+
+// linkSource says where a linked kind lives and which column names it. The
+// three tables are tenant-keyed and soft-deleted (deleted_at); every query
+// built from one goes through linkQuery, which applies both.
+type linkSource struct {
+	table, label string
+}
+
+var (
+	linkRisks    = linkSource{table: "risks", label: "title"}
+	linkAssets   = linkSource{table: "assets", label: "name"}
+	linkControls = linkSource{table: "controls", label: "name"}
+)
+
+// linkQuery scopes a lookup of src to the tenant and to live rows. Table and
+// column names come only from the fixed linkSource values above.
+func (s *IncidentService) linkQuery(db *gorm.DB, src linkSource, tid uuid.UUID, ids []uuid.UUID) *gorm.DB {
+	return db.Table(src.table).Where("tenant_id = ? AND id IN ? AND deleted_at IS NULL", tid, ids)
 }
 
 // checkOwnedIDs verifies that every id belongs to the tenant, in the table of
 // model, and returns the ids canonicalised and de-duplicated.
-func (s *IncidentService) checkOwnedIDs(tenantID string, rawIDs []string, model any, kind, field string) ([]string, error) {
+func (s *IncidentService) checkOwnedIDs(tenantID string, rawIDs []string, src linkSource, kind, field string) ([]string, error) {
 	if len(rawIDs) == 0 {
 		return rawIDs, nil
 	}
@@ -192,8 +218,7 @@ func (s *IncidentService) checkOwnedIDs(tenantID string, rawIDs []string, model 
 		canonical = append(canonical, id.String())
 	}
 	var found []string
-	if err := s.db.Model(model).
-		Where("tenant_id = ? AND id IN ?", tid, ids).
+	if err := s.linkQuery(s.db, src, tid, ids).
 		Pluck("id", &found).Error; err != nil {
 		return nil, fmt.Errorf("failed to verify %s: %w", field, err)
 	}
@@ -252,6 +277,17 @@ func (s *IncidentService) ListIncidents(tenantID string, query domain.IncidentQu
 	if query.RiskID != nil {
 		q = q.Where("risk_id = ?", *query.RiskID)
 	}
+	// #1933: incidents carrying a linked id. The id is a parsed UUID (the
+	// handler refuses anything else), quoted so it matches one whole list
+	// entry. The text cast keeps the query portable; the tenant filter above
+	// bounds the scan.
+	for col, id := range map[string]string{
+		"risk_ids": query.LinkedRiskID, "asset_ids": query.LinkedAssetID, "control_ids": query.LinkedControlID,
+	} {
+		if id != "" {
+			q = q.Where("CAST("+col+" AS TEXT) LIKE ?", `%"`+id+`"%`)
+		}
+	}
 
 	// Count total
 	q.Model(&domain.Incident{}).Count(&total)
@@ -274,6 +310,245 @@ func (s *IncidentService) ListIncidents(tenantID string, query domain.IncidentQu
 	}
 	s.resolveReporters(ptrs...)
 	return incidents, total, nil
+}
+
+// MaxIncidentLinks bounds each list of one links request, so a single call
+// cannot turn into a giant IN query and a flood of timeline rows.
+const MaxIncidentLinks = 200
+
+// GetIncidentDetail is GetIncident plus the names of everything the incident
+// is linked to (#1933), for the sheet.
+func (s *IncidentService) GetIncidentDetail(tenantID string, incidentID uint) (*domain.Incident, error) {
+	incident, err := s.GetIncident(tenantID, incidentID)
+	if err != nil {
+		return nil, err
+	}
+	links, err := s.resolveLinks(s.db, tenantID, incident)
+	if err != nil {
+		return nil, err
+	}
+	incident.Links = links
+	return incident, nil
+}
+
+// UpdateIncidentLinks replaces the risks, assets and controls an incident is
+// linked to (#1933). Every id is checked against the tenant before anything
+// is written; the new lists and one timeline entry per added or removed link
+// are written in one transaction, so the history never disagrees with the
+// links.
+func (s *IncidentService) UpdateIncidentLinks(tenantID string, incidentID uint, req domain.IncidentLinksUpdateRequest, actor string) (*domain.Incident, error) {
+	tid, err := uuid.Parse(tenantID)
+	if err != nil || tid == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("no tenant")
+	}
+	if _, err := s.GetIncident(tenantID, incidentID); err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			// Typed, so the handler answers 404 and not a 500.
+			return nil, domain.NewNotFoundError("incident", fmt.Sprint(incidentID))
+		}
+		return nil, err
+	}
+
+	type change struct {
+		kind, column string
+		src          linkSource
+		after        []string
+	}
+	var changes []change
+	plan := []struct {
+		kind, column string
+		src          linkSource
+		in           *[]string
+		check        func(string, []string) ([]string, error)
+	}{
+		{"risk", "risk_ids", linkRisks, req.RiskIDs, s.checkRiskIDs},
+		{"asset", "asset_ids", linkAssets, req.AssetIDs, s.checkAssetIDs},
+		{"control", "control_ids", linkControls, req.ControlIDs, s.checkControlIDs},
+	}
+	for _, p := range plan {
+		if p.in == nil {
+			continue
+		}
+		if len(*p.in) > MaxIncidentLinks {
+			return nil, domain.NewValidationError(fmt.Sprintf("%s can hold at most %d ids", p.column, MaxIncidentLinks))
+		}
+		after, err := p.check(tenantID, *p.in)
+		if err != nil {
+			return nil, err
+		}
+		if after == nil {
+			after = []string{}
+		}
+		changes = append(changes, change{p.kind, p.column, p.src, after})
+	}
+	if len(changes) == 0 {
+		return nil, domain.NewValidationError("risk_ids, asset_ids or control_ids is required")
+	}
+
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		// The lists the history is diffed against are read here, locked, so two
+		// edits at once cannot both record a change computed from the same old
+		// lists. (SQLite ignores the lock; Postgres holds it to commit.)
+		var current domain.Incident
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("id", "risk_ids", "asset_ids", "control_ids").
+			Where("tenant_id = ? AND id = ?", tenantID, incidentID).
+			First(&current).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return domain.NewNotFoundError("incident", fmt.Sprint(incidentID))
+			}
+			return fmt.Errorf("failed to read incident links: %w", err)
+		}
+		before := map[string][]string{
+			"risk_ids": current.RiskIDs, "asset_ids": current.AssetIDs, "control_ids": current.ControlIDs,
+		}
+		updates := map[string]any{"updated_at": time.Now()}
+		for _, c := range changes {
+			updates[c.column] = domain.StringList(c.after)
+		}
+		res := tx.Model(&domain.Incident{}).
+			Where("tenant_id = ? AND id = ?", tenantID, incidentID).
+			Updates(updates)
+		if res.Error != nil {
+			return fmt.Errorf("failed to update incident links: %w", res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return domain.NewNotFoundError("incident", fmt.Sprint(incidentID))
+		}
+		for _, c := range changes {
+			added, removed := diffIDs(before[c.column], c.after)
+			if len(added)+len(removed) == 0 {
+				continue
+			}
+			labels, err := s.linkLabels(tx, c.src, tid, append(append([]string{}, added...), removed...))
+			if err != nil {
+				return err
+			}
+			for _, verb := range []struct {
+				word string
+				ids  []string
+			}{{"Linked", added}, {"Unlinked", removed}} {
+				for _, id := range verb.ids {
+					name := labels[id]
+					if name == "" {
+						name = id
+					}
+					entry := &domain.IncidentTimeline{
+						IncidentID: incidentID,
+						EventType:  "link_change",
+						Message:    fmt.Sprintf("%s %s: %s", verb.word, c.kind, name),
+						Metadata:   linkChangeMetadata(c.kind, id, verb.word == "Linked"),
+						CreatedBy:  actor,
+						CreatedAt:  time.Now(),
+					}
+					if err := tx.Create(entry).Error; err != nil {
+						return fmt.Errorf("failed to record link change: %w", err)
+					}
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.GetIncidentDetail(tenantID, incidentID)
+}
+
+func linkChangeMetadata(kind, id string, linked bool) datatypes.JSON {
+	b, _ := json.Marshal(map[string]any{"kind": kind, "id": id, "linked": linked})
+	return datatypes.JSON(b)
+}
+
+// diffIDs returns the ids in after and not before, and in before and not after.
+func diffIDs(before, after []string) (added, removed []string) {
+	in := func(list []string, id string) bool {
+		for _, x := range list {
+			if strings.EqualFold(x, id) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, id := range after {
+		if !in(before, id) {
+			added = append(added, id)
+		}
+	}
+	for _, id := range before {
+		if !in(after, id) {
+			removed = append(removed, id)
+		}
+	}
+	return added, removed
+}
+
+// linkLabels names ids of src, tenant-scoped. An id that is not a UUID, or no
+// longer the tenant's live record, is simply absent from the map.
+func (s *IncidentService) linkLabels(db *gorm.DB, src linkSource, tid uuid.UUID, raw []string) (map[string]string, error) {
+	out := map[string]string{}
+	ids := make([]uuid.UUID, 0, len(raw))
+	for _, r := range raw {
+		if id, err := uuid.Parse(strings.TrimSpace(r)); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		ID    string
+		Label string
+	}
+	if err := s.linkQuery(db, src, tid, ids).
+		Select("id, " + src.label + " AS label").
+		Scan(&rows).Error; err != nil {
+		return nil, fmt.Errorf("failed to name %s links: %w", src.table, err)
+	}
+	for _, r := range rows {
+		if id, err := uuid.Parse(r.ID); err == nil {
+			out[id.String()] = r.Label
+		}
+	}
+	return out, nil
+}
+
+// resolveLinks names every link of incident, one tenant-scoped query per kind.
+func (s *IncidentService) resolveLinks(db *gorm.DB, tenantID string, incident *domain.Incident) (*domain.IncidentLinks, error) {
+	tid, err := uuid.Parse(tenantID)
+	if err != nil || tid == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("no tenant")
+	}
+	name := func(src linkSource, ids []string) ([]domain.IncidentLink, error) {
+		out := make([]domain.IncidentLink, 0, len(ids))
+		if len(ids) == 0 {
+			return out, nil
+		}
+		labels, err := s.linkLabels(db, src, tid, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range ids {
+			key := raw
+			if id, perr := uuid.Parse(strings.TrimSpace(raw)); perr == nil {
+				key = id.String()
+			}
+			label, ok := labels[key]
+			out = append(out, domain.IncidentLink{ID: key, Label: label, Deleted: !ok})
+		}
+		return out, nil
+	}
+	links := &domain.IncidentLinks{}
+	if links.Risks, err = name(linkRisks, incident.RiskIDs); err != nil {
+		return nil, err
+	}
+	if links.Assets, err = name(linkAssets, incident.AssetIDs); err != nil {
+		return nil, err
+	}
+	if links.Controls, err = name(linkControls, incident.ControlIDs); err != nil {
+		return nil, err
+	}
+	return links, nil
 }
 
 // resolveReporters fills ReporterName from reported_by, in one lookup per call

@@ -33,6 +33,7 @@ import { currencyLabel, millions, toDisplay } from '../financial/money';
 import { useDashboardStats } from '../dashboard/useCommandCenter';
 import { useScoreHistory } from '../dashboard/useScoreHistory';
 import { frameworkColorFor } from '../compliance/complianceOverview';
+import { frameworkShortNames } from './frameworkShortNames';
 import { governanceService, type ApprovalRequest } from '../governance/governanceService';
 import {
   BlockEmpty,
@@ -348,6 +349,7 @@ function FrameworkBars({ className = '' }: { className?: string }) {
     queryFn: () => complianceService.getGapAnalysis(),
   });
   const fw = gaps.data?.frameworks ?? [];
+  const labels = frameworkShortNames(fw.map((f) => f.framework_name));
   return (
     <Panel testId="exec-frameworks" className={`px-5 py-[18px] ${className}`}>
       <PanelTitle className="mb-3.5" title={t('executive.fw.title')} />
@@ -372,7 +374,7 @@ function FrameworkBars({ className = '' }: { className?: string }) {
                   className="grid grid-cols-[clamp(90px,36%,180px)_1fr_56px] gap-3 items-center text-[13px]"
                 >
                   <span className="font-medium text-ink truncate" title={f.framework_name}>
-                    {shortName(f.framework_name)}
+                    {labels[i]}
                   </span>
                   <span
                     className="h-2 rounded-[8px] overflow-hidden"
@@ -398,18 +400,6 @@ function FrameworkBars({ className = '' }: { className?: string }) {
       )}
     </Panel>
   );
-}
-
-/**
- * "ISO/IEC 27001:2022" → "ISO 27001", "NIST CSF 2.0" → "NIST CSF",
- * "COBAC R-2016/04" → "COBAC", "BCEAO — Sécurité des SI" → "BCEAO".
- */
-function shortName(name: string): string {
-  const iso = name.match(/ISO(?:\/IEC)?\s*(\d{4,5})/i);
-  if (iso) return `ISO ${iso[1]}`;
-  const head = name.split(/\s[—–-]\s|:/)[0].trim();
-  // Drop a trailing version or regulation number, never the whole name.
-  return head.replace(/\s+\S*\d\S*$/, '').trim() || head;
 }
 
 /* ------------------------------------------------- committee decisions */

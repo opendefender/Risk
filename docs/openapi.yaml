@@ -387,6 +387,123 @@ paths:
         '503':
           $ref: '#/components/responses/MFAStatusUnavailable'
 
+  /auth/email/change:
+    post:
+      tags:
+        - Authentication
+      summary: Ask to change the signed-in user's own email address
+      description: >
+        Requires the current password. Sends a one-hour, single-use link to the
+        NEW address and a notice to the current one (new address partly masked,
+        e.g. `j***@example.org`). The account's email does not change until the
+        link is confirmed (`/auth/email/confirm`). A new request makes the user's
+        earlier unconfirmed links unusable. At most 5 requests per user per hour.
+        An account with no local password is refused. Errors carry a stable
+        `code`. Never logs or echoes a password or a token.
+      operationId: requestEmailChange
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_email, current_password]
+              properties:
+                new_email: { type: string, format: email }
+                current_password: { type: string, format: password }
+                locale: { type: string, enum: [fr, en] }
+      responses:
+        '202':
+          description: Link sent to the new address
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [pending] }
+        '400':
+          description: "`invalid_email` (empty or malformed) or `same_email` (the current address after normalisation)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+        '401':
+          description: No session
+        '403':
+          description: "Called with a personal access token; `wrong_current_password` (same shape as the password change); or, from the middleware, `CSRF_FAILED` or `MFA_ENROLLMENT_REQUIRED`"
+        '404':
+          description: The session's user no longer exists or is inactive
+        '409':
+          description: "`email_taken` (another account uses the address) or `no_local_password` (the account signs in through an identity provider)"
+        '429':
+          description: "`rate_limited`: more than 5 requests in the last hour. Carries `Retry-After` (seconds) and `retry_after` in the body"
+        '503':
+          $ref: '#/components/responses/MFAStatusUnavailable'
+
+  /auth/email/confirm:
+    post:
+      tags:
+        - Authentication
+      summary: Confirm an email change from the emailed link
+      description: >
+        Public: the token from the link `<app>/confirm-email?token=...` is the
+        credential. In one transaction the token is claimed (single use), the
+        address is re-checked and `users.email` updated, and an audit entry is
+        written. After commit every session of the user ends and the old address
+        is notified. One generic 400 covers unknown, expired and already-used
+        tokens and inactive accounts. Rate limited per IP like the password reset.
+      operationId: confirmEmailChange
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                locale: { type: string, enum: [fr, en] }
+      responses:
+        '200':
+          description: Address changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email]
+                properties:
+                  email: { type: string, format: email }
+                  sessions_revoked:
+                    type: boolean
+                    description: False only when the change was applied but ending the sessions failed
+        '400':
+          description: "`invalid_token`: unknown, expired or already used"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+        '409':
+          description: "`email_taken`: another account took the address meanwhile; the token stays spent"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string }
+        '429':
+          description: Rate limited (per IP)
+
   /auth/me:
     get:
       tags:
@@ -591,6 +708,15 @@ paths:
                 $ref: '#/components/schemas/RegisterResponse'
         '400':
           description: Malformed body, a missing field, or a password the policy refuses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+        '403':
+          description: >-
+            `setup_pending`: the install has no administrator yet (no `INITIAL_ADMIN_EMAIL`, no
+            user), so sign-up is closed until /setup/admin has created it. Otherwise a stranger
+            could take the first tenant and close the setup (#1917). The message follows `locale`.
           content:
             application/json:
               schema:
@@ -913,6 +1039,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RateLimitedError'
+  /setup/status:
+    get:
+      tags:
+        - Authentication
+      summary: Is the first-administrator setup open?
+      description: >-
+        Public. Answers `needs_setup: true` only while the install has no user at all and a
+        one-time setup token is waiting on the server. It returns nothing else: not the token,
+        not where it is stored. The web app calls it to decide between `/setup` and `/login`.
+        Limited to 120 per 5 minutes per IP.
+      operationId: getSetupStatus
+      security: []
+      responses:
+        '200':
+          description: Whether the setup page is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '429':
+          description: '`RATE_LIMITED`'
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedError'
+  /setup/admin:
+    post:
+      tags:
+        - Authentication
+      summary: Create the first administrator
+      description: >-
+        Public, for installs that booted without `INITIAL_ADMIN_EMAIL`. The credential is the
+        one-time setup token the server wrote to `SETUP_TOKEN_FILE` (mode 0600), compared in
+        constant time. Creates the user, the organization and the root membership in one
+        transaction, only while the users table is empty: of two concurrent requests exactly one
+        wins and the other gets `setup_already_done`. On success the token file is deleted.
+        No session is issued: the client then signs in with /auth/login. Once a user exists the
+        route answers `setup_not_available` (404) whatever the body says. Limited to 15 per 5
+        minutes per IP, shared with /auth/password/reset. A wrong token is 403, not 401, so the
+        client does not read it as an expired session.
+      operationId: completeSetup
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupAdminInput'
+      responses:
+        '201':
+          description: The administrator was created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupAdminCreated'
+        '400':
+          description: >-
+            `invalid_email`, `invalid_fields` (full name or organization name missing, over 200
+            characters), `weak_password` (with `assessment`, the same verdict as
+            /auth/password/check) or `invalid_request` (malformed body)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '403':
+          description: '`invalid_setup_token`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '404':
+          description: '`setup_not_available`: no setup is pending, or a user already exists'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '409':
+          description: '`setup_already_done`: another request created the administrator first'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '429':
+          description: '`RATE_LIMITED`'
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedError'
+        '500':
+          description: '`internal_error`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
   /auth/oauth2/providers:
     get:
       tags:
@@ -920,8 +1146,8 @@ paths:
       summary: List the OAuth2 providers this deployment can sign in with
       description: >-
         The providers that have a client ID and secret configured (Microsoft only once it is
-        pinned to one directory). The login screen shows a button for each and no other. Names
-        providers only, never a client ID or secret.
+        pinned to one directory), and `saml2` when SAML is configured. The login screen shows
+        a button for each and no other. Names providers only, never a client ID or secret.
       operationId: oauth2Providers
       security: []
       responses:
@@ -942,6 +1168,7 @@ paths:
                         - google
                         - github
                         - azure
+                        - saml2
         '429':
           $ref: '#/components/responses/QuotaExceeded'
   /auth/oauth2/login/{provider}:
@@ -1098,14 +1325,31 @@ paths:
     get:
       tags:
         - Authentication
-      summary: Start a SAML sign-in (disabled)
+      summary: Start a SAML sign-in
       description: >-
-        SAML sign-in is turned off (#866). Every request is answered with a 302 to /login?error=provider_not_configured&provider=saml2.
+        Sends the browser to the identity provider and sets the cookie that ties the flow to it.
+        While SAML is off, answers a 302 to /login?error=provider_not_configured&provider=saml2.
       operationId: saml2Login
       security: []
+      parameters:
+        - name: return_to
+          in: query
+          description: Path of the app to open afterwards
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: Language of the messages, fr or en
+          schema:
+            type: string
+        - name: invitation
+          in: query
+          description: Token of the organisation invitation to accept
+          schema:
+            type: string
       responses:
         '302':
-          description: To /login with `error=provider_not_configured`
+          description: To the identity provider, or to /login or /invitations/accept with `error`
           headers:
             Location:
               schema:
@@ -1116,15 +1360,28 @@ paths:
     post:
       tags:
         - Authentication
-      summary: SAML assertion consumer service (disabled)
+      summary: SAML assertion consumer service
       description: >-
-        Refuses every assertion, well-formed or not (#866). It creates no user and no session,
-        and answers a 302 to /login?error=provider_not_configured&provider=saml2.
+        Receives the identity provider's signed response. It must answer a sign-in started in the
+        same browser. A refused response opens no session; `error` is then `assertion_rejected`,
+        `state_invalid`, `provider_error`, or a code of the OAuth2 callback.
       operationId: saml2Acs
       security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [SAMLResponse, RelayState]
+              properties:
+                SAMLResponse:
+                  type: string
+                RelayState:
+                  type: string
       responses:
         '302':
-          description: To /login with `error=provider_not_configured`
+          description: To the app with the session cookies, or to /login or /invitations/accept with `error`
           headers:
             Location:
               schema:
@@ -1137,23 +1394,23 @@ paths:
         - Authentication
       summary: SAML service provider metadata
       description: >-
-        Built from SAML2_SP_ENTITY_ID and SAML2_ACS_URL. Served even though SAML sign-in is
-        disabled (#866).
+        Asks for signed assertions. While SAML is off, answers a 302 to
+        /login?error=provider_not_configured&provider=saml2.
       operationId: saml2Metadata
       security: []
       responses:
         '200':
           description: The EntityDescriptor
           content:
-            application/xml:
+            application/samlmetadata+xml:
               schema:
                 type: string
-        '400':
-          description: SAML2_SP_ENTITY_ID or SAML2_ACS_URL is not set
-          content:
-            application/json:
+        '302':
+          description: SAML is off
+          headers:
+            Location:
               schema:
-                $ref: '#/components/schemas/AuthError'
+                type: string
         '429':
           $ref: '#/components/responses/QuotaExceeded'
   /auth/mfa/challenge:
@@ -2880,6 +3137,82 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+
+  /incidents/{id}/links:
+    put:
+      tags:
+        - Incidents
+      summary: Replace the risks, assets and controls an incident is linked to
+      description: >
+        Replaces each list that is present in the body; a list left out stays
+        as it is, and an empty list removes every link of that kind. Every id
+        is checked against the caller's organisation before anything is
+        written: a foreign id and an unknown id both answer 404 with the same
+        body, and nothing changes. Each added or removed link is recorded in
+        the incident timeline in the same transaction. Requires
+        `incidents:update`. The response is the incident with `links`, the
+        name of each linked record.
+      operationId: updateIncidentLinks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                risk_ids:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+                asset_ids:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+                control_ids:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Links replaced; the incident with its named links
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: An id that is not a UUID, or no list at all
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Missing `incidents:update`
+        '404':
+          description: >
+            The incident, or one of the ids, is not in the caller's
+            organisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /risks/{id}/smart-score:
     get:
       tags:
@@ -5077,7 +5410,7 @@ paths:
             The evidence was already replaced by a newer version; body `code` is
             `evidence_superseded`. Nothing is written.
         '413':
-          description: The file is larger than the upload limit
+          description: The file is larger than the upload limit (15 MB)
 
   /evidence/{evidenceId}/custody:
     get:
@@ -11159,6 +11492,48 @@ components:
         msg: { type: string }
         code: { type: string, enum: [RATE_LIMITED] }
         retry_after: { type: integer, description: Seconds }
+
+    SetupStatus:
+      type: object
+      required: [needs_setup]
+      properties:
+        needs_setup: { type: boolean }
+
+    SetupAdminInput:
+      type: object
+      required: [token, full_name, email, password, organization_name]
+      properties:
+        token: { type: string, description: The one-time setup token read from the server's SETUP_TOKEN_FILE }
+        full_name: { type: string, maxLength: 200 }
+        email: { type: string, format: email, description: "Normalised (trimmed, lower case) by the server" }
+        password: { type: string, format: password, description: Must satisfy the shared password policy }
+        organization_name: { type: string, maxLength: 200 }
+        locale: { type: string, enum: [fr, en], description: Language of the error messages }
+
+    SetupAdminCreated:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, description: The normalised address to sign in with }
+
+    SetupError:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string, description: Human-readable message }
+        code:
+          type: string
+          enum:
+            - setup_not_available
+            - invalid_setup_token
+            - invalid_email
+            - invalid_fields
+            - weak_password
+            - setup_already_done
+            - invalid_request
+            - internal_error
+        assessment:
+          $ref: '#/components/schemas/PasswordAssessment'
 
     TokenPair:
       type: object

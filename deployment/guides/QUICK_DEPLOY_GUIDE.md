@@ -76,7 +76,7 @@ Pour obtenir un lien de démo en 30 minutes avec **zéro frais**, voici les 4 é
 2. **Testez le frontend**:
    ```
    https://openrisk-xxxx.vercel.app
-   Email: admin@opendefender.app
+   Email: celui de INITIAL_ADMIN_EMAIL (vide : ouvrez /setup, voir ci-dessous)
    Mot de passe: INITIAL_ADMIN_PASSWORD, ou /app/secrets/initial_admin_password
    ```
 
@@ -89,9 +89,13 @@ Pour obtenir un lien de démo en 30 minutes avec **zéro frais**, voici les 4 é
 
 ## 🔑 Premier accès
 
-Il n'existe aucun identifiant par défaut. Le premier démarrage crée
-`admin@opendefender.app` avec le mot de passe défini dans `INITIAL_ADMIN_PASSWORD`, ou celui généré au premier démarrage dans `/app/secrets/initial_admin_password` (mode 0600, jamais écrit
+Il n'existe aucun identifiant par défaut, ni adresse ni mot de passe. Définissez `INITIAL_ADMIN_EMAIL` : le premier démarrage crée
+cet administrateur avec le mot de passe défini dans `INITIAL_ADMIN_PASSWORD`, ou celui généré au premier démarrage dans `/app/secrets/initial_admin_password` (mode 0600, jamais écrit
 dans les logs). Changez-le après la première connexion, puis supprimez ce fichier.
+
+Sans `INITIAL_ADMIN_EMAIL`, aucun compte n'est créé : le backend écrit un jeton d'installation à usage unique dans `SETUP_TOKEN_FILE`
+(`secrets/setup_token` par défaut, mode 0600, chemin journalisé, jeton jamais). Ouvrez `/setup` sur le frontend, collez le jeton et créez
+l'administrateur. La page se ferme dès qu'un utilisateur existe.
 
 ---
 

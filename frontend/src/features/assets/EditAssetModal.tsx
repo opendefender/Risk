@@ -22,6 +22,7 @@ import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
 import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
 import { CATEGORY_FOR_TYPE } from './categoryForType';
+import { LinkedIncidents } from '../incidents/LinkedIncidents';
 import { assetTypeLabel } from '../../shared/labels';
 
 const schema = z.object({
@@ -227,6 +228,16 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                 onChange={setAttributes}
                 disabled={isSubmitting}
               />
+            </div>
+          ) : null}
+
+          {/* #1933: the incidents that touched this asset. */}
+          {asset?.id ? (
+            <div className="space-y-2">
+              <span className="text-xs font-medium text-ink-muted">
+                {t('incidents.linked.title', 'Incidents')}
+              </span>
+              <LinkedIncidents filter={{ asset_id: asset.id }} />
             </div>
           ) : null}
         </form>

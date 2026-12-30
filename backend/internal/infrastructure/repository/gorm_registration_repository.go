@@ -67,60 +67,67 @@ func (r *GormRegistrationRepository) CreateAccount(
 			return fmt.Errorf("create membership: %w", err)
 		}
 
-		var admin domain.RoleEnhanced
-		// Predefined roles are shared by every tenant and hold no tenant of their
-		// own (same lookup as RoleService.GetPredefinedRoleByName), so the read is
-		// cross-tenant by nature.
-		err := tenantguard.CrossTenant(tx, "predefined Admin role is shared by every tenant and holds no tenant of its own").
-			Where("is_predefined = ? AND name = ? AND (tenant_id = ? OR tenant_id IS NULL) AND deleted_at IS NULL", true, "Admin", uuid.Nil).
-			First(&admin).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("resolve predefined Admin role: %w", domain.ErrNotFound)
-		}
-		if err != nil {
-			return fmt.Errorf("resolve predefined Admin role: %w", err)
-		}
+		return r.writeRBACMirror(tx, org, user)
+	})
+}
 
-		slug, err := r.tenantSlug(tx, org)
-		if err != nil {
-			return err
-		}
-		tenant := &domain.Tenant{
-			ID:       org.ID,
-			Name:     org.Name,
-			Slug:     slug,
-			OwnerID:  user.ID,
-			Status:   "active",
-			IsActive: true,
-		}
-		// A savepoint keeps the transaction usable if a concurrent registration
-		// took the slug between the check above and this insert (Postgres aborts
-		// the whole transaction on a unique violation otherwise): retry once
-		// with the id, which no other tenant can hold.
-		if err := tx.SavePoint("tenant_mirror").Error; err != nil {
+// writeRBACMirror writes the tenants row and the root's user_tenants row (#1518)
+// inside the caller's transaction. Shared by registration and the first-administrator
+// setup (#1917).
+func (r *GormRegistrationRepository) writeRBACMirror(tx *gorm.DB, org *domain.Organization, user *domain.User) error {
+	var admin domain.RoleEnhanced
+	// Predefined roles are shared by every tenant and hold no tenant of their
+	// own (same lookup as RoleService.GetPredefinedRoleByName), so the read is
+	// cross-tenant by nature.
+	err := tenantguard.CrossTenant(tx, "predefined Admin role is shared by every tenant and holds no tenant of its own").
+		Where("is_predefined = ? AND name = ? AND (tenant_id = ? OR tenant_id IS NULL) AND deleted_at IS NULL", true, "Admin", uuid.Nil).
+		First(&admin).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return fmt.Errorf("resolve predefined Admin role: %w", domain.ErrNotFound)
+	}
+	if err != nil {
+		return fmt.Errorf("resolve predefined Admin role: %w", err)
+	}
+
+	slug, err := r.tenantSlug(tx, org)
+	if err != nil {
+		return err
+	}
+	tenant := &domain.Tenant{
+		ID:       org.ID,
+		Name:     org.Name,
+		Slug:     slug,
+		OwnerID:  user.ID,
+		Status:   "active",
+		IsActive: true,
+	}
+	// A savepoint keeps the transaction usable if a concurrent registration
+	// took the slug between the check above and this insert (Postgres aborts
+	// the whole transaction on a unique violation otherwise): retry once
+	// with the id, which no other tenant can hold.
+	if err := tx.SavePoint("tenant_mirror").Error; err != nil {
+		return fmt.Errorf("create tenant mirror: %w", err)
+	}
+	if err := tx.Create(tenant).Error; err != nil {
+		if slug == org.ID.String() {
 			return fmt.Errorf("create tenant mirror: %w", err)
 		}
+		if rbErr := tx.RollbackTo("tenant_mirror").Error; rbErr != nil {
+			return fmt.Errorf("create tenant mirror: %w", err)
+		}
+		tenant.Slug = org.ID.String()
 		if err := tx.Create(tenant).Error; err != nil {
-			if slug == org.ID.String() {
-				return fmt.Errorf("create tenant mirror: %w", err)
-			}
-			if rbErr := tx.RollbackTo("tenant_mirror").Error; rbErr != nil {
-				return fmt.Errorf("create tenant mirror: %w", err)
-			}
-			tenant.Slug = org.ID.String()
-			if err := tx.Create(tenant).Error; err != nil {
-				return fmt.Errorf("create tenant mirror: %w", err)
-			}
+			return fmt.Errorf("create tenant mirror: %w", err)
 		}
-		if err := tx.Create(&domain.UserTenant{
-			UserID:   user.ID,
-			TenantID: org.ID,
-			RoleID:   admin.ID,
-		}).Error; err != nil {
-			return fmt.Errorf("create user tenant: %w", err)
-		}
-		return nil
-	})
+	}
+	if err := tx.Create(&domain.UserTenant{
+		UserID:   user.ID,
+		TenantID: org.ID,
+		RoleID:   admin.ID,
+	}).Error; err != nil {
+		return fmt.Errorf("create user tenant: %w", err)
+	}
+	return nil
 }
 
 // tenantSlug is the organization's slug unless a tenants row, soft-deleted ones

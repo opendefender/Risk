@@ -154,6 +154,14 @@ export const ROUTES: RouteNode[] = [
     parent: '/incidents',
     perm: 'incidents:read',
   },
+  {
+    // The review is a page of its own (#1941): an hour of writing needs a URL,
+    // a reload that keeps it, and a Back that lands in the War Room.
+    path: '/incidents/:id/post-mortem',
+    label: { fr: 'Post-mortem', en: 'Post-mortem' },
+    parent: '/incidents/:id/war-room',
+    perm: 'incidents:read',
+  },
 
   /* ---------------- Compliance ---------------- */
   { path: '/compliance', labelKey: 'n_compliance', perm: 'compliance:frameworks:read' },

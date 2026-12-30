@@ -244,7 +244,7 @@ export DATABASE_URL="postgres://openrisk:openrisk@localhost:55432/openrisk_e2e?s
   REDIS_HOST=localhost REDIS_PORT=56379 REDIS_URL=redis://localhost:56379 APP_ENV=test PORT=8080 \
   OPENRISK_DEPLOYMENT=self_hosted \
   CORS_ORIGINS=http://localhost:5173 \
-  INITIAL_ADMIN_PASSWORD="$OR_E2E_ADMIN_PASSWORD" MIGRATIONS_DIR=../migrations \
+  INITIAL_ADMIN_EMAIL=admin@openrisk.test INITIAL_ADMIN_PASSWORD="$OR_E2E_ADMIN_PASSWORD" MIGRATIONS_DIR=../migrations \
   RSA_PRIVATE_KEY_PATH=/tmp/or-e2e-keys/private.pem RSA_PUBLIC_KEY_PATH=/tmp/or-e2e-keys/public.pem \
   RATE_LIMIT_IP_PER_MINUTE=0 RATE_LIMIT_TENANT_PER_MINUTE=0 RATE_LIMIT_AUTH_DISABLED=true
 go build -o /tmp/or-e2e-openrisk ./cmd/server && /tmp/or-e2e-openrisk &
@@ -254,7 +254,7 @@ npm --prefix frontend run dev -- --port 5173 --strictPort &
 
 # One spec, both PR projects, one worker, as CI
 export E2E_NO_WEBSERVER=1 E2E_BASE_URL=http://localhost:5173 E2E_API_URL=http://localhost:8080/api/v1 \
-  E2E_ADMIN_EMAIL=admin@opendefender.app E2E_ADMIN_PASSWORD="$OR_E2E_ADMIN_PASSWORD"
+  E2E_ADMIN_EMAIL=admin@openrisk.test E2E_ADMIN_PASSWORD="$OR_E2E_ADMIN_PASSWORD"
 npx playwright test tests/e2e/journey.members.spec.ts --project=chromium --project="Mobile Chrome" --workers=1
 
 # The whole PR blocking set, as the PR job selects it

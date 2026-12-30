@@ -11,17 +11,17 @@
 
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { Modal } from '../../shared/ds';
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useFrameworks, useControls } from '../compliance/useCompliance';
 import { useI18n } from '../../hooks/useI18n';
-import { apiErrorMessage } from '../../lib/apiError';
 import type { EvidenceUploadOptions } from '../../services/evidenceService';
 import { EVIDENCE_TYPE_META } from './evidenceMeta';
 import { EvidenceFilePicker } from './EvidenceFilePicker';
-import { addFiles, titleFor, type UploadItem } from './uploadItems';
+import { titleFor } from './uploadItems';
+import { useFileUploads } from './useFileUploads';
 import type { CreateEvidenceInput, EvidenceType } from '../../types/evidence';
 
 export function CreateEvidenceModal({
@@ -48,13 +48,8 @@ export function CreateEvidenceModal({
   const [externalUrl, setExternalUrl] = useState('');
   const [collectedAt, setCollectedAt] = useState(new Date().toISOString().slice(0, 10));
   const [validUntil, setValidUntil] = useState('');
-  const [items, setItems] = useState<UploadItem[]>([]);
-  const [pending, setPending] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const abort = useRef<AbortController | null>(null);
-  // Leaving the page takes the dialog away without closing it. The files still
-  // waiting must not go out then, possibly under another session.
-  useEffect(() => () => abort.current?.abort(), []);
+  const uploads = useFileUploads(onRecorded);
+  const { items, pending, doneCount, failed } = uploads;
   const [frameworkId, setFrameworkId] = useState('');
   const [controlIds, setControlIds] = useState<string[]>(presetControlIds ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -62,25 +57,12 @@ export function CreateEvidenceModal({
   const { frameworks } = useFrameworks();
   const { controls } = useControls(frameworkId || undefined);
 
-  const toSend = items.filter((i) => i.status === 'queued' || i.status === 'failed');
-  const doneCount = items.filter((i) => i.status === 'done').length;
-  const refused = items.some((i) => i.status === 'refused');
-  const failed = items.some((i) => i.status === 'failed');
-
-  const substance = Boolean(items.length > 0 || externalUrl.trim() || description.trim());
+  const substance = Boolean(externalUrl.trim() || description.trim());
   const canSubmit =
-    !pending &&
-    !refused &&
-    (items.length > 0 ? toSend.length > 0 : Boolean(title.trim()) && substance);
-
-  const patch = (id: string, change: Partial<UploadItem>) =>
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...change } : i)));
+    items.length > 0 ? uploads.ready : !pending && Boolean(title.trim()) && substance;
 
   async function submit() {
     setError(null);
-    setPending(true);
-    const controller = new AbortController();
-    abort.current = controller;
     const shared = {
       type,
       description: description.trim() || undefined,
@@ -89,86 +71,32 @@ export function CreateEvidenceModal({
       valid_until: validUntil || undefined,
       control_ids: controlIds,
     };
-    try {
-      if (items.length === 0) {
-        await onSubmit({ ...shared, title: title.trim() }, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        onRecorded(1);
-        return;
-      }
-      // One at a time: the bars advance in a readable order, and one slow link
-      // is not split between every file. A refused file does not stop the rest.
-      let saved = doneCount;
-      for (const item of toSend) {
-        patch(item.id, { status: 'uploading', percent: 0, error: undefined });
-        try {
-          await onSubmit(
-            {
-              ...shared,
-              title: titleFor(title.trim(), item.file.name, items.length > 1),
-              file: item.file,
-            },
-            { signal: controller.signal, onProgress: (percent) => patch(item.id, { percent }) },
-          );
-          saved += 1;
-          patch(item.id, { status: 'done', percent: 100 });
-        } catch (e) {
-          if (controller.signal.aborted) return;
-          patch(item.id, {
-            status: 'failed',
-            error: apiErrorMessage(e) || t('errors.failedToUploadEvidence'),
-          });
-        }
-        if (controller.signal.aborted) return;
-      }
-      if (saved === items.length) onRecorded(saved);
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      setError(apiErrorMessage(e) || (e instanceof Error ? e.message : String(e)));
-    } finally {
-      setPending(false);
+    if (items.length > 0) {
+      await uploads.sendAll((file, options) =>
+        onSubmit(
+          { ...shared, title: titleFor(title.trim(), file.name, items.length > 1), file },
+          options,
+        ),
+      );
+      return;
     }
+    await uploads.run(async (signal) => {
+      try {
+        await onSubmit({ ...shared, title: title.trim() }, { signal });
+        if (!signal.aborted) onRecorded(1);
+      } catch (e) {
+        if (!signal.aborted) setError(uploads.errorText(e));
+      }
+    });
   }
 
-  /** Dropping the last unsaved file after a partial success finishes the job. */
-  function removeFile(id: string) {
-    const left = items.filter((i) => i.id !== id);
-    setItems(left);
-    if (left.length > 0 && left.every((i) => i.status === 'done')) onRecorded(left.length);
-  }
-
-  /** Closing stops the file in flight and the ones still waiting. */
   function close() {
-    abort.current?.abort();
+    uploads.stop();
     onClose();
   }
 
-  // The whole dialog takes the drop. A file released beside the zone would
-  // otherwise make the browser open it, and the form would be lost.
-  const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
-  function onDrop(e: DragEvent) {
-    if (!carriesFiles(e)) return;
-    e.preventDefault();
-    setDragging(false);
-    if (pending) return;
-    const dropped = Array.from(e.dataTransfer.files);
-    setItems((prev) => addFiles(prev, dropped));
-  }
-
   return (
-    <div
-      className="contents"
-      onDragOver={(e) => {
-        if (!carriesFiles(e)) return;
-        e.preventDefault();
-        setDragging(!pending);
-      }}
-      onDragLeave={(e) => {
-        const to = e.relatedTarget as Element | null;
-        if (!to?.closest('[aria-modal="true"]')) setDragging(false);
-      }}
-      onDrop={onDrop}
-    >
+    <div className="contents" {...uploads.dropHandlers}>
       <Modal
         open
         onClose={close}
@@ -240,13 +168,7 @@ export function CreateEvidenceModal({
             <p className="block text-[13px] font-medium text-ink mb-1">
               {t('evidence.upload.files')}
             </p>
-            <EvidenceFilePicker
-              items={items}
-              dragging={dragging}
-              disabled={pending}
-              onPick={(files) => setItems((prev) => addFiles(prev, files))}
-              onRemove={removeFile}
-            />
+            <EvidenceFilePicker {...uploads.pickerProps} />
           </div>
 
           <Field label={tr('Lien externe', 'External link')}>
@@ -349,7 +271,7 @@ export function CreateEvidenceModal({
             ) : null}
           </Field>
 
-          {!substance ? (
+          {!substance && items.length === 0 ? (
             <p className="text-[12.5px]" style={{ color: 'var(--medium)' }}>
               {t('evidence.upload.nothingAttached')}
             </p>

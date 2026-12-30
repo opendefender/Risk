@@ -13,16 +13,7 @@ import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import {
-  CheckCircle2,
-  CircleDot,
-  Download,
-  Eye,
-  MessagesSquare,
-  ShieldAlert,
-  Siren,
-  Trash2,
-} from 'lucide-react';
+import { CheckCircle2, Download, Eye, MessagesSquare, Siren, Trash2 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, EmptyState, softFill } from '../../shared/ui';
 import {
   DataTable,

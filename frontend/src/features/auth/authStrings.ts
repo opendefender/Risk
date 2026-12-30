@@ -151,6 +151,7 @@ export interface AuthCopy {
   signingIn: string;
   creatingAccount: string;
   orContinueWith: string;
+  continueWithSaml: string;
   noAccount: string;
   createAccount: string;
   signInFailed: string;
@@ -169,6 +170,8 @@ export interface AuthCopy {
   registerConflictSignIn: string;
   registerConflictReset: string;
   registerFailed: string;
+  registerSetupPending: string;
+  registerSetupPendingLink: string;
 
   // Forgot password
   forgotTitle: string;
@@ -243,7 +246,7 @@ export interface AuthCopy {
   tooManyAttempts: (minutes: number | null) => string;
 }
 
-/** The error codes internal/handler/oauth2_handler.go can redirect with. */
+/** The error codes the OAuth2 and SAML handlers (internal/handler) can redirect with. */
 export type OAuthErrorCode =
   | 'access_denied'
   | 'consent_required'
@@ -252,6 +255,7 @@ export type OAuthErrorCode =
   | 'state_invalid'
   | 'code_missing'
   | 'exchange_failed'
+  | 'assertion_rejected'
   | 'userinfo_failed'
   | 'unsupported_provider'
   | 'provider_not_configured'
@@ -286,6 +290,7 @@ const fr: AuthCopy = {
   signingIn: 'Connexion…',
   creatingAccount: 'Création du compte…',
   orContinueWith: 'ou continuer avec',
+  continueWithSaml: "SSO de l'entreprise (SAML)",
   noAccount: 'Pas encore de compte ?',
   createAccount: 'Créer un compte',
   signInFailed: 'E-mail ou mot de passe incorrect. Vérifiez et réessayez.',
@@ -303,6 +308,9 @@ const fr: AuthCopy = {
   registerConflictSignIn: 'Se connecter avec cette adresse',
   registerConflictReset: 'Mot de passe oublié ?',
   registerFailed: 'La création du compte a échoué. Réessayez dans un instant.',
+  registerSetupPending:
+    "L'installation n'a pas encore d'administrateur : l'inscription est fermée tant qu'il n'est pas créé.",
+  registerSetupPendingLink: 'Créer le compte administrateur',
 
   forgotTitle: 'Mot de passe oublié',
   forgotSubtitle: 'Indiquez votre e-mail : nous vous enverrons un lien pour en choisir un nouveau.',
@@ -379,6 +387,8 @@ const fr: AuthCopy = {
     state_invalid:
       'La connexion a expiré ou a été ouverte dans un autre onglet. Relancez-la depuis cette page.',
     code_missing: 'Réponse incomplète du fournisseur. Réessayez.',
+    assertion_rejected:
+      "La réponse de votre fournisseur d'identité n'a pas pu être vérifiée. Réessayez ou contactez votre administrateur.",
     exchange_failed: "Impossible de finaliser l'échange avec le fournisseur. Réessayez.",
     userinfo_failed: 'Impossible de récupérer votre profil auprès du fournisseur. Réessayez.',
     unsupported_provider: 'Ce fournisseur n’est pas pris en charge.',
@@ -432,6 +442,7 @@ const en: AuthCopy = {
   signingIn: 'Signing in…',
   creatingAccount: 'Creating account…',
   orContinueWith: 'or continue with',
+  continueWithSaml: 'Company SSO (SAML)',
   noAccount: 'No account yet?',
   createAccount: 'Create an account',
   signInFailed: 'Incorrect email or password. Please check and try again.',
@@ -449,6 +460,9 @@ const en: AuthCopy = {
   registerConflictSignIn: 'Sign in with this address',
   registerConflictReset: 'Forgot password?',
   registerFailed: "We couldn't create your account. Please try again shortly.",
+  registerSetupPending:
+    'This install has no administrator yet: sign-up is closed until it is created.',
+  registerSetupPendingLink: 'Create the administrator account',
 
   forgotTitle: 'Forgot your password',
   forgotSubtitle: 'Enter your email and we’ll send a link to choose a new one.',
@@ -521,6 +535,8 @@ const en: AuthCopy = {
     state_invalid:
       'That sign-in expired or was opened in another tab. Start it again from this page.',
     code_missing: 'The provider’s response was incomplete. Please try again.',
+    assertion_rejected:
+      'Your identity provider’s response could not be verified. Try again or contact your administrator.',
     exchange_failed: 'We couldn’t complete the exchange with the provider. Please try again.',
     userinfo_failed: 'We couldn’t read your profile from the provider. Please try again.',
     unsupported_provider: 'That provider isn’t supported.',
@@ -580,6 +596,8 @@ export function providerLabel(id: string): string {
       return 'GitHub';
     case 'azure':
       return 'Microsoft';
+    case 'saml2':
+      return 'SAML';
     default:
       return id;
   }

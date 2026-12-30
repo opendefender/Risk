@@ -48,6 +48,12 @@ describe('timelineMessage', () => {
       timelineMessage('Incident opened automatically by rule "KEV" (CVE-2021-44228 on web-01)', t),
     ).toBe('Incident ouvert automatiquement par la règle « KEV » (CVE-2021-44228 on web-01)');
   });
+  it('translates a link change', () => {
+    expect(timelineMessage('Linked control: Revue des accès', t)).toBe(
+      'Contrôle relié : Revue des accès',
+    );
+    expect(timelineMessage('Unlinked asset: srv-01', t)).toBe('Actif retiré : srv-01');
+  });
   it('leaves any other entry as stored', () => {
     expect(timelineMessage('Severity changed from high to critical', t)).toBe(
       'Severity changed from high to critical',

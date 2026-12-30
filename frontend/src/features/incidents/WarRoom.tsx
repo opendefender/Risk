@@ -31,8 +31,21 @@ import { Check, Send, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Avatar, SkeletonRows, EmptyState } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
-import { useIncident, useIncidentTimeline, useIncidents, useIncidentActions } from './useIncidents';
-import { sevMeta, statusMeta, reporterLabel, timelineMessage } from './incidentMeta';
+import {
+  useIncident,
+  useIncidentTimeline,
+  useIncidents,
+  useIncidentActions,
+  usePostMortem,
+} from './useIncidents';
+import {
+  sevMeta,
+  statusMeta,
+  postMortemFieldLabel,
+  reporterLabel,
+  timelineMessage,
+} from './incidentMeta';
+import { apiErrorMessage } from '../../lib/apiError';
 import { useI18n } from '../../hooks/useI18n';
 
 function elapsedParts(fromISO?: string, toMs?: number): string {
@@ -57,6 +70,9 @@ export function WarRoom() {
   const { data: incident, isLoading } = useIncident(incidentId);
   const { data: timeline = [] } = useIncidentTimeline(incidentId);
   const { updateIncident } = useIncidents();
+  // Read up-front so « Clore » can say what still blocks closure instead of
+  // sending a request the server is bound to refuse (#1937).
+  const { data: pmView } = usePostMortem(incidentId ?? null);
 
   const [tick, setTick] = useState(0);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -115,8 +131,11 @@ export function WarRoom() {
           setConfirmClose(false);
           navigate('/incidents');
         },
-        onError: () => {
-          toast.error(tr('Clôture échouée', 'Close failed'));
+        onError: (err) => {
+          // The server's reason is the actionable part; never drop it.
+          toast.error(tr('Clôture échouée', 'Close failed'), {
+            description: apiErrorMessage(err) || undefined,
+          });
           setConfirmClose(false);
         },
       },
@@ -154,6 +173,12 @@ export function WarRoom() {
   const sev = sevMeta(incident.severity);
   const st = statusMeta(incident.status);
   const closed = incident.status === 'closed' || incident.status === 'resolved';
+  // A CRITICAL incident closes only once its post-mortem is published.
+  const reviewBlocksClosure =
+    pmView?.required === true && pmView.post_mortem.status !== 'published';
+  const reviewMissing = (pmView?.missing ?? []).map((m) => postMortemFieldLabel(m, lang));
+  // The review is a page of its own (#1941).
+  const openPostMortem = () => navigate(`/incidents/${incident.id}/post-mortem`);
 
   // Responders are the two people the incident record actually names. There is no
   // participants table yet (see docs/ENDPOINTS.md "Planned"), so the roster shows
@@ -452,18 +477,49 @@ export function WarRoom() {
 
       <AlertDialog
         open={confirmClose}
-        tone="destructive"
-        title={tr('Clore cet incident ?', 'Close this incident?')}
-        description={tr(
-          'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
-          'The status will be set to "Closed" and it will leave the active incidents.',
-        )}
-        confirmLabel={tr('Clore', 'Close')}
+        tone={reviewBlocksClosure ? 'default' : 'destructive'}
+        title={
+          reviewBlocksClosure
+            ? tr('Publiez d’abord le post-mortem', 'Publish the post-mortem first')
+            : tr('Clore cet incident ?', 'Close this incident?')
+        }
+        description={
+          reviewBlocksClosure
+            ? tr(
+                'Un incident critique ne peut être clos qu’une fois son post-mortem publié.',
+                'A critical incident can only be closed once its post-mortem is published.',
+              )
+            : tr(
+                'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
+                'The status will be set to "Closed" and it will leave the active incidents.',
+              )
+        }
+        confirmLabel={
+          reviewBlocksClosure
+            ? tr('Compléter le post-mortem', 'Complete the post-mortem')
+            : tr('Clore', 'Close')
+        }
         cancelLabel={tr('Annuler', 'Cancel')}
         busy={updateIncident.isPending}
         onCancel={() => setConfirmClose(false)}
-        onConfirm={closeIncident}
-      />
+        onConfirm={reviewBlocksClosure ? openPostMortem : closeIncident}
+      >
+        {reviewBlocksClosure && (
+          <p className="m-0 text-[13px] text-ink-soft" data-testid="warroom-review-missing">
+            {reviewMissing.length > 0 ? (
+              <>
+                {tr('Reste à remplir : ', 'Still to fill in: ')}
+                <strong className="font-medium text-ink">{reviewMissing.join(' · ')}</strong>
+              </>
+            ) : (
+              tr(
+                'Le post-mortem est complet mais pas encore publié.',
+                'The post-mortem is complete but not published yet.',
+              )
+            )}
+          </p>
+        )}
+      </AlertDialog>
     </div>
   );
 }

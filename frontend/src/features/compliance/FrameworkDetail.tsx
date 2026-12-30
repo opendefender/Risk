@@ -6,7 +6,7 @@
 // progress gauge + a one-click PDF export. Status filter chips for the long lists.
 
 import { useConfirm } from '../../shared/useConfirm';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -14,7 +14,6 @@ import {
   Download,
   ClipboardCheck,
   Paperclip,
-  Upload,
   Trash2,
   FileText,
   Plus,
@@ -49,6 +48,10 @@ import { useComplianceOverview, frameworkColorFor } from './complianceOverview';
 import { CreateControlDialog } from './ComplianceModals';
 import { ControlMappingsSection } from './ControlMappingsSection';
 import { AiEvidenceAnalysis } from '../ai/AiEvidenceAnalysis';
+import { EvidenceFilePicker } from '../evidence/EvidenceFilePicker';
+import { titleFor } from '../evidence/uploadItems';
+import { useCreateEvidence } from '../evidence/useEvidence';
+import { useFileUploads } from '../evidence/useFileUploads';
 import { relTime } from '../risks/riskMap';
 import {
   CONTROL_STATUSES,
@@ -482,151 +485,149 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { t } = useI18n();
-  const { evidences, isLoading, createEvidence, deleteEvidence, downloadEvidence } = useEvidences(
-    control.id,
-  );
+  const { evidences, isLoading, deleteEvidence, downloadEvidence } = useEvidences(control.id);
+  const createEvidence = useCreateEvidence();
   const { undoRemove, isHidden } = useUndoableRemove();
   const visibleEvidences = evidences.filter((e) => !isHidden(e.id));
-  const fileRef = useRef<HTMLInputElement>(null);
   const [description, setDescription] = useState('');
+  const uploads = useFileUploads((count) => {
+    setDescription('');
+    toast.success(t('evidence.upload.recorded', { count }));
+  });
 
-  const upload = (file: File) => {
-    createEvidence.mutate(
-      { file, description: description || undefined },
-      {
-        onSuccess: () => {
-          setDescription('');
-          if (fileRef.current) fileRef.current.value = '';
-          toast.success(tr('Preuve importée', 'Evidence uploaded'));
+  const upload = () =>
+    uploads.sendAll((file, options) =>
+      createEvidence.mutateAsync({
+        input: {
+          title: titleFor('', file.name, false),
+          description: description.trim() || undefined,
+          control_ids: [control.id],
+          file,
         },
-        onError: () => toast.error(tr('Import échoué', 'Upload failed')),
-      },
+        options,
+      }),
     );
-  };
 
   return (
-    <Drawer
-      open
-      onClose={onClose}
-      title={control.name}
-      subtitle={[control.reference_code, control.source_reference].filter(Boolean).join(' · ')}
-      closeLabel={tr('Fermer', 'Close')}
-    >
-      {/* uploader */}
-      <div className="text-[11px] font-medium text-ink-muted mb-2.5">
-        {tr('Importer une preuve', 'Upload evidence')}
-      </div>
-      <input
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        placeholder={tr(
-          'Description (optionnel) — ex. « Politique SSI v2.1 signée »',
-          'Description (optional) — e.g. "Signed IS policy v2.1"',
-        )}
-        className="w-full h-10 px-3.5 mb-2.5 rounded-[10px] text-[13px] text-ink outline-none"
-        style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-      />
-      <input
-        ref={fileRef}
-        type="file"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) upload(f);
-        }}
-      />
-      <button
-        onClick={() => fileRef.current?.click()}
-        disabled={createEvidence.isPending}
-        className="w-full h-[92px] rounded-[12px] flex flex-col items-center justify-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-accent-strong hover:border-accent transition-colors disabled:opacity-60"
-        style={{
-          border: '1.5px dashed var(--border-strong)',
-          background: 'var(--bg-elevated)',
-        }}
+    <div className="contents" {...uploads.dropHandlers}>
+      <Drawer
+        open
+        // Escape or a stray click must not stop an upload; the close button does.
+        dismissable={!uploads.pending}
+        onClose={onClose}
+        title={control.name}
+        subtitle={[control.reference_code, control.source_reference].filter(Boolean).join(' · ')}
+        closeLabel={tr('Fermer', 'Close')}
       >
-        <Upload size={20} />
-        {createEvidence.isPending
-          ? tr('Import en cours…', 'Uploading…')
-          : tr('Cliquez pour choisir un fichier', 'Click to choose a file')}
-      </button>
-
-      {/* list */}
-      <div className="text-[11px] font-medium text-ink-muted mt-6 mb-2.5">
-        {tr('Preuves', 'Evidence')} · {visibleEvidences.length}
-      </div>
-      {isLoading ? (
-        <SkeletonRows rows={2} height={52} />
-      ) : visibleEvidences.length === 0 ? (
-        <div className="text-center py-8 text-[13px] text-ink-muted">
-          {tr('Aucune preuve pour ce contrôle.', 'No evidence for this control yet.')}
+        {/* uploader */}
+        <div className="text-[11px] font-medium text-ink-muted mb-2.5">
+          {tr('Importer une preuve', 'Upload evidence')}
         </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {visibleEvidences.map((e) => (
-            <div
-              key={e.id}
-              className="rounded-[11px]"
-              style={{ border: '1px solid var(--border)' }}
-            >
-              <div className="flex items-center gap-3 px-3 py-2.5">
-                <div
-                  className="w-9 h-9 rounded-[9px] flex items-center justify-center shrink-0"
-                  style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
-                >
-                  <FileText size={17} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-medium text-ink truncate">{e.filename}</div>
-                  <div className="text-[11.5px] text-ink-muted truncate">
-                    {e.description || tr('Sans description', 'No description')} ·{' '}
-                    {relTime(e.created_at, lang)}
+        <input
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder={tr(
+            'Description (optionnel) — ex. « Politique SSI v2.1 signée »',
+            'Description (optional) — e.g. "Signed IS policy v2.1"',
+          )}
+          className="w-full h-10 px-3.5 mb-2.5 rounded-[10px] text-[13px] text-ink outline-none"
+          style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
+        />
+        <EvidenceFilePicker {...uploads.pickerProps} />
+        {uploads.items.length > 0 ? (
+          <div className="mt-2.5 flex justify-end">
+            <Btn
+              disabled={!uploads.ready}
+              onClick={upload}
+              label={
+                uploads.pending
+                  ? t('evidence.upload.saving')
+                  : uploads.failed
+                    ? t('evidence.upload.retry')
+                    : t('evidence.upload.save')
+              }
+            />
+          </div>
+        ) : null}
+
+        {/* list */}
+        <div className="text-[11px] font-medium text-ink-muted mt-6 mb-2.5">
+          {tr('Preuves', 'Evidence')} · {visibleEvidences.length}
+        </div>
+        {isLoading ? (
+          <SkeletonRows rows={2} height={52} />
+        ) : visibleEvidences.length === 0 ? (
+          <div className="text-center py-8 text-[13px] text-ink-muted">
+            {tr('Aucune preuve pour ce contrôle.', 'No evidence for this control yet.')}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {visibleEvidences.map((e) => (
+              <div
+                key={e.id}
+                className="rounded-[11px]"
+                style={{ border: '1px solid var(--border)' }}
+              >
+                <div className="flex items-center gap-3 px-3 py-2.5">
+                  <div
+                    className="w-9 h-9 rounded-[9px] flex items-center justify-center shrink-0"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
+                  >
+                    <FileText size={17} />
                   </div>
-                </div>
-                <button
-                  onClick={() =>
-                    downloadEvidence.mutate(
-                      { id: e.id, filename: e.filename },
-                      {
-                        onError: async (err) =>
-                          toast.error(
-                            await downloadErrorMessage(
-                              err,
-                              t,
-                              t('errors.failedToDownloadEvidence'),
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-medium text-ink truncate">{e.filename}</div>
+                    <div className="text-[11.5px] text-ink-muted truncate">
+                      {e.description || tr('Sans description', 'No description')} ·{' '}
+                      {relTime(e.created_at, lang)}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() =>
+                      downloadEvidence.mutate(
+                        { id: e.id, filename: e.filename },
+                        {
+                          onError: async (err) =>
+                            toast.error(
+                              await downloadErrorMessage(
+                                err,
+                                t,
+                                t('errors.failedToDownloadEvidence'),
+                              ),
                             ),
-                          ),
-                      },
-                    )
-                  }
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors"
-                  title={tr('Télécharger', 'Download')}
-                >
-                  <Download size={15} />
-                </button>
-                <button
-                  onClick={() =>
-                    undoRemove(e.id, {
-                      message: tr('Preuve supprimée', 'Evidence removed'),
-                      undoLabel: tr('Annuler', 'Undo'),
-                      onCommit: () => deleteEvidence.mutate(e.id),
-                      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
-                    })
-                  }
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
-                  style={{ color: 'var(--critical)' }}
-                  title={tr('Supprimer', 'Delete')}
-                >
-                  <Trash2 size={15} />
-                </button>
+                        },
+                      )
+                    }
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors"
+                    title={tr('Télécharger', 'Download')}
+                  >
+                    <Download size={15} />
+                  </button>
+                  <button
+                    onClick={() =>
+                      undoRemove(e.id, {
+                        message: tr('Preuve supprimée', 'Evidence removed'),
+                        undoLabel: tr('Annuler', 'Undo'),
+                        onCommit: () => deleteEvidence.mutate(e.id),
+                        onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+                      })
+                    }
+                    className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+                    style={{ color: 'var(--critical)' }}
+                    title={tr('Supprimer', 'Delete')}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+                <AiEvidenceAnalysis evidenceId={e.id} />
               </div>
-              <AiEvidenceAnalysis evidenceId={e.id} />
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
-      {/* Cross-framework mappings ("cross-mapping entre référentiels") */}
-      <ControlMappingsSection control={control} />
-    </Drawer>
+        {/* Cross-framework mappings ("cross-mapping entre référentiels") */}
+        <ControlMappingsSection control={control} />
+      </Drawer>
+    </div>
   );
 }

@@ -73,6 +73,8 @@ export interface DrawerProps {
   actions?: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
+  /** False while work is running: only the close button closes then. */
+  dismissable?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -87,6 +89,7 @@ export function Drawer({
   actions,
   footer,
   closeLabel = 'Close',
+  dismissable = true,
   className,
   children,
 }: DrawerProps) {
@@ -95,7 +98,7 @@ export function Drawer({
   const titleId = useId();
   const subtitleId = subtitle ? `${titleId}-sub` : undefined;
 
-  useDismissableLayer(panelRef, { open, onClose });
+  useDismissableLayer(panelRef, { open, onClose, closeOnEscape: dismissable });
 
   // Same contract as Modal: stays mounted through its exit, `data-state`
   // drives the CSS, closing is synchronous and opening is deferred a frame —
@@ -125,7 +128,7 @@ export function Drawer({
         background: 'var(--surface-overlay)',
       }}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (dismissable && event.target === event.currentTarget) onClose();
       }}
     >
       <div

@@ -33,7 +33,7 @@ import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useGapAnalysis } from './useCompliance';
 import { CreateRemediationDialog } from './AuditRemediationModals';
-import type { ControlStatus, GapControl } from '../../types/compliance';
+import type { GapControl } from '../../types/compliance';
 
 const STATUS_META: Record<string, { color: string; fr: string; en: string }> = {
   in_progress: { color: 'var(--high)', fr: 'En cours', en: 'In progress' },

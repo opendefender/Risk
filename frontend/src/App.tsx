@@ -106,6 +106,12 @@ const SSOCompleteScreen = lazyScreen(() =>
 const SwitchOrgMFAScreen = lazyScreen(() =>
   import('./features/auth/SwitchOrgMFAScreen').then((m) => ({ default: m.SwitchOrgMFAScreen })),
 );
+const SetupScreen = lazyScreen(() =>
+  import('./features/setup/SetupScreen').then((m) => ({ default: m.SetupScreen })),
+);
+const ConfirmEmailScreen = lazyScreen(() =>
+  import('./features/auth/ConfirmEmailScreen').then((m) => ({ default: m.ConfirmEmailScreen })),
+);
 const ResetPasswordScreen = lazyScreen(() =>
   import('./features/auth/ResetPasswordScreen').then((m) => ({ default: m.ResetPasswordScreen })),
 );
@@ -236,6 +242,9 @@ const LeaderboardPage = lazyScreen(() =>
 );
 const WarRoom = lazyScreen(() =>
   import('./features/incidents/WarRoom').then((m) => ({ default: m.WarRoom })),
+);
+const PostMortemPage = lazyScreen(() =>
+  import('./features/incidents/PostMortemPage').then((m) => ({ default: m.PostMortemPage })),
 );
 const IncidentsScreen = lazyScreen(() =>
   import('./features/incidents/IncidentsScreen').then((m) => ({ default: m.IncidentsScreen })),
@@ -646,6 +655,12 @@ function App() {
             and the reset link in the email lands directly on /reset-password. */}
           <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
           <Route path="/reset-password" element={<ResetPasswordScreen />} />
+          {/* First-administrator setup (#1917). Public: nobody can be signed in
+            while no user exists. The server closes it once one does. */}
+          <Route path="/setup" element={<SetupScreen />} />
+          {/* #1916 — the link sent to a NEW email address. Public for the same
+            reason: it is opened from a mailbox, with or without a session. */}
+          <Route path="/confirm-email" element={<ConfirmEmailScreen />} />
           {/* SSO landing (#803). Public: the user holds session cookies but the
             SPA has no profile yet, so ProtectedRoute would bounce them to /login.
             The screen loads the session from the cookies and moves on. */}
@@ -767,6 +782,7 @@ function App() {
             <Route path="incidents" element={<IncidentsScreen />} />
             <Route path="incidents/sources" element={<IncidentSourcesPage />} />
             <Route path="incidents/:id/war-room" element={<WarRoom />} />
+            <Route path="incidents/:id/post-mortem" element={<PostMortemPage />} />
 
             {/* ---------------- Compliance ----------------
               Every sub-view is a route. They were reachable but had no rendered
