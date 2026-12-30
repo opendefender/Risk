@@ -15,6 +15,7 @@ const claimSSOMFAStep = vi.fn<() => Promise<{ token: string; enrolling: boolean 
 const adoptSession = vi.fn<(token: string) => Promise<void>>();
 
 vi.mock('../authService', () => ({
+  configuredOAuthProviders: () => Promise.resolve([]),
   claimSSOSession: () => claimSSOSession(),
   claimSSOMFAStep: () => claimSSOMFAStep(),
 }));

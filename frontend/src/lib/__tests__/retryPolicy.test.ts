@@ -49,6 +49,34 @@ describe('retryUnlessPlanRefusal', () => {
     expect(calls).toBe(4);
   });
 
+  it('TestRetryPolicy_ValidationRefusal — calls a refused close exactly once (#1937)', async () => {
+    let calls = 0;
+    const qc = client();
+    const refused = { response: { status: 400, data: { error: 'publish its post-mortem first' } } };
+    const m = qc.getMutationCache().build(qc, {
+      mutationFn: async () => {
+        calls++;
+        throw refused;
+      },
+    });
+    await expect(m.execute(undefined)).rejects.toBe(refused);
+    expect(calls).toBe(1);
+  });
+
+  it('still retries a rate-limited mutation (429 means not now, not no)', async () => {
+    let calls = 0;
+    const qc = client();
+    const limited = { response: { status: 429 } };
+    const m = qc.getMutationCache().build(qc, {
+      mutationFn: async () => {
+        calls++;
+        throw limited;
+      },
+    });
+    await expect(m.execute(undefined)).rejects.toBe(limited);
+    expect(calls).toBe(4);
+  });
+
   it('calls a gated query exactly once', async () => {
     let calls = 0;
     const qc = client();

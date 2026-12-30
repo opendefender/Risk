@@ -144,7 +144,7 @@ describe('#905 — wording helpers', () => {
 
   it('takes initials from a name or an address', () => {
     expect(initialsOf('Fatou Ndiaye')).toBe('FN');
-    expect(initialsOf('admin@opendefender.app')).toBe('AD');
+    expect(initialsOf('admin@openrisk.test')).toBe('AD');
     expect(initialsOf('jean-marc.ekotto@x.io')).toBe('JM');
   });
 });

@@ -27,6 +27,13 @@ export function apiErrorMessage(err: unknown): string {
   return '';
 }
 
+/** The machine `code` of a failed request whose body is JSON, or ''. */
+export function apiErrorCodeSync(err: unknown): string {
+  if (!isAxiosError(err)) return '';
+  const code = (err.response?.data as { code?: unknown } | undefined)?.code;
+  return typeof code === 'string' ? code : '';
+}
+
 /** Stable machine code the backend sends with a refused tampered-evidence download. */
 export const EVIDENCE_INTEGRITY_MISMATCH = 'evidence_integrity_mismatch';
 

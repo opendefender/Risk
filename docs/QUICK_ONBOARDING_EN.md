@@ -44,11 +44,19 @@ curl http://localhost:8080/health
 
 ### First sign-in
 ```
-📧 Email: admin@opendefender.app
+📧 Email: the address you gave install.sh (INITIAL_ADMIN_EMAIL)
 🔑 Password: the one install.sh printed, or INITIAL_ADMIN_PASSWORD
 ```
-There is no default password. Without `INITIAL_ADMIN_PASSWORD`, the backend
-generates one on first boot and writes it to `/app/secrets/initial_admin_password`.
+There is no default address and no default password: the account is yours.
+`install.sh` asks for the address (or `--admin-email you@example.com`). With the
+development stack (`docker compose up`), put `INITIAL_ADMIN_EMAIL=you@example.com`
+in `.env` before the first start; without `INITIAL_ADMIN_PASSWORD`, the backend
+generates a password and writes it to `/app/secrets/initial_admin_password`.
+
+Without `INITIAL_ADMIN_EMAIL`, the first boot creates no account: open
+`http://localhost:5173/setup`, paste the one-time token
+(`docker compose exec backend cat /app/secrets/setup_token`) and create your
+administrator account. The page closes as soon as a user exists.
 
 ### First Login
 
@@ -330,9 +338,10 @@ docker compose down -v
 docker compose up -d
 ```
 
-### "Can't log in as admin@opendefender.app"
+### "Can't log in as the administrator"
 
 ```bash
+# Use the address from INITIAL_ADMIN_EMAIL (or the one you entered on /setup).
 # The first admin password is rejected
 # (it is INITIAL_ADMIN_PASSWORD, or the file below; there is no default)
 docker compose exec backend cat /app/secrets/initial_admin_password

@@ -93,6 +93,8 @@ There is no comment entity in `internal/domain`.
 - Existing stored evidence keeps its old key (`<uuid>-<client name>`); only new uploads get the server name. No
   migration was written.
 - Fiber's 4 MB body limit still applies first; an oversize body is refused by Fiber before the handler (its own 413).
+- Changed since (#1925): evidence files may be 15 MB and the evidence upload routes accept 16 MB bodies; every other route
+  keeps 4 MB. The figures in this audit are the ones measured at the time.
 - No live-environment proof was produced from this change: every claim above is a unit or in-process API test
   (sqlite, local storage). The live-proof note required by the Definition of Done is not written here.
 - OpenAPI spec not updated: no route or request shape changed, only new 400/413 responses on existing routes.

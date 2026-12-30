@@ -98,12 +98,19 @@ Redis Cloud (Cache - 30 MB)
 
 ## 🎯 First sign-in
 
-There are no default credentials. The first boot against an empty database
-creates `admin@opendefender.app` with the password in `INITIAL_ADMIN_PASSWORD`.
-Leave it empty and the backend generates one and writes it to
+There are no default credentials, and no default address. Set `INITIAL_ADMIN_EMAIL`
+to the address you sign in with: the first boot against an empty database creates
+that administrator with the password in `INITIAL_ADMIN_PASSWORD`. Leave the password
+empty and the backend generates one and writes it to
 `INITIAL_ADMIN_PASSWORD_FILE` (default `/app/secrets/initial_admin_password`, mode 0600). The password is never written to the logs.
 
 Change it after the first sign-in, then delete that file.
+
+Leave `INITIAL_ADMIN_EMAIL` unset and no account is created: the backend writes a
+one-time setup token to `SETUP_TOKEN_FILE` (default `secrets/setup_token`, mode 0600;
+the path is logged, the token never). Open `<frontend URL>/setup`, paste the token and
+create the administrator. The page closes once a user exists
+([details](../docs/SELF_HOSTING.md#the-first-administrator)).
 
 ---
 

@@ -126,6 +126,130 @@ table, then through the screens that drew their own.
 **Reason.** Two styles in one product read as unfinished, and a shared layer costs
 less to keep than two.
 
+### D-172 — No default administrator address: `INITIAL_ADMIN_EMAIL` or a one-time setup token and a `/setup` page (#1917) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — under D-089 (auth and tenant-isolation design).
+
+**Question** — The first boot created every install's administrator as `admin@opendefender.app`. Its
+"forgot password" link is mailed to that address, so whoever reads that mailbox (a catch-all, a real
+`admin@`, or an attacker who compromised it) can take over every install that kept it. How is the first
+administrator created?
+
+**Options**
+1. *Keep a fixed address, force a change at the first sign-in.* The account exists, with a known address,
+   until someone signs in. Anyone who can reach the mailbox before the operator signs in takes the
+   install, and "the operator will change it" is exactly what the 2025 `admin123` default assumed.
+2. *Environment variable only* (`INITIAL_ADMIN_EMAIL`, required). Nothing is created without it. Sound,
+   but a Helm install or a hand-made compose file that forgets it boots with no way in, and the operator
+   learns it from a log line.
+3. *An open setup page, first come first served, no token.* Easy to use, but between the boot and the
+   operator's first visit anybody who finds the URL creates the administrator. Unacceptable on a server
+   exposed to the internet.
+4. *Environment variable, or a token-protected setup page.* **Chosen.**
+
+**Choice (4)**
+- `INITIAL_ADMIN_EMAIL` set: the first boot, on an empty `users` table, creates that administrator as
+  before, under that address (trimmed, lower-cased, refused at boot if it is not a bare dotted address),
+  with the organisation and root membership in one transaction. `INITIAL_ADMIN_NAME` and
+  `INITIAL_ADMIN_ORG` name the account and the organisation; the earlier defaults apply when unset.
+- Unset: **nothing is created.** The server writes a 256-bit token (`crypto/rand`, base64url) to
+  `SETUP_TOKEN_FILE` (default `secrets/setup_token`, mode 0600), logs the path and the `/setup` address,
+  never the token, and refuses to boot if it cannot write the file. A valid file is reused on restart, and
+  created with a hard link so replicas booting on one volume agree on one token; replicas with private
+  volumes each hold their own and the docs say so. The compose file and the Helm chart put the file on the
+  uploads volume because `./secrets` and the RSA secret are read-only.
+- `GET /setup/status` answers only `{"needs_setup": bool}` (true while no user exists and a token waits).
+  `POST /setup/admin` takes the token, full name, email, password (the shared password policy, judged
+  against the identity) and organisation name. Token compared in constant time (SHA-256 digests); user,
+  organisation, membership and the RBAC mirror written in one transaction after a Postgres advisory lock
+  and a re-check that `users` is still empty, so of two concurrent requests exactly one wins (409
+  `setup_already_done` for the other). It deletes the token file. Once any user exists it answers 404
+  whatever the token says. Wrong token: 403, not 401, because the SPA reads a 401 as an expired session.
+  Rate limited with the existing `authLimits.Reset` (15 per 5 minutes per IP). No session is issued: the
+  operator signs in like anyone, so every sign-in rule stays in one path.
+- While the setup is pending, `POST /auth/register` answers 403 `setup_pending`. Without it a stranger
+  could register on an unclaimed install, users would stop being empty and `/setup` would close for good.
+  Fail closed: if the check errors, registration fails. No other path creates a user before setup
+  (OAuth2 and SAML2 create an account only from an invitation or inside an organisation that already
+  exists, #1165 and #1045; invitations and `POST /users` need a signed-in administrator, the demo seed
+  writes no user).
+- Installs that already have an administrator are untouched. The boot warning about the retired default
+  password now checks `admin@opendefender.io`, `admin@opendefender.app` and `INITIAL_ADMIN_EMAIL`.
+- CI, E2E, DAST and the dev setup set `INITIAL_ADMIN_EMAIL=admin@openrisk.test` (`.test` is reserved by
+  RFC 2606, so no mailbox exists).
+
+**Why** — The administrator's mailbox is the root of trust of an install, so it must be the operator's. A
+token the operator can read only with access to the server (file, `kubectl exec`) proves the same person
+controls the install, which is the property an open page lacks and an environment variable alone cannot
+guide a newcomer through.
+
+**Milestone and priority** — #1917 is in `v1.0 — Launch` at `priority:P1-high`, `tier:0-trust`: until it
+ships, every new install depends on a mailbox of the project, which cannot be defended at launch.
+
+**Overturn by** — Re-open #1917. Option 2 is the fallback: remove `/setup` and make `INITIAL_ADMIN_EMAIL`
+required in the compose file and the chart.
+
+### D-171 — Account email change: confirm the new address, notify the old, end every session (#1916) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — under D-089.
+1. **Instant change or confirmation.** Options: (A) change `users.email` as soon as the password is
+   re-proved; (B) send a one-hour, single-use link to the NEW address and change it on confirmation.
+   **Chosen: B.** A typo in A locks the owner out of reset mail, and a stolen session could redirect the
+   account to a mailbox the thief controls without ever proving it. The old address also gets a notice
+   at request time (new address partly masked) and one after the change.
+2. **Taken address: 409 or identical answer.** Options: (A) answer the same whether or not the address
+   is used, and tell the owner by mail; (B) answer 409 `email_taken`. **Chosen: B**, consistent with
+   D-073, which already discloses registered addresses at sign-up. The requester is authenticated and
+   has just re-proved the password, and the request is capped at 5 per user per hour. The address is
+   re-checked at confirmation, inside the same transaction that claims the token and writes the new
+   address: if another account took it meanwhile the answer is 409 and the token stays spent.
+3. **Sessions.** Every session of the user is revoked on confirmation, after the commit; the old address
+   is told. The confirming browser is not given a new session: the user signs in with the new address.
+4. **A password reset or change cancels pending changes.** A link requested with the old credentials
+   must not outlive them: an attacker holding the password and a session could otherwise request a
+   change to their own address, wait for the owner to reset the password after the notice, and still
+   confirm. A completed reset and an in-session password change spend every unused change link of the
+   user, and the notice to the old address links to the password reset and says that resetting cancels
+   the request. Conversely, confirming an email change spends the user's outstanding password-reset
+   links (inside the same transaction): they were issued to the old mailbox.
+5. **Refused attempts count.** A 409 `email_taken` is recorded as an already-spent row, so the cap of
+   5 per user per hour answers 429 whatever the outcome, and a refused attempt never cancels a valid
+   pending link. The count and the insert run in one transaction holding a `FOR UPDATE` lock on the
+   user's row, so concurrent requests cannot exceed the cap. The audit entry of a confirmed change
+   carries keyed hashes of the old and new address, never the addresses.
+6. **SSO-only accounts are refused** (409 `no_local_password`, as for the password change): their address
+   belongs to the identity provider. OAuth links identify by provider subject, so a changed address
+   does not break them.
+7. **Out of scope.** An administrator changing another member's email. An account's email stays global
+   (`users` has no `tenant_id`); the new table `email_change_tokens` is keyed by `user_id` and every
+   query filters on the signed-in user's id or on the token hash.
+
+---
+
+### D-169 — COBAC R-2024/01 ships from a non-official copy, with its gap stated (#1892) · decided 2026-12-28
+**Decided (agent, 2026-12-28)** — for #1892, under D-089.
+**Question** — The official text could not be reached (beac.int resets the connection) and the copy we can
+read, basereglementaire.com, lacks articles 35 and 41. Ship, wait, or fill the gap?
+**Options** — (a) wait for the official PDF; (b) ship the 40 articles read, `unreviewed`, with the source and
+the two missing articles stated in the product; (c) fill 35 and 41 from summaries.
+**Choice: (b).** It is the source `cobac` (R-2016/04) already rests on, and the text was
+adopted on 13 December 2024 (its entry into force has not been read). (c) is excluded: nothing regulatory is written from memory or from a summary (D-002).
+It is a separate catalogue, not a new version of `cobac`: art. 1 says the two regulations add up.
+**Consequence** — a compliance score on this framework does not measure articles 35 and 41. The catalogue
+description says so. Reading the official text, then adding the two articles, is a MINOR content version.
+**Overturn** — set `Available: false` in `catalog_cobac_2024.go`; frameworks already imported keep their rows.
+
+### D-168 — SAML library, and how far SAML goes in its first version (#1045) · decided 2026-12-29
+**Decided (agent, 2026-12-29)** — `github.com/crewjam/saml` 0.6.5 with `goxmldsig` 1.6.2 or later; sign-in
+started from the product only; one identity provider per deployment, from a local metadata file.
+
+**Question** — which maintained library verifies assertions, and which SAML features ship first.
+
+**Options** — `crewjam/saml`, `russellhaering/gosaml2`, or our own code. Both libraries are maintained and
+permissively licensed. Responses started at the provider: accept or refuse. Provider per organisation or per
+deployment.
+
+**Reason** — `crewjam/saml` covers every check of #1045 and can issue signed assertions in the tests. A
+response that answers no request cannot be tied to a browser, so it is refused. One provider per deployment
+matches how OAuth is configured today. Details and limits: `docs/adr/0018-saml-service-provider-library.md`.
 ### D-167 — Lifecycle trail entries are written with the risk, or the change is not (#1516) · decided 2026-12-28
 
 Decided (agent, 2026-12-28).

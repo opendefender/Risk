@@ -97,7 +97,7 @@ var goals = []Goal{
 	{
 		Key:        "cobac_compliance",
 		LabelI18n:  map[string]string{"fr": "Suivre la conformité COBAC", "en": "Track COBAC compliance"},
-		Frameworks: []string{"cobac", "bceao"},
+		Frameworks: []string{"cobac", "cobac-r-2024-01", "bceao"},
 		Landing:    "/compliance",
 	},
 	{
@@ -352,12 +352,12 @@ func RiskSuggestionsFor(sector string) []RiskSuggestion {
 // locally binding or expected. Keys are pkg/compliance catalog keys.
 var countryFrameworks = map[string][]string{
 	// CEMAC / UEMOA — the regional banking supervisors.
-	"CM": {"antic-cm", "cobac"},
-	"GA": {"cobac"},
-	"CG": {"cobac"},
-	"TD": {"cobac"},
-	"CF": {"cobac"},
-	"GQ": {"cobac"},
+	"CM": {"antic-cm", "cobac", "cobac-r-2024-01"},
+	"GA": {"cobac", "cobac-r-2024-01"},
+	"CG": {"cobac", "cobac-r-2024-01"},
+	"TD": {"cobac", "cobac-r-2024-01"},
+	"CF": {"cobac", "cobac-r-2024-01"},
+	"GQ": {"cobac", "cobac-r-2024-01"},
 	"SN": {"bceao"},
 	"CI": {"bceao"},
 	"BJ": {"bceao"},
@@ -471,18 +471,19 @@ var (
 )
 
 func withoutForeignBankingZone(keys []string, country string) []string {
-	drop := ""
+	var drop map[string]bool
 	switch {
 	case cemacCountries[country]:
-		drop = "bceao"
+		drop = map[string]bool{"bceao": true}
 	case uemoaCountries[country]:
-		drop = "cobac"
+		// Every COBAC regulation, not only R-2016/04 (#1892).
+		drop = map[string]bool{"cobac": true, "cobac-r-2024-01": true}
 	default:
 		return keys
 	}
 	out := keys[:0:0]
 	for _, k := range keys {
-		if k != drop {
+		if !drop[k] {
 			out = append(out, k)
 		}
 	}

@@ -14,7 +14,7 @@ import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
 import { useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
 import { IncidentProvenance } from './IncidentProvenance';
-import { PostMortemPanel } from './PostMortemPanel';
+import { IncidentLinksSection } from './IncidentLinksSection';
 import {
   SEV,
   STATUS,
@@ -33,6 +33,7 @@ import type {
   UpdateIncidentInput,
 } from './incidentService';
 import { useEscapeToClose } from '../../shared/useBackTo';
+import { apiErrorMessage } from '../../lib/apiError';
 
 export function IncidentDrawer({
   incident,
@@ -52,9 +53,10 @@ export function IncidentDrawer({
   const { updateIncident, deleteIncident } = useIncidents();
   const { data: timeline = [], isLoading: tlLoading } = useIncidentTimeline(incident.id);
 
-  const [showPostMortem, setShowPostMortem] = useState(false);
   // Loaded eagerly so the drawer can say up-front that a review is required.
   const { data: pmView } = usePostMortem(incident.id);
+  // The review is a page of its own (#1941), so it never stacks with the drawer.
+  const openPostMortem = () => navigate(`/incidents/${incident.id}/post-mortem`);
   const [title, setTitle] = useState(incident.title);
   const [description, setDescription] = useState(incident.description ?? '');
   const [severity, setSeverity] = useState<IncidentSeverity>(incident.severity);
@@ -85,7 +87,12 @@ export function IncidentDrawer({
       { id: incident.id, input },
       {
         onSuccess: () => toast.success(tr('Incident mis à jour', 'Incident updated')),
-        onError: () => toast.error(tr('Mise à jour échouée', 'Update failed')),
+        // The server says why (a CRITICAL incident cannot close without a
+        // published post-mortem); a bare "failed" hides the one actionable part.
+        onError: (err) =>
+          toast.error(tr('Mise à jour échouée', 'Update failed'), {
+            description: apiErrorMessage(err) || undefined,
+          }),
       },
     );
   };
@@ -116,9 +123,6 @@ export function IncidentDrawer({
 
   return (
     <>
-      {showPostMortem && (
-        <PostMortemPanel incidentId={incident.id} onClose={() => setShowPostMortem(false)} />
-      )}
       <div
         className="fixed inset-0 z-70 flex justify-end"
         style={{
@@ -206,7 +210,7 @@ export function IncidentDrawer({
             {/* The review, and whether it is the reason this cannot be closed. */}
             {pmView?.required && (
               <button
-                onClick={() => setShowPostMortem(true)}
+                onClick={openPostMortem}
                 className="rounded-[10px] p-3 flex items-start gap-2.5 text-left"
                 style={{
                   background:
@@ -326,6 +330,8 @@ export function IncidentDrawer({
               </label>
             )}
 
+            <IncidentLinksSection incidentId={incident.id} canWrite={canWrite} />
+
             {/* timeline */}
             <div className="mt-1">
               <div className="flex items-center gap-1.5 mb-2.5">
@@ -379,7 +385,7 @@ export function IncidentDrawer({
               <MessagesSquare size={15} /> {tr('War Room', 'War Room')}
             </button>
             <button
-              onClick={() => setShowPostMortem(true)}
+              onClick={openPostMortem}
               className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
             >

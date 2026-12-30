@@ -150,7 +150,9 @@ Total Cost: $0.00/month
 
 ### First sign-in
 ```
-Email:    admin@opendefender.app
+Email:    the INITIAL_ADMIN_EMAIL you set. Unset, no account exists yet:
+          open <frontend URL>/setup and create it with the one-time setup
+          token written to SETUP_TOKEN_FILE (see docs/SELF_HOSTING.md)
 Password: INITIAL_ADMIN_PASSWORD, or the one generated on first boot
           in /app/secrets/initial_admin_password (never logged)
 ```

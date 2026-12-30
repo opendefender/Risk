@@ -109,8 +109,8 @@ script, but every path was read at the base commit.
   (`mfa_backup_replay_test.go`).
 - ✅ 2.2.x The login MFA token cannot be used on protected routes
   (`typed_token_route_ratchet_test.go`).
-- ⚠️ SAML2 is disabled (#866). The ASVS does not require it, but the metadata
-  endpoint still advertises unsigned assertions. #1344.
+- ✅ SAML2 responses must be signed, on the response or on the assertion, and the
+  metadata asks for signed assertions (`samlsp/provider_test.go`, #1045).
 
 ### V3 Session Management
 
@@ -270,7 +270,7 @@ script, but every path was read at the base commit.
 
 - ✅ 12.1.1 (partial scope) Avatars and logos refuse oversize files
   (`imageupload_test.go::TestRead_RefusesOversizeAndEmpty`).
-- ⚠️ 12.1.1 Fiber's default 4 MB body limit applies to every other route.
+- ⚠️ 12.1.1 A 4 MB body limit applies to every other route, except evidence uploads: 16 MB, for a 15 MB file (#1925).
   Code-read, no test. #1316.
 - ✅ 12.3.1 / 12.3.2 Path containment with a server-generated stored name
   (`local_test.go::TestOpen_RejectsKeyEscapingBasePath`,

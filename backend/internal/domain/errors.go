@@ -165,6 +165,20 @@ func NewEvidenceSealedError(id, auditID any) *AppError {
 	}
 }
 
+// Machine codes of a refused evidence file (#1925), so a client can word the
+// refusal in the user's language instead of showing the server's sentence.
+const (
+	ReasonEvidenceFileTooLarge = "evidence_file_too_large"
+	ReasonEvidenceFileEmpty    = "evidence_file_empty"
+	ReasonEvidenceFileType     = "evidence_file_type"
+)
+
+// WithReason sets the machine code a client can branch on.
+func WithReason(e *AppError, reason string) *AppError {
+	e.Reason = reason
+	return e
+}
+
 func NewValidationError(message string) *AppError {
 	return &AppError{
 		Err:     ErrValidation,

@@ -94,6 +94,11 @@ describe('ImportFrameworkDialog', () => {
     expect(screen.queryByTestId('catalog-cobac')).toBeNull();
   });
 
+  it('shows what a catalogue leaves out before the import (#1892)', () => {
+    render(<ImportFrameworkDialog onClose={vi.fn()} />);
+    expect(screen.getByTestId('catalog-cobac')).toHaveTextContent('Texte COBAC');
+  });
+
   it('says what is already imported, and shows an error with a retry', () => {
     const { unmount } = render(<ImportFrameworkDialog onClose={vi.fn()} />);
     expect(screen.getByTestId('catalog-iso27001-2022')).toHaveTextContent('Déjà importé');

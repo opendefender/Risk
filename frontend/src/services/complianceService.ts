@@ -209,24 +209,6 @@ export const complianceService = {
     return response.data;
   },
 
-  createEvidence: async (
-    controlId: string,
-    file: File,
-    description?: string,
-  ): Promise<ControlEvidence> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    if (description) formData.append('description', description);
-    const response = await api.post<ControlEvidence>(
-      `/compliance/controls/${controlId}/evidences`,
-      formData,
-      {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      },
-    );
-    return response.data;
-  },
-
   downloadEvidence: async (evidenceId: string, filename: string): Promise<void> => {
     const response = await api.get(`/compliance/evidences/${evidenceId}/download`, {
       responseType: 'blob',
