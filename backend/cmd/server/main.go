@@ -63,6 +63,7 @@ import (
 	savedviewapp "github.com/opendefender/openrisk/internal/application/savedview"
 	scanapp "github.com/opendefender/openrisk/internal/application/scanner"
 	searchapp "github.com/opendefender/openrisk/internal/application/search"
+	setupapp "github.com/opendefender/openrisk/internal/application/setup"
 	"github.com/opendefender/openrisk/internal/application/threatintel"
 	tprmapp "github.com/opendefender/openrisk/internal/application/tprm"
 	vulnapp "github.com/opendefender/openrisk/internal/application/vulnerability"
@@ -94,6 +95,7 @@ import (
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"github.com/opendefender/openrisk/internal/infrastructure/samlsp"
 	"github.com/opendefender/openrisk/internal/infrastructure/scanmitigation"
+	"github.com/opendefender/openrisk/internal/infrastructure/setuptoken"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
 	"github.com/opendefender/openrisk/internal/infrastructure/vulnlookup"
 	"github.com/opendefender/openrisk/internal/infrastructure/vulnrisk"
@@ -345,9 +347,9 @@ func main() {
 	// /health's demo_mode flag, which drives a permanent banner in the UI — demo
 	// content is never allowed to pass for a customer's real posture.
 	if demoseed.Enabled() {
-		var demoAdmin domain.User
-		if err := database.DB.Where("email = ?", "admin@opendefender.app").First(&demoAdmin).Error; err != nil {
-			log.Printf("DEMO_MODE: no seed admin found, skipping demo data: %v", err)
+		demoAdmin, err := findDemoAdmin(database.DB, os.Getenv("INITIAL_ADMIN_EMAIL"))
+		if err != nil {
+			log.Printf("DEMO_MODE: no administrator yet, skipping demo data (set INITIAL_ADMIN_EMAIL, or create it on /setup and restart): %v", err)
 		} else if demoAdmin.DefaultOrgID == nil {
 			log.Println("DEMO_MODE: seed admin has no default organization, skipping demo data")
 		} else {
@@ -905,6 +907,14 @@ func main() {
 		RequireMFAForRoles(mfaRequiredRoles, mfaRequiredBusinessRoles).
 		WithMFAPolicies(mfaPolicyRepo).
 		WithAttemptLimits(loginAttemptStore)
+	// The setup use case also gates sign-up: while the install waits for its
+	// administrator, /auth/register answers 403 setup_pending, or a stranger could
+	// take the first tenant and close /setup (#1917).
+	completeSetupUseCase := setupapp.NewCompleteSetupUseCase(
+		setuptoken.New(os.Getenv("SETUP_TOKEN_FILE")),
+		repository.NewGormSetupRepository(database.DB),
+		passwordHasher, passwordPolicy,
+	)
 	registerUseCase := auth.NewRegisterUseCase(userRepo, orgRepo, notificationService, passwordHasher).
 		// Anchors t0 for the time-to-Aha histogram.
 		WithActivation(activationRecorder).
@@ -913,7 +923,8 @@ func main() {
 		// #686 — a sign-up for a registered address: five per address per
 		// hour, then an hour's pause; the owner is mailed at most once a day.
 		// Same Redis store as the sign-in lock, under its own keys.
-		WithDuplicateGuard(loginAttemptStore, securityMailer, appBaseURL)
+		WithDuplicateGuard(loginAttemptStore, securityMailer, appBaseURL).
+		WithSetupGate(completeSetupUseCase)
 	refreshUseCase := auth.NewRefreshTokenUseCase(tokenManager)
 	// #689 — logout also blacklists the access token it was called with, so the
 	// session ends now instead of at the end of the access TTL.
@@ -1009,6 +1020,11 @@ func main() {
 		auth.NewConfirmEmailChangeUseCase(userRepo, emailChangeRepo, tokenManager, securityMailer),
 		appBaseURL, authAudit,
 	)
+
+	// First-administrator setup (#1917, D-172). The token is read from the file
+	// the boot seed wrote (SETUP_TOKEN_FILE), so a restarted process or another
+	// replica on the same volume accepts the same one.
+	setupHandler := authhandler.NewSetupHandler(completeSetupUseCase, authAudit)
 
 	// Session (device) management use cases + handler.
 	listSessionsUseCase := auth.NewListSessionsUseCase(sessionRepo)
@@ -1145,6 +1161,14 @@ func main() {
 	// Confirmation of an account email change (#1916): public, the link's token
 	// is the credential. Same per-IP bucket as the password reset.
 	api.Post("/auth/email/confirm", authLimits.Reset, emailChangeHandler.ConfirmChange)
+
+	// --- First-administrator setup (public, #1917) ---
+	// /setup/status says only whether the page is open. /setup/admin takes the
+	// one-time token from the file the boot wrote, compared in constant time; it
+	// shares the strict per-IP reset bucket, the status the lighter check bucket
+	// because the SPA asks it on page load.
+	api.Get("/setup/status", authLimits.Check, setupHandler.Status)
+	api.Post("/setup/admin", authLimits.Reset, setupHandler.CompleteSetup)
 
 	// --- OAuth2 Routes ---
 	api.Get("/auth/oauth2/providers", handlers.OAuth2Providers)

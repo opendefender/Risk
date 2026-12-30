@@ -29,7 +29,7 @@ node scripts/seed-dev.mjs
 | Variable | Default | Purpose |
 |---|---|---|
 | `SEED_API_URL` | `http://localhost:8080/api/v1` | API to fill |
-| `SEED_ADMIN_EMAIL` | `admin@opendefender.app` | account the script signs in with |
+| `SEED_ADMIN_EMAIL` | `admin@openrisk.test` | account the script signs in with: your `INITIAL_ADMIN_EMAIL` |
 | `SEED_ADMIN_PASSWORD` | read from the container by `make` | its password |
 | `SEED_ADMIN_TOTP_SECRET` | none | needed only once MFA is enrolled on that account |
 | `SEED_DEV_ALLOW_REMOTE` | unset | `true` lets the script target a host other than localhost |
@@ -115,7 +115,7 @@ are development fixtures: never reuse them.
 
 | Persona | Email | Org role | Business role | Password |
 |---|---|---|---|---|
-| Seed admin (owner) | `admin@opendefender.app` | root | none | the seed admin password |
+| Seed admin (owner) | your `INITIAL_ADMIN_EMAIL` (`admin@openrisk.test` by default in the script) | root | none | the seed admin password |
 | Fatou Ndiaye, RSSI | `fatou.ndiaye@kalao.dev.local` | admin | none, the wildcard grants everything | `DevSeed!Rssi2026` |
 | Ibrahima Fall, risk manager | `ibrahima.fall@kalao.dev.local` | user | `risk_manager` | `DevSeed!Risk2026` |
 | Awa Diallo, SOC analyst | `awa.diallo@kalao.dev.local` | user | `security_analyst` | `DevSeed!Soc2026` |

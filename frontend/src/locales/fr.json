@@ -2860,6 +2860,54 @@
       "on": "Approuvé le {date}."
     }
   },
+  "setup": {
+    "title": "Créez votre compte administrateur",
+    "subtitle": "Cette installation n'a pas encore d'administrateur. Créez le premier avec le jeton d'installation à usage unique. Cette page se ferme définitivement dès que le compte existe.",
+    "checking": "Vérification de l'ouverture de l'installation",
+    "statusError": {
+      "title": "État de l'installation indisponible",
+      "body": "Impossible de joindre le serveur pour vérifier si l'installation est ouverte. Vérifiez que le backend est démarré, puis réessayez.",
+      "retry": "Réessayer"
+    },
+    "fields": {
+      "token": "Jeton d'installation",
+      "tokenHelp": "Le jeton est dans un fichier sur le serveur, jamais dans un journal : le journal du serveur affiche le chemin de ce fichier. Par défaut c'est secrets/setup_token ; dans le fichier compose d'auto-hébergement et le chart Helm, c'est /app/uploads/.setup/setup_token.",
+      "fullName": "Nom complet",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe",
+      "organization": "Nom de l'organisation"
+    },
+    "submit": "Créer le compte administrateur",
+    "submitting": "Création du compte...",
+    "backToSignIn": "Retour à la connexion",
+    "success": {
+      "title": "Compte administrateur créé",
+      "body": "Vous pouvez maintenant vous connecter avec {email}.",
+      "signIn": "Aller à la connexion"
+    },
+    "errors": {
+      "tokenRequired": "Saisissez le jeton d'installation.",
+      "tokenInvalid": "Ce jeton d'installation n'est pas valide. Vérifiez le fichier sur le serveur et réessayez.",
+      "fullNameRequired": "Saisissez votre nom complet.",
+      "fullNameTooLong": "Le nom complet ne doit pas dépasser 200 caractères.",
+      "emailRequired": "Saisissez votre adresse e-mail.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordRequired": "Choisissez un mot de passe.",
+      "passwordWeak": "Ce mot de passe ne respecte pas la politique de mots de passe. Voir les raisons ci-dessous.",
+      "passwordNotAcceptable": "Ce mot de passe ne respecte pas encore la politique de mots de passe. Voir les raisons ci-dessous.",
+      "organizationRequired": "Saisissez le nom de l'organisation.",
+      "organizationTooLong": "Le nom de l'organisation ne doit pas dépasser 200 caractères.",
+      "invalidFields": "Le nom complet et le nom de l'organisation sont obligatoires et ne doivent pas dépasser 200 caractères.",
+      "invalidRequest": "Le serveur n'a pas pu lire le formulaire. Rechargez la page et réessayez.",
+      "rateLimited": "Trop de tentatives. Réessayez dans {minutes} min.",
+      "rateLimitedNoWait": "Trop de tentatives. Patientez quelques minutes et réessayez.",
+      "generic": "Le compte n'a pas pu être créé. Rien n'a été consommé : votre jeton d'installation reste valable. Réessayez.",
+      "alreadyDone": "Un compte administrateur existe déjà. Connectez-vous.",
+      "notAvailable": "L'installation est fermée sur ce serveur. Connectez-vous."
+    }
+  },
   "accountEmail": {
     "section": "Adresse e-mail",
     "change": "Modifier",

@@ -96,6 +96,8 @@ jobs:
           pw="$(openssl rand -hex 24)"
           echo "::add-mask::$pw"
           echo "INITIAL_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+          # The administrator the first boot seeds (#1917); .test is reserved (RFC 2606).
+          echo "INITIAL_ADMIN_EMAIL=admin@openrisk.test" >> "$GITHUB_ENV"
 
       - uses: actions/setup-go@v5
         with:
@@ -155,7 +157,7 @@ jobs:
             docs/openapi.yaml > zap-report/openapi-get.yaml
           token="$(curl -fsS -X POST http://localhost:8080/api/v1/auth/login \
             -H 'Content-Type: application/json' \
-            -d "{\"email\":\"admin@opendefender.app\",\"password\":\"$INITIAL_ADMIN_PASSWORD\"}" \
+            -d "{\"email\":\"$INITIAL_ADMIN_EMAIL\",\"password\":\"$INITIAL_ADMIN_PASSWORD\"}" \
             | jq -r '.token_pair.access_token // empty')"
           [ -n "$token" ] || { echo "❌ sign-in returned no access token"; exit 1; }
           echo "::add-mask::$token"

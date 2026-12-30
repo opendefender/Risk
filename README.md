@@ -52,7 +52,7 @@ cd Risk
 ./install.sh
 ```
 
-The installer generates the keys and secrets, starts everything, and prints the email and password of your administrator account. Then open `http://localhost:3000`. Running it again keeps your configuration and your account.
+The installer asks for the email address of your administrator account (or take it from `./install.sh --admin-email you@example.com`), generates the keys and secrets, starts everything, and prints that address with a generated password. Then open `http://localhost:3000` and sign in. No account is ever created under an address you did not give. If you start the stack another way and set no `INITIAL_ADMIN_EMAIL`, the server creates no account: open `/setup` and create it there with the one-time setup token the server wrote to a file ([how](docs/SELF_HOSTING.md)). Running the installer again keeps your configuration and your account.
 
 Going further: [upgrades and backups](docs/SELF_HOSTING.md) · [Kubernetes](docs/KUBERNETES_DEPLOYMENT.md) · [development setup](docs/LOCAL_DEVELOPMENT.md). Prefer not to host it? The [hosted beta](https://risk.opendefender.app/?utm_source=github&utm_medium=readme) opens on 18 January 2027.
 

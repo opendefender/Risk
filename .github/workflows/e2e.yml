@@ -87,7 +87,10 @@ jobs:
       E2E_NO_WEBSERVER: '1'
       E2E_BASE_URL: http://localhost:5173
       E2E_API_URL: http://localhost:8080/api/v1
-      E2E_ADMIN_EMAIL: admin@opendefender.app
+      # The administrator the backend seeds on its first boot (#1917), and the
+      # one the harness signs in as. .test is reserved (RFC 2606): no mailbox.
+      INITIAL_ADMIN_EMAIL: admin@openrisk.test
+      E2E_ADMIN_EMAIL: admin@openrisk.test
 
     steps:
       - uses: actions/checkout@v4

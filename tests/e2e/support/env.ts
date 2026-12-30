@@ -33,13 +33,14 @@ export const API_URL =
 export const API_BASE = `${API_URL}/`;
 
 /**
- * The admin handlers.SeedAdminUser creates on the backend's first boot. There is
- * no default password (#485): E2E_ADMIN_PASSWORD must match the
- * INITIAL_ADMIN_PASSWORD the backend was started with. global-setup refuses to
- * run without it.
+ * The admin handlers.SeedAdminUser creates on the backend's first boot from
+ * INITIAL_ADMIN_EMAIL (#1917): E2E_ADMIN_EMAIL must be that same address, and
+ * `.test` is reserved (RFC 2606). There is no default password (#485):
+ * E2E_ADMIN_PASSWORD must match the INITIAL_ADMIN_PASSWORD the backend was
+ * started with. global-setup refuses to run without it.
  */
 export const ADMIN = {
-  email: process.env.E2E_ADMIN_EMAIL || 'admin@opendefender.app',
+  email: process.env.E2E_ADMIN_EMAIL || 'admin@openrisk.test',
   password: process.env.E2E_ADMIN_PASSWORD ?? '',
 };
 

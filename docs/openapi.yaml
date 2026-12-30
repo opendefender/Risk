@@ -712,6 +712,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthError'
+        '403':
+          description: >-
+            `setup_pending`: the install has no administrator yet (no `INITIAL_ADMIN_EMAIL`, no
+            user), so sign-up is closed until /setup/admin has created it. Otherwise a stranger
+            could take the first tenant and close the setup (#1917). The message follows `locale`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
         '409':
           description: '`EMAIL_ALREADY_REGISTERED` or `USERNAME_TAKEN`'
           content:
@@ -1030,6 +1039,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RateLimitedError'
+  /setup/status:
+    get:
+      tags:
+        - Authentication
+      summary: Is the first-administrator setup open?
+      description: >-
+        Public. Answers `needs_setup: true` only while the install has no user at all and a
+        one-time setup token is waiting on the server. It returns nothing else: not the token,
+        not where it is stored. The web app calls it to decide between `/setup` and `/login`.
+        Limited to 120 per 5 minutes per IP.
+      operationId: getSetupStatus
+      security: []
+      responses:
+        '200':
+          description: Whether the setup page is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '429':
+          description: '`RATE_LIMITED`'
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedError'
+  /setup/admin:
+    post:
+      tags:
+        - Authentication
+      summary: Create the first administrator
+      description: >-
+        Public, for installs that booted without `INITIAL_ADMIN_EMAIL`. The credential is the
+        one-time setup token the server wrote to `SETUP_TOKEN_FILE` (mode 0600), compared in
+        constant time. Creates the user, the organization and the root membership in one
+        transaction, only while the users table is empty: of two concurrent requests exactly one
+        wins and the other gets `setup_already_done`. On success the token file is deleted.
+        No session is issued: the client then signs in with /auth/login. Once a user exists the
+        route answers `setup_not_available` (404) whatever the body says. Limited to 15 per 5
+        minutes per IP, shared with /auth/password/reset. A wrong token is 403, not 401, so the
+        client does not read it as an expired session.
+      operationId: completeSetup
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupAdminInput'
+      responses:
+        '201':
+          description: The administrator was created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupAdminCreated'
+        '400':
+          description: >-
+            `invalid_email`, `invalid_fields` (full name or organization name missing, over 200
+            characters), `weak_password` (with `assessment`, the same verdict as
+            /auth/password/check) or `invalid_request` (malformed body)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '403':
+          description: '`invalid_setup_token`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '404':
+          description: '`setup_not_available`: no setup is pending, or a user already exists'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '409':
+          description: '`setup_already_done`: another request created the administrator first'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
+        '429':
+          description: '`RATE_LIMITED`'
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitedError'
+        '500':
+          description: '`internal_error`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupError'
   /auth/oauth2/providers:
     get:
       tags:
@@ -11383,6 +11492,48 @@ components:
         msg: { type: string }
         code: { type: string, enum: [RATE_LIMITED] }
         retry_after: { type: integer, description: Seconds }
+
+    SetupStatus:
+      type: object
+      required: [needs_setup]
+      properties:
+        needs_setup: { type: boolean }
+
+    SetupAdminInput:
+      type: object
+      required: [token, full_name, email, password, organization_name]
+      properties:
+        token: { type: string, description: The one-time setup token read from the server's SETUP_TOKEN_FILE }
+        full_name: { type: string, maxLength: 200 }
+        email: { type: string, format: email, description: "Normalised (trimmed, lower case) by the server" }
+        password: { type: string, format: password, description: Must satisfy the shared password policy }
+        organization_name: { type: string, maxLength: 200 }
+        locale: { type: string, enum: [fr, en], description: Language of the error messages }
+
+    SetupAdminCreated:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, description: The normalised address to sign in with }
+
+    SetupError:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string, description: Human-readable message }
+        code:
+          type: string
+          enum:
+            - setup_not_available
+            - invalid_setup_token
+            - invalid_email
+            - invalid_fields
+            - weak_password
+            - setup_already_done
+            - invalid_request
+            - internal_error
+        assessment:
+          $ref: '#/components/schemas/PasswordAssessment'
 
     TokenPair:
       type: object
