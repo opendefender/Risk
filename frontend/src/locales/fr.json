@@ -3344,8 +3344,8 @@
   "assetSchemas": {
     "saveFailed": "Le schéma n’a pas pu être enregistré.",
     "saved": "Schéma enregistré.",
-    "resetTitle": "Restaurer le schéma par défaut ?",
-    "resetBody": "Vos attributs personnalisés de cette catégorie sont retirés du formulaire.",
+    "resetTitle": "Restaurer le schéma par défaut de « {category} » ?",
+    "resetBody": "Vos attributs personnalisés quittent le formulaire. Les actifs déjà enregistrés ne sont pas modifiés.",
     "resetConfirm": "Restaurer",
     "resetDone": "Schéma par défaut restauré.",
     "resetFailed": "Le schéma par défaut n’a pas pu être restauré.",
