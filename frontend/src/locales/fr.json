@@ -160,7 +160,7 @@
       "subtitle": "Il sera ajouté au registre avec le statut « Ouvert ».",
       "titleLabel": "Intitulé",
       "titlePlaceholder": "Ex. Compromission de la messagerie de la direction",
-      "ownerLabel": "Propriétaire",
+      "ownerLabel": "Responsable",
       "ownerNone": "Non assigné",
       "descriptionLabel": "Description",
       "optional": "facultatif",
@@ -1080,7 +1080,8 @@
       "attNone": "Rien d'urgent sur les fournisseurs affichés.",
       "close": "Fermer",
       "noMatch": "Aucun fournisseur ne correspond à cette recherche."
-    }
+    },
+    "nameLabel": "Nom du fournisseur"
   },
   "vendorQuestionnaire": {
     "pageTitle": "Questionnaire de sécurité",
@@ -2621,7 +2622,7 @@
     "filter": {
       "bands": "Niveau",
       "status": "Statut",
-      "owner": "Propriétaire",
+      "owner": "Responsable",
       "allStatuses": "Tous les statuts",
       "allOwners": "Tous les propriétaires",
       "reset": "Réinitialiser"
@@ -2810,7 +2811,7 @@
       "inherentAle": "ALE inhérente",
       "residualScore": "Score P×I×C résiduel",
       "status": "Statut",
-      "owner": "Propriétaire",
+      "owner": "Responsable",
       "unassigned": "Non assigné",
       "statusSet": "Statut : {status}",
       "ownerSet": "Propriétaire mis à jour",

@@ -1137,7 +1137,12 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
     >
       <div>
         <div className="text-[12px] font-medium mb-1">{t('delegation.who')}</div>
-        <UserPicker value={delegateId} onChange={setDelegateId} className="w-full" />
+        <UserPicker
+          value={delegateId}
+          onChange={setDelegateId}
+          placeholder={tr('Choisir une personne', 'Pick a person')}
+          className="w-full"
+        />
       </div>
       <fieldset className="m-0 p-0 border-0">
         <legend className="text-[12px] font-medium p-0 mb-1.5">{t('delegation.scope')}</legend>

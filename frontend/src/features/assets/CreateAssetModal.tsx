@@ -43,7 +43,8 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
   const toast = useToast();
   const { createAsset } = useAssets();
   // Opened from the vendor register, the dialog says what its button said.
-  const title = t(initialType === 'Supplier' ? 'vendors.board.add' : 'assets.createAsset');
+  const isVendor = initialType === 'Supplier';
+  const title = t(isVendor ? 'vendors.board.add' : 'assets.createAsset');
 
   const { defsFor } = useAssetSchemas();
 
@@ -147,14 +148,14 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
           </div>
         ) : null}
         <Field
-          label={t('assets.form.name')}
+          label={t(isVendor ? 'vendors.nameLabel' : 'assets.form.name')}
           message={errors.name?.message}
           status={errors.name?.message ? 'invalid' : 'default'}
         >
           <Input
             {...register('name')}
             disabled={isSubmitting}
-            placeholder="Production-DB-01"
+            placeholder={isVendor ? undefined : 'Production-DB-01'}
             autoFocus
           />
         </Field>
