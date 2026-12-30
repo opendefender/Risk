@@ -1229,7 +1229,7 @@
       },
       "invite": {
         "heading": "Invitez votre équipe",
-        "body": "Partagez ce lien. Les rôles se choisissent dans Paramètres › Membres.",
+        "body": "Partagez ce lien. Les rôles se choisissent dans Paramètres › Membres et accès.",
         "copy": "Copier le lien",
         "copied": "Copié"
       },
@@ -3337,7 +3337,67 @@
       "missingTitle": "Lien incomplet",
       "missingBody": "Cette page a besoin du lien de l’e-mail de confirmation. Rouvrez-le depuis votre boîte de réception.",
       "errorTitle": "Confirmation impossible",
-      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien."
+      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien.",
+      "backToSettings": "Retour aux paramètres"
+    }
+  },
+  "assetSchemas": {
+    "saveFailed": "Le schéma n’a pas pu être enregistré.",
+    "saved": "Schéma enregistré.",
+    "resetTitle": "Restaurer le schéma par défaut ?",
+    "resetBody": "Vos attributs personnalisés de cette catégorie sont retirés du formulaire.",
+    "resetConfirm": "Restaurer",
+    "resetDone": "Schéma par défaut restauré.",
+    "resetFailed": "Le schéma par défaut n’a pas pu être restauré.",
+    "loadFailed": "Les schémas n’ont pas pu être chargés.",
+    "retry": "Réessayer",
+    "title": "Attributs par catégorie d’actif",
+    "intro": "Ces attributs composent le formulaire de saisie des actifs de la catégorie. Le serveur vérifie les valeurs saisies.",
+    "categoryName": "Nom affiché de la catégorie",
+    "customized": "personnalisé",
+    "default": "par défaut",
+    "defaults": "Valeurs par défaut",
+    "readOnly": "Lecture seule : seul un administrateur peut modifier un schéma.",
+    "key": "cle_technique",
+    "label": "Libellé affiché",
+    "group": "Groupe",
+    "required": "requis",
+    "moveUp": "Monter l’attribut",
+    "moveDown": "Descendre l’attribut",
+    "remove": "Retirer l’attribut",
+    "values": "valeurs autorisées, séparées par des virgules",
+    "help": "Aide affichée sous le champ",
+    "fingerprintHelp": "Cet attribut sert à identifier l’actif pour lui rattacher des vulnérabilités",
+    "fingerprint": "Empreinte",
+    "none": "aucune",
+    "general": "Général",
+    "add": "Ajouter un attribut",
+    "category": {
+      "server": "Serveur",
+      "workstation": "Poste de travail",
+      "application": "Application",
+      "database": "Base de données",
+      "network": "Équipement réseau",
+      "cloud": "Ressource cloud",
+      "vendor": "Fournisseur / tiers",
+      "data_processing": "Données / traitement"
+    },
+    "type": {
+      "string": "Texte court",
+      "text": "Texte long",
+      "number": "Nombre",
+      "integer": "Nombre entier",
+      "boolean": "Oui / non",
+      "enum": "Liste de choix",
+      "multi_enum": "Choix multiples",
+      "date": "Date",
+      "ip": "Adresse IP",
+      "ip_list": "Liste d’adresses IP",
+      "hostname": "Nom d’hôte",
+      "cidr": "Plage CIDR",
+      "url": "URL",
+      "email": "Adresse e-mail",
+      "string_list": "Liste de valeurs"
     }
   }
 }

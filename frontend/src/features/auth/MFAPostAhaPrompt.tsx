@@ -108,8 +108,8 @@ export function MFAPostAhaPrompt() {
         className="m-0 text-[13px] leading-relaxed text-ink-soft"
       >
         {tr(
-          'Votre registre de risques et votre posture de conformité vivent désormais dans OpenDefender Risk. L’authentification à deux facteurs empêche qu’un mot de passe compromis suffise à y accéder — deux minutes suffisent.',
-          'Your risk register and compliance posture now live in OpenDefender Risk. Two-factor authentication stops a leaked password from being enough to reach them — it takes two minutes.',
+          'Votre registre de risques et votre posture de conformité vivent désormais dans OpenDefender Risk. L’authentification à deux facteurs empêche qu’un mot de passe compromis suffise à y accéder.',
+          'Your risk register and compliance posture now live in OpenDefender Risk. Two-factor authentication stops a leaked password from being enough to reach them.',
         )}
       </p>
     </Modal>
