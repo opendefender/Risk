@@ -2127,7 +2127,11 @@
         "other": "{count} actifs déclarés exposés."
       },
       "failed": "Non déclarés : {names}. Complétez d’abord leurs attributs obligatoires dans leur fiche."
-    }
+    },
+    "flowPause": "Arrêter le flux",
+    "flowPlay": "Animer le flux",
+    "legendFlow": "va vers les actifs qui s’en servent, volume non mesuré",
+    "legendFlowRoute": "sens de la propagation"
   },
   "vulns": {
     "title": "Vulnérabilités",

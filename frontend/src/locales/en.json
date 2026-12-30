@@ -2127,7 +2127,11 @@
         "other": "{count} assets declared exposed."
       },
       "failed": "Not declared: {names}. Fill in their required attributes on their own page first."
-    }
+    },
+    "flowPause": "Stop the flow",
+    "flowPlay": "Animate the flow",
+    "legendFlow": "goes to the assets that use it, volume not measured",
+    "legendFlowRoute": "direction it spreads"
   },
   "vulns": {
     "title": "Vulnerabilities",

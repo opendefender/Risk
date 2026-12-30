@@ -303,13 +303,19 @@ export function layoutLayers(opts: {
   return { bands, placed, height: Math.max(0, top - BAND_GAP), narrow };
 }
 
-/** The line between two assets. In one row it arcs over the assets between. */
-export function linkPath(a: PlacedNode, b: PlacedNode): string {
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
+/** The control points of the line between two assets. In one row it arcs over the
+ *  assets between. The lights of the traffic follow the same curve. */
+export function linkCurve(a: PlacedNode, b: PlacedNode) {
   if (a.y === b.y) {
-    const lift = Math.min(44, Math.abs(a.x - b.x) / 6);
-    return `M${a.x} ${a.y}Q${mx} ${a.y - lift * 2} ${b.x} ${b.y}`;
+    const y = a.y - (4 / 3) * Math.min(44, Math.abs(a.x - b.x) / 6);
+    const third = (b.x - a.x) / 3;
+    return { c1: { x: a.x + third, y }, c2: { x: b.x - third, y } };
   }
-  return `M${a.x} ${a.y}C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}`;
+  const my = (a.y + b.y) / 2;
+  return { c1: { x: a.x, y: my }, c2: { x: b.x, y: my } };
+}
+
+export function linkPath(a: PlacedNode, b: PlacedNode): string {
+  const { c1, c2 } = linkCurve(a, b);
+  return `M${a.x} ${a.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y}`;
 }
