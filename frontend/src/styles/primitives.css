@@ -84,6 +84,8 @@
   /* A whole surface coming on stage: a page, a dialog, a drawer. The only place
      anything takes longer than --dur-panel, and none of it blocks a click. */
   --dur-scene: 620ms;
+  /* A dialog growing out of its control (--ease-window). */
+  --dur-window: 560ms;
 
   /* The gap between staggered starts in a small group of like elements —
      a KPI's digit columns rolling left to right, an Empty state's title

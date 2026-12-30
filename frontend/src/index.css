@@ -576,7 +576,10 @@ layer(base);
   /* Dense "console" table — density-aware, sticky header, frozen first column. */
   .or-table {
     width: 100%;
-    border-collapse: collapse;
+    /* Not collapse: a collapsed line belongs to the table, and the frozen column
+       paints over it. */
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: var(--den-font);
   }
   .or-table thead th {
@@ -833,8 +836,8 @@ html.vt-theme::view-transition-new(root) {
     pointer-events: none;
     transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0) scale(var(--from-scale, 0.9));
     transition:
-      opacity var(--dur-base) var(--ease-in) 40ms,
-      transform var(--dur-panel) var(--ease-glide);
+      opacity var(--dur-base) var(--ease-in) 90ms,
+      transform var(--dur-panel) var(--ease-window-back);
   }
   .or-modal-panel[data-state='open'] {
     opacity: 1;
@@ -842,7 +845,7 @@ html.vt-theme::view-transition-new(root) {
     transform: none;
     transition:
       opacity var(--dur-fast) var(--ease-out),
-      transform var(--motion-scene);
+      transform var(--dur-window) var(--ease-window);
   }
   /* On a phone a dialog is a sheet: up from the bottom edge, and down again. */
   @media (max-width: 639px) {

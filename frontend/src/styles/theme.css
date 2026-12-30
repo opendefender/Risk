@@ -166,6 +166,71 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A macOS window: a damped spring that starts from rest, gathers speed and
+     settles without a bounce. Sampled over --dur-window; the way back is a little
+     stiffer, over --dur-panel. */
+  --ease-window: linear(
+    0,
+    0.037,
+    0.125,
+    0.235,
+    0.351,
+    0.462,
+    0.563,
+    0.651,
+    0.725,
+    0.787,
+    0.837,
+    0.877,
+    0.909,
+    0.933,
+    0.952,
+    0.966,
+    0.976,
+    0.984,
+    0.989,
+    0.993,
+    0.996,
+    0.998,
+    0.999,
+    1,
+    1,
+    1.001,
+    1.001,
+    1.001,
+    1
+  );
+  --ease-window-back: linear(
+    0,
+    0.027,
+    0.091,
+    0.176,
+    0.269,
+    0.364,
+    0.454,
+    0.537,
+    0.611,
+    0.677,
+    0.733,
+    0.782,
+    0.823,
+    0.857,
+    0.885,
+    0.909,
+    0.928,
+    0.943,
+    0.955,
+    0.965,
+    0.973,
+    0.979,
+    0.984,
+    0.988,
+    0.991,
+    0.993,
+    0.995,
+    0.996,
+    1
+  );
   /* A damped spring for surfaces that arrive (dialogs, the sidebar marker): 1 %
      past the mark, then rest. Sampled from the spring equation. */
   --ease-spring: linear(
