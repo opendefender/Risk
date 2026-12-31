@@ -1635,7 +1635,7 @@ func main() {
 		)).
 		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
 		// #1965 — an untreated risk closes with its owner's and the CISO's agreement.
-		WithClosures(repository.NewGormRiskClosureRepository(database.DB), ownershipMembers).
+		WithClosures(repository.NewGormRiskClosureRepository(database.DB), repository.NewGormMembershipRepository(database.DB)).
 		WithNotices(requestNoticeDispatcher).
 		// #811 — an acceptance is dated: the tenant caps its length. The approver,
 		// date and expiry go into the hash-chained trail with the change.

@@ -89,6 +89,9 @@ undo the two-person rule. B also closes the risk in the same transaction as the 
 - A risk whose mitigations were all cancelled is not treated: at least one must be finished. It closes with
   the two agreements.
 - A mitigation cancelled before this rule, without a reason, must be given one before its risk is treated.
+- This holds at closing time too: a mitigated risk left with no finished mitigation needs both agreements.
+- An automation rule may mark a risk mitigated when it has no mitigation at all: the rule acts on a confirmed
+  remediation. It may not while one is open, or when all were cancelled. Closing it still follows the rule above.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

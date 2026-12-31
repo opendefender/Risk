@@ -28,6 +28,8 @@ const (
 	ClosureApproved  ClosureRequestStatus = "approved"
 	ClosureRejected  ClosureRequestStatus = "rejected"
 	ClosureCancelled ClosureRequestStatus = "cancelled" // withdrawn, or overtaken by another change
+	// ClosureSuperseded is an approved closure whose risk was reopened since.
+	ClosureSuperseded ClosureRequestStatus = "superseded"
 )
 
 // RiskClosureRequest is one request to close an untreated risk. At most one is

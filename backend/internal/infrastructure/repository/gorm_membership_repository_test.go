@@ -8,10 +8,12 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -541,4 +543,26 @@ func TestCounts_JudgesInvitationExpiryAgainstTheGivenInstant(t *testing.T) {
 	if countsB.PendingInvitations != 0 {
 		t.Fatalf("tenant B sees %d of tenant A's pending invitations", countsB.PendingInvitations)
 	}
+}
+
+// #1965: a rule that looks for the owner and the CISO reads everybody, past the
+// 200 rows of one page, and only this tenant.
+func TestMembershipRepo_AllMembers_PastOnePage(t *testing.T) {
+	f := newFixture(t)
+	for i := 0; i < maxPageSize+5; i++ {
+		f.addMember(t, f.tenantA, fmt.Sprintf("m%d@a.test", i), domain.RoleUser, domain.MembershipActive)
+	}
+	f.addMember(t, f.tenantB, "b@b.test", domain.RoleUser, domain.MembershipActive)
+	last := f.addMember(t, f.tenantA, "last@a.test", domain.RoleUser, domain.MembershipActive)
+
+	rows, err := f.repo.AllMembers(context.Background(), f.tenantA)
+	require.NoError(t, err)
+	require.Len(t, rows, maxPageSize+6)
+	found := false
+	for _, m := range rows {
+		require.Equal(t, f.tenantA, m.OrganizationID)
+		require.NotNil(t, m.User)
+		found = found || m.UserID == last.UserID
+	}
+	require.True(t, found)
 }

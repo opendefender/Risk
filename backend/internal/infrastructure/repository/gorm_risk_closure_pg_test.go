@@ -20,7 +20,7 @@ import (
 
 type pgMembers []domain.OrganizationMember
 
-func (m pgMembers) ListMembers(context.Context, uuid.UUID) ([]domain.OrganizationMember, error) {
+func (m pgMembers) AllMembers(context.Context, uuid.UUID) ([]domain.OrganizationMember, error) {
 	return m, nil
 }
 
@@ -48,7 +48,7 @@ func TestRiskClosure_PG(t *testing.T) {
 
 	store := NewGormRiskClosureRepository(db)
 	member := func(id uuid.UUID, role domain.BusinessRoleKey) domain.OrganizationMember {
-		return domain.OrganizationMember{UserID: id, Role: domain.RoleUser, BusinessRole: role, IsActive: true, Status: domain.MembershipActive}
+		return domain.OrganizationMember{UserID: id, Role: domain.RoleUser, BusinessRole: role, IsActive: true, Status: domain.MembershipActive, User: &domain.User{ID: id, IsActive: true}}
 	}
 	uc := riskapp.NewTransitionRiskStateUseCase(NewGormRiskRepository(db), RunLifecycleTx(db, NewGormAuditChainRepository(db))).
 		WithMitigations(pgNoPlans{}).
@@ -97,4 +97,11 @@ func TestRiskClosure_PG(t *testing.T) {
 	require.NoError(t, db.Order("sequence").Find(&trail, "tenant_id = ?", tenant).Error)
 	require.Len(t, trail, 2)
 	require.Equal(t, "Doublon", trail[1].After["closure_reason"])
+
+	// Moved by the bulk store: the approval no longer describes the risk.
+	_, err = NewRiskBulkStore(db).ApplyBulk(ctx, tenant, []uuid.UUID{r.ID}, domain.BulkChange{Action: domain.BulkActionChangeStatus, Status: "mitigated"})
+	require.NoError(t, err)
+	req, err = store.Latest(ctx, tenant, r.ID)
+	require.NoError(t, err)
+	require.Equal(t, domain.ClosureSuperseded, req.Status)
 }

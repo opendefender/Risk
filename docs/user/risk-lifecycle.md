@@ -114,8 +114,8 @@ qu'on sache laquelle relancer.
 
 ### 4. `CLOSED` exige un traitement terminé, ou un motif et deux accords
 
-Un risque traité (`MITIGATED` ou `RESIDUAL_ACCEPTED`, sans mitigation en suspens) se
-clôture directement. Tout autre risque peut être clôturé plus tôt, parce que c'est un
+Un risque traité se clôture directement : `MITIGATED` avec au moins une mitigation terminée,
+ou `RESIDUAL_ACCEPTED`, et dans les deux cas sans mitigation en suspens. Tout autre risque peut être clôturé plus tôt, parce que c'est un
 doublon ou qu'il est sans objet, à ces conditions :
 
 1. Le responsable du risque ou le RSSI demande la clôture et donne le motif.
@@ -133,7 +133,8 @@ le risque clôturé et sont inscrits dans la piste d'audit.
 La même règle s'applique à `PATCH /risks/:id` et aux actions groupées : un statut
 « Traité » ou « Clôturé » y passe les mêmes contrôles. `POST /bulk-operations` refuse ces
 statuts. Une règle d'automatisation ne marque pas « Traité » un risque dont une mitigation
-est encore ouverte.
+est encore ouverte, ou dont toutes les mitigations ont été annulées. Un risque clos se rouvre
+avant tout changement de statut.
 
 ### Une garde non vérifiable **bloque**
 

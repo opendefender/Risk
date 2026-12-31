@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"reflect"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -28,6 +29,9 @@ type LifecycleTx interface {
 	// PendingClosure returns the pending closure request, or nil.
 	PendingClosure(ctx context.Context, tenantID, riskID uuid.UUID) (*domain.RiskClosureRequest, error)
 	SaveClosure(ctx context.Context, req *domain.RiskClosureRequest) error
+	// RetireClosures ends what was said about the state the risk leaves: a
+	// pending request is cancelled, an approved one is superseded.
+	RetireClosures(ctx context.Context, tenantID, riskID uuid.UUID, at time.Time) error
 	// AppendAudit must be the last call of the transaction: it takes the
 	// tenant's trail lock, held until the commit.
 	AppendAudit(ctx context.Context, e *domain.AuditEvent) error
@@ -130,11 +134,11 @@ func (uc *TransitionRiskStateUseCase) commit(ctx context.Context, ch lifecycleCh
 				return err
 			}
 
-			// A risk that moved leaves its pending closure request behind: the
-			// request was about the state it was in.
+			// A risk that moved leaves its closure requests behind: they were about
+			// the state it was in.
 			if ch.within == nil && r.State() != from {
 				step = "closure"
-				if err := cancelPendingClosure(ctx, tx, ch, r); err != nil {
+				if err := tx.RetireClosures(ctx, ch.tenantID, ch.riskID, r.UpdatedAt); err != nil {
 					return err
 				}
 			}
@@ -168,16 +172,6 @@ func (uc *TransitionRiskStateUseCase) commit(ctx context.Context, ch lifecycleCh
 		Msg("risk lifecycle change not saved")
 	// The cause stays in the log, it can quote the database.
 	return nil, domain.NewInternalError("risk lifecycle change was not saved")
-}
-
-func cancelPendingClosure(ctx context.Context, tx LifecycleTx, ch lifecycleChange, r *domain.Risk) error {
-	pending, err := tx.PendingClosure(ctx, ch.tenantID, ch.riskID)
-	if err != nil || pending == nil {
-		return err
-	}
-	at := r.UpdatedAt
-	pending.Status, pending.DecidedAt = domain.ClosureCancelled, &at
-	return tx.SaveClosure(ctx, pending)
 }
 
 // event is the trail entry of the change, r being the row after apply.

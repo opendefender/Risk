@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -72,6 +73,27 @@ func (t riskLifecycleTx) SaveClosure(ctx context.Context, req *domain.RiskClosur
 		return db.Create(req).Error
 	}
 	return updateInTenant(db, req.TenantID, req)
+}
+
+func (t riskLifecycleTx) RetireClosures(ctx context.Context, tenantID, riskID uuid.UUID, at time.Time) error {
+	return retireClosures(t.tx.WithContext(ctx), tenantID, []uuid.UUID{riskID}, at)
+}
+
+// retireClosures runs in the transaction that moves the risks, on every path
+// that changes their lifecycle state.
+func retireClosures(tx *gorm.DB, tenantID uuid.UUID, riskIDs []uuid.UUID, at time.Time) error {
+	if len(riskIDs) == 0 {
+		return nil
+	}
+	rows := func(status domain.ClosureRequestStatus) *gorm.DB {
+		return tx.Model(&domain.RiskClosureRequest{}).
+			Where("tenant_id = ? AND risk_id IN ? AND status = ?", tenantID, riskIDs, status)
+	}
+	if err := rows(domain.ClosurePending).
+		Updates(map[string]interface{}{"status": domain.ClosureCancelled, "decided_at": at}).Error; err != nil {
+		return err
+	}
+	return rows(domain.ClosureApproved).Update("status", domain.ClosureSuperseded).Error
 }
 
 func (t riskLifecycleTx) AppendAudit(ctx context.Context, e *domain.AuditEvent) error {

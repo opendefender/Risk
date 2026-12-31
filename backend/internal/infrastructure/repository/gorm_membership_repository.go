@@ -129,6 +129,19 @@ func (r *GormMembershipRepository) ListMembers(ctx context.Context, tenantID uui
 	return members, total, nil
 }
 
+// AllMembers returns every membership of the tenant, whatever its status. For
+// rules that must not miss anybody: ListMembers stops at one page (#1965).
+func (r *GormMembershipRepository) AllMembers(ctx context.Context, tenantID uuid.UUID) ([]domain.OrganizationMember, error) {
+	var members []domain.OrganizationMember
+	err := r.db.WithContext(ctx).
+		Where("organization_id = ?", tenantID).
+		Preload("User").
+		Preload("Profile.Permissions").
+		Order("joined_at ASC, id ASC").
+		Find(&members).Error
+	return members, err
+}
+
 // GetMember returns the membership of userID in tenantID, or nil if there is
 // none. A missing membership is nil, not an error: "this user is not a member
 // here" is an answer, and the caller decides what status it deserves.

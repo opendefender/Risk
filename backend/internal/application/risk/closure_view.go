@@ -115,7 +115,7 @@ func (uc *TransitionRiskStateUseCase) Closure(ctx context.Context, tenantID, ris
 
 func (uc *TransitionRiskStateUseCase) requestView(ctx context.Context, tenantID uuid.UUID, req *domain.RiskClosureRequest) (*ClosureRequestView, error) {
 	// Everyone, not only the eligible: who approved may have left since.
-	rows, err := uc.members.ListMembers(ctx, tenantID)
+	rows, err := uc.members.AllMembers(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}

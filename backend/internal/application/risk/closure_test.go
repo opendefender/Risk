@@ -30,7 +30,7 @@ func (r *stateRepo) Latest(_ context.Context, tenantID, riskID uuid.UUID) (*doma
 
 type fakeMembers struct{ rows []domain.OrganizationMember }
 
-func (f *fakeMembers) ListMembers(context.Context, uuid.UUID) ([]domain.OrganizationMember, error) {
+func (f *fakeMembers) AllMembers(context.Context, uuid.UUID) ([]domain.OrganizationMember, error) {
 	return f.rows, nil
 }
 
@@ -38,7 +38,7 @@ func (f *fakeMembers) add(name string, role domain.BusinessRoleKey) uuid.UUID {
 	id := uuid.New()
 	f.rows = append(f.rows, domain.OrganizationMember{
 		UserID: id, Role: domain.RoleUser, BusinessRole: role, IsActive: true,
-		Status: domain.MembershipActive, User: &domain.User{ID: id, FullName: name},
+		Status: domain.MembershipActive, User: &domain.User{ID: id, FullName: name, IsActive: true},
 	})
 	return id
 }
@@ -376,4 +376,61 @@ func TestCheckResolved(t *testing.T) {
 	require.NoError(t, f.uc.CheckResolved(ctx, f.tenant, f.risk))
 	f.plans.plans = nil
 	require.NoError(t, f.uc.CheckResolved(ctx, f.tenant, f.risk))
+}
+
+// Cancelling every mitigation treats nothing: a mitigated risk left without a
+// finished one needs both agreements again.
+func TestClosure_MitigatedWithNothingFinishedIsNotTreated(t *testing.T) {
+	justified := MitigationSnapshot{Ref: "MIT-C", Status: domain.MitigationCancelled, CancelReason: "Actif retiré"}
+	for name, plans := range map[string][]MitigationSnapshot{"all cancelled": {justified}, "none left": nil} {
+		f := newClosureFixture(domain.StateMitigated)
+		f.plans.plans = plans
+		_, err := f.uc.Execute(context.Background(), f.tenant, f.risk, TransitionRiskStateInput{To: domain.StateClosed, Actor: f.bystdr})
+		require.ErrorIs(t, err, domain.ErrValidation, name)
+		f.stillOpen(t)
+	}
+	f := newClosureFixture(domain.StateInTreatment)
+	f.plans.plans = []MitigationSnapshot{justified}
+	require.ErrorIs(t, f.uc.CheckResolved(context.Background(), f.tenant, f.risk), domain.ErrValidation)
+}
+
+func TestClosureView_ForgetsTheApprovalOfAnEarlierClosure(t *testing.T) {
+	f := newClosureFixture(domain.StateInTreatment)
+	ctx := context.Background()
+	req, err := f.request(f.owner, "Doublon", nil)
+	require.NoError(t, err)
+	_, err = f.decide(f.ciso, req.Request.ID, ClosureApprove)
+	require.NoError(t, err)
+	view, err := f.uc.Closure(ctx, f.tenant, f.risk, f.owner, "fr")
+	require.NoError(t, err)
+	require.NotNil(t, view.Request)
+
+	f.plans.plans = []MitigationSnapshot{donePlan()}
+	for _, to := range []domain.RiskState{domain.StateReopened, domain.StateInTreatment, domain.StateMitigated, domain.StateClosed} {
+		_, err = f.uc.Execute(ctx, f.tenant, f.risk, TransitionRiskStateInput{To: to, Actor: f.owner})
+		require.NoError(t, err, to)
+	}
+	view, err = f.uc.Closure(ctx, f.tenant, f.risk, f.owner, "fr")
+	require.NoError(t, err)
+	require.Nil(t, view.Request, "this closure was not made by two agreements")
+	require.Equal(t, domain.ClosureSuperseded, f.repo.closures[0].Status)
+}
+
+// An account that cannot sign in agrees to nothing.
+func TestRequestClosure_DisabledAccountsDoNotCount(t *testing.T) {
+	f := newClosureFixture(domain.StateInTreatment)
+	f.members.rows[1].User.IsActive = false // the CISO
+	_, err := f.request(f.owner, "Doublon", nil)
+	require.ErrorIs(t, err, domain.ErrValidation)
+	require.Contains(t, domain.MessageFromError(err), "RSSI")
+}
+
+// A closed risk is reopened first: PATCH and the bulk routes do not skip it.
+func TestStatusWrites_AClosedRiskIsReopenedFirst(t *testing.T) {
+	f := newClosureFixture(domain.StateClosed)
+	f.plans.plans = []MitigationSnapshot{donePlan()}
+	mitigated := domain.RiskMitigated
+	_, err := NewUpdateRiskUseCase(f.repo).WithStatusGate(f.uc).Execute(context.Background(), f.tenant, f.risk, UpdateRiskInput{Status: &mitigated})
+	require.ErrorIs(t, err, domain.ErrValidation)
+	require.ErrorIs(t, f.uc.CheckBulkStatus(context.Background(), f.tenant, []uuid.UUID{f.risk}, mitigated, "fr"), domain.ErrValidation)
 }

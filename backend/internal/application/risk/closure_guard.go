@@ -22,9 +22,10 @@ type ClosureStore interface {
 	Latest(ctx context.Context, tenantID, riskID uuid.UUID) (*domain.RiskClosureRequest, error)
 }
 
-// MemberDirectory lists the members of a tenant with their user and profile.
+// MemberDirectory lists every member of a tenant with their user and profile.
+// A partial list would let the rule miss the owner or a CISO.
 type MemberDirectory interface {
-	ListMembers(ctx context.Context, tenantID uuid.UUID) ([]domain.OrganizationMember, error)
+	AllMembers(ctx context.Context, tenantID uuid.UUID) ([]domain.OrganizationMember, error)
 }
 
 // WithClosures attaches what the closure of an untreated risk needs. Without
@@ -93,7 +94,21 @@ func treated(state domain.RiskState, plans []MitigationSnapshot) bool {
 	if state != domain.StateMitigated && state != domain.StateResidualAccepted {
 		return false
 	}
+	if state == domain.StateMitigated && !anyFinished(plans) {
+		return false
+	}
 	return unsettledReason(plans, false) == ""
+}
+
+// anyFinished reports that a mitigation was carried out. Cancelling them all
+// treats nothing.
+func anyFinished(plans []MitigationSnapshot) bool {
+	for _, p := range plans {
+		if p.Active && p.progress() == 100 {
+			return true
+		}
+	}
+	return false
 }
 
 func (uc *TransitionRiskStateUseCase) isTreated(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) (bool, error) {
@@ -123,6 +138,11 @@ func (uc *TransitionRiskStateUseCase) CheckStatusWrite(ctx context.Context, tena
 	if r.State() == target {
 		return nil
 	}
+	if r.State().IsTerminal() {
+		return domain.NewValidationError(pick(isEN(locale),
+			"Ce risque est clos. Rouvrez-le avant de changer son statut.",
+			"This risk is closed. Reopen it before changing its status."))
+	}
 	_, reason, err := uc.evaluate(ctx, tenantID, r, target, locale)
 	if err != nil {
 		return err
@@ -146,6 +166,9 @@ func (uc *TransitionRiskStateUseCase) CheckResolved(ctx context.Context, tenantI
 	}
 	if reason := unsettledReason(plans, true); reason != "" {
 		return domain.NewValidationError(reason)
+	}
+	if len(plans) > 0 && !anyFinished(plans) {
+		return domain.NewValidationError("Every mitigation of this risk was cancelled: none was carried out.")
 	}
 	return nil
 }

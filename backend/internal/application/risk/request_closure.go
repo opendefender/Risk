@@ -52,27 +52,25 @@ func conflict(reason, msg string) error {
 	return &domain.AppError{Err: domain.ErrConflict, Reason: reason, Message: msg, Code: http.StatusConflict}
 }
 
-// closureParties resolves who may agree. Only active members holding
+// closureParties resolves who may agree. Only active accounts holding
 // risks:update count: the others could not act on the request.
 func (uc *TransitionRiskStateUseCase) closureParties(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) (domain.ClosureParties, error) {
 	p := domain.ClosureParties{OwnerID: r.OwnerID}
 	if uc.members == nil || uc.closures == nil {
 		return p, errClosuresUnavailable
 	}
-	rows, err := uc.members.ListMembers(ctx, tenantID)
+	rows, err := uc.members.AllMembers(ctx, tenantID)
 	if err != nil {
 		return p, err
 	}
 	for i := range rows {
 		m := &rows[i]
-		if !m.IsActive || m.EffectiveStatus() != domain.MembershipActive || !mayUpdateRisks(m) {
+		if m.User == nil || !m.User.IsActive || !m.IsActive || m.EffectiveStatus() != domain.MembershipActive || !mayUpdateRisks(m) {
 			continue
 		}
-		name := ""
-		if m.User != nil {
-			if name = strings.TrimSpace(m.User.FullName); name == "" {
-				name = m.User.Email
-			}
+		name := strings.TrimSpace(m.User.FullName)
+		if name == "" {
+			name = m.User.Email
 		}
 		p.Members = append(p.Members, domain.ClosureMember{
 			UserID: m.UserID, Name: name, IsCISO: m.BusinessRole == domain.BusinessRoleRSSI,

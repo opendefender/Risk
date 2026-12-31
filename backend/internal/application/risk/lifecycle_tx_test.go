@@ -44,6 +44,24 @@ func (f *fakeLifecycleTx) SaveClosure(_ context.Context, req *domain.RiskClosure
 	return nil
 }
 
+func (f *fakeLifecycleTx) RetireClosures(_ context.Context, tenantID, riskID uuid.UUID, at time.Time) error {
+	for _, c := range f.repo.closures {
+		if c.TenantID != tenantID || c.RiskID != riskID {
+			continue
+		}
+		switch c.Status {
+		case domain.ClosurePending:
+			c.Status, c.DecidedAt = domain.ClosureCancelled, &at
+		case domain.ClosureApproved:
+			c.Status = domain.ClosureSuperseded
+		default:
+			continue
+		}
+		f.saved = append(f.saved, c)
+	}
+	return nil
+}
+
 func (f *fakeLifecycleTx) GetForUpdate(ctx context.Context, riskID, tenantID uuid.UUID) (*domain.Risk, error) {
 	if f.repo.beforeLock != nil {
 		f.repo.beforeLock(f.repo.risk)
