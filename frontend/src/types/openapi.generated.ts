@@ -6060,7 +6060,7 @@ export interface components {
                  * @description Active risks with a loss amount (SLE, fines, data-loss, other direct cost or the downtime pair) and an annual frequency. Present only with the financial-quantification entitlement.
                  */
                 quantified_risks?: number;
-                /** @description Display currency and rate. Present only with the financial-quantification entitlement. */
+                /** @description The organisation's display currency and rate, on every plan. */
                 fx?: components["schemas"]["FXReference"];
             };
         };

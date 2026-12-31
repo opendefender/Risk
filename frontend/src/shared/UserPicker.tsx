@@ -27,6 +27,9 @@ import {
   type OwnershipRole,
 } from '../services/ownershipService';
 import { useUIStore } from '../store/uiStore';
+import { UserAvatar } from './UserAvatar';
+import { resolvePerson } from './people/people';
+import { useDirectory } from './people/useDirectory';
 
 interface UserPickerProps {
   /** Currently selected user id, or null when the slot is empty. */
@@ -51,29 +54,6 @@ interface UserPickerProps {
   /** Compact trigger for row menus and table cells. */
   size?: 'sm' | 'md';
   className?: string;
-}
-
-function initialsFrom(email: string): string {
-  const name = email.split('@')[0] ?? '';
-  const parts = name.split(/[._-]+/).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return name.slice(0, 2).toUpperCase() || '?';
-}
-
-// The neutral initials disc UserAvatar uses. It was a per-user tint drawn from
-// the risk scale, with primary text on the full-strength colour: 2.57:1 on
-// --medium in light, 1.29:1 in dark (axe, #793). It also put a "critical" red
-// behind some people's initials.
-function AvatarDot({ initials, size = 24 }: { initials: string; size?: number }) {
-  return (
-    <span
-      className="inline-flex items-center justify-center rounded-full border border-border-default bg-surface-3 font-medium text-fg-secondary shrink-0"
-      style={{ width: size, height: size, fontSize: size * 0.42 }}
-      aria-hidden
-    >
-      {initials}
-    </span>
-  );
 }
 
 export function UserPicker({
@@ -173,9 +153,14 @@ export function UserPicker({
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
 
-  const selected = useMemo(() => users.find((u) => u.user_id === value), [users, value]);
-  const triggerLabel = selected?.full_name || selected?.email || currentEmail || '';
-  const triggerInitials = selected?.initials || (currentEmail ? initialsFrom(currentEmail) : '');
+  // The directory names the current person before the panel is ever opened.
+  const { members } = useDirectory();
+  const selected = useMemo(
+    () =>
+      value ? resolvePerson([...users, ...members], { id: value, email: currentEmail }) : null,
+    [users, members, value, currentEmail],
+  );
+  const triggerLabel = selected?.name || currentEmail || '';
 
   const commit = (userId: string | null) => {
     if (userId !== value) onChange(userId);
@@ -216,8 +201,15 @@ export function UserPicker({
         aria-label={`${roleLabel[lang === 'fr' ? 'fr' : 'en']}${triggerLabel ? ` : ${triggerLabel}` : ''}`}
         className={`flex w-full items-center gap-2 rounded-2xl border border-border bg-elevated ${pad} text-left text-ink transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       >
-        {value && triggerInitials ? (
-          <AvatarDot initials={triggerInitials} size={size === 'sm' ? 20 : 24} />
+        {selected ? (
+          <span key={selected.id} className="or-people-pop inline-flex">
+            <UserAvatar
+              userId={selected.id}
+              name={selected.name}
+              hasAvatar={selected.hasAvatar}
+              size={size === 'sm' ? 20 : 24}
+            />
+          </span>
         ) : (
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-border text-ink-muted shrink-0">
             <Users size={12} />
@@ -306,7 +298,12 @@ export function UserPicker({
                         i === activeIndex ? 'bg-app' : ''
                       }`}
                     >
-                      <AvatarDot initials={u.initials} />
+                      <UserAvatar
+                        userId={u.user_id}
+                        name={u.full_name || u.email}
+                        hasAvatar={u.has_avatar}
+                        size={24}
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] text-ink">
                           {u.full_name || u.email}

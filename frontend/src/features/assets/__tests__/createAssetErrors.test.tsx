@@ -6,6 +6,7 @@
 // the dialog, on the field when it can be named, and the input is kept.
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
@@ -51,7 +52,11 @@ function badRequest(message: string): AxiosError {
 
 async function fillNameAndCategory(onClose = vi.fn()) {
   const user = userEvent.setup();
-  render(<CreateAssetModal isOpen onClose={onClose} />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CreateAssetModal isOpen onClose={onClose} />
+    </QueryClientProvider>,
+  );
   await user.type(screen.getByPlaceholderText('Production-DB-01'), 'DB-01');
   // One type field (#1868): choosing Database selects the database schema.
   await user.selectOptions(

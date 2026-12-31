@@ -160,7 +160,7 @@
       "subtitle": "Il sera ajouté au registre avec le statut « Ouvert ».",
       "titleLabel": "Intitulé",
       "titlePlaceholder": "Ex. Compromission de la messagerie de la direction",
-      "ownerLabel": "Propriétaire",
+      "ownerLabel": "Responsable",
       "ownerNone": "Non assigné",
       "descriptionLabel": "Description",
       "optional": "facultatif",
@@ -1080,7 +1080,8 @@
       "attNone": "Rien d'urgent sur les fournisseurs affichés.",
       "close": "Fermer",
       "noMatch": "Aucun fournisseur ne correspond à cette recherche."
-    }
+    },
+    "nameLabel": "Nom du fournisseur"
   },
   "vendorQuestionnaire": {
     "pageTitle": "Questionnaire de sécurité",
@@ -1784,7 +1785,17 @@
     "retry": "Réessayer",
     "empty": "Rien encore. Ce qui est fait dans l'organisation apparaît ici.",
     "emptyFiltered": "Rien dans cette catégorie pour l'instant.",
-    "showAll": "Tout afficher"
+    "showAll": "Tout afficher",
+    "nounUnnamed": {
+      "risk": "un risque",
+      "incident": "un incident",
+      "vulnerability": "une vulnérabilité",
+      "mitigation": "une mitigation",
+      "evidence": "une preuve",
+      "compliance": "un élément de conformité",
+      "report": "un rapport",
+      "asset": "un actif"
+    }
   },
   "inventory": {
     "title": "Inventaire",
@@ -2635,7 +2646,7 @@
     "filter": {
       "bands": "Niveau",
       "status": "Statut",
-      "owner": "Propriétaire",
+      "owner": "Responsable",
       "allStatuses": "Tous les statuts",
       "allOwners": "Tous les propriétaires",
       "reset": "Réinitialiser"
@@ -2822,7 +2833,7 @@
       "inherentAle": "ALE inhérente",
       "residualScore": "Score P×I×C résiduel",
       "status": "Statut",
-      "owner": "Propriétaire",
+      "owner": "Responsable",
       "unassigned": "Non assigné",
       "statusSet": "Statut : {status}",
       "ownerSet": "Propriétaire mis à jour",
@@ -3427,6 +3438,16 @@
       "url": "URL",
       "email": "Adresse e-mail",
       "string_list": "Liste de valeurs"
+    }
+  },
+  "people": {
+    "group": "{count} personnes : {names}",
+    "suggestions": "Membres",
+    "role": {
+      "owner": "Responsable",
+      "assignee": "Exécutant",
+      "reviewer": "Validateur",
+      "reporter": "Déclarant"
     }
   },
   "impact": {

@@ -129,6 +129,18 @@
      (measured 6.49:1). */
   --accent-solid: #2547f0;
 
+  /* Profile colours (#1949): the disc of an account without a picture, under
+     --fg-on-solid. The same in both themes, so a person keeps their colour, and
+     clear of the red, orange, yellow and green that mean a severity or a state. */
+  --profile-1: #3557d6;
+  --profile-2: #0f7285;
+  --profile-3: #7443cf;
+  --profile-4: #a03a86;
+  --profile-5: #52607a;
+  --profile-6: #1b6fb3;
+  --profile-7: #7d5468;
+  --profile-8: #5a4fa8;
+
   /* Focus ring. Theme-scoped: a hue bright enough to read on a dark canvas is
      by construction too light to read on a pale one. */
   --focus-ring-color: var(--accent);
@@ -306,6 +318,16 @@
   --accent-400: #2547f0;
   --accent-500: #1b3ae0;
   --accent-solid: #1b3ae0;
+
+  /* Profile colours: the same values as in the dark block, on purpose. */
+  --profile-1: #3557d6;
+  --profile-2: #0f7285;
+  --profile-3: #7443cf;
+  --profile-4: #a03a86;
+  --profile-5: #52607a;
+  --profile-6: #1b6fb3;
+  --profile-7: #7d5468;
+  --profile-8: #5a4fa8;
 
   /* See the dark block. */
   --focus-ring-color: var(--accent);

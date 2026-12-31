@@ -114,10 +114,13 @@ beforeEach(() => {
 
 describe('#905 — wording helpers', () => {
   it('builds the phrase from the verb, the domain and status changes', () => {
-    expect(phraseKeys(ev({ domain: 'risk' }))).toEqual({
+    expect(phraseKeys(ev({ domain: 'risk', object: 'Rançongiciel' }))).toEqual({
       verb: 'activity.verb.create',
       noun: 'activity.noun.risk',
     });
+    expect(phraseKeys(ev({ domain: 'risk', object: undefined })).noun).toBe(
+      'activity.nounUnnamed.risk',
+    );
     expect(
       phraseKeys(ev({ kind: 'update', domain: 'risk', changes: [{ field: 'status' }] })),
     ).toEqual({

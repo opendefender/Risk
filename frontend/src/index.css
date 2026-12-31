@@ -1148,3 +1148,77 @@ html.vt-theme::view-transition-new(root) {
     animation: none !important;
   }
 }
+
+/* People on an item (#1949). The bubbles overlap by an eighth, which leaves the
+   initials whole; they land one after
+   the other, then part on hover or focus. The outer slot carries the parting and
+   the inner bubble the landing and the lift, so the two never fight. */
+@layer components {
+  .or-people {
+    display: inline-flex;
+    vertical-align: middle;
+    border-radius: 999px;
+  }
+  .or-people-slot {
+    display: inline-flex;
+    position: relative;
+    transition: transform var(--dur-panel) var(--ease-window-back);
+  }
+  .or-people-slot + .or-people-slot {
+    margin-left: calc(var(--bubble) / -8);
+  }
+  .or-people-bubble {
+    display: inline-flex;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px var(--surface-1);
+    transition: transform var(--dur-panel) var(--ease-window-back);
+  }
+  .or-people-more {
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-3);
+    color: var(--fg-secondary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .or-people-bubble {
+      animation: or-people-land var(--dur-window) var(--ease-window) backwards;
+      animation-delay: calc(var(--i) * 45ms);
+    }
+    .or-people-pop {
+      animation: or-people-pop var(--dur-panel) var(--ease-window) backwards;
+    }
+    .or-people-list {
+      transform-origin: top;
+      animation: or-people-list 200ms var(--ease-glide) backwards;
+    }
+    .or-people:is(:hover, :focus-visible) .or-people-slot {
+      z-index: 1;
+      transform: translateX(calc(var(--i) * var(--bubble) / 4));
+    }
+    .or-people-slot:hover > .or-people-bubble {
+      transform: translateY(-3px) scale(1.12);
+    }
+  }
+}
+
+@keyframes or-people-land {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--bubble) / -1.5)) scale(0.5);
+  }
+}
+@keyframes or-people-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes or-people-list {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}

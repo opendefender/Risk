@@ -41,6 +41,7 @@ import { bandTextColor } from '../../services/scoreService';
 import { ownershipPatch, type Assignee } from '../../services/ownershipService';
 import { mappingHref, mappingLabel } from '../../services/taxonomyService';
 import { millions } from '../financial/money';
+import { UserAvatar } from '../../shared/UserAvatar';
 import { memberName } from './riskMembers';
 import { TabLabel } from './RegisterToolbar';
 import { LevelPicker } from './LevelPicker';
@@ -440,7 +441,13 @@ function Overview({
   }));
   const ownerOptions: ListboxOption[] = [
     { value: NO_OWNER, label: t('riskRegister.drawer.unassigned') },
-    ...members.map((m) => ({ value: m.user_id, label: memberName(m) })),
+    ...members.map((m) => ({
+      value: m.user_id,
+      label: memberName(m),
+      leading: (
+        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
+      ),
+    })),
   ];
 
   const review = reviewState(r.nextReviewAt, r.statusValue, now);
