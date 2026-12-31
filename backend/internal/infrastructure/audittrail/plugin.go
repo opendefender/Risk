@@ -12,6 +12,8 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+	"gorm.io/gorm/schema"
 
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
@@ -32,6 +34,8 @@ import (
 //     domain path). Batch and pure-map Updates() are journaled with an empty
 //     before (we can't reliably reflect them); those flows should use the
 //     explicit Recorder when a diff matters.
+//   - A delete is journaled from the rows it matched, read just before it runs,
+//     one observation per row. The struct handed to Delete is usually empty.
 //   - The plugin is strictly best-effort: any panic or write error is swallowed
 //     so an audit failure can never break the underlying business write.
 type Plugin struct {
@@ -67,6 +71,9 @@ func (p *Plugin) Initialize(db *gorm.DB) error {
 		return err
 	}
 	if err := db.Callback().Update().After("gorm:update").Register("audittrail:after_update", p.afterUpdate); err != nil {
+		return err
+	}
+	if err := db.Callback().Delete().Before("gorm:delete").Register("audittrail:before_delete", p.beforeDelete); err != nil {
 		return err
 	}
 	if err := db.Callback().Delete().After("gorm:delete").Register("audittrail:after_delete", p.afterDelete); err != nil {
@@ -155,15 +162,90 @@ func (p *Plugin) afterUpdate(db *gorm.DB) {
 	}
 }
 
-func (p *Plugin) afterDelete(db *gorm.DB) {
+// beforeDelete reads the rows the delete is about to remove. Repositories delete
+// with a WHERE on an empty struct, so the statement itself does not know what
+// goes: snapshotting it journaled an all-zero id and empty values (#1968).
+func (p *Plugin) beforeDelete(db *gorm.DB) {
 	defer recoverSilently()
-	if !p.shouldAudit(db) {
+	if !p.shouldAudit(db) || db.DryRun || !canNameTenant(db) {
 		return
 	}
+	// Same construction as beforeUpdate, for the same reasons: a fresh statement,
+	// and the delete's own WHERE, which holds the tenant filter.
+	tx := tenantguard.CrossTenant(db, "audit pre-image, restricted by the WHERE of the already-guarded delete").
+		Session(&gorm.Session{NewDB: true, SkipHooks: true})
+	restricted := false
+	if where, ok := db.Statement.Clauses["WHERE"]; ok && where.Expression != nil {
+		tx = tx.Clauses(where.Expression)
+		restricted = true
+	}
+	for _, in := range primaryKeyConditions(db) {
+		tx = tx.Clauses(clause.Where{Exprs: []clause.Expression{in}})
+		restricted = true
+	}
+	if !restricted && !db.AllowGlobalUpdate {
+		return // GORM refuses this delete: ErrMissingWhereClause.
+	}
+	if db.Statement.Unscoped {
+		tx = tx.Unscoped()
+	}
+	rows := reflect.New(reflect.SliceOf(db.Statement.Schema.ModelType))
+	if err := tx.Find(rows.Interface()).Error; err != nil {
+		monitoring.RecordAuditWriteFailure(monitoring.AuditTrailEvents, monitoring.AuditSourceGormHook, err)
+		return
+	}
+	snaps := make([]domain.JSONMap, 0, rows.Elem().Len())
+	for i := 0; i < rows.Elem().Len(); i++ {
+		if m := toJSONMap(rows.Elem().Index(i)); m != nil {
+			snaps = append(snaps, m)
+		}
+	}
+	db.InstanceSet("audittrail:deleted", snaps)
+}
+
+func (p *Plugin) afterDelete(db *gorm.DB) {
+	defer recoverSilently()
+	// A delete that matched no row deleted nothing.
+	if !p.shouldAudit(db) || db.Statement.RowsAffected == 0 {
+		return
+	}
+	v, _ := db.InstanceGet("audittrail:deleted")
+	snaps, _ := v.([]domain.JSONMap)
 	entityType := auditEntityType(db)
-	for _, snap := range snapshotRecords(db) {
+	for _, snap := range snaps {
 		p.record(db, domain.AuditActionDelete, entityType, snap, snap, nil)
 	}
+}
+
+// primaryKeyConditions is what GORM's delete adds to the WHERE from the ids set
+// on the value and on the Model, when there are any.
+func primaryKeyConditions(db *gorm.DB) []clause.Expression {
+	stmt := db.Statement
+	values := []reflect.Value{stmt.ReflectValue}
+	if stmt.ReflectValue.CanAddr() && stmt.Dest != stmt.Model && stmt.Model != nil {
+		values = append(values, reflect.ValueOf(stmt.Model))
+	}
+	var out []clause.Expression
+	for _, v := range values {
+		_, ids := schema.GetIdentityFieldValuesMap(stmt.Context, v, stmt.Schema.PrimaryFields)
+		column, in := schema.ToQueryValues(clause.CurrentTable, stmt.Schema.PrimaryFieldDBNames, ids)
+		if len(in) > 0 {
+			out = append(out, clause.IN{Column: column, Values: in})
+		}
+	}
+	return out
+}
+
+// canNameTenant reports whether an entry could be attributed at all: record
+// drops a tenant-less mutation. The global purge of expired password resets is
+// one, and must not load every row it removes for nothing.
+func canNameTenant(db *gorm.DB) bool {
+	fields := db.Statement.Schema.FieldsByDBName
+	if fields["tenant_id"] != nil || fields["organization_id"] != nil {
+		return true
+	}
+	actor, _ := ActorFromContext(db.Statement.Context)
+	return actor.TenantID != uuid.Nil
 }
 
 // --- core --------------------------------------------------------------------
