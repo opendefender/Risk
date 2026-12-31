@@ -199,7 +199,7 @@ describe('IncidentDrawer — post-mortem entry points (#1937, #1941)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Mise à jour échouée', {
+      expect(toastError).toHaveBeenCalledWith('L’incident n’a pas pu être mis à jour. Réessayez.', {
         description: putIncidentRefusal,
       }),
     );
@@ -256,7 +256,7 @@ describe('WarRoom — closing a critical incident (#1937)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Clore$/ }));
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Clôture échouée', {
+      expect(toastError).toHaveBeenCalledWith('L’incident n’a pas pu être clos. Réessayez.', {
         description: putIncidentRefusal,
       }),
     );

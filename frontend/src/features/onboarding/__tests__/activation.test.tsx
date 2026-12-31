@@ -17,7 +17,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { OnboardingChecklist } from '../OnboardingChecklist';
+import { ActionQueue } from '../../dashboard/console/ActionQueue';
 import { useUIStore } from '../../../store/uiStore';
 import { nextActionableStep } from '../useActivation';
 import {
@@ -45,6 +45,14 @@ vi.mock('../../../services/activationService', async () => {
       getSuggestions: vi.fn(),
     },
   };
+});
+
+// The rows are rendered by the dashboard queue; its MFA source has nothing to ask.
+vi.mock('../../auth/mfaPolicyService', async () => {
+  const actual = await vi.importActual<typeof import('../../auth/mfaPolicyService')>(
+    '../../auth/mfaPolicyService',
+  );
+  return { ...actual, fetchMFAStatus: () => Promise.resolve({ state: 'configured' }) };
 });
 
 const confetti = vi.fn();
@@ -85,7 +93,7 @@ function renderChecklist() {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <OnboardingChecklist />
+        <ActionQueue />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -132,8 +140,9 @@ describe('OnboardingChecklist — renders server state only', () => {
     );
 
     renderChecklist();
+    await openSteps();
 
-    const done = await screen.findByTestId('activation-step-first_risk');
+    const done = screen.getByTestId('activation-step-first_risk');
     expect(done).toHaveAttribute('data-completed', 'true');
 
     // THE regression: completing one step must not tick a second row.
@@ -147,21 +156,26 @@ describe('OnboardingChecklist — renders server state only', () => {
   it('hides itself when everything is done, without storing a dismissal', async () => {
     getState.mockResolvedValue(state([step({ completed: true, completed_at: 'x' })]));
     const { container } = renderChecklist();
+    await waitFor(() => expect(getState).toHaveBeenCalled());
     await waitFor(() => expect(container.querySelector('section')).toBeNull());
     // Nothing client-side decides visibility — completion is a server fact.
     expect(localStorage.getItem('openrisk-onboarding')).toBeNull();
   });
 
-  it('stays silent when the endpoint fails rather than showing an error banner', async () => {
+  it('says on the queue what failed, without raising an alert', async () => {
     getState.mockRejectedValue(new Error('boom'));
-    const { container } = renderChecklist();
-    await waitFor(() => expect(container.querySelector('section')).toBeNull());
+    renderChecklist();
+    const line = await screen.findByTestId('dash-queue-error');
+    expect(line).toHaveTextContent('la prise en main');
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByTestId('checklist-next-step')).toBeNull();
   });
 });
 
-// #1848: past 5 of 7, the card folds to one row so the overview is back on the
-// first screen.
+async function openSteps() {
+  fireEvent.click(await screen.findByTestId('checklist-toggle'));
+}
+
 function sevenSteps(doneCount: number): ActivationStep[] {
   return Array.from({ length: 7 }, (_, i) =>
     step({
@@ -176,41 +190,35 @@ function sevenSteps(doneCount: number): ActivationStep[] {
   );
 }
 
-describe('OnboardingChecklist — folds once most steps are done (#1848)', () => {
-  it('stays unfolded below 5/7, with every row and no toggle', async () => {
-    getState.mockResolvedValue(state(sevenSteps(4)));
-    renderChecklist();
-    await screen.findByTestId('activation-step-s1');
-    expect(screen.getAllByTestId(/^activation-step-/)).toHaveLength(7);
-    expect(screen.queryByTestId('checklist-toggle')).toBeNull();
-    expect(screen.queryByTestId('checklist-next-step')).toBeNull();
-  });
-
-  it('opens folded at 5/7: no step rows, the next step and its link instead', async () => {
-    getState.mockResolvedValue(state(sevenSteps(5)));
+describe('OnboardingChecklist — one row, the seven steps on request (#1848, #1333)', () => {
+  it.each([2, 6])('is folded at %i/7, with the next step and its progress', async (doneCount) => {
+    getState.mockResolvedValue(state(sevenSteps(doneCount)));
     renderChecklist();
     const next = await screen.findByTestId('checklist-next-step');
     expect(screen.queryAllByTestId(/^activation-step-/)).toHaveLength(0);
-    expect(next).toHaveTextContent('Étape 6');
-    expect(screen.getByText('5/7')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Commencer/ })).toBeInTheDocument();
+    expect(next).toHaveTextContent(`Étape ${doneCount + 1}`);
+    expect(screen.getByText(`${doneCount}/7`)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      String(Math.round((doneCount / 7) * 100)),
+    );
+    expect(screen.getByRole('button', { name: 'Commencer' })).toBeInTheDocument();
   });
 
-  it("sends the folded card's call to action to the next step's deep link", async () => {
+  it("sends the row's action to the next step's deep link", async () => {
     getState.mockResolvedValue(state(sevenSteps(5)));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={['/']}>
           <Routes>
-            <Route path="/" element={<OnboardingChecklist />} />
+            <Route path="/" element={<ActionQueue />} />
             <Route path="/step-6" element={<div>arrived at step 6</div>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: /Commencer/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Commencer' }));
     expect(await screen.findByText('arrived at step 6')).toBeInTheDocument();
   });
 
@@ -219,41 +227,37 @@ describe('OnboardingChecklist — folds once most steps are done (#1848)', () =>
     try {
       getState.mockResolvedValue(state(sevenSteps(5)));
       renderChecklist();
-      const toggle = await screen.findByTestId('checklist-toggle');
-      expect(toggle).toHaveTextContent('Show steps');
-      fireEvent.click(toggle);
-      expect(toggle).toHaveTextContent('Collapse');
+      expect(await screen.findByTestId('checklist-toggle')).toHaveTextContent('All 7 steps');
     } finally {
       useUIStore.setState({ lang: 'fr' });
     }
   });
 
   it('unfolds and folds again from an accessible toggle', async () => {
-    getState.mockResolvedValue(state(sevenSteps(6)));
+    getState.mockResolvedValue(state(sevenSteps(2)));
     renderChecklist();
     const toggle = await screen.findByTestId('checklist-toggle');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).toHaveTextContent('Afficher les étapes');
+    expect(toggle).toHaveTextContent('Les 7 étapes');
     const controlled = toggle.getAttribute('aria-controls');
-    expect(controlled).toBeTruthy();
     expect(document.getElementById(controlled as string)).not.toBeNull();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveTextContent('Replier');
     expect(screen.getAllByTestId(/^activation-step-/)).toHaveLength(7);
-    expect(screen.queryByTestId('checklist-next-step')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Revoir la visite guidée' })).toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryAllByTestId(/^activation-step-/)).toHaveLength(0);
   });
 
-  it('keeps the close button working while folded', async () => {
+  it('hides the list from its close button, and remembers it', async () => {
     getState.mockResolvedValue(state(sevenSteps(5)));
     const { container } = renderChecklist();
     fireEvent.click(await screen.findByTestId('checklist-close'));
     await waitFor(() => expect(container.querySelector('section')).toBeNull());
+    expect(useUIStore.getState().checklistHidden).toBe(true);
     // The preference lives in the shared UI store; reset it for the next test.
     useUIStore.setState({ checklistHidden: false });
   });
@@ -296,7 +300,7 @@ describe('celebration — server-driven and idempotent', () => {
 
     renderChecklist();
 
-    await screen.findByTestId('activation-step-first_risk');
+    await screen.findByTestId('checklist-next-step');
     expect(confetti).not.toHaveBeenCalled();
     expect(markCelebrated).not.toHaveBeenCalled();
   });

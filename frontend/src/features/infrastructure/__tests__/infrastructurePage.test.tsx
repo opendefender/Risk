@@ -313,18 +313,18 @@ describe('InfrastructurePage', () => {
     expect(screen.queryByRole('button', { name: /Prod AWS · Ouvrir/ })).not.toBeInTheDocument();
   });
 
-  it('keeps the provider cards, schedule and agent deployment', async () => {
+  it('adds a source from the menu, and keeps the schedule and agent deployment', async () => {
     const user = userEvent.setup();
     renderPage();
-    const list = section('Configurations de scan');
+    const list = section('Sources');
     await within(list).findByText('DMZ');
     expect(within(list).getByText('Quotidien')).toBeInTheDocument();
 
     await user.click(within(list).getByRole('button', { name: 'Déployer un agent' }));
     expect(screen.getByRole('dialog', { name: 'deploy:DMZ' })).toBeInTheDocument();
 
-    const providers = section('Fournisseurs');
-    await user.click(within(providers).getByRole('button', { name: /Google Cloud/ }));
+    await user.click(screen.getByRole('button', { name: 'Ajouter une source' }));
+    await user.click(screen.getByRole('menuitem', { name: /Google Cloud/ }));
     expect(screen.getByRole('dialog', { name: 'drawer:gcp' })).toBeInTheDocument();
   });
 
@@ -333,7 +333,7 @@ describe('InfrastructurePage', () => {
     del.mockReturnValue(new Promise((r) => (release = () => r({ data: {} }))));
     const user = userEvent.setup();
     renderPage();
-    const list = section('Configurations de scan');
+    const list = section('Sources');
     await user.click(await within(list).findByRole('button', { name: 'Supprimer DMZ' }));
     const dialog = screen.getByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
@@ -342,7 +342,7 @@ describe('InfrastructurePage', () => {
     await waitFor(() => expect(within(list).queryByText('DMZ')).not.toBeInTheDocument());
     configs = configs.filter((c) => c.id !== 'c1');
     release();
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Configuration supprimée'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Source supprimée'));
   });
 
   it('revokes an agent after the dialog', async () => {
@@ -362,12 +362,32 @@ describe('InfrastructurePage', () => {
     jobs = [];
     agents = [];
     renderPage();
-    expect(
-      await screen.findByText(/Aucune configuration de scan pour l’instant/),
-    ).toBeInTheDocument();
+    // The first time, the page is the choice of what to scan.
+    const first = await screen.findByRole('region', { name: 'Ajouter une première source' });
+    expect(within(first).getAllByRole('button')).toHaveLength(11);
+    expect(screen.queryByRole('region', { name: 'Lancer un scan' })).not.toBeInTheDocument();
     expect(screen.getByText(/Aucun scan pour l’instant/)).toBeInTheDocument();
-    expect(screen.getByText(/Aucun agent connecté/)).toBeInTheDocument();
-    expect(screen.getByText('Aucune configuration', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText(/Aucun agent/)).toBeInTheDocument();
+    await userEvent.click(within(first).getByRole('button', { name: /Réseau interne/ }));
+    expect(screen.getByRole('dialog', { name: 'drawer:nmap' })).toBeInTheDocument();
+  });
+
+  it('says a queued scan waits for an agent, and offers to deploy one', async () => {
+    agents = [];
+    jobs = [job({ status: 'queued', assets_found: 0, findings_found: 0 })];
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText('1 scan attend un agent en ligne.')).toBeInTheDocument();
+    expect(await within(section('Scans')).findByText('Attend un agent')).toBeInTheDocument();
+    await user.click(within(section('Agents')).getByRole('button', { name: 'Déployer un agent' }));
+    expect(screen.getByRole('dialog', { name: 'deploy:DMZ' })).toBeInTheDocument();
+  });
+
+  it('a queued scan is only queued while an agent is online', async () => {
+    jobs = [job({ status: 'queued' })];
+    renderPage();
+    expect(await within(section('Scans')).findByText('En file')).toBeInTheDocument();
+    expect(screen.queryByText(/attend un agent/)).not.toBeInTheDocument();
   });
 
   it('shows an error with a retry per block', async () => {

@@ -54,10 +54,10 @@ function valuesOf(p: MyProfile): ProfileValues {
 }
 
 const Title = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[14px] font-semibold text-ink mb-3.5">{children}</div>
+  <div className="text-[14px] font-medium text-ink mb-3.5">{children}</div>
 );
 
-export function ProfileTab({ tr }: { tr: Tr }) {
+export function ProfileTab({ tr, beside }: { tr: Tr; beside?: React.ReactNode }) {
   const { data: profile, isLoading, isError, refetch } = useMyProfile();
 
   if (isLoading) {
@@ -72,7 +72,11 @@ export function ProfileTab({ tr }: { tr: Tr }) {
       <Card style={{ padding: '20px 22px' }}>
         <ErrorState
           title={tr('Impossible de charger votre profil', 'Could not load your profile')}
-          description={tr('Réessayez dans un instant.', 'Try again in a moment.')}
+          description={tr(
+            'Si le problème persiste, contactez un administrateur.',
+            'If it keeps happening, contact an administrator.',
+          )}
+          retryLabel={tr('Réessayer', 'Retry')}
           onRetry={() => void refetch()}
         />
       </Card>
@@ -80,7 +84,10 @@ export function ProfileTab({ tr }: { tr: Tr }) {
   }
   return (
     <>
-      <AvatarCard profile={profile} tr={tr} />
+      <div className="grid gap-4 items-start xl:grid-cols-2 mb-4 [&>*]:!mb-0">
+        <AvatarCard profile={profile} tr={tr} />
+        {beside}
+      </div>
       <ProfileForm profile={profile} tr={tr} />
     </>
   );
@@ -108,7 +115,13 @@ function AvatarCard({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     upload.mutate(file, {
       onSuccess: () => toast.success(tr('Photo de profil mise à jour', 'Profile picture updated')),
       onError: (err) =>
-        toast.error(apiErrorMessage(err) || tr('Téléversement impossible', 'Upload failed')),
+        toast.error(
+          apiErrorMessage(err) ||
+            tr(
+              'La photo n’a pas pu être envoyée. Réessayez.',
+              'The picture could not be uploaded. Try again.',
+            ),
+        ),
     });
   };
 
@@ -152,7 +165,11 @@ function AvatarCard({ profile, tr }: { profile: MyProfile; tr: Tr }) {
                     onSuccess: () => toast.success(tr('Photo retirée', 'Picture removed')),
                     onError: (err) =>
                       toast.error(
-                        apiErrorMessage(err) || tr('Suppression impossible', 'Could not remove'),
+                        apiErrorMessage(err) ||
+                          tr(
+                            'La photo n’a pas pu être retirée. Réessayez.',
+                            'The picture could not be removed. Try again.',
+                          ),
                       ),
                   })
                 }
@@ -194,7 +211,13 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
       },
       onError: (err) => {
         reset(valuesOf(profile), { keepValues: true });
-        toast.error(apiErrorMessage(err) || tr('Enregistrement impossible', 'Could not save'));
+        toast.error(
+          apiErrorMessage(err) ||
+            tr(
+              'Votre profil n’a pas pu être enregistré. Vos modifications restent dans le formulaire.',
+              'Your profile could not be saved. Your changes are still in the form.',
+            ),
+        );
       },
     });
   };
@@ -206,111 +229,113 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     value
       ? tr(`Selon l’organisation (${value})`, `Follow the organization (${value})`)
       : tr('Selon l’organisation', 'Follow the organization');
-  const grid = { gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' };
+  const grid = { gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate data-testid="profile-form">
-      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('Identité', 'Identity')}</Title>
-        <div className="grid gap-4" style={grid}>
-          <Field
-            label={tr('Nom complet', 'Full name')}
-            required
-            message={errors.full_name?.message}
-            status={status('full_name')}
-          >
-            <Input {...register('full_name')} autoComplete="name" />
-          </Field>
-          <Field
-            label={tr('Fonction', 'Job title')}
-            message={errors.job_title?.message}
-            status={status('job_title')}
-          >
-            <Input
-              {...register('job_title')}
-              autoComplete="organization-title"
-              placeholder={tr('ex. RSSI', 'e.g. CISO')}
-            />
-          </Field>
-          <Field
-            label={tr('Téléphone', 'Phone')}
-            message={errors.phone?.message}
-            status={status('phone')}
-          >
-            <Input {...register('phone')} type="tel" autoComplete="tel" />
-          </Field>
-          <Field
-            label={tr('E-mail', 'Email')}
-            description={tr('Géré par votre administrateur.', 'Managed by your administrator.')}
-          >
-            <Input value={profile.email} readOnly disabled />
-          </Field>
-          <Field
-            label={tr('Bio', 'Bio')}
-            message={errors.bio?.message}
-            status={status('bio')}
-            className="col-span-full"
-          >
-            <Textarea {...register('bio')} rows={3} />
-          </Field>
-        </div>
-      </Card>
+      <div className="grid gap-4 items-start xl:grid-cols-2 [&>*]:!mb-0 mb-4">
+        <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+          <Title>{tr('Identité', 'Identity')}</Title>
+          <div className="grid gap-4 items-end" style={grid}>
+            <Field
+              label={tr('Nom complet', 'Full name')}
+              required
+              message={errors.full_name?.message}
+              status={status('full_name')}
+            >
+              <Input {...register('full_name')} autoComplete="name" />
+            </Field>
+            <Field
+              label={tr('Fonction', 'Job title')}
+              message={errors.job_title?.message}
+              status={status('job_title')}
+            >
+              <Input
+                {...register('job_title')}
+                autoComplete="organization-title"
+                placeholder={tr('ex. RSSI', 'e.g. CISO')}
+              />
+            </Field>
+            <Field
+              label={tr('Téléphone', 'Phone')}
+              message={errors.phone?.message}
+              status={status('phone')}
+            >
+              <Input {...register('phone')} type="tel" autoComplete="tel" />
+            </Field>
+            <Field
+              label={tr('E-mail', 'Email')}
+              description={tr('Géré par votre administrateur.', 'Managed by your administrator.')}
+            >
+              <Input value={profile.email} readOnly disabled />
+            </Field>
+            <Field
+              label={tr('Bio', 'Bio')}
+              message={errors.bio?.message}
+              status={status('bio')}
+              className="col-span-full"
+            >
+              <Textarea {...register('bio')} rows={3} />
+            </Field>
+          </div>
+        </Card>
 
-      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('Préférences', 'Preferences')}</Title>
-        <div className="grid gap-4" style={grid}>
-          <Field label={tr('Langue', 'Language')}>
-            <Select {...register('locale')}>
-              <option value="">
-                {orgDefault(profile.locale ? undefined : profile.effective.locale)}
-              </option>
-              {ENABLED_LOCALES.map((c) => (
-                <option key={c} value={c}>
-                  {LOCALES[c].nativeName}
+        <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+          <Title>{tr('Préférences', 'Preferences')}</Title>
+          <div className="grid gap-4" style={grid}>
+            <Field label={tr('Langue', 'Language')}>
+              <Select {...register('locale')}>
+                <option value="">
+                  {orgDefault(profile.locale ? undefined : profile.effective.locale)}
                 </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={tr('Thème', 'Theme')}>
-            <Select {...register('theme_mode')}>
-              <option value="">{tr('Selon cet appareil', 'Follow this device')}</option>
-              {THEME_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {m === 'light'
-                    ? tr('Clair', 'Light')
-                    : m === 'dark'
-                      ? tr('Sombre', 'Dark')
-                      : tr('Système', 'System')}
+                {ENABLED_LOCALES.map((c) => (
+                  <option key={c} value={c}>
+                    {LOCALES[c].nativeName}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={tr('Thème', 'Theme')}>
+              <Select {...register('theme_mode')}>
+                <option value="">{tr('Selon cet appareil', 'Follow this device')}</option>
+                {THEME_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {m === 'light'
+                      ? tr('Clair', 'Light')
+                      : m === 'dark'
+                        ? tr('Sombre', 'Dark')
+                        : tr('Système', 'System')}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={tr('Fuseau horaire', 'Time zone')}>
+              <Select {...register('timezone')}>
+                <option value="">
+                  {orgDefault(profile.timezone ? undefined : profile.effective.timezone)}
                 </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={tr('Fuseau horaire', 'Time zone')}>
-            <Select {...register('timezone')}>
-              <option value="">
-                {orgDefault(profile.timezone ? undefined : profile.effective.timezone)}
-              </option>
-              {zoneOptions.map((z) => (
-                <option key={z} value={z}>
-                  {z}
+                {zoneOptions.map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={tr('Format de date', 'Date format')}>
+              <Select {...register('date_format')}>
+                <option value="">
+                  {orgDefault(profile.date_format ? undefined : profile.effective.date_format)}
                 </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={tr('Format de date', 'Date format')}>
-            <Select {...register('date_format')}>
-              <option value="">
-                {orgDefault(profile.date_format ? undefined : profile.effective.date_format)}
-              </option>
-              {DATE_PATTERNS.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-      </Card>
+                {DATE_PATTERNS.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        </Card>
+      </div>
 
       <div className="flex justify-end gap-2">
         <Button

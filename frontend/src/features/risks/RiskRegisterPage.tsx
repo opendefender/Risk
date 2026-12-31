@@ -31,9 +31,9 @@ import {
   Pencil,
   Plus,
   ShieldAlert,
-  ShieldCheck,
   Trash2,
   Upload,
+  Wrench,
 } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
@@ -63,7 +63,7 @@ import { RiskMatrixPanel } from './RiskMatrixPanel';
 import { LayoutSwitch, QuickViews, SearchBox } from './RegisterToolbar';
 import { memberName } from './riskMembers';
 import { exportRisksCsv, type RiskCsvContext } from './riskExport';
-import { resolveDrawerTab } from './riskDrawerTarget';
+import { resolveDrawerTarget } from './riskDrawerTarget';
 import { mapRisk, type UiRisk } from './riskMap';
 import { riskRegisterService } from './riskRegisterService';
 import {
@@ -205,7 +205,7 @@ export function RiskRegisterPage() {
     [detail.data, locale],
   );
   const drawerRisk = inList ?? detailRisk;
-  const initialTab = resolveDrawerTab(drawerId ? null : focusTab);
+  const initialTarget = resolveDrawerTarget(drawerId ? null : focusTab);
   const closeDrawer = () => {
     setDrawerId(null);
     clearFocus();
@@ -341,7 +341,7 @@ export function RiskRegisterPage() {
     [t, categories, members],
   );
 
-  const columns = useRiskColumns({ members, money, now });
+  const columns = useRiskColumns({ money, now });
 
   /* ------------------------------------------------------------- row actions */
   const rowActions: RowAction<UiRisk>[] = useMemo(
@@ -364,7 +364,7 @@ export function RiskRegisterPage() {
         // Derived from what exists: offering "create" on a risk that already has
         // three plans is how duplicates get made.
         label: t('riskRegister.row.mitigate'),
-        icon: ShieldCheck,
+        icon: Wrench,
         hidden: () => !canUpdate,
         onSelect: (r) => {
           const n = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
@@ -577,7 +577,7 @@ export function RiskRegisterPage() {
       <button
         type="button"
         onClick={() => void summary.refetch()}
-        className="font-semibold text-accent-strong hover:underline"
+        className="font-medium text-accent-strong hover:underline"
       >
         {t('riskRegister.retry')}
       </button>
@@ -609,8 +609,10 @@ export function RiskRegisterPage() {
       description={canCreate ? t('riskRegister.empty.body') : t('riskRegister.empty.readOnly')}
       primaryAction={
         canCreate ? (
+          // Secondary: the header already carries this action as the screen's
+          // one accent button.
           <Button
-            variant="primary"
+            variant="secondary"
             icon={Plus}
             onClick={() => window.dispatchEvent(new CustomEvent('openrisk:new-risk'))}
           >
@@ -647,7 +649,7 @@ export function RiskRegisterPage() {
         <button
           type="button"
           onClick={() => void summary.refetch()}
-          className="shrink-0 text-[12px] font-semibold text-accent-strong hover:underline"
+          className="shrink-0 text-[12px] font-medium text-accent-strong hover:underline"
         >
           {t('riskRegister.counts.retry')}
         </button>
@@ -657,6 +659,7 @@ export function RiskRegisterPage() {
   const exportButton = (
     <Button
       variant="secondary"
+      className="border-border-strong"
       icon={Download}
       disabled={shown === 0 || exporting}
       loading={exporting}
@@ -671,13 +674,13 @@ export function RiskRegisterPage() {
   const matrixTruncated = layout === 'matrix' && total > MATRIX_LIMIT;
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={t('riskRegister.title')}
-        // The V2 count is quiet muted mono text beside the title, not a pill.
+        // The V2 count is quiet muted text beside the title, not a pill.
         badge={
           summary.data?.views?.all !== undefined ? (
-            <span className="mono text-[13px] text-ink-muted" data-testid="risk-total">
+            <span className="tabular-nums text-[13px] text-ink-muted" data-testid="risk-total">
               {formatNumber(locale, summary.data.views.all)}
             </span>
           ) : null
@@ -688,7 +691,7 @@ export function RiskRegisterPage() {
             <LayoutSwitch layout={layout} onChange={setLayout} />
             {canCreate && (
               <Button
-                variant="secondary"
+                variant="ghost"
                 icon={ListChecks}
                 onClick={() => navigate('/risks/model')}
                 data-testid="risk-from-model"
@@ -697,7 +700,7 @@ export function RiskRegisterPage() {
               </Button>
             )}
             {canCreate && (
-              <Button variant="secondary" icon={Upload} onClick={() => navigate('/risks/import')}>
+              <Button variant="ghost" icon={Upload} onClick={() => navigate('/risks/import')}>
                 {t('riskRegister.import')}
               </Button>
             )}
@@ -778,8 +781,8 @@ export function RiskRegisterPage() {
             // table's, so there is one way to export, in one format.
             exportFilename=""
             minWidth={960}
-            // On a phone the four columns a register is read for, as cards (#1846).
-            cardColumns={['title', 'score', 'band', 'status']}
+            // On a phone the five columns a register is read for, as cards (#1846).
+            cardColumns={['title', 'score', 'band', 'status', 'owner']}
             estimateRowHeight={52}
             searchClassName="max-w-[320px]"
             noResults={<NoMatch onReset={resetFilters} />}
@@ -822,9 +825,9 @@ export function RiskRegisterPage() {
         <RiskDrawer
           // Keyed on the target so a deep link that names a tab lands on it rather
           // than on whatever the previous open left behind.
-          key={`${drawerRisk.id}:${initialTab}`}
+          key={`${drawerRisk.id}:${initialTarget.tab}:${initialTarget.section ?? ''}`}
           r={drawerRisk}
-          initialTab={initialTab}
+          initialTarget={initialTarget}
           members={members}
           money={money}
           onClose={closeDrawer}
@@ -902,7 +905,7 @@ export function RiskRegisterPage() {
         onClose={() => setToDelete(null)}
       />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('riskRegister.bulk.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="risks" />
     </PageFrame>
   );
 }
@@ -912,13 +915,13 @@ function NoMatch({ onReset }: { onReset: () => void }) {
   const { t } = useI18n();
   return (
     <div className="px-6 py-12 text-center" data-testid="risk-nomatch">
-      <div className="text-[14px] font-semibold text-ink">{t('riskRegister.noMatch.title')}</div>
+      <div className="text-[14px] font-medium text-ink">{t('riskRegister.noMatch.title')}</div>
       <div className="text-[13px] text-ink-muted mt-1">
         {t('riskRegister.noMatch.body')}{' '}
         <button
           type="button"
           onClick={onReset}
-          className="font-semibold text-accent-strong underline"
+          className="font-medium text-accent-strong underline"
         >
           {t('riskRegister.noMatch.reset')}
         </button>

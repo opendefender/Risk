@@ -81,7 +81,8 @@ export function controlClasses(status: FieldStatus, extra?: string): string {
     'hover:border-strong',
     'focus:border-accent',
     'disabled:opacity-55 disabled:pointer-events-none',
-    'read-only:bg-surface-sunken read-only:text-fg-secondary',
+    // A select always matches :read-only; it must not look locked.
+    '[&:read-only:not(select)]:bg-surface-sunken [&:read-only:not(select)]:text-fg-secondary',
     STATUS_BORDER[status],
     extra,
   );

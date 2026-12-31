@@ -265,9 +265,14 @@ test.describe('activation — signup to Aha', () => {
     // If the panel is rendered, it must agree with the server rather than
     // recomputing anything. (Rendered only while steps remain — which is the
     // case here: several rows are still open.)
-    const panelRow = app.getByTestId('activation-step-first_risk');
-    if (await panelRow.count()) {
-      await expect(panelRow).toHaveAttribute('data-completed', 'true');
+    // The steps are folded in the dashboard queue until asked for.
+    const toggle = app.getByTestId('checklist-toggle');
+    if (await toggle.count()) {
+      await toggle.click();
+      await expect(app.getByTestId('activation-step-first_risk')).toHaveAttribute(
+        'data-completed',
+        'true',
+      );
     }
 
     await appCtx.close();

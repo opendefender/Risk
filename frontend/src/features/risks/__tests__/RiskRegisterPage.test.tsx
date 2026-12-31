@@ -10,7 +10,7 @@
 // permission list and the two modals that have their own tests are replaced.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +19,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { useRiskStore, type Risk } from '../../../hooks/useRiskStore';
 import type { RiskSummary } from '../riskRegisterService';
 
-const perms = { update: true, delete: true, create: true };
+const perms = { update: true, delete: true, create: true, createMiti: true };
 vi.mock('../../../hooks/useAuthStore', () => ({
   useAuthStore: (selector: (s: { hasPermission: (p: string) => boolean }) => unknown) =>
     selector({
@@ -30,7 +30,9 @@ vi.mock('../../../hooks/useAuthStore', () => ({
             ? perms.delete
             : p === 'risks:create'
               ? perms.create
-              : true,
+              : p === 'mitigations:create'
+                ? perms.createMiti
+                : true,
     }),
 }));
 
@@ -301,6 +303,11 @@ beforeEach(() => {
   toast.error.mockClear();
 });
 
+const sectionsOf = (drawer: HTMLElement) =>
+  within(drawer)
+    .queryAllByTestId(/^risk-section-/)
+    .map((s) => s.dataset.testid?.replace('risk-section-', ''));
+
 describe('header, quick views and filters (V2 layout)', () => {
   it('reads the active count and the annualised exposure from the summary', async () => {
     renderPage();
@@ -545,6 +552,23 @@ describe('the three states', () => {
     window.removeEventListener('openrisk:new-risk', open);
   });
 
+  // #1333: one button per screen carries the accent fill, the header's.
+  it.each([
+    ['with risks', false],
+    ['when empty', true],
+  ])('has a single accent-filled button %s', async (_, empty) => {
+    if (empty) rows = [];
+    const { container } = renderPage();
+    if (empty) await screen.findByText('Aucun risque pour le moment');
+    else await screen.findByText('Compromission de la messagerie');
+    const filled = [...container.querySelectorAll('button')].filter((b) =>
+      /(^|\s)bg-accent-solid(\s|$)|--accent-solid/.test(
+        `${b.className} ${b.getAttribute('style') ?? ''}`,
+      ),
+    );
+    expect(filled).toEqual([screen.getByTestId('risk-new')]);
+  });
+
   it.each([
     ['risk-empty-model', true],
     ['risk-from-model', false],
@@ -659,7 +683,7 @@ describe('the matrix', () => {
     );
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderPage('/risks?view=matrix');
-    expect(await screen.findByText('Chargement impossible')).toBeInTheDocument();
+    expect(await screen.findByText('Impossible de charger le registre')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     errors.mockRestore();
   });
@@ -893,7 +917,11 @@ describe('the drawer', () => {
     // The header carries the same name and scale, whichever tab is open.
     expect(within(drawer).getByTestId('risk-drawer-score')).toHaveTextContent('Score P×I×C 7,2/30');
     expect(figures).not.toHaveTextContent('/25');
-    // Linked assets and controls are links.
+  });
+
+  it('links each asset and control, in the context tab', async () => {
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByTestId('risk-tab-context'));
     expect(within(drawer).getByRole('link', { name: 'Exchange' })).toHaveAttribute(
       'href',
       '/assets?focus=a1',
@@ -967,27 +995,150 @@ describe('the drawer', () => {
     expect(within(list).getByTestId('risk-add-miti')).toBeInTheDocument();
   });
 
-  it('keeps every older tab visible, after the design tabs, and each deep link lands on its own', async () => {
+  it.each([
+    { update: false, createMiti: true },
+    { update: true, createMiti: false },
+  ])('offers to plan a mitigation on mitigations:create alone (%o)', async (granted) => {
+    Object.assign(perms, granted);
+    try {
+      renderPage('/risks?focus=r1&tab=miti');
+      const list = await screen.findByTestId('risk-mitigations');
+      expect(within(list).queryAllByTestId('risk-add-miti')).toHaveLength(
+        granted.createMiti ? 1 : 0,
+      );
+    } finally {
+      Object.assign(perms, { update: true, createMiti: true });
+    }
+  });
+
+  it('shows five tabs, and an older deep link lands on the tab and section that hold it', async () => {
     renderPage('/risks?focus=r1&tab=cti');
     const drawer = await screen.findByTestId('risk-drawer');
-    const names = within(drawer)
-      .getAllByRole('tab')
-      .map((t) => t.getAttribute('data-tab-id'));
-    expect(names).toEqual([
-      'overview',
-      'miti',
-      'history',
-      'ownership',
-      'lifecycle',
-      'score',
-      'smart',
-      'financial',
-      'cti',
-      'ai',
-    ]);
-    expect(within(drawer).getByTestId('risk-tab-cti')).toHaveAttribute('aria-selected', 'true');
-    // No hidden menu: nothing called "Plus".
-    expect(within(drawer).queryByRole('tab', { name: 'Plus' })).not.toBeInTheDocument();
+    expect(
+      within(drawer)
+        .getAllByRole('tab')
+        .map((t) => t.getAttribute('data-tab-id')),
+    ).toEqual(['overview', 'treatment', 'score', 'context', 'history']);
+    expect(within(drawer).getByTestId('risk-tab-context')).toHaveAttribute('aria-selected', 'true');
+    expect(sectionsOf(drawer)).toEqual(['ownership', 'assets', 'controls', 'incidents', 'cti']);
+  });
+
+  it('scrolls the panel to the section a deep link names, until the reader scrolls', async () => {
+    const scrollTo = vi.fn();
+    const orig = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo as typeof orig;
+    const resizes: (() => void)[] = [];
+    const OrigRO = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      live = true;
+      constructor(cb: () => void) {
+        resizes.push(() => this.live && cb());
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {
+        this.live = false;
+      }
+    } as unknown as typeof ResizeObserver;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return { top: this.id.endsWith('section-cti') ? 640 : 40, width: 0 } as DOMRect;
+      });
+    const toSection = () =>
+      scrollTo.mock.calls.filter(([o]) => (o as ScrollToOptions)?.top === 600).length;
+    try {
+      renderPage('/risks?focus=r1&tab=cti');
+      await screen.findByTestId('risk-section-cti');
+      const first = toSection();
+      expect(first).toBeGreaterThan(0);
+      // A section above finishes loading: the target is brought back.
+      resizes.forEach((r) => r());
+      expect(toSection()).toBeGreaterThan(first);
+      const before = toSection();
+      fireEvent.wheel(document);
+      resizes.forEach((r) => r());
+      expect(toSection()).toBe(before);
+    } finally {
+      rect.mockRestore();
+      HTMLElement.prototype.scrollTo = orig;
+      globalThis.ResizeObserver = OrigRO;
+    }
+  });
+
+  it('stacks the treatment and score sections, and keeps context out of the overview', async () => {
+    const drawer = await openDrawer();
+    expect(sectionsOf(drawer)).toEqual([]);
+    expect(within(drawer).queryByText('Contrôles associés')).not.toBeInTheDocument();
+    await userEvent.click(within(drawer).getByTestId('risk-tab-treatment'));
+    expect(sectionsOf(drawer)).toEqual(['lifecycle', 'miti', 'ai']);
+    await userEvent.click(within(drawer).getByTestId('risk-tab-score'));
+    expect(sectionsOf(drawer)).toEqual(['score', 'smart', 'financial']);
+  });
+
+  it('moves to the mitigations of the same tab from a blocked lifecycle step', async () => {
+    transitions = {
+      ...(transitions as object),
+      options: [
+        {
+          to: 'mitigated',
+          label: 'Traité',
+          allowed: false,
+          reason: 'Un plan de mitigation actif est requis.',
+          guard: 'active_mitigation',
+          is_forward: true,
+        },
+      ],
+    };
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByTestId('risk-tab-treatment'));
+    const wayOut = await within(drawer).findByRole('button', {
+      name: /Ouvrir le plan de mitigation/,
+    });
+    const scrollTo = vi.fn();
+    const orig = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo as typeof orig;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return { top: this.id.endsWith('section-miti') ? 340 : 40, width: 0 } as DOMRect;
+      });
+    try {
+      await userEvent.click(wayOut);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 300, behavior: 'instant' });
+      expect(within(drawer).getByTestId('risk-section-miti')).toHaveFocus();
+    } finally {
+      rect.mockRestore();
+      HTMLElement.prototype.scrollTo = orig;
+    }
+  });
+
+  it('says a section cannot be displayed without taking its neighbours down', async () => {
+    // The fixture answers the score working with an unusable body.
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByTestId('risk-tab-score'));
+    const score = within(drawer).getByTestId('risk-section-score');
+    expect(await within(score).findByRole('alert')).toHaveTextContent('n’a pas pu s’afficher');
+    expect(within(drawer).getByRole('button', { name: 'Modifier les hypothèses' })).toBeVisible();
+    quiet.mockRestore();
+  });
+
+  it('opens the financial form on demand, and at once on a financial link', async () => {
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByTestId('risk-tab-score'));
+    const toggle = within(drawer).getByRole('button', { name: 'Modifier les hypothèses' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(drawer).queryByText(/Recalculer l’exposition/)).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(within(drawer).getByRole('button', { name: /Recalculer l’exposition/ })).toBeVisible();
+    cleanup();
+
+    renderPage('/risks?focus=r1&tab=financial');
+    expect(await screen.findByRole('button', { name: 'Modifier les hypothèses' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('moves through the strip with the arrow keys', async () => {
@@ -996,7 +1147,10 @@ describe('the drawer', () => {
     overview.focus();
     fireEvent.keyDown(overview, { key: 'End' });
     await waitFor(() =>
-      expect(within(drawer).getByTestId('risk-tab-ai')).toHaveAttribute('aria-selected', 'true'),
+      expect(within(drawer).getByTestId('risk-tab-history')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
     );
   });
 
@@ -1159,7 +1313,7 @@ describe('round-1 review and live-pass fixes', () => {
     const tab = screen.getByTestId('risk-tab-hot');
     await waitFor(() => expect(within(tab).getByText('2')).toBeInTheDocument());
     const count = within(tab).getByText('2');
-    expect(count.className).toMatch(/mono/);
+    expect(count.className).toMatch(/tabular-nums/);
     expect(count.className).not.toMatch(/rounded-full/);
   });
 

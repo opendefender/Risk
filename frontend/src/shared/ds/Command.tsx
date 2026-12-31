@@ -222,9 +222,7 @@ export function Command({
         {groups.map(([groupLabel, groupItems]) => (
           <div key={groupLabel || '__ungrouped'} role="group" aria-label={groupLabel || undefined}>
             {groupLabel && (
-              <p className="px-3 pb-1 pt-2 text-2xs font-semibold uppercase tracking-caps text-fg-muted">
-                {groupLabel}
-              </p>
+              <p className="px-3 pb-1 pt-2 text-2xs font-medium text-fg-muted">{groupLabel}</p>
             )}
             {groupItems.map((item) => {
               const index = visible.indexOf(item);

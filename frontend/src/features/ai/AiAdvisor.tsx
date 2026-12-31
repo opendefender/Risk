@@ -8,10 +8,12 @@
 // ANTHROPIC_API_KEY is set, deterministic template otherwise (badge shows which).
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, MessageCircle } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAskAssistant, useAIStatus } from './useAi';
 import type { ChatTurn, KnowledgeSnippet } from './aiService';
+import { useI18n } from '../../hooks/useI18n';
+import { AssistantViews } from '../../shared/pageViews';
 
 interface AiMsg {
   role: 'ai' | 'user';
@@ -21,6 +23,7 @@ interface AiMsg {
 }
 
 export function AiAdvisor() {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const locale = lang === 'fr' ? 'fr' : 'en';
@@ -32,8 +35,8 @@ export function AiAdvisor() {
     {
       role: 'ai',
       text: tr(
-        'Bonjour. Je suis votre assistant GRC OpenDefender Risk. Je réponds à vos questions à partir de VOTRE base de connaissances (risques, contrôles de conformité, vulnérabilités). Posez-moi une question — par exemple sur vos risques critiques, votre conformité ISO 27001, ou une CVE.',
-        'Hello. I am your OpenDefender Risk GRC assistant. I answer from YOUR knowledge base (risks, compliance controls, vulnerabilities). Ask me a question — e.g. about your critical risks, ISO 27001 compliance, or a CVE.',
+        'Posez une question sur vos risques critiques, votre conformité ISO 27001 ou une CVE. Les réponses viennent des risques, des contrôles et des vulnérabilités de votre organisation.',
+        'Ask about your critical risks, your ISO 27001 compliance or a CVE. Answers come from the risks, controls and vulnerabilities of your organization.',
       ),
     },
   ]);
@@ -76,8 +79,8 @@ export function AiAdvisor() {
             {
               role: 'ai',
               text: tr(
-                "Désolé, je n'ai pas pu traiter votre demande. Réessayez dans un instant.",
-                'Sorry, I could not process your request. Please try again shortly.',
+                "Votre question n'a pas pu être traitée. Réessayez dans un instant.",
+                'Your question could not be processed. Try again in a moment.',
               ),
             },
           ]),
@@ -102,15 +105,16 @@ export function AiAdvisor() {
           it from the headings list. It is visually hidden because the screen's
           own chrome (the provenance badge, the conversation) already tells a
           sighted user where they are. */}
-      <h1 className="sr-only">{tr('IA Advisor', 'AI Advisor')}</h1>
+      <h1 className="sr-only">{t('views.assistant.label')}</h1>
 
-      {/* Provenance badge */}
+      {/* The page's two views, and the provenance badge */}
       <div
-        className="shrink-0 flex items-center justify-center gap-2 py-2.5"
+        className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-8 py-2.5"
         style={{ borderBottom: '1px solid var(--border)' }}
       >
+        <AssistantViews active="questions" />
         <span
-          className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+          className="text-[11px] font-medium px-2.5 py-1 rounded-full order-last"
           style={{
             background: llmOn ? 'var(--accent-soft)' : 'var(--bg-elevated)',
             color: llmOn ? 'var(--accent)' : 'var(--ink-muted)',
@@ -134,7 +138,7 @@ export function AiAdvisor() {
                   className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-accent-strong shrink-0"
                   style={{ background: 'var(--accent-soft)' }}
                 >
-                  <Sparkles size={18} />
+                  <MessageCircle size={18} />
                 </div>
                 <div className="min-w-0">
                   <div
@@ -178,7 +182,7 @@ export function AiAdvisor() {
                 className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-accent-strong shrink-0"
                 style={{ background: 'var(--accent-soft)' }}
               >
-                <Sparkles size={18} />
+                <MessageCircle size={18} />
               </div>
               <div className="flex items-center gap-2 text-[13px] text-ink-muted pt-1">
                 <Loader2 size={15} className="animate-spin" />
@@ -230,7 +234,7 @@ export function AiAdvisor() {
               disabled={ask.isPending}
               aria-label={ask.isPending ? tr('Envoi en cours…', 'Sending…') : tr('Envoyer', 'Send')}
               title={ask.isPending ? tr('Envoi en cours…', 'Sending…') : tr('Envoyer', 'Send')}
-              className="w-12 h-12 rounded-[14px] flex items-center justify-center text-fg-primary shrink-0 disabled:opacity-60"
+              className="w-12 h-12 rounded-full flex items-center justify-center text-fg-primary shrink-0 disabled:opacity-60"
               style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
             >
               {ask.isPending ? (

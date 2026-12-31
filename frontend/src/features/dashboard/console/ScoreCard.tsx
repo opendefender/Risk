@@ -71,16 +71,18 @@ export function ScoreCard({ className = '' }: { className?: string }) {
         <>
           <div className="flex items-baseline gap-2.5 mt-2.5 flex-wrap">
             <span
-              className="mono text-[56px] font-semibold leading-none tracking-[-0.04em]"
+              className="tabular-nums text-[56px] font-medium leading-none tracking-[-0.04em]"
               style={{ color: measured ? bandTextColor(measured.band) : 'var(--fg-muted)' }}
               data-testid="dash-score-value"
             >
               {value ?? '—'}
             </span>
-            <span className="mono text-[15px] text-ink-muted">{t('dashboard.score.of100')}</span>
+            <span className="tabular-nums text-[15px] text-ink-muted">
+              {t('dashboard.score.of100')}
+            </span>
             {measured && (
               <span
-                className="text-[11px] font-semibold px-[9px] py-[3px] rounded-full ml-1"
+                className="text-[11px] font-medium px-[9px] py-[3px] rounded-full ml-1"
                 style={{
                   color: bandTextColor(measured.band),
                   background: `color-mix(in srgb, ${bandColor(measured.band)} 14%, transparent)`,
@@ -105,9 +107,7 @@ export function ScoreCard({ className = '' }: { className?: string }) {
             </div>
           ) : (
             <div className="mt-5" data-testid="dash-score-unmeasured">
-              <p className="m-0 text-[13px] font-semibold text-ink">
-                {bandLabel(undefined, locale)}
-              </p>
+              <p className="m-0 text-[13px] font-medium text-ink">{bandLabel(undefined, locale)}</p>
               <p className="m-0 mt-1 text-[12.5px] text-ink-muted leading-relaxed">
                 {unmeasuredReason(
                   data && !data.measured ? data.reason_i18n_key : undefined,
@@ -133,7 +133,7 @@ function ScoreDelta({ delta }: { delta: number | null }) {
   const { t, locale } = useI18n();
   if (delta === null) {
     return (
-      <span className="text-[12px] text-ink-muted ml-auto whitespace-nowrap">
+      <span className="text-[12px] text-ink-muted w-full sm:w-auto sm:ml-auto">
         {t('dashboard.score.noDelta')}
       </span>
     );
@@ -145,7 +145,7 @@ function ScoreDelta({ delta }: { delta: number | null }) {
   })}`;
   return (
     <span
-      className="text-[12.5px] font-semibold ml-auto flex items-center gap-1 whitespace-nowrap"
+      className="text-[12.5px] font-medium ml-auto flex items-center gap-1 whitespace-nowrap"
       style={{ color: better ? 'var(--success-text)' : 'var(--danger-text)' }}
       data-testid="dash-score-delta"
     >
@@ -170,24 +170,29 @@ function FactorRow({ factor, model }: { factor: ScoreFactor; model?: ScoreModel 
     >
       <span className="text-ink-soft truncate">{label}</span>
       <span
-        className="h-1.5 rounded-[6px] overflow-hidden"
-        style={{ background: 'var(--chart-track)' }}
+        className={factor.available ? 'h-1.5 rounded-[6px] overflow-hidden' : 'text-ink-muted'}
+        // An empty track reads as zero, so an unmeasured factor has none.
+        style={factor.available ? { background: 'var(--chart-track)' } : undefined}
         role="img"
         aria-label={
           factor.available
             ? `${label} ${Math.round(factor.raw)}/100`
-            : `${label} — ${t('dashboard.score.notMeasured')}`
+            : `${label}: ${t('dashboard.score.notMeasured')}`
         }
       >
-        <span
-          className="block h-full rounded-[6px]"
-          style={{
-            width: factor.available ? `${Math.max(0, Math.min(100, factor.raw))}%` : 0,
-            background: bandColor(band),
-          }}
-        />
+        {factor.available ? (
+          <span
+            className="or-dash-bar block h-full rounded-[6px]"
+            style={{
+              width: `${Math.max(0, Math.min(100, factor.raw))}%`,
+              background: bandColor(band),
+            }}
+          />
+        ) : (
+          t('dashboard.score.notMeasured')
+        )}
       </span>
-      <span className="mono font-semibold text-right text-ink">
+      <span className="mono font-medium text-right text-ink">
         {factor.available ? Math.round(factor.raw) : '—'}
       </span>
       <span className="mono text-ink-muted text-[11.5px] text-right">

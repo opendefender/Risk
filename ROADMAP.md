@@ -314,7 +314,7 @@ couvrant Matériel/Logiciel-Cloud/**Données/Utilisateurs/Fournisseurs**), class
   spec — « un niveau de criticité … (ex: Faible/Moyenne/Haute/Critique) » — est déjà satisfaite par l'enum actuel).
 
 ### M4 — Reporting officiel + Board Report ✅ (09–10/07/2026, branche `feat/m4-compliance-report-pdf`)
-- **Rapport de conformité officiel (PDF, 1 clic)** — vérifié live 09/07. `GET /compliance/frameworks/{id}/report?locale=fr|en`
+- **Rapport d'auto-évaluation de conformité (PDF, 1 clic ; ne constitue pas une certification, #1975)** — vérifié live 09/07. `GET /compliance/frameworks/{id}/report?locale=fr|en`
   → PDF soigné tenant-scoped (garde + synthèse exécutive graduée + tableau paginé). `pkg/report` **pur** ;
   piège `fpdf.SplitText` (panique sur rune > 255 : tiret cadratin, ligature œ, apostrophe typographique)
   contourné par word-wrap maison `wrapText`. Preuve : rapport ISO 27001, 11 pages, accents FR + texte EN corrects.
@@ -479,6 +479,7 @@ financière + un plan de traitement suggéré ». Une branche par phase, commits
   Le composant de tableau, la virtualisation, le tri et la pagination serveur, les facettes
   dans l'URL, la sélection page-vs-N-résultats, l'export CSV et la navigation clavier ont été
   livrés en août (`frontend/src/shared/datatable/`, 2374 lignes, `docs/JOURNAL.md:119-129`).
+  La virtualisation a été retirée ensuite : les lignes sont paginées et la page défile (#1333).
   Wave 1 a livré les trois manques qui restaient : les vues enregistrées côté serveur (W1-05a),
   les actions en masse transactionnelles et auditées sur les risques (W1-05b), et le mécanisme
   partagé d'aperçu + application gouvernée, appliqué aux vulnérabilités et aux actifs (W1-05c).

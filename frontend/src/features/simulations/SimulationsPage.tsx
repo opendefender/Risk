@@ -14,7 +14,7 @@
 // the user to the analyses that are real today (asset dependencies, financial
 // quantification). No gauge, no history, no invented blast radius.
 
-import { Cpu, Atom, Coins } from 'lucide-react';
+import { Network, Coins, FlaskConical } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { PageFrame, PageHeader, Card, PreviewBadge } from '../../shared/ui';
 import { EmptyState } from '../../shared/EmptyState';
@@ -28,13 +28,13 @@ export function SimulationsPage() {
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
   // Real analyses that answer part of the same question today.
-  const alternatives: [typeof Atom, string, string, string][] = [
+  const alternatives: [typeof Network, string, string, string][] = [
     [
-      Atom,
+      Network,
       tr('Cartographie des dépendances', 'Dependency map'),
       tr(
-        'Voir quels actifs tombent avec un actif compromis.',
-        'See which assets fall with a compromised one.',
+        'Voir quels autres actifs sont touchés si un actif est compromis.',
+        'See which other assets are hit if one is compromised.',
       ),
       '/assets/topology',
     ],
@@ -60,16 +60,16 @@ export function SimulationsPage() {
       <Card style={{ padding: '8px 4px 24px' }}>
         <EmptyState
           variant="first-use"
-          icon={Cpu}
+          icon={FlaskConical}
           title={tr('Le moteur de simulation arrive', 'The simulation engine is on its way')}
           description={tr(
-            'Les simulations rejoueront un scénario d’attaque sur votre patrimoine réel pour estimer sa portée et son coût avant qu’il ne se produise. Le moteur n’est pas encore déployé — aucun résultat n’est affiché tant qu’il n’est pas calculé sur vos données.',
-            'Simulations will replay an attack scenario against your real estate to estimate its reach and cost before it happens. The engine is not deployed yet — no result is shown until it is computed from your own data.',
+            'Les simulations rejoueront un scénario d’attaque sur vos actifs réels pour estimer sa portée et son coût avant qu’il ne se produise. Le moteur n’est pas encore disponible, donc aucun résultat n’est affiché.',
+            'Simulations will replay an attack scenario against your own assets to estimate its reach and cost before it happens. The engine is not available yet, so no result is shown.',
           )}
         />
 
         <div className="px-6">
-          <div className="text-[13px] font-semibold text-ink mb-3">
+          <div className="text-[13px] font-medium text-ink mb-3">
             {tr('En attendant', 'In the meantime')}
           </div>
           <div
@@ -89,7 +89,7 @@ export function SimulationsPage() {
                 >
                   <Icon size={17} />
                 </div>
-                <div className="text-[13.5px] font-semibold text-ink mb-1">{title}</div>
+                <div className="text-[13.5px] font-medium text-ink mb-1">{title}</div>
                 <div className="text-[12px] text-ink-soft leading-relaxed">{desc}</div>
               </button>
             ))}

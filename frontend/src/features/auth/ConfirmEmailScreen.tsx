@@ -140,7 +140,7 @@ export function ConfirmEmailScreen() {
           )}
         </div>
         <h1
-          className="disp text-[24px] font-bold text-ink mb-1.5"
+          className="disp text-[24px] font-medium text-ink mb-1.5"
           data-testid="confirm-email-title"
         >
           {title}

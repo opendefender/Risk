@@ -49,7 +49,7 @@ export function LinkedIncidents({
         <button
           type="button"
           onClick={() => void q.refetch()}
-          className="inline-flex items-center gap-1 font-semibold text-accent-strong hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline"
         >
           <RotateCw size={12} aria-hidden /> {t('incidents.declare.retry', 'Réessayer')}
         </button>
@@ -81,9 +81,9 @@ export function LinkedIncidents({
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border-default bg-surface-2 hover:border-border-strong"
             >
               <Siren size={13} aria-hidden style={{ color: sev.color }} />
-              <span className="mono text-[11.5px] font-semibold text-ink-muted">{ref}</span>
+              <span className="mono text-[11.5px] font-medium text-ink-muted">{ref}</span>
               <span className="flex-1 min-w-0 truncate text-[12.5px] text-ink">{inc.title}</span>
-              <span className="text-[11px] font-semibold" style={{ color: sev.color }}>
+              <span className="text-[11px] font-medium" style={{ color: sev.color }}>
                 {lang === 'fr' ? sev.fr : sev.en}
               </span>
               <span className="text-[11px] text-ink-soft">{lang === 'fr' ? st.fr : st.en}</span>

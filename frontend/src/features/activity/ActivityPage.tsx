@@ -16,6 +16,9 @@ import { Link } from 'react-router';
 
 import { useI18n } from '../../hooks/useI18n';
 import { formatDate, formatTime } from '../../i18n/format';
+import { UserAvatar } from '../../shared/UserAvatar';
+import { resolvePerson } from '../../shared/people/people';
+import { useDirectory } from '../../shared/people/useDirectory';
 import { OpenRiskLogo } from '../../shared/Logo';
 import { Button } from '../../shared/ds';
 import { PageFrame, PageHeader } from '../../shared/ui';
@@ -26,7 +29,6 @@ import { useTenantTimeline } from '../entity-drawer/useEntityDrawer';
 import {
   JOURNAL_FILTERS,
   groupByDay,
-  initialsOf,
   phraseKeys,
   relativeDay,
   type JournalFilter,
@@ -66,84 +68,82 @@ export function ActivityPage() {
 
   return (
     <PageFrame>
-      <div className="mx-auto max-w-[900px]">
-        <PageHeader
-          className="!mb-[18px]"
-          title={t('activity.title')}
-          subtitle={t('activity.subtitle')}
-        />
+      <PageHeader
+        className="!mb-[18px]"
+        title={t('activity.title')}
+        subtitle={t('activity.subtitle')}
+      />
 
-        <div
-          className="flex gap-1.5 flex-wrap mb-[22px]"
-          role="group"
-          aria-label={t('activity.filterLabel')}
-        >
-          {JOURNAL_FILTERS.map((f) => {
-            const on = f === filter;
-            return (
-              <button
-                key={f || 'all'}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setFilter(f)}
-                data-testid={`act-filter-${f || 'all'}`}
-                className={`h-[30px] px-3 rounded-full border text-[12.5px] font-semibold transition-colors ${
-                  on
-                    ? 'bg-surface-3 border-border-strong text-ink'
-                    : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
-                }`}
-              >
-                {t(`activity.filters.${f || 'all'}`)}
-              </button>
-            );
-          })}
+      <div
+        className="flex gap-1.5 flex-wrap mb-[22px]"
+        role="group"
+        aria-label={t('activity.filterLabel')}
+      >
+        {JOURNAL_FILTERS.map((f) => {
+          const on = f === filter;
+          return (
+            <button
+              key={f || 'all'}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setFilter(f)}
+              data-testid={`act-filter-${f || 'all'}`}
+              className={`h-[30px] px-3 rounded-full border text-[12.5px] font-medium transition-colors ${
+                on
+                  ? 'bg-surface-3 border-border-strong text-ink'
+                  : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
+              }`}
+            >
+              {t(`activity.filters.${f || 'all'}`)}
+            </button>
+          );
+        })}
+      </div>
+
+      {feed.isLoading ? (
+        <BlockSkeleton lines={8} height={28} />
+      ) : feed.isError ? (
+        <BlockError onRetry={() => void feed.refetch()} />
+      ) : events.length === 0 ? (
+        <div className="grid justify-items-start gap-2">
+          <BlockEmpty>{filter ? t('activity.emptyFiltered') : t('activity.empty')}</BlockEmpty>
+          {filter && (
+            <Button variant="secondary" size="sm" onClick={() => setFilter('')}>
+              {t('activity.showAll')}
+            </Button>
+          )}
         </div>
-
-        {feed.isLoading ? (
-          <BlockSkeleton lines={8} height={28} />
-        ) : feed.isError ? (
-          <BlockError onRetry={() => void feed.refetch()} />
-        ) : events.length === 0 ? (
-          <div className="grid justify-items-start gap-2">
-            <BlockEmpty>{filter ? t('activity.emptyFiltered') : t('activity.empty')}</BlockEmpty>
-            {filter && (
-              <Button variant="secondary" size="sm" onClick={() => setFilter('')}>
-                {t('activity.showAll')}
+      ) : (
+        <>
+          {days.map((d) => (
+            <section key={d.day} className="mb-6" data-testid="act-day">
+              <h2 className="m-0 mb-1.5 text-[11px] font-medium text-ink-muted">
+                {dayLabel(d.day, d.events[0].occurred_at)}
+              </h2>
+              <ol className="list-none m-0 p-0 border-l border-border-default ml-[15px]">
+                {d.events.map((e) => (
+                  <JournalEntry key={e.id} e={e} />
+                ))}
+              </ol>
+            </section>
+          ))}
+          <div ref={sentinel} className="flex justify-center py-2">
+            {feed.hasNextPage ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={feed.isFetchingNextPage}
+                onClick={() => void feed.fetchNextPage()}
+                data-testid="act-more"
+              >
+                {feed.isFetchingNextPage ? t('activity.loadingMore') : t('activity.loadMore')}
               </Button>
+            ) : (
+              <span className="text-[11.5px] text-ink-muted">{t('activity.end')}</span>
             )}
           </div>
-        ) : (
-          <>
-            {days.map((d) => (
-              <section key={d.day} className="mb-6" data-testid="act-day">
-                <h2 className="m-0 mb-1.5 text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted">
-                  {dayLabel(d.day, d.events[0].occurred_at)}
-                </h2>
-                <ol className="list-none m-0 p-0 border-l border-border-default ml-[15px]">
-                  {d.events.map((e) => (
-                    <JournalEntry key={e.id} e={e} />
-                  ))}
-                </ol>
-              </section>
-            ))}
-            <div ref={sentinel} className="flex justify-center py-2">
-              {feed.hasNextPage ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={feed.isFetchingNextPage}
-                  onClick={() => void feed.fetchNextPage()}
-                  data-testid="act-more"
-                >
-                  {feed.isFetchingNextPage ? t('activity.loadingMore') : t('activity.loadMore')}
-                </Button>
-              ) : (
-                <span className="text-[11.5px] text-ink-muted">{t('activity.end')}</span>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+        </>
+      )}
     </PageFrame>
   );
 }
@@ -151,15 +151,18 @@ export function ActivityPage() {
 function JournalEntry({ e }: { e: TimelineEvent }) {
   const { t, locale } = useI18n();
   const { open } = useDrawerController();
+  const { members } = useDirectory();
   const system = !e.actor;
   const who = e.actor?.label || e.actor?.email || t('activity.system');
+  // The journal also names service tokens and jobs: only an account has a colour.
+  const person = e.actor && resolvePerson(members, { id: e.actor.id, email: e.actor.email });
   const keys = phraseKeys(e);
   const noun = keys.noun ? t(keys.noun) : '';
   const object = e.object?.trim() || '';
   const type = e.target.type;
 
   const objectText = object || null;
-  const objectClass = 'mono text-[12.5px] text-accent hover:underline';
+  const objectClass = 'text-[13px] text-accent hover:underline';
   let objectNode = null;
   if (objectText) {
     if (type && isEntityType(type)) {
@@ -175,21 +178,27 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
         </Link>
       );
     } else {
-      objectNode = <span className="mono text-[12.5px] text-ink">{objectText}</span>;
+      objectNode = <span className="text-[13px] text-ink">{objectText}</span>;
     }
   }
 
   return (
     <li className="flex gap-3 items-start py-2 -ml-4" data-testid="act-entry">
-      <span
-        className="w-[31px] h-[31px] rounded-full bg-surface-1 border border-border-default flex items-center justify-center shrink-0 text-[10.5px] font-semibold text-ink-soft"
-        aria-hidden="true"
-        data-testid={system ? 'act-avatar-system' : 'act-avatar'}
-      >
-        {system ? <OpenRiskLogo size={15} className="text-accent" title="" /> : initialsOf(who)}
-      </span>
+      {system ? (
+        <span
+          className="w-[31px] h-[31px] rounded-full bg-surface-1 border border-border-default flex items-center justify-center shrink-0"
+          aria-hidden="true"
+          data-testid="act-avatar-system"
+        >
+          <OpenRiskLogo size={15} className="text-accent" title="" />
+        </span>
+      ) : (
+        <span className="shrink-0" aria-hidden="true" data-testid="act-avatar">
+          <UserAvatar userId={person?.id} name={who} hasAvatar={person?.hasAvatar} size={31} />
+        </span>
+      )}
       <span className="flex-1 min-w-0 text-[13px] leading-normal pt-[5px] text-ink-soft break-words">
-        <b className="text-ink font-semibold">{who}</b> {t(keys.verb)}
+        <b className="text-ink font-medium">{who}</b> {t(keys.verb)}
         {noun ? ` ${noun}` : ''} {objectNode}
       </span>
       <time

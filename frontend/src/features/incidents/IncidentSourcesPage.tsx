@@ -10,7 +10,7 @@
 // wrong thing.
 
 import { Link } from 'react-router';
-import { HelpCircle, Bot, Hand, ArrowRight, Settings2 } from 'lucide-react';
+import { HelpCircle, Workflow, Hand, ArrowRight, Settings2 } from 'lucide-react';
 import { PageFrame, PageHeader, Card, SkeletonRows } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useIncidentOrigins } from './useIncidents';
@@ -28,8 +28,8 @@ export function IncidentSourcesPage() {
       <PageHeader title={tr('D’où viennent les incidents ?', 'Where do incidents come from?')} />
       <p className="text-[13px] -mt-2 mb-4" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          'Cinq chemins mènent à un incident dans OpenDefender Risk. Un seul part d’un jugement humain.',
-          'Five paths lead to an incident in OpenDefender Risk. Only one starts from a human judgement.',
+          'Un incident peut être ouvert de cinq façons. Une seule passe par une déclaration manuelle.',
+          'An incident can be opened in five ways. Only one of them is a manual declaration.',
         )}
       </p>
 
@@ -42,8 +42,8 @@ export function IncidentSourcesPage() {
           />
           <p className="text-[13px]" style={{ color: 'var(--fg-primary)' }}>
             {tr(
-              'Tout incident ouvert sans intervention humaine porte un bandeau qui nomme la règle et la source exactes, avec un lien vers cette règle. Si un incident vous surprend, ce bandeau vous dit quoi changer — et cette page vous dit où.',
-              'Any incident opened without a human carries a banner naming the exact rule and source, with a link to that rule. If an incident surprises you, that banner tells you what to change — and this page tells you where.',
+              'Tout incident ouvert automatiquement affiche un bandeau qui indique la règle et la source, avec un lien pour ouvrir cette règle et la modifier.',
+              'Any incident opened automatically shows a banner naming the rule and the source, with a link to open that rule and change it.',
             )}
           </p>
         </div>
@@ -57,7 +57,7 @@ export function IncidentSourcesPage() {
 
       <div className="space-y-3">
         {items.map(({ origin, count }) => {
-          const Icon = origin.automatic ? Bot : Hand;
+          const Icon = origin.automatic ? Workflow : Hand;
           const share = total > 0 ? Math.round((count / total) * 100) : 0;
           return (
             <Card key={origin.key} style={{ padding: '14px 16px' }}>
@@ -75,11 +75,14 @@ export function IncidentSourcesPage() {
                 </span>
                 <div className="flex-1 min-w-[240px]">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[14px] font-bold" style={{ color: 'var(--fg-primary)' }}>
+                    <span
+                      className="text-[14px] font-medium"
+                      style={{ color: 'var(--fg-primary)' }}
+                    >
                       {lang === 'fr' ? origin.label : origin.label_en}
                     </span>
                     <span
-                      className="h-5 px-2 rounded-full text-[10.5px] font-semibold"
+                      className="h-5 px-2 rounded-full text-[11px] font-medium"
                       style={{
                         background: origin.automatic
                           ? 'color-mix(in srgb, var(--accent) 12%, transparent)'
@@ -96,7 +99,7 @@ export function IncidentSourcesPage() {
                   {origin.where_to_configure && (
                     <Link
                       to={origin.where_to_configure}
-                      className="text-[12px] font-semibold inline-flex items-center gap-1 mt-1.5"
+                      className="text-[12px] font-medium inline-flex items-center gap-1 mt-1.5"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Settings2 size={12} />{' '}
@@ -107,7 +110,7 @@ export function IncidentSourcesPage() {
                 </div>
                 <div className="text-right shrink-0">
                   <div
-                    className="mono text-[22px] font-bold"
+                    className="tabular-nums text-[22px] font-medium"
                     style={{ color: 'var(--fg-primary)' }}
                   >
                     {count}
@@ -126,8 +129,8 @@ export function IncidentSourcesPage() {
 
       <p className="text-[12px] mt-4" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          'Une source manquante ici signifie qu’aucun code ne l’utilise : cette liste est dérivée des chemins qui créent réellement des incidents, pas d’une documentation à jour séparément.',
-          'A source missing here means no code uses it: this list is derived from the paths that actually create incidents, not from documentation maintained separately.',
+          'Si une source n’apparaît pas ici, l’application ne peut pas créer d’incident par ce moyen.',
+          'If a source is not listed here, the application cannot create incidents that way.',
         )}
       </p>
     </PageFrame>

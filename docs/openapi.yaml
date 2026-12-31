@@ -3745,15 +3745,16 @@ paths:
   /compliance/frameworks/{frameworkId}/report:
     get:
       tags: [Compliance]
-      summary: Download an official compliance report (PDF) for a framework
+      summary: Download a compliance self-assessment report (PDF) for a framework
       description: >
-        Generates, in a single click, a print-ready PDF compliance report for the
+        Generates, in a single click, a print-ready PDF self-assessment for the
         framework: cover identity (organization, framework, date, requester), an
-        executive summary (compliance %, per-status breakdown) and a detailed,
+        executive summary (compliance %, per-status breakdown, implemented controls
+        with valid evidence) and a detailed,
         paginated controls table (reference, name, status, evidence count, source
-        citation). All data is strictly tenant-scoped — the framework is global
-        but only the requesting tenant's controls and evidence appear. Suitable
-        for COBAC/BCEAO/ISO one-click statements.
+        citation). All data is strictly tenant-scoped: the framework, its controls
+        and their evidence all belong to the requesting tenant. The report is based
+        on the organization's own declarations and is not a certification.
       operationId: generateComplianceReport
       security: [{ bearerAuth: [] }]
       parameters:
@@ -3768,7 +3769,7 @@ paths:
           schema: { type: string, enum: [fr, en], default: fr }
       responses:
         '200':
-          description: The compliance report as a PDF attachment.
+          description: The self-assessment report as a PDF attachment.
           content:
             application/pdf:
               schema: { type: string, format: binary }
@@ -10992,7 +10993,7 @@ components:
         default_locale: { type: string, enum: [fr, en] }
         date_format: { type: string, enum: [DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD] }
         has_logo: { type: boolean }
-        accent: { type: string, enum: [azure, iris] }
+        accent: { type: string, enum: [azure, sky, teal, iris, plum, graphite] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         counts:
@@ -11010,14 +11011,14 @@ components:
         timezone: { type: string, description: 'IANA time zone, or empty to clear' }
         default_locale: { type: string, enum: ['', fr, en] }
         date_format: { type: string, enum: ['', DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD] }
-        accent: { type: string, enum: ['', azure, iris], description: 'A design-system accent preset; free colours are refused' }
+        accent: { type: string, enum: ['', azure, sky, teal, iris, plum, graphite], description: 'A design-system accent preset; free colours are refused' }
     OrganizationBranding:
       type: object
       required: [name, has_logo]
       properties:
         name: { type: string }
         has_logo: { type: boolean }
-        accent: { type: string, enum: [azure, iris] }
+        accent: { type: string, enum: [azure, sky, teal, iris, plum, graphite] }
     MyProfile:
       type: object
       required: [id, email, username, full_name, job_title, phone, bio, timezone, locale, date_format, theme_mode, has_avatar, effective, updated_at]

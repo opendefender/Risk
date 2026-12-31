@@ -12,11 +12,11 @@
  * padding and the font and left the row height alone, which is the one dimension
  * "compact" is actually about.
  *
- * The virtualiser needs the height as a NUMBER, not a CSS value, which is why
+ * The table needs the height as a NUMBER, not a CSS value, which is why
  * this is a hook and not just a class. The number is read back from the computed
  * custom property instead of being duplicated in JS: primitives.css stays the
  * single source of truth, so changing a density there cannot drift from what the
- * virtualiser measures.
+ * table measures.
  *
  * Recomputed on every density change, because the value only exists after
  * `data-density` has been stamped on <html> by the store. Derived during render

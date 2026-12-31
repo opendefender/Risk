@@ -134,7 +134,7 @@ export function ChangePasswordCard() {
     <button
       type="button"
       onClick={() => setVisible((x) => !x)}
-      className="text-ink-muted hover:text-ink"
+      className="w-9 h-9 -my-2 -mr-2 rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-3"
       aria-label={visible ? t('accountSecurity.hidePasswords') : t('accountSecurity.showPasswords')}
       aria-pressed={visible}
     >
@@ -145,7 +145,7 @@ export function ChangePasswordCard() {
   return (
     <section aria-labelledby="change-password-title" data-testid="change-password-card">
       <div className="flex items-center justify-between mb-3.5">
-        <h3 id="change-password-title" className="text-[14px] font-semibold text-ink">
+        <h3 id="change-password-title" className="text-[14px] font-medium text-ink">
           {t('accountSecurity.title')}
         </h3>
         {managedByIdp === null && !hasPassword.isLoading && toggle}
@@ -209,7 +209,7 @@ export function ChangePasswordCard() {
           <div>
             <Button
               type="submit"
-              variant="primary"
+              variant="secondary"
               feedback={feedback}
               disabled={isSubmitting || (next.length > 0 && !acceptable)}
               data-testid="change-password-submit"

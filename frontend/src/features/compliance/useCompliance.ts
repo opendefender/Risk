@@ -118,7 +118,7 @@ export function useImportFramework() {
   });
 }
 
-// useComplianceReport downloads the official compliance report (PDF) for a
+// useComplianceReport downloads the compliance self-assessment (PDF) for a
 // framework. It's a mutation (a user-triggered side effect), exposing isPending
 // so the button can show a generating state.
 export function useComplianceReport() {

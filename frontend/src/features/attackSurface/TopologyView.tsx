@@ -6,24 +6,21 @@
 // Topology on the October 2026 redesign (#907): how assets depend on each
 // other and which routes lead from the internet to a critical asset.
 //
-// The design's frame (grid canvas, legend below, side panel with exposure
-// paths or the selected node) around our graph engine, which keeps zoom and
-// pan, dragging, the Topologie / Univers layouts, colour by criticality or
-// exposure, zone and criticality filters, the compromise chain, dependency
-// editing and SVG / PNG export. Added per the owner's review (D-069 D): search
-// and centre on an asset, labels that adapt to zoom and appear on hover and
-// selection, the neighbourhood isolated on selection, and a list view of the
-// same data for keyboard and screen-reader users.
+// Two views of the same graph (#1946). Layers sorts assets from the people to the
+// data and shows what stops with a selected one; it is made of buttons, so it is
+// also the keyboard and screen-reader way through the topology. Universe draws the
+// same layers as orbits around the data, with zoom and pan. Search, filters, colour
+// by criticality or exposure, exposure paths, the compromise chain, dependency
+// editing and SVG / PNG export work in both.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Download,
-  Maximize2,
-  Minus,
   Network,
-  Plus,
+  Pause,
+  Play,
   Route,
   Search,
   SlidersHorizontal,
@@ -40,36 +37,24 @@ import { BlockError, BlockSkeleton } from '../dashboard/console/Panel';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { useAssetDependencies } from '../assets/useAssetDependencies';
 import { topologyService } from './topologyService';
-import {
-  bounds,
-  createLayout,
-  hitTest,
-  reheat,
-  tick,
-  type LaidOutNode,
-  type LayoutMode,
-  type LayoutState,
-} from './forceLayout';
-import { downloadPng, downloadSvg } from './topologyExport';
+import { downloadPng, downloadSvg, exportGraph } from './topologyExport';
 import {
   EDGE_DASH,
   TOPOLOGY_EDGE_TYPES,
   type ColorMode,
   type CompromiseChain,
-  type TopologyEdgeType,
   type TopologyNode,
 } from './topologyTypes';
-import {
-  highlightFor,
-  neighbourhood,
-  placeLabels,
-  searchNodes,
-  type Highlight,
-  type LabelCandidate,
-} from './topologyModel';
-import { DependencyEditor, NodePanel, PathsPanel } from './TopologyPanel';
-import { TopologyList } from './TopologyList';
+import { highlightFor, neighbourhood, searchNodes, type Highlight } from './topologyModel';
+import { DependencyEditor, FirstPanel, NodePanel, PathsPanel } from './TopologyPanel';
+import { LayersView } from './LayersView';
+import { UniverseView } from './UniverseView';
+import { pathDirections, useReducedMotion } from './linkFlow';
+import { layoutUniverse } from './universeLayout';
+import './space.css';
+import { impactCounts, LAYERS, layoutLayers, NODE_SIZE, lightOf, reach } from './layerModel';
 import { ExposureDeclareDialog } from './ExposureDeclareDialog';
+import { AssetViews } from '../../shared/pageViews';
 
 const EXPOSED_COLOR = 'var(--risk-critical)';
 const INTERNAL_COLOR = 'var(--risk-low)';
@@ -89,28 +74,24 @@ function resolveColor(cssVar: string, root: HTMLElement): string {
   return resolved || getComputedStyle(root).getPropertyValue('--fg-muted').trim();
 }
 
-type View = 'graph' | 'list';
+type View = 'layers' | 'universe';
+
+const NONE: ReadonlySet<string> = new Set();
+const STARS =
+  'M22 31h0M97 12h0M151 78h0M214 40h0M283 19h0M345 66h0M402 28h0M58 119h0M126 163h0M197 128h0' +
+  'M262 104h0M331 147h0M389 122h0M14 201h0M83 236h0M168 214h0M236 251h0M305 206h0M372 240h0' +
+  'M41 301h0M119 322h0M203 295h0M277 327h0M348 303h0M409 318h0';
+/** Width the layers are laid out at for an export, whatever the screen. */
+const EXPORT_WIDTH = 1100;
 
 export default function TopologyView() {
   const { t } = useI18n();
   const toast = useToast();
   const { open: openDrawer } = useDrawerController();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const layoutRef = useRef<LayoutState | null>(null);
-  const rafRef = useRef<number | null>(null);
-  // The camera lives in a ref: it changes on every wheel or drag event, and a
-  // render per event would be the whole frame budget.
-  const camRef = useRef({ x: 0, y: 0, k: 1 });
-  const hoverRef = useRef<string | null>(null);
-  // The camera follows the layout while it settles, until the user takes it
-  // (wheel, pan, zoom buttons, centring on a node): framing once at the start
-  // caught the graph before it spread and left it small in a corner.
-  const userCamRef = useRef(false);
-
-  const [view, setView] = useState<View>('graph');
+  const [view, setView] = useState<View>('layers');
+  // Assets the user dragged in the universe. The map is written by the canvas.
+  const [moved] = useState(() => new Map<string, { x: number; y: number }>());
   const [colorMode, setColorMode] = useState<ColorMode>('criticality');
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('zones');
   const [zoneFilter, setZoneFilter] = useState('');
   // Unticking a level drops those assets and every edge ending on one.
   const [critFilter, setCritFilter] = useState<Set<string>>(new Set(CRITS));
@@ -120,6 +101,10 @@ export default function TopologyView() {
   const [activePath, setActivePath] = useState<number | null>(null);
   // Hovering or focusing a path card previews it; a click pins it.
   const [previewPath, setPreviewPath] = useState<number | null>(null);
+  // Moving unless the reader stops it, or asked the system for less motion.
+  const [flow, setFlow] = useState<boolean | null>(null);
+  const reducedMotion = useReducedMotion();
+  const playing = flow ?? !reducedMotion;
   const [declaring, setDeclaring] = useState(false);
   const [editOnOpen, setEditOnOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -160,7 +145,39 @@ export default function TopologyView() {
   );
   const visibleCount = useMemo(() => nodes.filter(visible).length, [nodes, visible]);
 
-  const highlight: Highlight | null = useMemo(() => {
+  const shownNodes = useMemo(() => nodes.filter(visible), [nodes, visible]);
+  const impact = useMemo(() => impactCounts(nodes, edges), [nodes, edges]);
+  const hit = useMemo(
+    () => (selectedId ? reach(edges, selectedId, 'dependents') : NONE),
+    [edges, selectedId],
+  );
+  const needs = useMemo(
+    () => (selectedId ? reach(edges, selectedId, 'needs') : NONE),
+    [edges, selectedId],
+  );
+  const first = useMemo(
+    () =>
+      nodes
+        .map((n) => ({ id: n.id, name: n.name, count: impact.get(n.id) ?? 0 }))
+        .filter((n) => n.count > 0)
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+        .slice(0, 5),
+    [nodes, impact],
+  );
+
+  // What the user asked to follow: a compromise chain or exposure paths.
+  const shownPaths = useMemo(
+    () =>
+      activePath !== null
+        ? [paths[activePath]]
+        : previewPath !== null && paths[previewPath]
+          ? [paths[previewPath]]
+          : pathsOn
+            ? paths
+            : null,
+    [paths, activePath, previewPath, pathsOn],
+  );
+  const route: Highlight | null = useMemo(() => {
     const chainSet = chain
       ? {
           nodes: new Set<string>([
@@ -173,18 +190,18 @@ export default function TopologyView() {
       : null;
     return highlightFor({
       chain: chainSet,
-      paths:
-        activePath !== null
-          ? [paths[activePath]]
-          : previewPath !== null && paths[previewPath]
-            ? [paths[previewPath]]
-            : pathsOn
-              ? paths
-              : null,
-      selectedId,
+      paths: shownPaths,
       edges,
     });
-  }, [chain, paths, activePath, previewPath, pathsOn, selectedId, edges]);
+  }, [chain, shownPaths, edges]);
+  const forward = useMemo(
+    () => pathDirections(edges, { chain: chain ?? null, paths: shownPaths }),
+    [edges, chain, shownPaths],
+  );
+  const light = useMemo(
+    () => lightOf({ selectedId, hit, needs, route }),
+    [selectedId, hit, needs, route],
+  );
 
   const colorOf = useCallback(
     (n: TopologyNode): string => {
@@ -195,314 +212,63 @@ export default function TopologyView() {
     [colorMode],
   );
 
-  const fitToView = useCallback(() => {
-    const st = layoutRef.current;
-    const wrap = wrapRef.current;
-    if (!st || !wrap) return;
-    const b = bounds(st, 40);
-    const w = wrap.clientWidth || 900;
-    const h = wrap.clientHeight || 600;
-    const k = Math.min(w / (b.maxX - b.minX), h / (b.maxY - b.minY), 2.5);
-    camRef.current = {
-      k,
-      x: w / 2 - ((b.minX + b.maxX) / 2) * k,
-      y: h / 2 - ((b.minY + b.maxY) / 2) * k,
-    };
-  }, []);
-
-  // --- build / rebuild the layout when the data or the filters change -------
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap || nodes.length === 0 || view !== 'graph') {
-      layoutRef.current = null;
-      return;
-    }
-    const vn = nodes.filter(visible);
-    const ids = new Set(vn.map((n) => n.id as string));
-    const ve = edges.filter((e) => ids.has(e.source as string) && ids.has(e.target as string));
-    layoutRef.current = createLayout(
-      vn,
-      ve,
-      wrap.clientWidth || 900,
-      wrap.clientHeight || 520,
-      layoutMode,
-    );
-    userCamRef.current = false;
-    fitToView();
-  }, [nodes, edges, visible, layoutMode, view, fitToView]);
-
-  // --- render loop ----------------------------------------------------------
-  useEffect(() => {
-    const draw = () => {
-      const canvas = canvasRef.current;
-      const wrap = wrapRef.current;
-      const st = layoutRef.current;
-      if (canvas && wrap && st) {
-        const dpr = window.devicePixelRatio || 1;
-        const w = wrap.clientWidth;
-        const h = wrap.clientHeight;
-        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-          canvas.width = w * dpr;
-          canvas.height = h * dpr;
-          canvas.style.width = `${w}px`;
-          canvas.style.height = `${h}px`;
-        }
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          tick(st);
-          if (!userCamRef.current && st.alpha > 0) fitToView();
-          paint(ctx, st, dpr, w, h);
-        }
-      }
-      rafRef.current = requestAnimationFrame(draw);
-    };
-    rafRef.current = requestAnimationFrame(draw);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  });
-
-  const paint = (
-    ctx: CanvasRenderingContext2D,
-    st: LayoutState,
-    dpr: number,
-    w: number,
-    h: number,
-  ) => {
-    const root = document.documentElement;
-    const ink = resolveColor('var(--fg-primary)', root);
-    const edgeColor = resolveColor('var(--graph-edge)', root);
-    const activeEdge = resolveColor('var(--graph-edge-active)', root);
-    const nodeFill = resolveColor('var(--graph-node)', root);
-    const accent = resolveColor('var(--accent)', root);
-    const exposedMark = resolveColor(EXPOSED_MARK, root);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const cam = camRef.current;
-    ctx.save();
-    ctx.translate(cam.x, cam.y);
-    ctx.scale(cam.k, cam.k);
-
-    const hl = highlight;
-    // Edges: dash carries the relation; colour stays with the node scale.
-    ctx.lineCap = 'round';
-    for (const e of st.edges) {
-      const on = !hl || hl.edges.has(e.id);
-      ctx.globalAlpha = on ? (hl ? 0.95 : 0.6) : 0.08;
-      ctx.strokeStyle = hl && on ? activeEdge : edgeColor;
-      ctx.lineWidth = (hl && on ? 2 : 1.2) / cam.k;
-      const dash = EDGE_DASH[(e.edge.type ?? 'depends_on') as TopologyEdgeType] ?? [];
-      ctx.setLineDash(dash.map((d) => d / cam.k));
-      ctx.beginPath();
-      ctx.moveTo(e.source.x, e.source.y);
-      ctx.lineTo(e.target.x, e.target.y);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-
-    // Nodes: the design's rings, coloured by criticality or exposure.
-    for (const n of st.nodes) {
-      const on = !hl || hl.nodes.has(n.id);
-      ctx.globalAlpha = on ? 1 : 0.15;
-      ctx.fillStyle = nodeFill;
-      ctx.strokeStyle = resolveColor(colorOf(n.node), root);
-      ctx.lineWidth = 2.5 / cam.k;
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Entry points stay visible in every colour mode: a dashed outer ring.
-      if (n.node.internet_exposed) {
-        ctx.strokeStyle = exposedMark;
-        ctx.lineWidth = 1.5 / cam.k;
-        ctx.setLineDash([3 / cam.k, 3 / cam.k]);
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + 4 / cam.k, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      if (n.id === selectedId || n.id === chainOrigin) {
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = n.id === selectedId ? accent : ink;
-        ctx.lineWidth = 2 / cam.k;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r + 5 / cam.k, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // Labels adapt: every label once zoomed in enough to read them; otherwise
-    // only the hovered and selected nodes, and those an isolation keeps bright.
-    // Placement avoids collisions: a label with no free side is dropped unless
-    // its node is hovered or selected.
-    const labelZoom = st.mode === 'universe' ? 0.3 : 0.55;
-    const all = cam.k > labelZoom;
-    ctx.fillStyle = ink;
-    ctx.font = `${11.5 / cam.k}px ui-sans-serif, system-ui, sans-serif`;
-    const candidates: LabelCandidate[] = [];
-    for (const n of st.nodes) {
-      const lit = hl?.nodes.has(n.id) ?? false;
-      const must = n.id === hoverRef.current || n.id === selectedId;
-      const show = must || (hl ? lit && hl.nodes.size <= 24 : all);
-      if (!show) continue;
-      const name = n.node.name ?? '';
-      candidates.push({
-        id: n.id,
-        x: n.x,
-        y: n.y,
-        r: n.r,
-        width: ctx.measureText(name).width,
-        height: 14 / cam.k,
-        priority:
-          (must ? 100 : 0) +
-          (lit ? 50 : 0) +
-          (CRIT_WEIGHT[(n.node.criticality ?? 'LOW') as string] ?? 0) +
-          (n.node.degree ?? 0),
-        mustShow: must,
-      });
-    }
-    const placed = placeLabels(candidates, st.nodes, 4 / cam.k);
-    ctx.globalAlpha = 0.92;
-    for (const p of placed) {
-      const n = st.byId.get(p.id);
-      if (n) ctx.fillText(n.node.name ?? '', p.x, p.y);
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-  };
-
-  // --- pointer: pan, zoom, drag, select, hover -------------------------------
-  const dragRef = useRef<{
-    node: LaidOutNode | null;
-    lastX: number;
-    lastY: number;
-    moved: boolean;
-  } | null>(null);
-  const toWorld = (clientX: number, clientY: number) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    const cam = camRef.current;
-    return {
-      x: (clientX - (rect?.left ?? 0) - cam.x) / cam.k,
-      y: (clientY - (rect?.top ?? 0) - cam.y) / cam.k,
-    };
-  };
-  const onPointerDown = (e: React.PointerEvent) => {
-    const st = layoutRef.current;
-    if (!st) return;
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    const { x, y } = toWorld(e.clientX, e.clientY);
-    const hit = hitTest(st, x, y);
-    dragRef.current = { node: hit, lastX: e.clientX, lastY: e.clientY, moved: false };
-    if (hit) hit.fixed = true;
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const st = layoutRef.current;
-    const drag = dragRef.current;
-    if (!st) return;
-    if (!drag) {
-      const { x, y } = toWorld(e.clientX, e.clientY);
-      const hit = hitTest(st, x, y);
-      hoverRef.current = hit?.id ?? null;
-      if (canvasRef.current) canvasRef.current.style.cursor = hit ? 'pointer' : 'grab';
-      return;
-    }
-    const dx = e.clientX - drag.lastX;
-    const dy = e.clientY - drag.lastY;
-    if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
-    drag.lastX = e.clientX;
-    drag.lastY = e.clientY;
-    if (drag.node) {
-      drag.node.x += dx / camRef.current.k;
-      drag.node.y += dy / camRef.current.k;
-      reheat(st, 0.35);
-    } else {
-      userCamRef.current = true;
-      camRef.current.x += dx;
-      camRef.current.y += dy;
-    }
-  };
-  const onPointerUp = () => {
-    const drag = dragRef.current;
-    if (drag) {
-      if (drag.node) {
-        drag.node.fixed = false;
-        if (!drag.moved) select(drag.node.id);
-      } else if (!drag.moved) {
-        // A click on empty canvas lets go of the selection.
-        setSelectedId(null);
-      }
-    }
-    dragRef.current = null;
-  };
-
-  const zoomBy = (factor: number, cx?: number, cy?: number) => {
-    const wrap = wrapRef.current;
-    const cam = camRef.current;
-    const px = cx ?? (wrap?.clientWidth ?? 0) / 2;
-    const py = cy ?? (wrap?.clientHeight ?? 0) / 2;
-    userCamRef.current = true;
-    const next = Math.min(4, Math.max(0.08, cam.k * factor));
-    cam.x = px - ((px - cam.x) / cam.k) * next;
-    cam.y = py - ((py - cam.y) / cam.k) * next;
-    cam.k = next;
-  };
-  const onWheel = (e: React.WheelEvent) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    zoomBy(
-      e.deltaY < 0 ? 1.12 : 1 / 1.12,
-      e.clientX - (rect?.left ?? 0),
-      e.clientY - (rect?.top ?? 0),
-    );
-  };
-
-  /** Select a node and bring it to the middle of the canvas. */
-  const select = (id: string, edit = false) => {
+  /** A new selection takes over from the paths, and from another asset's chain. */
+  const focusOn = (id: string | null, edit = false) => {
     setSelectedId(id);
     setActivePath(null);
+    setPathsOn(false);
     setEditOnOpen(edit);
-    const n = layoutRef.current?.byId.get(id);
-    const wrap = wrapRef.current;
-    if (n && wrap) {
-      userCamRef.current = true;
-      const cam = camRef.current;
-      cam.k = Math.max(cam.k, 1.1);
-      cam.x = wrap.clientWidth / 2 - n.x * cam.k;
-      cam.y = wrap.clientHeight / 2 - n.y * cam.k;
-    }
+    setChainOrigin((origin) => (origin === id ? origin : null));
   };
-  const showFromList = (id: string) => {
+  const showAsset = (id: string) => {
     const n = byId.get(id);
     if (n && !visible(n)) {
       setZoneFilter('');
       setCritFilter(new Set(CRITS));
     }
-    setView('graph');
-    // Wait one frame for the layout to exist, then centre.
-    requestAnimationFrame(() => requestAnimationFrame(() => select(id)));
+    focusOn(id);
   };
 
   // --- export ---------------------------------------------------------------
   const doExport = async (format: 'svg' | 'png') => {
-    const st = layoutRef.current;
-    if (!st) return;
+    // Every band opened: a file must not leave out what a closed band hides.
+    const layers =
+      view === 'layers'
+        ? layoutLayers({
+            nodes: shownNodes,
+            edges,
+            width: EXPORT_WIDTH,
+            impact,
+            opened: new Set(LAYERS),
+          })
+        : null;
+    const st = exportGraph(
+      layers
+        ? layers.placed.map(({ node, x, y, size }) => ({ id: node.id, node, x, y, r: size / 2 }))
+        : layoutUniverse(shownNodes, edges, impact, undefined, moved).planets,
+      edges,
+    );
     const root = document.documentElement;
     const colors = new Map<string, string>();
     for (const n of st.nodes) colors.set(n.id, resolveColor(colorOf(n.node), root));
     const opts = {
       colorOf: (id: string) => colors.get(id) ?? resolveColor('var(--fg-muted)', root),
-      highlighted: highlight?.nodes,
-      highlightedEdges: highlight?.edges,
+      highlighted: light.ids,
+      highlightedEdges: new Set(
+        edges.filter((e) => ['hit', 'needs'].includes(light.edge(e))).map((e) => e.id),
+      ),
       background: resolveColor('var(--surface-1)', root),
       ink: resolveColor('var(--fg-primary)', root),
-      title: `${t('topology.title')} — ${st.nodes.length}`,
+      title: `${t('topology.title')} (${st.nodes.length})`,
+      bands: layers?.bands.map((b) => ({ y: b.top, label: t(`topology.layer.${b.layer}`) })),
     };
     setExporting(true);
     try {
       if (format === 'svg') downloadSvg(st, opts);
       else await downloadPng(st, opts);
       toast.success(t('topology.exported', { format: format.toUpperCase() }));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('topology.exportFailed'));
+    } catch {
+      toast.error(t('topology.exportFailed'));
     } finally {
       setExporting(false);
     }
@@ -516,22 +282,25 @@ export default function TopologyView() {
   const legend =
     colorMode === 'exposure'
       ? [
-          { c: EXPOSED_COLOR, label: t('topology.legendExposure.exposed') },
-          { c: INTERNAL_COLOR, label: t('topology.legendExposure.internal') },
+          { c: EXPOSED_COLOR, size: 10, label: t('topology.legendExposure.exposed') },
+          { c: INTERNAL_COLOR, size: 10, label: t('topology.legendExposure.internal') },
         ]
       : (['critical', 'high', 'medium', 'low'] as const).map((c) => ({
           c: critColor[c],
+          // Size says criticality on the map, so it does here too.
+          size: NODE_SIZE[c.toUpperCase() as keyof typeof NODE_SIZE] * 0.7 - 12,
           label: t(`topology.legendCrit.${c}`),
         }));
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-4"
         title={t('topology.title')}
-        subtitle={t('topology.subtitle')}
+        subtitle={t(view === 'layers' ? 'topology.subtitle' : 'topology.subtitleUniverse')}
         actions={
           <>
+            <AssetViews active="topology" />
             <Menu
               label={t('topology.export')}
               trigger={
@@ -583,14 +352,14 @@ export default function TopologyView() {
           results={results}
           onPick={(id) => {
             setQuery('');
-            showFromList(id);
+            showAsset(id);
           }}
         />
         <Tabs
           id="topo-view"
           items={[
-            { id: 'graph', label: t('topology.graph') },
-            { id: 'list', label: t('topology.list') },
+            { id: 'layers', label: t('topology.layers') },
+            { id: 'universe', label: t('topology.universe') },
           ]}
           value={view}
           onChange={(v) => setView(v as View)}
@@ -604,6 +373,17 @@ export default function TopologyView() {
               : t('topology.count', { count: nodes.length, links: edges.length })
             : null}
         </span>
+        {edges.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={playing ? Pause : Play}
+            onClick={() => setFlow(!playing)}
+            data-testid="topo-flow"
+          >
+            {t(playing ? 'topology.flowPause' : 'topology.flowPlay')}
+          </Button>
+        )}
         <Popover
           label={t('topology.display')}
           placement="bottom"
@@ -614,8 +394,6 @@ export default function TopologyView() {
           }
         >
           <DisplaySettings
-            layoutMode={layoutMode}
-            setLayoutMode={setLayoutMode}
             colorMode={colorMode}
             setColorMode={setColorMode}
             zones={zones}
@@ -628,110 +406,119 @@ export default function TopologyView() {
       </div>
 
       <div className="flex flex-wrap gap-4 items-stretch">
-        <section className="flex-[2_1_600px] min-w-0 rounded-[14px] border border-border-subtle bg-surface-1 overflow-hidden flex flex-col">
-          <TabPanel tabsId="topo-view" id={view} active>
-            {isLoading ? (
-              <div className="p-5">
-                <BlockSkeleton lines={8} height={36} />
-              </div>
-            ) : isError ? (
-              <div className="p-5">
-                <BlockError onRetry={() => void refetch()} />
-              </div>
-            ) : nodes.length === 0 ? (
-              <div className="flex h-[420px] flex-col items-center justify-center gap-2 text-center px-6">
-                <Network size={32} className="text-ink-muted" aria-hidden="true" />
-                <p className="m-0 text-sm text-ink-soft">{t('topology.empty')}</p>
-                <p className="m-0 text-[12px] text-ink-muted">{t('topology.emptyHint')}</p>
-              </div>
-            ) : view === 'list' ? (
-              <TopologyList
-                nodes={nodes.filter(visible)}
-                edges={edges}
-                nameOf={nameOf}
-                onShow={showFromList}
-              />
-            ) : (
-              <div className="relative">
-                <div
-                  ref={wrapRef}
-                  className="h-[min(62vh,560px)] min-h-[360px] w-full"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
-                    backgroundSize: '32px 32px',
-                  }}
-                >
-                  <canvas
-                    ref={canvasRef}
-                    role="img"
-                    aria-label={t('topology.canvasLabel')}
-                    className="h-full w-full touch-none"
-                    style={{ cursor: 'grab' }}
-                    onPointerDown={onPointerDown}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={onPointerUp}
-                    onPointerCancel={onPointerUp}
-                    onPointerLeave={() => {
-                      hoverRef.current = null;
-                    }}
-                    onWheel={onWheel}
-                    data-testid="topo-canvas"
-                  />
+        <section className="flex-[2_1_600px] min-w-0 or-card overflow-hidden flex">
+          <div className="space-sky relative flex min-w-0 flex-1 flex-col">
+            <Stars />
+            <TabPanel tabsId="topo-view" id={view} active>
+              {isLoading ? (
+                <div className="p-5">
+                  <BlockSkeleton lines={8} height={36} />
                 </div>
-                <div className="absolute top-3 left-3 flex flex-col gap-1">
-                  <MapBtn title={t('topology.zoomIn')} onClick={() => zoomBy(1.25)}>
-                    <Plus size={15} />
-                  </MapBtn>
-                  <MapBtn title={t('topology.zoomOut')} onClick={() => zoomBy(1 / 1.25)}>
-                    <Minus size={15} />
-                  </MapBtn>
-                  <MapBtn title={t('topology.fit')} onClick={fitToView}>
-                    <Maximize2 size={15} />
-                  </MapBtn>
+              ) : isError ? (
+                <div className="p-5">
+                  <BlockError onRetry={() => void refetch()} />
                 </div>
+              ) : nodes.length === 0 ? (
+                <div className="flex h-[420px] flex-col items-center justify-center gap-2 text-center px-6">
+                  <Network size={32} className="text-ink-muted" aria-hidden="true" />
+                  <p className="m-0 text-sm text-ink-soft">{t('topology.empty')}</p>
+                  <p className="m-0 text-[12px] text-ink-muted">{t('topology.emptyHint')}</p>
+                </div>
+              ) : view === 'layers' ? (
+                <LayersView
+                  nodes={shownNodes}
+                  edges={edges}
+                  impact={impact}
+                  selectedId={selectedId}
+                  light={light}
+                  colorOf={colorOf}
+                  exposedMark={EXPOSED_MARK}
+                  playing={playing}
+                  forward={forward}
+                  onSelect={(id) => focusOn(id)}
+                />
+              ) : (
+                <UniverseView
+                  nodes={shownNodes}
+                  edges={edges}
+                  impact={impact}
+                  selectedId={selectedId}
+                  light={light}
+                  colorOf={colorOf}
+                  exposedMark={EXPOSED_MARK}
+                  moved={moved}
+                  playing={playing}
+                  forward={forward}
+                  onSelect={(id) => focusOn(id)}
+                />
+              )}
+            </TabPanel>
+            {nodes.length > 0 && (
+              <div className="relative mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border-subtle text-[12px] text-ink-soft bg-surface-1">
+                {legend.map((l) => (
+                  <span key={l.label} className="flex items-center gap-1.5">
+                    <span
+                      className="rounded-full border-2"
+                      style={{
+                        borderColor: l.c,
+                        background:
+                          view === 'universe' ? l.c.replace('var(--', 'var(--planet-') : undefined,
+                        width: l.size,
+                        height: l.size,
+                      }}
+                    />
+                    {l.label}
+                  </span>
+                ))}
+                {anyExposed && (
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="w-3 h-3 rounded-full border border-dashed"
+                      style={{ borderColor: EXPOSED_MARK }}
+                    />
+                    {t('topology.legendEntry')}
+                  </span>
+                )}
+                {view === 'universe' && (
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-ink-soft" />
+                    {t('topology.legendMoon')}
+                  </span>
+                )}
+                {view === 'universe' && <span className="h-0 basis-full" />}
+                {view === 'universe' &&
+                  TOPOLOGY_EDGE_TYPES.map((ty) => (
+                    <span key={ty} className="flex items-center gap-1.5">
+                      <LineStroke dash={EDGE_DASH[ty].join(' ')} color="currentColor" />
+                      {t(`topology.rel.${ty}`)}
+                    </span>
+                  ))}
+                <span className="h-0 basis-full" />
+                {edges.length > 0 && (
+                  <span className="flex items-center gap-1.5">
+                    <svg width="26" height="8" aria-hidden="true">
+                      <path
+                        d="M2 4h18"
+                        stroke="var(--flow)"
+                        strokeOpacity="0.45"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="21" cy="4" r="3" fill="var(--flow)" />
+                    </svg>
+                    {t(route ? 'topology.legendFlowRoute' : 'topology.legendFlow')}
+                  </span>
+                )}
+                {route && <LineKey label={t('topology.legendRoute')} />}
+                {!route && light.on && (
+                  <>
+                    <LineKey label={t('topology.legendHit')} />
+                    <LineKey label={t('topology.legendNeeds')} needs dotted={view === 'layers'} />
+                  </>
+                )}
               </div>
             )}
-          </TabPanel>
-          {nodes.length > 0 && (
-            <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 border-t border-border-subtle text-[11.5px] text-ink-muted bg-surface-1">
-              {legend.map((l) => (
-                <span key={l.label} className="flex items-center gap-1.5">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full border-2"
-                    style={{ borderColor: l.c }}
-                  />
-                  {l.label}
-                </span>
-              ))}
-              {anyExposed && (
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className="w-3 h-3 rounded-full border border-dashed"
-                    style={{ borderColor: EXPOSED_MARK }}
-                  />
-                  {t('topology.legendEntry')}
-                </span>
-              )}
-              <span className="flex-1" />
-              {TOPOLOGY_EDGE_TYPES.map((ty) => (
-                <span key={ty} className="flex items-center gap-1.5">
-                  <svg width="22" height="6" aria-hidden="true">
-                    <line
-                      x1="0"
-                      y1="3"
-                      x2="22"
-                      y2="3"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeDasharray={EDGE_DASH[ty].join(' ') || undefined}
-                    />
-                  </svg>
-                  {t(`topology.rel.${ty}`)}
-                </span>
-              ))}
-            </div>
-          )}
+          </div>
         </section>
 
         <div className="flex-[1_1_300px] min-w-[280px]">
@@ -739,17 +526,15 @@ export default function TopologyView() {
             <NodePanel
               key={selected.id as string}
               startEditing={editOnOpen}
+              impact={{ count: hit.size, atLeast: !!data?.truncated }}
               node={selected}
               zoneLabel={zoneLabel(selected.zone as string)}
               slug={selected.slug ?? ''}
               up={nb.up}
               down={nb.down}
               nameOf={nameOf}
-              onSelect={select}
-              onClose={() => {
-                setSelectedId(null);
-                setEditOnOpen(false);
-              }}
+              onSelect={(id) => focusOn(id)}
+              onClose={() => focusOn(null)}
               onOpenAsset={() => openDrawer('asset', selected.id as string)}
               chainOn={chainOrigin === selected.id}
               chainCounts={
@@ -795,41 +580,46 @@ export default function TopologyView() {
               }
             />
           ) : isLoading ? (
-            <div className="bg-surface-1 border border-border-subtle rounded-[14px] p-5">
+            <div className="or-card p-5">
               <BlockSkeleton lines={5} height={28} />
             </div>
           ) : data ? (
-            <PathsPanel
-              paths={paths}
-              infoOf={(id) => {
-                const n = byId.get(id);
-                return {
-                  name: n?.name ?? id.slice(0, 8),
-                  kev: n?.kev_count ?? 0,
-                  vulns: n?.vuln_count ?? 0,
-                };
-              }}
-              anyExposed={anyExposed}
-              anyEdges={edges.length > 0}
-              canEdit={canEdit}
-              activeIndex={activePath}
-              onPick={(i) => {
-                setActivePath(i);
-                setChainOrigin(null);
-              }}
-              onPreview={setPreviewPath}
-              onDeclare={() => setDeclaring(true)}
-              onAddDependencies={() => {
-                // Start from the most critical asset: that is where a missing
-                // dependency hides the most.
-                const first = [...nodes].sort(
-                  (a, b) =>
-                    (CRIT_WEIGHT[(b.criticality ?? 'LOW') as string] ?? 0) -
-                    (CRIT_WEIGHT[(a.criticality ?? 'LOW') as string] ?? 0),
-                )[0];
-                if (first) select(first.id as string, true);
-              }}
-            />
+            <div className="grid gap-4">
+              {first.length > 0 && (
+                <FirstPanel items={first} atLeast={!!data?.truncated} onSelect={showAsset} />
+              )}
+              <PathsPanel
+                paths={paths}
+                infoOf={(id) => {
+                  const n = byId.get(id);
+                  return {
+                    name: n?.name ?? id.slice(0, 8),
+                    kev: n?.kev_count ?? 0,
+                    vulns: n?.vuln_count ?? 0,
+                  };
+                }}
+                anyExposed={anyExposed}
+                anyEdges={edges.length > 0}
+                canEdit={canEdit}
+                activeIndex={activePath}
+                onPick={(i) => {
+                  setActivePath(i);
+                  setChainOrigin(null);
+                }}
+                onPreview={setPreviewPath}
+                onDeclare={() => setDeclaring(true)}
+                onAddDependencies={() => {
+                  // Start from the most critical asset: that is where a missing
+                  // dependency hides the most.
+                  const top = [...nodes].sort(
+                    (a, b) =>
+                      (CRIT_WEIGHT[(b.criticality ?? 'LOW') as string] ?? 0) -
+                      (CRIT_WEIGHT[(a.criticality ?? 'LOW') as string] ?? 0),
+                  )[0];
+                  if (top) focusOn(top.id as string, true);
+                }}
+              />
+            </div>
           ) : null}
         </div>
       </div>
@@ -947,8 +737,6 @@ function SearchBox({
 /* ------------------------------------------------------- display popover */
 
 function DisplaySettings({
-  layoutMode,
-  setLayoutMode,
   colorMode,
   setColorMode,
   zones,
@@ -957,8 +745,6 @@ function DisplaySettings({
   critFilter,
   setCritFilter,
 }: {
-  layoutMode: LayoutMode;
-  setLayoutMode: (m: LayoutMode) => void;
   colorMode: ColorMode;
   setColorMode: (m: ColorMode) => void;
   zones: { key?: string; label?: string; count?: number }[];
@@ -968,20 +754,9 @@ function DisplaySettings({
   setCritFilter: (f: Set<string>) => void;
 }) {
   const { t } = useI18n();
-  const group = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted mb-1.5';
+  const group = 'text-[11px] font-medium text-ink-muted mb-1.5';
   return (
     <div className="grid gap-3 p-3 w-[300px]" data-testid="topo-display">
-      <div>
-        <div className={group}>{t('topology.layout')}</div>
-        <div className="flex gap-1.5">
-          <Opt on={layoutMode === 'zones'} onClick={() => setLayoutMode('zones')}>
-            {t('topology.layoutZones')}
-          </Opt>
-          <Opt on={layoutMode === 'universe'} onClick={() => setLayoutMode('universe')}>
-            {t('topology.layoutUniverse')}
-          </Opt>
-        </div>
-      </div>
       <div>
         <div className={group}>{t('topology.color')}</div>
         <div className="flex gap-1.5">
@@ -1036,6 +811,36 @@ function DisplaySettings({
   );
 }
 
+function LineStroke({ dash, color, width = 1.5 }: { dash: string; color: string; width?: number }) {
+  return (
+    <svg width="26" height="6" aria-hidden="true">
+      <line
+        x1="1"
+        y1="3"
+        x2="25"
+        y2="3"
+        stroke={color}
+        strokeWidth={width}
+        strokeDasharray={dash || undefined}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function LineKey({ label, needs, dotted }: { label: string; needs?: boolean; dotted?: boolean }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <LineStroke
+        dash={dotted ? '2 5' : ''}
+        color={needs ? 'var(--graph-edge-needs)' : 'var(--graph-edge-active)'}
+        width={2}
+      />
+      {label}
+    </span>
+  );
+}
+
 function Opt({
   on,
   onClick,
@@ -1053,7 +858,7 @@ function Opt({
       aria-pressed={on}
       onClick={onClick}
       data-testid={testId}
-      className={`h-7 px-2.5 rounded-full border text-[12px] font-semibold ${
+      className={`h-7 px-2.5 rounded-full border text-[12px] font-medium ${
         on
           ? 'bg-surface-3 border-border-strong text-ink'
           : 'border-border-default text-ink-soft hover:border-border-strong'
@@ -1064,24 +869,22 @@ function Opt({
   );
 }
 
-function MapBtn({
-  children,
-  onClick,
-  title,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  title: string;
-}) {
+/** A tile of still stars, repeated behind both views. */
+function Stars() {
   return (
-    <button
-      type="button"
-      title={title}
-      aria-label={title}
-      onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-2 text-ink-soft hover:text-ink"
-    >
-      {children}
-    </button>
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id="topo-stars" width="420" height="340" patternUnits="userSpaceOnUse">
+          <path
+            d={STARS}
+            stroke="var(--fg-primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#topo-stars)" />
+    </svg>
   );
 }

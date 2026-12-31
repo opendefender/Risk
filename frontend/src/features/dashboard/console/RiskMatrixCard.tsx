@@ -56,15 +56,34 @@ export function RiskMatrixCard({ className = '' }: { className?: string }) {
             ))}
             <span />
             {FIVE.map((n) => (
-              <span key={n} className="mono text-[10.5px] text-ink-muted text-center pt-0.5">
+              <span key={n} className="mono text-[11px] text-ink-muted text-center pt-0.5">
                 {n}
               </span>
             ))}
           </div>
-          <div className="flex justify-between text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted mt-1.5">
+          <div className="flex justify-between text-xs text-ink-muted mt-1.5">
             <span>{t('dashboard.matrix.probability')}</span>
             <span>{t('dashboard.matrix.impact')}</span>
           </div>
+          {/* The band in words and with its initial: never by the tint alone. */}
+          <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-ink-soft">
+            {[20, 12, 6, 1].map((cell) => {
+              const band = gridBand(cell);
+              const label = t(`dashboard.band.${band.key}`);
+              return (
+                <li key={band.key} className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-[18px] w-[18px] items-center justify-center rounded-sm text-[11px] font-medium text-ink"
+                    style={{ background: tint(band.color, 26) }}
+                  >
+                    {label.charAt(0)}
+                  </span>
+                  {label}
+                </li>
+              );
+            })}
+          </ul>
           {total === 0 && <BlockEmpty>{t('dashboard.matrix.empty')}</BlockEmpty>}
         </>
       )}
@@ -76,9 +95,7 @@ function Row({ p, counts }: { p: number; counts: Map<string, number> }) {
   const { t } = useI18n();
   return (
     <>
-      <span className="mono text-[10.5px] text-ink-muted flex items-center justify-center">
-        {p}
-      </span>
+      <span className="mono text-[11px] text-ink-muted flex items-center justify-center">{p}</span>
       {FIVE.map((i) => {
         const n = counts.get(`${p}-${i}`) ?? 0;
         const band = gridBand(p * i);
@@ -94,13 +111,17 @@ function Row({ p, counts }: { p: number; counts: Map<string, number> }) {
             to="/risks?view=matrix"
             title={title}
             aria-label={title}
-            className="h-[38px] rounded-[7px] flex items-center justify-center mono text-[13px] font-semibold text-ink hover:brightness-[1.15]"
-            style={{
-              background: tint(band.color, n ? 22 : 8),
-              border: `1px solid ${tint(band.color, n ? 40 : 16)}`,
-            }}
+            className="h-[38px] rounded-sm flex items-center justify-center mono text-[13px] font-medium text-ink transition-[filter] hover:brightness-95"
+            style={{ background: tint(band.color, n ? 26 : 9) }}
           >
-            {n || ''}
+            {n > 0 && (
+              <>
+                {n}
+                <span className="ml-1 font-sans text-[11px] text-ink-soft">
+                  {t(`dashboard.band.${band.key}`).charAt(0)}
+                </span>
+              </>
+            )}
           </Link>
         );
       })}

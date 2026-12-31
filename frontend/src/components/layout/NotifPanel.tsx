@@ -8,13 +8,14 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Bell } from 'lucide-react';
+import { Bell, TriangleAlert } from 'lucide-react';
 import { cn, useDismissableLayer } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
 import { useUIStrings } from '../../shared/uiStrings';
 import {
   categoryMeta,
   categoryForType,
+  isAlertType,
   type NotifCategory,
 } from '../../shared/notificationCategory';
 import {
@@ -86,8 +87,9 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
     return {
       id: n.id,
       category,
-      color: categoryMeta(category).color,
-      icon: categoryMeta(category).icon,
+      alert: isAlertType(n.type),
+      // Its own shape as well as its colour, so an alert never relies on colour alone.
+      icon: isAlertType(n.type) ? TriangleAlert : categoryMeta(category).icon,
       title: n.subject || n.message,
       body: n.subject ? n.message : (n.description ?? ''),
       time: relativeTime(n.created_at, lang),
@@ -129,13 +131,13 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
         style={{ boxShadow: 'var(--elev-3)' }}
       >
         <div className="flex items-center justify-between px-3.5 py-3 border-b border-border-subtle">
-          <span id={titleId} className="text-[13px] font-semibold text-ink">
+          <span id={titleId} className="text-[13px] font-medium text-ink">
             {L.notifTitle}
           </span>
           {items.some((it) => it.unread) && (
             <button
               onClick={() => markAllRead.mutate()}
-              className="text-[12px] font-semibold text-accent-strong px-1.5 py-1 rounded-[6px] hover:bg-accent-soft transition-colors"
+              className="text-[12px] font-medium text-accent-strong px-1.5 py-1 rounded-full hover:bg-accent-soft transition-colors"
             >
               {L.notifAll}
             </button>
@@ -154,10 +156,10 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 <button
                   key={c}
                   onClick={() => setFilter(c)}
-                  className="shrink-0 h-[26px] px-2.5 rounded-full text-[11.5px] font-semibold transition-colors"
+                  className="shrink-0 h-[26px] px-2.5 rounded-full text-[11.5px] font-medium transition-colors"
                   style={{
                     background: active ? 'var(--accent-soft)' : 'var(--bg-hover)',
-                    color: active ? 'var(--accent)' : 'var(--fg-secondary)',
+                    color: active ? 'var(--accent-500)' : 'var(--fg-secondary)',
                   }}
                 >
                   {label}
@@ -193,7 +195,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
               )}
               primaryAction={
                 <Btn
-                  label={tr('Régler mes alertes', 'Tune my alerts')}
+                  label={tr('Régler mes alertes', 'Set up my alerts')}
                   onClick={() => {
                     onClose();
                     navigate('/settings');
@@ -219,20 +221,21 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   }}
                   className="w-full text-left flex gap-3 px-3.5 py-3 border-b border-border-subtle cursor-pointer hover:bg-surface-3 focus-visible:bg-surface-3 outline-none transition-colors"
                 >
-                  <div
-                    className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center shrink-0"
-                    style={{
-                      background: `color-mix(in srgb,${it.color} 14%,transparent)`,
-                      color: it.color,
-                    }}
-                  >
-                    <Icon size={15} strokeWidth={1.8} />
-                  </div>
+                  <Icon
+                    size={17}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                    data-alert={it.alert}
+                    className={cn(
+                      'shrink-0 mt-px',
+                      it.alert ? 'text-[color:var(--danger-text)]' : 'text-ink-muted',
+                    )}
+                  />
                   <div className="flex-1 min-w-0">
                     <div
                       className={cn(
                         'text-[13px] leading-[1.35] text-ink',
-                        it.unread ? 'font-semibold' : 'font-medium',
+                        it.unread ? 'font-medium' : 'font-normal',
                       )}
                     >
                       {it.title}
@@ -242,17 +245,8 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
                         {it.body}
                       </div>
                     )}
-                    <div className="text-[11px] text-ink-muted mt-1 flex items-center gap-1.5">
-                      {it.time}
-                      <span
-                        className="px-1.5 py-px rounded-full text-[10px] font-semibold"
-                        style={{
-                          color: categoryMeta(it.category).color,
-                          background: `color-mix(in srgb, ${categoryMeta(it.category).color} 14%, transparent)`,
-                        }}
-                      >
-                        {pickLocalized(lang, categoryMeta(it.category).label)}
-                      </span>
+                    <div className="text-[12px] text-ink-muted mt-1">
+                      {it.time} · {pickLocalized(lang, categoryMeta(it.category).label)}
                     </div>
                   </div>
                   {it.unread && (
@@ -269,7 +263,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
         <Link
           to="/activity"
           onClick={onClose}
-          className="block text-center p-2.5 text-[12.5px] font-semibold text-accent-strong hover:bg-surface-3 transition-colors"
+          className="block text-center p-2.5 text-[12.5px] font-medium text-accent-strong hover:bg-surface-3 transition-colors"
         >
           {L.notifSeeAll}
         </Link>

@@ -98,7 +98,7 @@ export function Badge({
     <span
       role={live ? 'status' : undefined}
       className={cn(
-        'inline-flex items-center whitespace-nowrap rounded-full border font-semibold',
+        'inline-flex items-center whitespace-nowrap rounded-full border font-medium',
         SIZE[size],
         INTENT[intent],
         className,

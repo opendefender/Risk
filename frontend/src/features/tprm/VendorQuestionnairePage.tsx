@@ -351,11 +351,11 @@ export function VendorQuestionnairePage() {
             aria-label={tt('switchLanguage')}
             title={tt('switchLanguage')}
             data-testid="questionnaire-lang-toggle"
-            className="h-10 px-3 rounded-[11px] inline-flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
+            className="h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           >
             <Languages size={17} aria-hidden="true" />
-            <span className="text-[12px] font-semibold uppercase">{lang}</span>
+            <span className="text-[12px] font-medium uppercase">{lang}</span>
           </button>
         </header>
 
@@ -370,7 +370,7 @@ export function VendorQuestionnairePage() {
         {view && !waitingForWords && (
           <form onSubmit={requestSubmit} noValidate>
             <Card>
-              <h1 className="text-[20px] font-bold text-ink mb-2">{tt('pageTitle')}</h1>
+              <h1 className="disp text-[20px] font-title text-ink mb-2">{tt('pageTitle')}</h1>
               <p className="text-[14px] text-ink-soft leading-relaxed">
                 {view.vendor_name
                   ? tt('intro', { organization, vendor: view.vendor_name })
@@ -395,7 +395,7 @@ export function VendorQuestionnairePage() {
 
             {justSubmitted && (
               <StatusBanner tone="success" icon={<CheckCircle2 size={20} aria-hidden="true" />}>
-                <h2 className="text-[15px] font-bold text-ink">{tt('submittedTitle')}</h2>
+                <h2 className="text-[15px] font-medium text-ink">{tt('submittedTitle')}</h2>
                 <p className="text-[13.5px] text-ink-soft">
                   {tt('submittedBody', { organization })}
                 </p>
@@ -447,7 +447,7 @@ export function VendorQuestionnairePage() {
                   type="button"
                   onClick={() => void saveDraft()}
                   disabled={saving || submitting || dirty.size === 0}
-                  className="h-11 px-4 rounded-[10px] text-[13.5px] font-semibold text-ink disabled:opacity-50"
+                  className="h-11 px-4 rounded-full text-[13.5px] font-medium text-ink disabled:opacity-50"
                   style={{
                     background: 'var(--bg-hover)',
                     border: '1px solid var(--border-strong)',
@@ -458,7 +458,7 @@ export function VendorQuestionnairePage() {
                 <button
                   type="submit"
                   disabled={saving || submitting}
-                  className="h-11 px-5 rounded-[10px] text-[13.5px] font-semibold disabled:opacity-50"
+                  className="h-11 px-5 rounded-full text-[13.5px] font-medium disabled:opacity-50"
                   style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
                 >
                   {submitting ? tt('submitting') : tt('submit')}
@@ -500,14 +500,7 @@ export function VendorQuestionnairePage() {
 type Tt = (key: string, params?: TranslateParams) => string;
 
 function Card({ children }: { children: ReactNode }) {
-  return (
-    <section
-      className="rounded-[16px] p-5"
-      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}
-    >
-      {children}
-    </section>
-  );
+  return <section className="or-card p-5">{children}</section>;
 }
 
 function StatusBanner({
@@ -552,7 +545,7 @@ function QuestionCard({
 }) {
   const helpId = item.help ? `q-${item.id}-help` : undefined;
   const heading = (
-    <span className="text-[14px] font-semibold text-ink">
+    <span className="text-[14px] font-medium text-ink">
       {item.position}. {item.text}
       {item.required && (
         <span className="ml-1.5 text-[11.5px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
@@ -686,7 +679,7 @@ function FailurePanel({
         >
           <AlertTriangle size={24} />
         </span>
-        <h1 className="text-[17px] font-bold text-ink mb-2">{tt(titleKey)}</h1>
+        <h1 className="disp text-[17px] font-title text-ink mb-2">{tt(titleKey)}</h1>
         <p role="alert" className="text-[13.5px] text-ink-soft leading-relaxed">
           {tt(bodyKey)}
         </p>
@@ -694,7 +687,7 @@ function FailurePanel({
           <button
             type="button"
             onClick={onRetry}
-            className="mt-5 h-11 px-5 rounded-[10px] text-[13.5px] font-semibold"
+            className="mt-5 h-11 px-5 rounded-full text-[13.5px] font-medium"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             {tt('errors.retry')}

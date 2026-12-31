@@ -228,7 +228,7 @@ export function SetupScreen() {
     return (
       <AuthLayout>
         <div style={cascade(0, reduced)}>
-          <h1 className="disp text-[24px] font-bold text-ink mb-1.5">
+          <h1 className="disp text-[24px] font-medium text-ink mb-1.5">
             {t('setup.statusError.title')}
           </h1>
           <p role="alert" className="text-[14px] text-ink-soft leading-relaxed mb-6">
@@ -246,7 +246,7 @@ export function SetupScreen() {
             {t('setup.statusError.retry')}
           </button>
           <div className="text-center text-[13px] text-ink-soft mt-[18px]">
-            <Link to="/login" className="font-semibold">
+            <Link to="/login" className="font-medium">
               {t('setup.backToSignIn')}
             </Link>
           </div>
@@ -272,7 +272,7 @@ export function SetupScreen() {
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="disp text-[24px] font-bold text-ink mb-1.5 outline-none"
+            className="disp text-[24px] font-medium text-ink mb-1.5 outline-none"
           >
             {t('setup.success.title')}
           </h1>
@@ -309,7 +309,7 @@ export function SetupScreen() {
     <AuthLayout>
       <form onSubmit={submit} noValidate>
         <div style={cascade(0, reduced)}>
-          <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{t('setup.title')}</h1>
+          <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{t('setup.title')}</h1>
           <p className="text-[14px] text-ink-soft mb-[26px] leading-relaxed">
             {t('setup.subtitle')}
           </p>

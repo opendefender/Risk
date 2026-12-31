@@ -51,32 +51,3 @@ export const ATTRIBUTE_TYPES: AttributeType[] = [
 export function isListType(t: AttributeType | undefined): boolean {
   return t === 'multi_enum' || t === 'ip_list' || t === 'string_list';
 }
-
-export const CATEGORY_LABELS: Record<AssetCategory, string> = {
-  server: 'Serveur',
-  workstation: 'Poste de travail',
-  application: 'Application',
-  database: 'Base de données',
-  network: 'Équipement réseau',
-  cloud: 'Ressource cloud',
-  vendor: 'Fournisseur / tiers',
-  data_processing: 'Données / traitement',
-};
-
-export const ATTRIBUTE_TYPE_LABELS: Record<AttributeType, string> = {
-  string: 'Texte court',
-  text: 'Texte long',
-  number: 'Nombre',
-  integer: 'Nombre entier',
-  boolean: 'Oui / non',
-  enum: 'Liste de choix',
-  multi_enum: 'Choix multiples',
-  date: 'Date',
-  ip: 'Adresse IP',
-  ip_list: 'Liste d’adresses IP',
-  hostname: 'Nom d’hôte',
-  cidr: 'Plage CIDR',
-  url: 'URL',
-  email: 'Adresse e-mail',
-  string_list: 'Liste de valeurs',
-};

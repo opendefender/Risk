@@ -47,7 +47,7 @@ export function PlanCapNotice({
         <button
           type="button"
           onClick={() => navigate('/settings?tab=billing')}
-          className="font-semibold underline underline-offset-2 text-accent-strong"
+          className="font-medium underline underline-offset-2 text-accent-strong"
         >
           {tr('Voir les plans', 'See plans')}
         </button>

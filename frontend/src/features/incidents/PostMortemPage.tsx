@@ -93,7 +93,7 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+      <span className="text-[12px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
         {label}
       </span>
       <span className="block text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
@@ -114,7 +114,7 @@ function TextField({
 function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+      <h2 className="text-[12px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
         {children}
       </h2>
       {action}
@@ -162,11 +162,11 @@ function AutosaveStatus({
       <>
         <CloudOff size={12} />
         {tr('Échec de l’enregistrement', 'Save failed')}
-        {state.message ? ` — ${state.message}` : ''}
+        {state.message ? tr(` : ${state.message}`, `: ${state.message}`) : ''}
         <button
           type="button"
           onClick={onRetry}
-          className="font-semibold underline ml-1"
+          className="font-medium underline ml-1"
           style={{ color: 'var(--accent-500)' }}
         >
           {tr('Réessayer', 'Retry')}
@@ -333,12 +333,15 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
     <DetailPage
       title={
         incident
-          ? `${tr('Post-mortem', 'Post-mortem')} — INC-${incident.id} · ${incident.title}`
+          ? `${tr('Post-mortem', 'Post-mortem')} INC-${incident.id} · ${incident.title}`
           : null
       }
       subtitle={
         published
-          ? tr('Publié — le compte rendu est figé.', 'Published — the record is frozen.')
+          ? tr(
+              'Publié. Le compte rendu ne peut plus être modifié.',
+              'Published. The record can no longer be edited.',
+            )
           : tr(
               'Brouillon enregistré automatiquement. Publier fige le compte rendu et crée les plans de mitigation.',
               'Draft, saved automatically. Publishing freezes the record and creates the mitigation plans.',
@@ -418,16 +421,16 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'root_cause',
               tr('Cause racine', 'Root cause'),
               tr(
-                'Pourquoi c’est arrivé — pas ce qui est arrivé. Descendez jusqu’à la décision ou l’absence de décision.',
-                'Why it happened — not what happened. Go down to the decision, or the missing one.',
+                'Expliquez pourquoi c’est arrivé. Remontez jusqu’à la décision en cause, ou à celle que personne n’a prise.',
+                'Explain why it happened. Go back to the decision behind it, or the one nobody made.',
               ),
             )}
             {text(
               'contributing_factors',
               tr('Facteurs aggravants', 'Contributing factors'),
               tr(
-                'Les conditions qui ont permis à la cause racine de mordre.',
-                'The conditions that let the root cause bite.',
+                'Les conditions sans lesquelles la cause racine n’aurait pas provoqué cet incident.',
+                'The conditions without which the root cause would not have led to this incident.',
               ),
               2,
             )}
@@ -444,8 +447,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'detection',
               tr('Détection', 'Detection'),
               tr(
-                'Comment on l’a su. Y compris « un client nous l’a dit » — c’est le constat qui change les feuilles de route.',
-                'How we found out. Including "a customer told us" — that is the finding that changes roadmaps.',
+                'Comment vous l’avez appris, même si c’est un client qui vous a prévenus.',
+                'How you found out, even if a customer told you.',
               ),
               2,
             )}
@@ -453,8 +456,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'what_went_well',
               tr('Ce qui a bien fonctionné', 'What went well'),
               tr(
-                'Une revue qui ne liste que des échecs apprend aux gens à cacher les incidents.',
-                'A review that lists only failures teaches people to hide incidents.',
+                'Notez aussi ce que l’équipe a bien fait pendant l’incident.',
+                'Also note what the team did well during the incident.',
               ),
               2,
             )}
@@ -472,7 +475,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                           { at: new Date().toISOString(), title: '', kind: 'note' },
                         ])
                       }
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Plus size={13} /> {tr('Ajouter un moment', 'Add a moment')}
@@ -549,7 +552,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                           newCorrectiveAction(),
                         ])
                       }
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Plus size={13} /> {tr('Ajouter une action', 'Add an action')}
@@ -635,8 +638,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                               {a.risk_id && !riskIds.includes(a.risk_id) && (
                                 <option value={a.risk_id}>
                                   {tr(
-                                    `${a.risk_id.slice(0, 8)} — n’est plus lié à l’incident`,
-                                    `${a.risk_id.slice(0, 8)} — no longer linked to the incident`,
+                                    `${a.risk_id.slice(0, 8)} n’est plus lié à l’incident`,
+                                    `${a.risk_id.slice(0, 8)} is no longer linked to the incident`,
                                   )}
                                 </option>
                               )}
@@ -650,10 +653,10 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                           >
                             <CheckCircle2 size={12} />
                             {tr('Suivi comme plan de mitigation', 'Tracked as a mitigation plan')}
-                            {a.risk_id && <> — {riskLabel(a.risk_id)}</>}
+                            {a.risk_id && <> · {riskLabel(a.risk_id)}</>}
                             <a
                               href={`/mitigations?focus=${a.mitigation_id}`}
-                              className="inline-flex items-center gap-0.5 font-semibold"
+                              className="inline-flex items-center gap-0.5 font-medium"
                               style={{ color: 'var(--accent-500)' }}
                             >
                               {tr('ouvrir', 'open')} <ArrowRight size={11} />
@@ -684,8 +687,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                 {actions.length === 0 && (
                   <p className="text-[12px]" style={{ color: 'var(--medium)' }}>
                     {tr(
-                      'Une revue sans action corrective est un récit, pas une revue.',
-                      'A review with no corrective action is a story, not a review.',
+                      'Ajoutez ce qu’il faut changer pour que cet incident ne se reproduise pas.',
+                      'Add what has to change so that this incident does not happen again.',
                     )}
                   </p>
                 )}
@@ -731,7 +734,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                       onClick={() =>
                         form && set('timeline', importTimelineEvents(form.timeline, events))
                       }
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Download size={13} /> {tr('Tout importer', 'Import all')}
@@ -761,7 +764,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                   <button
                     type="button"
                     onClick={() => void refetchEvents()}
-                    className="font-semibold underline"
+                    className="font-medium underline"
                     style={{ color: 'var(--accent-500)' }}
                   >
                     {tr('Réessayer', 'Retry')}
@@ -801,7 +804,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                               onClick={() =>
                                 form && set('timeline', importTimelineEvents(form.timeline, [ev]))
                               }
-                              className="text-[11.5px] font-semibold shrink-0"
+                              className="text-[11.5px] font-medium shrink-0"
                               style={{ color: 'var(--accent-500)' }}
                             >
                               {tr('Importer', 'Import')}

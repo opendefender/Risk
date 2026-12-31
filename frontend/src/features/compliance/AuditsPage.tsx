@@ -5,9 +5,10 @@
 // GET/POST/PATCH/DELETE /compliance/audits. Schedule an audit, move it through
 // its lifecycle (planned → in progress → completed), and keep the history.
 
+import { People } from '../../shared/people/People';
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
-import { CalendarClock, Plus, Wand2, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Plus, Wrench } from 'lucide-react';
 import { useNavigate, Link } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -90,14 +91,15 @@ export function AuditsPage() {
       message: tr(`Audit « ${a.title} » supprimé`, `Audit "${a.title}" removed`),
       undoLabel: tr('Annuler', 'Undo'),
       onCommit: () => deleteAudit.mutate(a.id),
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+      onError: () =>
+        toast.error(tr('L’audit n’a pas pu être supprimé.', 'The audit could not be deleted.')),
     });
   const genRemediations = (a: ComplianceAudit) => {
     if (!a.framework_id) {
       toast.error(
         tr(
-          'Cet audit couvre le programme entier — rattachez-le à un référentiel.',
-          'This audit is program-wide — scope it to a framework.',
+          'Cet audit couvre le programme entier. Rattachez-le à un référentiel.',
+          'This audit covers the whole program. Link it to a framework.',
         ),
       );
       return;
@@ -112,15 +114,18 @@ export function AuditsPage() {
         if (r.created > 0) setTimeout(() => navigate('/compliance/remediation'), 600);
         return msg;
       },
-      error: tr('Génération échouée', 'Generation failed'),
+      error: tr(
+        'Les plans n’ont pas pu être générés. Réessayez.',
+        'The plans could not be generated. Try again.',
+      ),
     });
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <button
         onClick={() => navigate('/compliance')}
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink mb-3 transition-colors"
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3 transition-colors"
       >
         <ArrowLeft size={15} /> {tr('Conformité', 'Compliance')}
       </button>
@@ -145,7 +150,7 @@ export function AuditsPage() {
       ) : error ? (
         <Card>
           <ErrorState
-            title={tr('Chargement impossible', 'Failed to load')}
+            title={tr('Les audits n’ont pas pu être chargés', 'The audits could not be loaded')}
             onRetry={() => refetch()}
             retryLabel={tr('Réessayer', 'Retry')}
           />
@@ -197,18 +202,16 @@ export function AuditsPage() {
               <table className="w-full text-left" style={{ minWidth: 860 }}>
                 <thead>
                   <tr
-                    className="text-[11px] uppercase tracking-[.04em] text-ink-muted"
+                    className="text-[11px] text-ink-muted"
                     style={{ borderBottom: '1px solid var(--border)' }}
                   >
-                    <th className="px-4 py-3 font-semibold">{tr('Audit', 'Audit')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Type', 'Type')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Référentiel', 'Framework')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Auditeur', 'Auditor')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Période', 'Period')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Statut', 'Status')}</th>
-                    <th className="px-4 py-3 font-semibold text-right">
-                      {tr('Actions', 'Actions')}
-                    </th>
+                    <th className="px-4 py-3 font-medium">{tr('Audit', 'Audit')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Type', 'Type')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Référentiel', 'Framework')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Auditeur', 'Auditor')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Période', 'Period')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Statut', 'Status')}</th>
+                    <th className="px-4 py-3 font-medium text-right">{tr('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -227,7 +230,7 @@ export function AuditsPage() {
                             must be openable in a new tab and shareable. */}
                         <Link
                           to={`/compliance/audits/${a.id}`}
-                          className="font-semibold text-ink hover:text-accent-strong transition-colors"
+                          className="font-medium text-ink hover:text-accent-strong transition-colors"
                         >
                           {a.title}
                         </Link>
@@ -244,7 +247,9 @@ export function AuditsPage() {
                         {lang === 'fr' ? TYPE_LABEL[a.type]?.fr : TYPE_LABEL[a.type]?.en}
                       </td>
                       <td className="px-4 py-3 text-ink-soft">{fwName(a.framework_id)}</td>
-                      <td className="px-4 py-3 text-ink-soft">{a.auditor || '—'}</td>
+                      <td className="px-4 py-3 text-ink-soft">
+                        <People of={[{ name: a.auditor }]} className="max-w-[190px]" />
+                      </td>
                       <td className="px-4 py-3 text-ink-soft whitespace-nowrap">
                         {fmtDate(a.scheduled_start)} → {fmtDate(a.scheduled_end)}
                       </td>
@@ -253,7 +258,7 @@ export function AuditsPage() {
                           <select
                             value={a.status}
                             onChange={(e) => setStatus(a, e.target.value as AuditStatus)}
-                            className="h-8 px-2 rounded-[8px] text-[12px] font-semibold outline-none"
+                            className="h-8 px-2 rounded-[8px] text-[12px] font-medium outline-none"
                             style={{
                               border: `1px solid ${STATUS_META[a.status].color}`,
                               background: `color-mix(in srgb,${STATUS_META[a.status].color} 12%,transparent)`,
@@ -268,7 +273,7 @@ export function AuditsPage() {
                           </select>
                         ) : (
                           <span
-                            className="inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded-full"
+                            className="inline-flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full"
                             style={{
                               background: `color-mix(in srgb,${STATUS_META[a.status].color} 12%,transparent)`,
                               color: STATUS_META[a.status].color,
@@ -286,13 +291,13 @@ export function AuditsPage() {
                               id="audit-remediate"
                               text={tr(
                                 'Crée automatiquement un plan de remédiation pour chaque écart du référentiel de cet audit.',
-                                'Auto-creates a remediation plan for each gap in this audit’s framework.',
+                                'Creates a remediation plan for each gap in this audit’s framework.',
                               )}
                             >
                               <button
                                 onClick={() => genRemediations(a)}
                                 disabled={generateRemediations.isPending}
-                                className="h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft hover:text-ink transition-colors disabled:opacity-60"
+                                className="h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft hover:text-ink transition-colors disabled:opacity-60"
                                 style={{
                                   border: '1px solid var(--border-strong)',
                                   background: 'var(--bg-elevated)',
@@ -302,7 +307,7 @@ export function AuditsPage() {
                                   'Generate remediation plans for the gaps',
                                 )}
                               >
-                                <Wand2 size={13} /> {tr('Remédier', 'Remediate')}
+                                <Wrench size={13} /> {tr('Remédier', 'Remediate')}
                               </button>
                             </Hint>
                           )}

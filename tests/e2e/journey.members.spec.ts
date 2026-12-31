@@ -238,7 +238,8 @@ test('the sidebar badge counts real outstanding invitations', async ({ page }) =
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   // Nav entries are links, not buttons (components/layout/Sidebar.tsx).
-  const item = page.locator('nav a', { hasText: /rôles|roles|membres|members/i }).first();
+  // Members live in Settings, so its entry carries the count (#1333).
+  const item = page.getByTestId('nav-settings');
   await item.waitFor({ state: 'visible', timeout: 20_000 });
   const badge = item.locator('span').filter({ hasText: /^\d+$/ });
 

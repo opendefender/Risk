@@ -15,7 +15,8 @@
 //   (c) every affordance is covered by an e2e test asserting its observable
 //       effect (tests/e2e/datatable.spec.ts).
 //
-// Capabilities: virtualised body (@tanstack/react-virtual — smooth at 10k rows),
+// Capabilities: one scroll (the page's) under a header that stays in view, columns
+// that fold instead of scrolling sideways (useFoldedColumns.ts),
 // server-side sort + pagination, faceted filters mirrored in the URL with saved
 // views, instant search kept separate from the filters, page-vs-all-results
 // selection, a permission-aware floating bulk bar, a portalled row menu that
@@ -32,7 +33,6 @@
 //                  tokens) — see docs/ui/dead-controls.md § "Server vs client".
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ChevronDown,
   ChevronLeft,
@@ -51,6 +51,7 @@ import { SkeletonRows } from '../ui';
 import { BulkBar } from './BulkBar';
 import { useDensityRowHeight } from './useDensityRowHeight';
 import { useNarrowViewport } from './useNarrowViewport';
+import { foldOrder, useFoldedColumns } from './useFoldedColumns';
 import { ColumnsMenu } from './ColumnsMenu';
 import { ActiveFilterChips, FilterPanel } from './FilterPanel';
 import { RowMenu } from './RowMenu';
@@ -100,16 +101,12 @@ export interface DataTableProps<T> {
    */
   cardColumns?: readonly string[];
   /**
-   * Row height for the virtualiser, in px. Omit to follow the density token
+   * Row height, in px. Omit to follow the density token
    * (--den-row: 40 comfort / 32 compact / 48 spacious), which is what almost
    * every table should do. Pass a number only for a table whose rows are not on
    * the ramp — two-line cells, thumbnails.
    */
   estimateRowHeight?: number;
-  /** Height of the scrolling body. */
-  maxBodyHeight?: number;
-  /** Rows above which the body virtualises. */
-  virtualThreshold?: number;
   /** Accessible name of the grid. */
   ariaLabel: string;
   /** Extra classes on the search box's container (e.g. a max width). */
@@ -120,8 +117,7 @@ export interface DataTableProps<T> {
   /**
    * Rows that open in place (#909): a leading chevron toggles a detail row
    * rendered under the row, across every column. The caller owns which rows are
-   * open. The body stops virtualising while one is, since an open row breaks
-   * the fixed row height the virtualiser counts on.
+   * open.
    */
   expansion?: RowExpansion<T>;
 }
@@ -195,7 +191,7 @@ function useLabels() {
         fr ? `Les ${n} résultats sont sélectionnés.` : `All ${n} results are selected.`,
       clearSelection: fr ? 'Effacer la sélection' : 'Clear selection',
       selected: (n: number) => t('common.selected', { count: n }),
-      failed: fr ? 'Échec' : 'Failed',
+      failed: fr ? 'Échec de l’action' : 'Action failed',
       actions: fr ? 'Actions' : 'Actions',
       details: t('common.rowDetails'),
       rowsRange: (from: number, to: number, total: number) =>
@@ -208,8 +204,10 @@ function useLabels() {
         ? 'Aucune ligne ne correspond à ces filtres. Le registre en contient d’autres.'
         : 'No row matches these filters. The register holds others.',
       clearFilters: fr ? 'Effacer les filtres' : 'Clear filters',
-      errorTitle: fr ? 'Chargement impossible' : 'Could not load',
-      errorDesc: fr ? 'La requête a échoué. Réessayez.' : 'The request failed. Please retry.',
+      errorTitle: fr ? 'La liste n’a pas pu être chargée' : 'The list could not be loaded',
+      errorDesc: fr
+        ? 'Si le problème persiste, contactez un administrateur.'
+        : 'If it keeps happening, contact an administrator.',
       retry: fr ? 'Réessayer' : 'Retry',
       loading: fr ? 'Chargement…' : 'Loading…',
     }),
@@ -280,11 +278,9 @@ export function DataTable<T>({
   onExportAllMatching,
   toolbarExtra,
   toolbarEnd,
-  minWidth = 820,
+  minWidth = 720,
   cardColumns,
   estimateRowHeight,
-  maxBodyHeight = 620,
-  virtualThreshold = 30,
   ariaLabel,
   searchClassName = '',
   noResults,
@@ -292,6 +288,7 @@ export function DataTable<T>({
   expansion,
 }: DataTableProps<T>) {
   const L = useLabels();
+  const { t } = useI18n();
   /* The density ramp, unless the caller opted out. See useDensityRowHeight:
      the CSS has always said `height: var(--den-row)`, but the inline row
      height below overrode it at every density. */
@@ -324,6 +321,13 @@ export function DataTable<T>({
             .filter((c): c is Column<T> => !!c)
         : [],
     [narrow, cardColumns, visibleColumns],
+  );
+
+  /* ------------------------------------------------------- columns that fit */
+  const [showAll, setShowAll] = useState(false);
+  const order = useMemo(
+    () => foldOrder(visibleColumns, cardColumns ?? []),
+    [visibleColumns, cardColumns],
   );
 
   /* ------------------------------------------------------------- saved views */
@@ -396,6 +400,9 @@ export function DataTable<T>({
   }, [viewSignature]);
 
   const pageIds = useMemo(() => pageRows.map(rowKey), [pageRows, rowKey]);
+  // Measured on the rows on screen: paging, sorting and searching all change them.
+  const { boxRef, folded } = useFoldedColumns(order, pageIds.join(), !showAll);
+  const shownColumns = visibleColumns.filter((c) => !folded.includes(c.key));
   const allPageSelected = pageIds.length > 0 && pageIds.every((rid) => selectedIds.has(rid));
   const somePageSelected = pageIds.some((rid) => selectedIds.has(rid));
 
@@ -445,7 +452,6 @@ export function DataTable<T>({
   );
 
   /* -------------------------------------------------------------- keyboard */
-  const bodyRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
   const [focusIndex, setFocusIndex] = useState<number>(-1);
   const pendingFocus = useRef<number | null>(null);
@@ -459,24 +465,7 @@ export function DataTable<T>({
     [pageRows.length],
   );
 
-  /* ------------------------------------------------------------ virtualiser */
-  const anyOpen = !!expansion && pageRows.some((r) => expansion.isOpen(r));
-  const virtualise = pageRows.length > virtualThreshold && !anyOpen;
-  const virtualizer = useVirtualizer({
-    count: pageRows.length,
-    getScrollElement: () => bodyRef.current,
-    estimateSize: () => rowHeight,
-    overscan: 12,
-    enabled: virtualise,
-  });
-  const virtualItems = virtualise ? virtualizer.getVirtualItems() : [];
-  const paddingTop = virtualise && virtualItems.length ? virtualItems[0].start : 0;
-  const paddingBottom =
-    virtualise && virtualItems.length
-      ? virtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end
-      : 0;
-
-  // Focus follows the keyboard even when the target row is not mounted yet.
+  // Focus follows the keyboard, across a page change too.
   useEffect(() => {
     const idx = pendingFocus.current;
     if (idx == null) return;
@@ -484,8 +473,6 @@ export function DataTable<T>({
     if (node) {
       node.focus();
       pendingFocus.current = null;
-    } else if (virtualise) {
-      virtualizer.scrollToIndex(idx, { align: 'auto' });
     }
   });
 
@@ -607,10 +594,7 @@ export function DataTable<T>({
   const sortableKey = (col: Column<T>) =>
     mode === 'server' ? col.sortKey : col.sortValue ? col.key : undefined;
   const colCount =
-    visibleColumns.length +
-    (selectable ? 1 : 0) +
-    (rowActions.length ? 1 : 0) +
-    (expansion ? 1 : 0);
+    shownColumns.length + (selectable ? 1 : 0) + (rowActions.length ? 1 : 0) + (expansion ? 1 : 0);
   const firstIndexOnPage = resultCount === 0 ? 0 : (currentPage - 1) * state.pageSize + 1;
   const lastIndexOnPage = Math.min(currentPage * state.pageSize, resultCount);
   const hasQueryOrFilters = state.q.length > 0 || api.activeFilterCount > 0;
@@ -691,7 +675,7 @@ export function DataTable<T>({
           onClick={doExport}
           disabled={exporting}
           data-testid="table-export"
-          className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-[7px] transition-all hover:bg-hover disabled:opacity-60 shrink-0"
+          className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition hover:bg-hover disabled:opacity-60 shrink-0"
           style={{
             border: '1px solid var(--border-strong)',
             background: 'var(--bg-elevated)',
@@ -762,7 +746,7 @@ export function DataTable<T>({
                 aria-label={expansion.label(row)}
                 onClick={() => expansion.onToggle(row)}
                 data-testid={`row-expand-${rid}`}
-                className="inline-flex items-center justify-center size-7 rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg-primary"
+                className="inline-flex items-center justify-center size-7 rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg-primary"
               >
                 <ChevronRight
                   size={15}
@@ -773,7 +757,7 @@ export function DataTable<T>({
               </button>
             </td>
           )}
-          {visibleColumns.map((col) => (
+          {shownColumns.map((col) => (
             <td
               key={col.key}
               className={[col.frozen ? 'frozen' : '', col.align === 'right' ? 'num' : '']
@@ -817,9 +801,7 @@ export function DataTable<T>({
           >
             {rest.map((col) => (
               <div key={col.key} className="min-w-0">
-                <dt className="text-[11px] font-semibold uppercase tracking-[.05em] text-ink-muted">
-                  {columnName(col)}
-                </dt>
+                <dt className="text-xs font-medium text-ink-muted">{columnName(col)}</dt>
                 <dd className="m-0">{col.render(row)}</dd>
               </div>
             ))}
@@ -888,7 +870,7 @@ export function DataTable<T>({
               type="button"
               onClick={onRetry}
               data-testid="table-retry"
-              className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold"
+              className="h-9 px-3.5 rounded-full text-[13px] font-medium"
               style={{
                 border: '1px solid var(--border-strong)',
                 background: 'var(--bg-elevated)',
@@ -919,7 +901,7 @@ export function DataTable<T>({
                 type="button"
                 onClick={() => api.clearFilters()}
                 data-testid="table-clear-filters"
-                className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold"
+                className="h-9 px-3.5 rounded-full text-[13px] font-medium"
                 style={{
                   border: '1px solid var(--border-strong)',
                   background: 'var(--bg-elevated)',
@@ -945,15 +927,22 @@ export function DataTable<T>({
     );
   } else {
     body = (
+      /* The page scrolls, never this box: `clip` hides without becoming a
+         scroller, so the header sticks to the top of the page. Asking for every
+         column is the one case that scrolls sideways. */
       <div
-        ref={bodyRef}
+        ref={boxRef}
         onKeyDown={onBodyKeyDown}
         data-testid="table-scroll"
-        style={{ maxHeight: maxBodyHeight, overflow: 'auto', position: 'relative' }}
+        className="relative"
+        style={{ overflow: showAll ? 'auto' : 'clip' }}
       >
         <table
           className="or-table"
-          style={{ minWidth }}
+          style={{
+            // The caller sized it for all its columns; fewer need their share.
+            minWidth: Math.round((minWidth * shownColumns.length) / visibleColumns.length),
+          }}
           aria-label={ariaLabel}
           aria-rowcount={resultCount}
           aria-colcount={colCount}
@@ -981,7 +970,7 @@ export function DataTable<T>({
                   <span className="sr-only">{L.details}</span>
                 </th>
               )}
-              {visibleColumns.map((col) => {
+              {shownColumns.map((col) => {
                 const key = sortableKey(col);
                 const active = !!key && state.sort?.key === key;
                 const ariaSort = active
@@ -1006,7 +995,7 @@ export function DataTable<T>({
                         onClick={() => api.toggleSort(key)}
                         data-testid={`sort-${col.key}`}
                         aria-label={name}
-                        className="inline-flex items-center gap-1 font-semibold uppercase tracking-[.05em]"
+                        className="inline-flex items-center gap-1 font-medium"
                         style={{
                           color: active ? 'var(--fg-primary)' : 'inherit',
                           fontSize: 'inherit',
@@ -1035,23 +1024,7 @@ export function DataTable<T>({
               )}
             </tr>
           </thead>
-          <tbody>
-            {/* Virtualised: two spacer rows keep the scrollbar honest while only
-                the visible window is in the DOM. Table semantics stay intact. */}
-            {paddingTop > 0 && (
-              <tr aria-hidden="true" style={{ height: paddingTop }}>
-                <td colSpan={colCount} style={{ padding: 0, border: 'none' }} />
-              </tr>
-            )}
-            {virtualise
-              ? virtualItems.map((v) => renderRow(pageRows[v.index], v.index))
-              : pageRows.map((row, i) => renderRow(row, i))}
-            {paddingBottom > 0 && (
-              <tr aria-hidden="true" style={{ height: paddingBottom }}>
-                <td colSpan={colCount} style={{ padding: 0, border: 'none' }} />
-              </tr>
-            )}
-          </tbody>
+          <tbody>{pageRows.map((row, i) => renderRow(row, i))}</tbody>
         </table>
       </div>
     );
@@ -1084,7 +1057,7 @@ export function DataTable<T>({
             <button
               type="button"
               onClick={clearSelection}
-              className="font-semibold underline"
+              className="font-medium underline"
               data-testid="select-scope-clear"
             >
               {L.clearSelection}
@@ -1093,7 +1066,7 @@ export function DataTable<T>({
             <button
               type="button"
               onClick={() => setAllMatching(true)}
-              className="font-semibold underline"
+              className="font-medium underline"
               data-testid="select-scope-all"
             >
               {L.selectAllMatching(resultCount)}
@@ -1102,17 +1075,12 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div
-        className="rounded-[14px] overflow-hidden"
-        style={{ border: '1px solid var(--border)', background: 'var(--bg-secondary)' }}
-      >
-        {body}
-      </div>
+      <div className="or-card overflow-clip">{body}</div>
 
       {/* Pager. Rendered whenever there is anything to page through, so the user
           is never told "50 rows" while sitting on 1 284. */}
       {pageRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 mt-3">
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 py-3 bg-surface-0">
           <span
             className="text-[12.5px] text-ink-soft"
             data-testid="table-range"
@@ -1120,6 +1088,20 @@ export function DataTable<T>({
           >
             {L.rowsRange(firstIndexOnPage, lastIndexOnPage, resultCount)}
           </span>
+          {(folded.length > 0 || showAll) && cardCols.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              title={visibleColumns
+                .filter((c) => folded.includes(c.key))
+                .map(columnName)
+                .join(', ')}
+              data-testid="table-folded"
+              className="text-[12.5px] text-ink-soft underline underline-offset-2 hover:text-ink"
+            >
+              {showAll ? t('table.fit') : t('table.folded', { count: folded.length })}
+            </button>
+          )}
           <div className="flex-1" />
           <span className="text-[12.5px] text-ink-muted inline-flex items-center gap-1.5">
             {/* The shared Listbox, not a native <select>: the browser draws its
@@ -1142,12 +1124,12 @@ export function DataTable<T>({
               disabled={currentPage <= 1}
               aria-label={L.prev}
               data-testid="table-prev"
-              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
               style={{ border: '1px solid var(--border)' }}
             >
               <ChevronLeft size={15} />
             </button>
-            <span className="mono text-[12.5px] text-ink px-1.5" data-testid="table-page">
+            <span className="tabular-nums text-[12.5px] text-ink px-1.5" data-testid="table-page">
               {currentPage}/{pageCount}
             </span>
             <button
@@ -1156,7 +1138,7 @@ export function DataTable<T>({
               disabled={currentPage >= pageCount}
               aria-label={L.next}
               data-testid="table-next"
-              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-ink-soft hover:bg-hover disabled:opacity-35 disabled:pointer-events-none"
               style={{ border: '1px solid var(--border)' }}
             >
               <ChevronRight size={15} />

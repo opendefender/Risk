@@ -5,7 +5,8 @@
 
 /** @vitest-environment jsdom */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from '../App';
 import { useAuthStore } from '../hooks/useAuthStore';
 
@@ -25,13 +26,33 @@ vi.mock('sonner', () => ({
 // Mock API
 vi.mock('../lib/api', () => ({
   api: {
-    get: vi.fn().mockResolvedValue({ data: {} }),
+    // The two reads the shell cannot render without: a finished onboarding (or
+    // the guard sends every signed-in test to the wizard) and a profile.
+    get: vi.fn((url: string) => {
+      if (url === '/onboarding/state') return Promise.resolve({ data: { completed: true } });
+      if (url === '/users/me') return Promise.resolve({ data: { effective: {} } });
+      return Promise.resolve({ data: {} });
+    }),
     post: vi.fn().mockResolvedValue({ data: {} }),
     put: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({ data: {} }),
     delete: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
+
+// main.tsx provides the query client; without one the signed-in tree throws on
+// its first query and every "is absent" assertion passes on an empty page.
+// The address outlives a test: the signed-out one leaves it on /login.
+const renderSignedIn = () => {
+  window.history.pushState({}, '', '/');
+  return render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <App />
+    </QueryClientProvider>,
+  );
+};
 
 describe('App Integration', () => {
   beforeEach(() => {
@@ -77,11 +98,12 @@ describe('App Integration', () => {
     });
 
     // App renders its own <BrowserRouter>; don't double-wrap.
-    render(<App />);
+    renderSignedIn();
 
-    await waitFor(() => {
-      expect(screen.queryByText('Welcome back')).not.toBeInTheDocument();
-    });
+    // Wait for the shell before asserting an absence: checked on the first
+    // paint, "no sign-in form" is true of the loading fallback too.
+    expect(await screen.findByTestId('nav-dashboard')).toBeInTheDocument();
+    expect(screen.queryByTestId('login-submit')).not.toBeInTheDocument();
   });
 
   it('should handle protected routes', async () => {
@@ -102,10 +124,11 @@ describe('App Integration', () => {
     });
 
     // App renders its own <BrowserRouter>; don't double-wrap.
-    render(<App />);
+    renderSignedIn();
 
-    await waitFor(() => {
-      expect(screen.queryByText('Welcome back')).not.toBeInTheDocument();
-    });
+    // Wait for the shell before asserting an absence: checked on the first
+    // paint, "no sign-in form" is true of the loading fallback too.
+    expect(await screen.findByTestId('nav-dashboard')).toBeInTheDocument();
+    expect(screen.queryByTestId('login-submit')).not.toBeInTheDocument();
   });
 });

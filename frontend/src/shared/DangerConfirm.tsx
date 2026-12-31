@@ -71,7 +71,7 @@ export function DangerConfirm({
       }
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
             {tr('Annuler', 'Cancel')}
           </Button>
           <Button variant="destructive" onClick={onConfirm} loading={busy}>
@@ -99,7 +99,7 @@ export function DangerConfirm({
 
         {alternatives && alternatives.length > 0 && (
           <div className="space-y-2">
-            <p className="text-2xs font-semibold uppercase tracking-caps text-fg-muted">
+            <p className="text-2xs font-medium text-fg-muted">
               {tr('Alternatives', 'Alternatives')}
             </p>
             {alternatives.map((a, i) => {
@@ -118,7 +118,7 @@ export function DangerConfirm({
                     </span>
                   )}
                   <div className="min-w-0">
-                    <span className="block text-sm font-semibold text-fg-primary">{a.label}</span>
+                    <span className="block text-sm font-medium text-fg-primary">{a.label}</span>
                     {a.description && (
                       <span className="block text-2xs text-fg-muted">{a.description}</span>
                     )}

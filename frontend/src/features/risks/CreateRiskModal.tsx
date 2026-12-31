@@ -24,7 +24,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, Database, Sparkles, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Database, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAssetStore } from '../../hooks/useAssetStore';
@@ -32,7 +32,7 @@ import { riskService, type Risk } from '../../services/riskService';
 import { taxonomyService } from '../../services/taxonomyService';
 import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
 import { useRiskCategories, IMPORTED_FRAMEWORKS_KEY } from './useTaxonomy';
-import { ImportFrameworkDialog } from '../compliance/ComplianceModals';
+import { ImportFrameworkDialog } from '../compliance/ImportFrameworkDialog';
 import {
   Button,
   Collapse,
@@ -57,6 +57,7 @@ import { ScoreRangeFields } from './ScoreRangeFields';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import { useRegisterMembers } from './useRiskRegisterData';
 import { memberName } from './riskMembers';
+import { UserAvatar } from '../../shared/UserAvatar';
 
 const NONE = 'none';
 
@@ -224,7 +225,13 @@ export const CreateRiskModal = ({
   ];
   const ownerOptions: ListboxOption[] = [
     { value: NONE, label: t('risks.new.ownerNone') },
-    ...members.map((m) => ({ value: m.user_id, label: memberName(m) })),
+    ...members.map((m) => ({
+      value: m.user_id,
+      label: memberName(m),
+      leading: (
+        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
+      ),
+    })),
   ];
   const pickableAssets: ListboxOption[] = assets
     .filter((a) => !assetIds.includes(a.id))
@@ -284,7 +291,7 @@ export const CreateRiskModal = ({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-1.5 min-w-0">
-              <span className="text-[12.5px] font-semibold text-ink">{t('risks.category')}</span>
+              <span className="text-[12.5px] font-medium text-ink">{t('risks.category')}</span>
               <Controller
                 name="category_id"
                 control={control}
@@ -300,7 +307,7 @@ export const CreateRiskModal = ({
               />
             </label>
             <label className="grid gap-1.5 min-w-0">
-              <span className="text-[12.5px] font-semibold text-ink">
+              <span className="text-[12.5px] font-medium text-ink">
                 {t('risks.new.ownerLabel')}
               </span>
               <Controller
@@ -340,7 +347,7 @@ export const CreateRiskModal = ({
             data-testid="create-risk-score"
           >
             <span
-              className="mono text-[26px] font-semibold leading-none"
+              className="tabular-nums text-[26px] font-medium leading-none"
               style={{ color: bandTextColor(band), opacity: previewStale ? 0.55 : 1 }}
               aria-busy={previewStale}
             >
@@ -358,7 +365,7 @@ export const CreateRiskModal = ({
                   <button
                     type="button"
                     onClick={() => void previewQuery.refetch()}
-                    className="font-semibold underline"
+                    className="font-medium underline"
                   >
                     {t('risks.new.liveScoreRetry')}
                   </button>
@@ -371,7 +378,7 @@ export const CreateRiskModal = ({
             </span>
             {bandText && (
               <span
-                className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-surface-3"
+                className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-surface-3"
                 style={{ color: bandTextColor(band) }}
               >
                 {bandText}
@@ -383,7 +390,7 @@ export const CreateRiskModal = ({
             label={
               <>
                 {t('risks.new.descriptionLabel')}{' '}
-                <span className="font-normal text-ink-muted">— {t('risks.new.optional')}</span>
+                <span className="font-normal text-ink-muted">({t('risks.new.optional')})</span>
               </>
             }
             htmlFor="create-risk-description"
@@ -400,9 +407,7 @@ export const CreateRiskModal = ({
           </Field>
 
           <div className="grid gap-2">
-            <span className="text-[12.5px] font-semibold text-ink">
-              {t('risks.new.assetsLabel')}
-            </span>
+            <span className="text-[12.5px] font-medium text-ink">{t('risks.new.assetsLabel')}</span>
             {assetIds.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {assetIds.map((id) => {
@@ -424,7 +429,7 @@ export const CreateRiskModal = ({
                           )
                         }
                         aria-label={t('risks.new.removeAsset', { name })}
-                        className="size-5 inline-flex items-center justify-center rounded-md text-ink-muted hover:bg-surface-3 hover:text-ink"
+                        className="size-5 inline-flex items-center justify-center rounded-full text-ink-muted hover:bg-surface-3 hover:text-ink"
                       >
                         <X size={12} aria-hidden="true" />
                       </button>
@@ -470,7 +475,7 @@ export const CreateRiskModal = ({
               aria-expanded={moreOpen}
               aria-controls="create-risk-more"
               onClick={() => setMoreOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent-strong hover:underline"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent-strong hover:underline"
             >
               <ChevronDown
                 size={14}
@@ -482,7 +487,7 @@ export const CreateRiskModal = ({
             </button>
             <Collapse id="create-risk-more" open={moreOpen} className="grid gap-4 pt-3">
               <div className="grid gap-1.5">
-                <label htmlFor="create-risk-tags" className="text-[12.5px] font-semibold text-ink">
+                <label htmlFor="create-risk-tags" className="text-[12.5px] font-medium text-ink">
                   {t('risks.riskTags')}
                 </label>
                 <Controller
@@ -500,7 +505,7 @@ export const CreateRiskModal = ({
                 />
               </div>
               <div className="grid gap-1.5">
-                <span className="text-[12.5px] font-semibold text-ink">
+                <span className="text-[12.5px] font-medium text-ink">
                   {t('risks.riskFramework')}
                 </span>
                 <ComplianceMappingField
@@ -552,10 +557,7 @@ function SuggestionPicker({
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
   return (
-    <div
-      className="rounded-xl border border-border-default bg-surface-1 p-3"
-      data-testid="risk-suggestions"
-    >
+    <div className="or-card p-3" data-testid="risk-suggestions">
       <button
         type="button"
         aria-expanded={open}
@@ -563,8 +565,8 @@ function SuggestionPicker({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-2 text-left"
       >
-        <Sparkles size={15} className="text-accent" aria-hidden="true" />
-        <span className="flex-1 text-[13px] font-semibold text-ink">
+        <BookOpen size={15} className="text-accent" aria-hidden="true" />
+        <span className="flex-1 text-[13px] font-medium text-ink">
           {tr(
             'Partir d’un risque courant de votre secteur',
             'Start from a common risk in your sector',
@@ -595,7 +597,7 @@ function SuggestionPicker({
                 className="text-left rounded-lg border border-border-default bg-surface-2 px-3 py-2.5 transition-colors hover:border-accent"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[13px] font-semibold text-ink">{s.title}</span>
+                  <span className="text-[13px] font-medium text-ink">{s.title}</span>
                   <span className="mono shrink-0 text-[11px] text-ink-muted">
                     P {formatProbability(locale, s.probability)} · I{' '}
                     {formatImpact(locale, s.impact)}

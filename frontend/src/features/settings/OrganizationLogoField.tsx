@@ -43,12 +43,18 @@ export function OrganizationLogoField({ org, tr }: { org: OrganizationView; tr: 
     upload.mutate(file, {
       onSuccess: () => toast.success(tr('Logo mis à jour', 'Logo updated')),
       onError: (err) =>
-        toast.error(apiErrorMessage(err) || tr('Téléversement impossible', 'Upload failed')),
+        toast.error(
+          apiErrorMessage(err) ||
+            tr(
+              'Le logo n’a pas pu être envoyé. Réessayez.',
+              'The logo could not be uploaded. Try again.',
+            ),
+        ),
     });
   };
 
   return (
-    <div className="flex items-center gap-2 flex-wrap mb-5" data-testid="org-logo-field">
+    <div className="flex items-center gap-2 flex-wrap" data-testid="org-logo-field">
       <input
         ref={input}
         type="file"
@@ -78,7 +84,11 @@ export function OrganizationLogoField({ org, tr }: { org: OrganizationView; tr: 
               onSuccess: () => toast.success(tr('Logo retiré', 'Logo removed')),
               onError: (err) =>
                 toast.error(
-                  apiErrorMessage(err) || tr('Suppression impossible', 'Could not remove'),
+                  apiErrorMessage(err) ||
+                    tr(
+                      'Le logo n’a pas pu être retiré. Réessayez.',
+                      'The logo could not be removed. Try again.',
+                    ),
                 ),
             })
           }

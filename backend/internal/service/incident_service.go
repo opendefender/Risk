@@ -886,15 +886,23 @@ func (s *IncidentService) CountByOrigin(tenantID string) map[string]int64 {
 	return out
 }
 
-// GetIncidentStats returns statistics for a tenant
+// openIncidentStatuses is what "open" means everywhere: open, in_progress (the
+// status the incident API writes for an incident under way) or investigating
+// (older rows), as the Action Center reads it (#902).
+var openIncidentStatuses = []string{"open", "in_progress", "investigating"}
+
+// GetIncidentStats returns statistics for a tenant. Its open count and the one
+// the organisation score reads (OpenIncidentCountsBySeverity) are the same: the
+// dashboard used to say "0 open" while two incidents were under way (#1948).
+// critical_incidents counts the critical ones still open.
 func (s *IncidentService) GetIncidentStats(tenantID string) map[string]interface{} {
 	stats := make(map[string]interface{})
 
 	var total, open, resolved, critical int64
 	s.db.Where("tenant_id = ?", tenantID).Model(&domain.Incident{}).Count(&total)
-	s.db.Where("tenant_id = ? AND status = ?", tenantID, "open").Model(&domain.Incident{}).Count(&open)
+	s.db.Where("tenant_id = ? AND status IN ?", tenantID, openIncidentStatuses).Model(&domain.Incident{}).Count(&open)
 	s.db.Where("tenant_id = ? AND status IN ?", tenantID, []string{"resolved", "closed"}).Model(&domain.Incident{}).Count(&resolved)
-	s.db.Where("tenant_id = ? AND severity = ?", tenantID, "critical").Model(&domain.Incident{}).Count(&critical)
+	s.db.Where("tenant_id = ? AND severity = ? AND status IN ?", tenantID, "critical", openIncidentStatuses).Model(&domain.Incident{}).Count(&critical)
 
 	stats["total_incidents"] = total
 	stats["open_incidents"] = open
@@ -926,7 +934,7 @@ func (s *IncidentService) OpenIncidentCountsBySeverity(tenantID string) (map[str
 		Count    int
 	}
 	err := s.db.Model(&domain.Incident{}).
-		Where("tenant_id = ? AND status IN ?", tenantID, []string{"open", "in_progress", "investigating"}).
+		Where("tenant_id = ? AND status IN ?", tenantID, openIncidentStatuses).
 		Select("severity, COUNT(*) AS count").
 		Group("severity").
 		Scan(&rows).Error

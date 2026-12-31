@@ -12,6 +12,7 @@ import { ArrowRight, Lock } from 'lucide-react';
 import { Badge, ErrorState, SkeletonRows } from '../../../shared/ds';
 import { EmptyState } from '../../../shared/EmptyState';
 import { intentOf } from './SummarySection';
+import { useUIStrings } from '../../../shared/uiStrings';
 import type { EntityType, RelationGroup } from '../types';
 
 interface Props {
@@ -24,13 +25,15 @@ interface Props {
 }
 
 export function RelationsSection({ groups, isLoading, error, onRetry, onOpen }: Props) {
+  const L = useUIStrings();
   if (isLoading) return <SkeletonRows rows={4} />;
 
   if (error) {
     return (
       <ErrorState
-        title="Relations could not be loaded"
-        description="The rest of this record is still readable. Try again, or contact an administrator if it persists."
+        title={L.ed_relationsFailed}
+        description={L.ed_restReadable}
+        retryLabel={L.ed_retry}
         onRetry={onRetry}
       />
     );
@@ -66,10 +69,7 @@ export function RelationsSection({ groups, isLoading, error, onRetry, onOpen }: 
       {visible.map((group) => (
         <section key={group.key} aria-labelledby={`rel-${group.key}`}>
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <h3
-              id={`rel-${group.key}`}
-              className="text-2xs font-semibold uppercase tracking-wide text-fg-muted"
-            >
+            <h3 id={`rel-${group.key}`} className="text-2xs font-medium text-fg-muted">
               {group.label}
             </h3>
             {group.items.length > 0 && (

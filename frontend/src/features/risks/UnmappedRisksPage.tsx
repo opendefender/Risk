@@ -15,7 +15,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { ArrowRight, BookOpen, Link2, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleCheck, Link2, Loader2 } from 'lucide-react';
 import { PageFrame, PageHeader, Card, CritBadge, SkeletonRows, EmptyState } from '../../shared/ui';
 import type { Criticality } from '../../shared/riskColors';
 import { critColor } from '../../shared/riskColors';
@@ -45,8 +45,8 @@ export function UnmappedRisksPage() {
       />
       <p className="mb-4 max-w-[72ch] text-[13px] text-ink-muted">
         {tr(
-          "Ces risques ne sont rattachés à aucun contrôle de conformité. Le mapping reste facultatif à la création — c'est ici qu'on rattrape le retard.",
-          'These risks are not linked to any compliance control. Mapping stays optional at creation — this is where the backlog gets caught up.',
+          'Ces risques ne sont rattachés à aucun contrôle de conformité. Ce rattachement est facultatif à la création : vous pouvez le faire ici.',
+          'These risks are not linked to any compliance control. Linking is optional when a risk is created: you can do it here.',
         )}
       </p>
 
@@ -66,11 +66,11 @@ export function UnmappedRisksPage() {
       ) : sorted.length === 0 ? (
         <Card>
           <EmptyState
-            icon={ShieldCheck}
+            icon={CircleCheck}
             title={tr('Tous les risques sont mappés', 'Every risk is mapped')}
             description={tr(
-              'Chaque risque ouvert est rattaché à au moins un contrôle. Rien à rattraper.',
-              'Every open risk is linked to at least one control. Nothing to catch up on.',
+              'Chaque risque ouvert est rattaché à au moins un contrôle.',
+              'Every open risk is linked to at least one control.',
             )}
           />
         </Card>
@@ -78,8 +78,8 @@ export function UnmappedRisksPage() {
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div className="border-b border-border px-4 py-2.5 text-[12px] text-ink-muted">
             {tr(
-              `${sorted.length} risque(s) sans référentiel — les plus exposés d'abord.`,
-              `${sorted.length} risk(s) without a framework — most exposed first.`,
+              `${sorted.length} risque(s) sans référentiel, les plus exposés d'abord.`,
+              `${sorted.length} risk(s) without a framework, most exposed first.`,
             )}
           </div>
           <ul className="divide-y divide-border">
@@ -87,7 +87,7 @@ export function UnmappedRisksPage() {
               <li key={r.id}>
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <span
-                    className="mono w-12 shrink-0 text-right text-[15px] font-bold"
+                    className="tabular-nums w-12 shrink-0 text-right text-[15px] font-medium"
                     style={{
                       color: critColor[(r.criticality?.toLowerCase() as Criticality) ?? 'low'],
                     }}
@@ -98,7 +98,7 @@ export function UnmappedRisksPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/risks?focus=${r.id}`)}
-                    className="min-w-0 flex-1 truncate text-left text-[13.5px] font-semibold text-ink hover:text-accent-strong"
+                    className="min-w-0 flex-1 truncate text-left text-[13.5px] font-medium text-ink hover:text-accent-strong"
                   >
                     {r.title}
                   </button>
@@ -106,7 +106,7 @@ export function UnmappedRisksPage() {
                     <button
                       type="button"
                       onClick={() => setOpenId(openId === r.id ? null : r.id)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-semibold text-ink-soft hover:border-accent"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:border-accent"
                     >
                       <Link2 size={13} />
                       {openId === r.id ? tr('Fermer', 'Close') : tr('Rattacher', 'Map')}
@@ -160,7 +160,12 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
       }
     }
     if (failed.length) {
-      toast.error(tr(`Échec pour : ${failed.join(', ')}`, `Failed for: ${failed.join(', ')}`));
+      toast.error(
+        tr(
+          `Rattachement impossible pour : ${failed.join(', ')}`,
+          `Could not map: ${failed.join(', ')}`,
+        ),
+      );
       return;
     }
     toast.success(tr('Risque rattaché', 'Risk mapped'));
@@ -183,7 +188,7 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
           type="button"
           onClick={save}
           disabled={drafts.length === 0 || create.isPending}
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-semibold disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium disabled:opacity-50"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {create.isPending ? (
@@ -191,7 +196,7 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
           ) : (
             <BookOpen size={13} />
           )}
-          {tr('Enregistrer le mapping', 'Save the mapping')}
+          {tr('Enregistrer le rattachement', 'Save the mapping')}
         </button>
         <button
           type="button"

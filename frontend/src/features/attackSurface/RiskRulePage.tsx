@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, FileText, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Check, FileText, Save, Trash2, SlidersHorizontal } from 'lucide-react';
 import { PageFrame, PageHeader, Card, EmptyState, SkeletonRows } from '../../shared/ui';
 import { useToast } from '../../hooks/useToast';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -98,7 +98,7 @@ export default function RiskRulePage() {
       // batch where three items failed is how a review queue stops being trusted.
       if (failed > 0) {
         toast.error(
-          `${n} risque(s) traité(s), ${failed} en échec : ${Object.values(res.failed ?? {}).join(', ')}`,
+          `${n} risque(s) traité(s), ${failed} non traité(s) : ${Object.values(res.failed ?? {}).join(', ')}`,
         );
       } else {
         toast.success(
@@ -108,7 +108,11 @@ export default function RiskRulePage() {
         );
       }
     },
-    onError: (err) => toast.error(apiErrorMessage(err) || 'La revue a échoué.'),
+    onError: (err) =>
+      toast.error(
+        apiErrorMessage(err) ||
+          'Les brouillons n’ont pas pu être traités. Votre sélection est conservée.',
+      ),
   });
 
   const items = drafts?.items ?? [];
@@ -118,7 +122,7 @@ export default function RiskRulePage() {
     setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title="Vulnérabilité → risque"
         count={drafts ? `${drafts.total} brouillon(s) à valider` : null}
@@ -130,7 +134,7 @@ export default function RiskRulePage() {
         <Card className="mb-6 p-5">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[15px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+              <h2 className="text-[15px] font-medium" style={{ color: 'var(--fg-primary)' }}>
                 Règle de création automatique
               </h2>
               <p className="mt-1 max-w-2xl text-[13px]" style={{ color: 'var(--fg-muted)' }}>
@@ -214,7 +218,7 @@ export default function RiskRulePage() {
             />
             <Toggle
               label="Uniquement les vulnérabilités rattachées à un actif"
-              help="Sans actif, il n'y a ni criticité métier ni responsable : le risque ne serait pas actionnable."
+              help="Sans actif, il n'y a ni criticité métier ni responsable : personne ne pourrait agir sur le risque."
               checked={draft.require_asset}
               disabled={!isAdmin}
               onChange={(v) => set('require_asset', v)}
@@ -236,7 +240,7 @@ export default function RiskRulePage() {
               className="flex items-center gap-2 text-[13px]"
               style={{ color: 'var(--fg-secondary)' }}
             >
-              <Sparkles size={14} />
+              <SlidersHorizontal size={14} />
               {previewing ? (
                 'Simulation en cours…'
               ) : preview ? (
@@ -250,7 +254,7 @@ export default function RiskRulePage() {
                   .
                 </span>
               ) : (
-                'Simulation indisponible.'
+                'La simulation n’a pas pu être calculée.'
               )}
             </div>
 
@@ -262,7 +266,7 @@ export default function RiskRulePage() {
                     className="text-[12px]"
                     style={{ color: 'var(--fg-muted)' }}
                   >
-                    • {s.cve_id ? `${s.cve_id} — ` : ''}
+                    • {s.cve_id ? `${s.cve_id} · ` : ''}
                     {s.title}
                     {s.asset_name ? ` (${s.asset_name})` : ''}
                   </li>
@@ -301,7 +305,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => save.mutate(draft)}
                 disabled={!dirty || save.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent)', color: 'var(--fg-inverse)' }}
               >
                 <Save size={15} />
@@ -315,7 +319,7 @@ export default function RiskRulePage() {
       {/* Bulk review of the drafts. */}
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+          <h2 className="text-[15px] font-medium" style={{ color: 'var(--fg-primary)' }}>
             Brouillons proposés
           </h2>
           {canReview && selected.size > 0 && (
@@ -326,7 +330,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'accept' })}
                 disabled={review.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
                 <Check size={14} /> Ajouter au registre
@@ -334,7 +338,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'dismiss' })}
                 disabled={review.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--critical)' }}
               >
                 <Trash2 size={14} /> Écarter
@@ -418,7 +422,7 @@ function DraftRow({
         ) : null}
       </div>
       <div className="shrink-0 text-right">
-        <div className="mono text-[13px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+        <div className="mono text-[13px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
           {risk.score != null ? nf.fixed(risk.score, 1) : '—'}
         </div>
         <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>

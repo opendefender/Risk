@@ -94,7 +94,7 @@ export function ColumnsMenu<T>({
         aria-expanded={open}
         aria-label={labels.columns}
         title={labels.columns}
-        className="h-9 w-9 rounded-[10px] inline-flex items-center justify-center transition-colors hover:bg-hover shrink-0"
+        className="h-9 w-9 rounded-full inline-flex items-center justify-center transition-colors hover:bg-hover shrink-0"
         style={{
           border: '1px solid var(--border-strong)',
           background: 'var(--bg-elevated)',
@@ -124,9 +124,7 @@ export function ColumnsMenu<T>({
               aria-label={labels.columns}
               {...getFloatingProps()}
             >
-              <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
-                {labels.columns}
-              </div>
+              <div className="px-2 py-1.5 text-xs font-medium text-ink-muted">{labels.columns}</div>
               {ordered.map((col, i) => {
                 const isHidden = hidden.includes(col.key);
                 const lockable = col.hideable === false;
@@ -143,7 +141,7 @@ export function ColumnsMenu<T>({
                       disabled={lockable}
                       onClick={() => onToggle(col.key)}
                       aria-pressed={!isHidden}
-                      aria-label={`${isHidden ? labels.show : labels.hide} — ${name}`}
+                      aria-label={`${isHidden ? labels.show : labels.hide}: ${name}`}
                       data-testid={`column-toggle-${col.key}`}
                       className="flex-1 flex items-center gap-2 h-8 px-2 rounded-[8px] text-[12.5px] font-medium text-left hover:bg-hover disabled:opacity-45 disabled:pointer-events-none"
                       style={{ color: isHidden ? 'var(--fg-muted)' : 'var(--fg-primary)' }}
@@ -155,8 +153,8 @@ export function ColumnsMenu<T>({
                       type="button"
                       onClick={() => onMove(col.key, -1)}
                       disabled={i === 0}
-                      aria-label={`${labels.up} — ${name}`}
-                      className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
+                      aria-label={`${labels.up}: ${name}`}
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <ArrowUp size={13} />
                     </button>
@@ -164,8 +162,8 @@ export function ColumnsMenu<T>({
                       type="button"
                       onClick={() => onMove(col.key, 1)}
                       disabled={i === ordered.length - 1}
-                      aria-label={`${labels.down} — ${name}`}
-                      className="w-7 h-7 rounded-[7px] inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
+                      aria-label={`${labels.down}: ${name}`}
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover disabled:opacity-30 disabled:pointer-events-none"
                     >
                       <ArrowDown size={13} />
                     </button>
@@ -175,7 +173,7 @@ export function ColumnsMenu<T>({
               <button
                 type="button"
                 onClick={onReset}
-                className="mt-1 w-full h-8 rounded-[8px] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-hover"
+                className="mt-1 w-full h-8 rounded-full text-[12px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-hover"
                 style={{ color: 'var(--fg-secondary)' }}
               >
                 <RotateCcw size={13} /> {labels.reset}

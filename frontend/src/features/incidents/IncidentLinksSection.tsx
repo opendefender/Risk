@@ -49,7 +49,7 @@ export function IncidentLinksSection({
   const mutation = useUpdateIncidentLinks(incidentId);
   const [editing, setEditing] = useState(false);
 
-  const labelCls = 'text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted';
+  const labelCls = 'text-[11px] font-medium text-ink-muted';
   const links = detail.data?.links;
 
   if (detail.isPending) {
@@ -72,7 +72,7 @@ export function IncidentLinksSection({
           <button
             type="button"
             onClick={() => void detail.refetch()}
-            className="inline-flex items-center gap-1 font-semibold text-accent-strong hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-accent-strong hover:underline"
           >
             <RotateCw size={12} aria-hidden /> {t('incidents.declare.retry', 'Réessayer')}
           </button>
@@ -91,7 +91,7 @@ export function IncidentLinksSection({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent-strong hover:underline"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-strong hover:underline"
           >
             <Pencil size={12} aria-hidden /> {t('incidents.links.edit', 'Modifier les liens')}
           </button>

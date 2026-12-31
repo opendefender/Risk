@@ -14,7 +14,7 @@ import fr from '../../../locales/fr.json';
 import en from '../../../locales/en.json';
 import { formatScoreOf30, RISK_SCORE_MAX } from '../riskFormat';
 import { riskCsvColumns } from '../riskExport';
-import { SmartRiskRadar } from '../components/SmartRiskRadar';
+import { SmartRiskHeadline } from '../components/SmartRiskRadar';
 import type { SmartRiskScore } from '../smartScoreService';
 
 type Tree = { [k: string]: string | Tree };
@@ -88,18 +88,18 @@ describe('SmartScore — "Priorité (SmartScore) 64/100"', () => {
     ],
   };
 
-  it('labels the drawer tab as a priority', () => {
-    expect(frT('riskRegister.drawer.tab.smart')).toBe('Priorité (SmartScore)');
-    expect(enT('riskRegister.drawer.tab.smart')).toBe('Priority (SmartScore)');
+  it('labels the drawer section as a priority', () => {
+    expect(frT('riskRegister.drawer.section.smart')).toBe('Priorité (SmartScore)');
+    expect(enT('riskRegister.drawer.section.smart')).toBe('Priority (SmartScore)');
   });
 
   it('labels the headline as a priority on 0–100, in each language', () => {
-    const { unmount } = render(<SmartRiskRadar data={smart} lang="fr" />);
+    const { unmount } = render(<SmartRiskHeadline data={smart} lang="fr" />);
     expect(screen.getByText('Priorité (SmartScore)')).toBeInTheDocument();
     expect(screen.getByText('64')).toBeInTheDocument();
     expect(screen.getByText('/ 100')).toBeInTheDocument();
     unmount();
-    render(<SmartRiskRadar data={smart} lang="en" />);
+    render(<SmartRiskHeadline data={smart} lang="en" />);
     expect(screen.getByText('Priority (SmartScore)')).toBeInTheDocument();
   });
 });

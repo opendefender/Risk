@@ -64,12 +64,12 @@ export default function UnassignedVulnerabilitiesPage() {
       );
       setExpanded(null);
     } catch (err) {
-      toast.error(apiErrorMessage(err) || 'Le rattachement a échoué.');
+      toast.error(apiErrorMessage(err) || 'Votre choix n’a pas pu être enregistré. Réessayez.');
     }
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title="Vulnérabilités non rattachées"
         count={data ? `${data.total} à traiter` : null}
@@ -77,18 +77,15 @@ export default function UnassignedVulnerabilitiesPage() {
       />
 
       <p className="mb-4 text-[13px]" style={{ color: 'var(--fg-muted)' }}>
-        Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant
-        qu'elles ne le sont pas, elles sont priorisées sans criticité métier — c'est-à-dire mal.
-        Votre décision ici est conservée : le prochain scan ne l'écrasera pas.
+        Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant que
+        ce n'est pas fait, leur priorité ne tient pas compte de la criticité de l'actif et peut donc
+        être fausse. Votre décision ici est conservée : le prochain scan ne l'écrasera pas.
       </p>
 
       {isLoading ? (
         <SkeletonRows rows={6} />
       ) : isError ? (
-        <div
-          className="rounded-2xl border p-6 text-center"
-          style={{ borderColor: 'var(--border)' }}
-        >
+        <div className="or-card p-6 text-center">
           <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
             La liste n'a pas pu être chargée.
           </p>
@@ -117,7 +114,7 @@ export default function UnassignedVulnerabilitiesPage() {
           <Section
             title="Aucune correspondance"
             icon={ShieldQuestion}
-            hint="Aucun actif ne porte l'empreinte signalée. Soit l'actif n'est pas inventorié, soit sa fiche ne déclare pas son nom d'hôte, son IP ou son identifiant cloud."
+            hint="Aucun actif ne correspond aux informations remontées par le scanner. Soit l'actif n'est pas dans l'inventaire, soit sa fiche n'indique ni son nom d'hôte, ni son adresse IP, ni son identifiant cloud."
             items={unmatched}
             expanded={expanded}
             setExpanded={setExpanded}
@@ -159,7 +156,7 @@ function Section({
   return (
     <section>
       <h2
-        className="mb-1 flex items-center gap-2 text-[14px] font-semibold"
+        className="mb-1 flex items-center gap-2 text-[14px] font-medium"
         style={{ color: 'var(--fg-primary)' }}
       >
         <Icon size={16} />
@@ -220,24 +217,21 @@ function VulnRow({
   const sev = SEVERITY_META[vuln.severity]?.color ?? 'var(--fg-muted)';
 
   return (
-    <div
-      className="rounded-xl border"
-      style={{ borderColor: 'var(--border)', background: 'var(--surface-1)' }}
-    >
+    <div className="or-card">
       <button
         type="button"
         onClick={onToggle}
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
       >
         <span
-          className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+          className="rounded px-1.5 py-0.5 text-[11px] font-medium capitalize"
           style={{ background: sev, color: 'var(--fg-inverse)' }}
         >
           {vuln.severity}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13.5px]" style={{ color: 'var(--fg-primary)' }}>
-            {vuln.cve_id ? `${vuln.cve_id} — ` : ''}
+            {vuln.cve_id ? `${vuln.cve_id} · ` : ''}
             {vuln.title}
           </span>
           <span className="mono block text-[11px]" style={{ color: 'var(--fg-muted)' }}>
@@ -281,7 +275,7 @@ function VulnRow({
                       </div>
                     </div>
                     <span
-                      className="mono shrink-0 text-[12px] font-semibold"
+                      className="mono shrink-0 text-[12px] font-medium"
                       style={{ color: 'var(--fg-secondary)' }}
                     >
                       {Math.round(c.confidence * 100)} %
@@ -291,7 +285,7 @@ function VulnRow({
                         type="button"
                         disabled={busy}
                         onClick={() => onAttribute(vuln, c.asset_id)}
-                        className="shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium disabled:opacity-40"
+                        className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium disabled:opacity-40"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                       >
                         Rattacher
@@ -334,7 +328,7 @@ function VulnRow({
                 type="button"
                 disabled={!manualAsset || busy}
                 onClick={() => onAttribute(vuln, manualAsset)}
-                className="rounded-lg px-2.5 py-1.5 text-[12px] font-medium disabled:opacity-40"
+                className="rounded-full px-2.5 py-1.5 text-[12px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
                 Rattacher
@@ -343,7 +337,7 @@ function VulnRow({
                 type="button"
                 disabled={busy}
                 onClick={() => onAttribute(vuln, null)}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] disabled:opacity-40"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                 title="Cette vulnérabilité ne concerne aucun actif que nous possédons"
               >

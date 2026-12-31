@@ -3,6 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { controlClasses } from '../../shared/ds/fieldContext';
 import { useMemo } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
@@ -67,7 +68,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
   if (defs.length === 0) {
     return (
       <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
-        Cette catégorie ne déclare aucun attribut.
+        Cette catégorie n’a aucun attribut.
       </p>
     );
   }
@@ -76,10 +77,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
     <div className="space-y-5">
       {groups.map((group) => (
         <fieldset key={group.name} className="space-y-3">
-          <legend
-            className="text-xs font-semibold uppercase tracking-wide"
-            style={{ color: 'var(--fg-muted)' }}
-          >
+          <legend className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
             {group.name}
           </legend>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -108,13 +106,7 @@ interface FieldProps {
   error?: string;
 }
 
-const inputClass =
-  'w-full rounded-lg border px-3 py-2 text-sm outline-none transition focus:ring-2';
-const inputStyle = {
-  background: 'var(--surface-2)',
-  borderColor: 'var(--border)',
-  color: 'var(--fg-primary)',
-} as const;
+const inputClass = controlClasses('default', 'min-h-(--control-h-md) text-sm');
 
 function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
   const wide = def.type === 'text' || isListType(def.type);
@@ -131,7 +123,7 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
         {def.required ? <span style={{ color: 'var(--critical)' }}>*</span> : null}
         {def.fingerprint ? (
           <span
-            title="Sert d'empreinte pour corréler les vulnérabilités à cet actif"
+            title="Sert à reconnaître l'actif et à lui rattacher des vulnérabilités"
             className="inline-flex items-center"
             style={{ color: 'var(--accent-500)' }}
           >
@@ -178,7 +170,6 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
         <select
           id={id}
           className={inputClass}
-          style={inputStyle}
           value={typeof value === 'string' ? value : ''}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value || undefined)}
@@ -227,7 +218,6 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
           id={id}
           rows={3}
           className={inputClass}
-          style={inputStyle}
           value={typeof value === 'string' ? value : ''}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value || undefined)}
@@ -242,7 +232,6 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
         <input
           id={id}
           className={inputClass}
-          style={inputStyle}
           value={text}
           disabled={disabled}
           placeholder={def.type === 'ip_list' ? '10.0.0.1, 10.0.0.2' : 'valeur1, valeur2'}
@@ -276,7 +265,6 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
           min={def.min ?? undefined}
           max={def.max ?? undefined}
           className={inputClass}
-          style={inputStyle}
           value={value === undefined || value === null ? '' : String(value)}
           disabled={disabled}
           onChange={(e) => {

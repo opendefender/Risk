@@ -7,26 +7,27 @@
 // has_credentials, so existing secrets show as "configured" and are preserved
 // unless re-typed.
 
+import { Button, Modal } from '../../shared/ds';
+import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  X,
-  Server,
-  Cpu,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
   Cloud,
-  Radio,
+  Copy,
+  Cpu,
+  PlayCircle,
+  RefreshCw,
+  Save,
+  Server,
+  Ticket,
+  Trash2,
   Upload,
   Webhook,
-  Copy,
-  RefreshCw,
-  Trash2,
-  Save,
-  ChevronRight,
-  ChevronLeft,
-  Ticket,
-  PlayCircle,
-  CheckCircle2,
-  AlertTriangle,
 } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -79,155 +80,130 @@ export function IntegrationsPanel({
         : INTEGRATION_META[view].label;
 
   return (
-    <div
-      className="fixed inset-0 z-80 flex items-center justify-center p-4"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="integrations-title"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[640px] rounded-[16px] flex flex-col"
-        style={{
-          maxHeight: '92vh',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-lg)',
-        }}
-      >
-        <div
-          className="flex items-center gap-2 px-5 py-4"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          {view !== 'list' && (
-            <button
-              onClick={() => setView('list')}
-              className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
-              style={{ background: 'var(--bg-hover)' }}
-            >
-              <ChevronLeft size={18} />
-            </button>
-          )}
-          <h2 id="integrations-title" className="text-[15px] font-bold text-ink flex-1">
-            {title}
-          </h2>
-          <button
-            onClick={onClose}
-            aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
-            style={{ background: 'var(--bg-hover)' }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {view === 'list' && (
-          <>
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2.5">
-              {SOURCES.map((src) => {
-                const meta = INTEGRATION_META[src];
-                const Icon = CAT_ICON[meta.category];
-                const cfg = bySource[src];
-                return (
-                  <button
-                    key={src}
-                    onClick={() => setView(src)}
-                    className="w-full flex items-center gap-3.5 rounded-[12px] p-3.5 text-left transition-colors hover:bg-hover"
-                    style={{ border: '1px solid var(--border)' }}
-                  >
-                    <div
-                      className="w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0"
-                      style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
-                    >
-                      <Icon size={18} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[13.5px] font-semibold text-ink">{meta.label}</div>
-                      <div className="text-[12px] text-ink-muted flex items-center gap-1.5 mt-0.5">
-                        {cfg ? (
-                          <>
-                            <span style={{ color: cfg.enabled ? 'var(--low)' : 'var(--fg-muted)' }}>
-                              {cfg.enabled ? tr('Actif', 'Enabled') : tr('Désactivé', 'Disabled')}
-                            </span>
-                            {cfg.webhook_enabled && (
-                              <span className="inline-flex items-center gap-1">
-                                <Webhook size={11} /> webhook
-                              </span>
-                            )}
-                            {cfg.live_pull_enabled && (
-                              <span className="inline-flex items-center gap-1">
-                                <Radio size={11} /> live
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span>{tr('Non configuré', 'Not configured')}</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {meta.livePull && (
-                        <span
-                          className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[10.5px] font-semibold"
-                          style={{ color: 'var(--accent-500)', background: 'var(--accent-soft)' }}
-                        >
-                          <Radio size={11} /> Live
-                        </span>
-                      )}
-                      {cfg?.has_credentials && (
-                        <CheckCircle2 size={16} style={{ color: 'var(--low)' }} />
-                      )}
-                      <ChevronRight size={16} className="text-ink-muted" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            <div
-              className="px-5 py-4 flex items-center gap-2"
-              style={{ borderTop: '1px solid var(--border)' }}
-            >
-              <button
-                onClick={() => setView('ticketing')}
-                className="h-9 px-4 rounded-[9px] text-[13px] font-semibold inline-flex items-center gap-1.5"
-                style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
-              >
-                <Ticket size={15} /> {tr('Ticketing', 'Ticketing')}
-              </button>
-              <button
-                onClick={onImport}
-                className="ml-auto h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5"
-                style={{ background: 'var(--accent-solid)' }}
-              >
-                <Upload size={15} /> {tr('Import manuel', 'Manual import')}
-              </button>
-            </div>
-          </>
-        )}
-
-        {view !== 'list' && view !== 'ticketing' && (
-          <IntegrationForm
-            source={view}
-            meta={INTEGRATION_META[view]}
-            existing={bySource[view]}
-            canWrite={canWrite}
-            onDone={() => setView('list')}
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title={title}
+      closeLabel={tr('Fermer', 'Close')}
+      leading={
+        view !== 'list' && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={ChevronLeft}
+            aria-label={tr('Retour aux intégrations', 'Back to integrations')}
+            onClick={() => setView('list')}
           />
-        )}
-        {view === 'ticketing' && <TicketingForm canWrite={canWrite} />}
-      </div>
-    </div>
+        )
+      }
+    >
+      {view === 'list' && (
+        <>
+          <div className="space-y-2.5">
+            {SOURCES.map((src) => {
+              const meta = INTEGRATION_META[src];
+              const Icon = CAT_ICON[meta.category];
+              const cfg = bySource[src];
+              return (
+                <button
+                  key={src}
+                  onClick={() => setView(src)}
+                  className="w-full flex items-center gap-3.5 rounded-[12px] p-3.5 text-left transition-colors hover:bg-hover"
+                  style={{ border: '1px solid var(--border)' }}
+                >
+                  <div
+                    className="w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
+                  >
+                    <Icon size={18} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13.5px] font-medium text-ink">{meta.label}</div>
+                    <div className="text-[12px] text-ink-muted flex items-center gap-1.5 mt-0.5">
+                      {cfg ? (
+                        <>
+                          <span style={{ color: cfg.enabled ? 'var(--low)' : 'var(--fg-muted)' }}>
+                            {cfg.enabled ? tr('Actif', 'Enabled') : tr('Désactivé', 'Disabled')}
+                          </span>
+                          {cfg.webhook_enabled && (
+                            <span className="inline-flex items-center gap-1">
+                              <Webhook size={11} /> webhook
+                            </span>
+                          )}
+                          {cfg.live_pull_enabled && (
+                            <span className="inline-flex items-center gap-1">
+                              <CircleDot size={11} /> live
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span>{tr('Non configuré', 'Not configured')}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {meta.livePull && (
+                      <span
+                        className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[11px] font-medium"
+                        style={{ color: 'var(--fg-secondary)', background: 'var(--surface-3)' }}
+                      >
+                        {tr('Collecte par API', 'API collection')}
+                      </span>
+                    )}
+                    {cfg?.has_credentials && (
+                      <CheckCircle2 size={16} style={{ color: 'var(--low)' }} />
+                    )}
+                    <ChevronRight size={16} className="text-ink-muted" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            className="px-5 py-4 flex items-center gap-2"
+            style={{ borderTop: '1px solid var(--border)' }}
+          >
+            <button
+              onClick={() => setView('ticketing')}
+              className="h-9 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5"
+              style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
+            >
+              <Ticket size={15} /> {tr('Ticketing', 'Ticketing')}
+            </button>
+            <button
+              onClick={onImport}
+              className="ml-auto h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5"
+              style={{ background: 'var(--accent-solid)' }}
+            >
+              <Upload size={15} /> {tr('Import manuel', 'Manual import')}
+            </button>
+          </div>
+        </>
+      )}
+
+      {view !== 'list' && view !== 'ticketing' && (
+        <IntegrationForm
+          source={view}
+          meta={INTEGRATION_META[view]}
+          existing={bySource[view]}
+          canWrite={canWrite}
+          onDone={() => setView('list')}
+        />
+      )}
+      {view === 'ticketing' && <TicketingForm canWrite={canWrite} />}
+    </Modal>
   );
 }
 
 /* ---------- toggle + field primitives ---------- */
 function Toggle({
+  label,
   on,
   onChange,
   disabled,
 }: {
+  label: string;
   on: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
@@ -237,12 +213,15 @@ function Toggle({
       type="button"
       disabled={disabled}
       onClick={() => onChange(!on)}
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
       className="relative w-[42px] h-[24px] rounded-full transition-colors disabled:opacity-50"
       style={{ background: on ? 'var(--accent)' : 'var(--border-strong)' }}
     >
       <span
-        className="absolute top-[3px] w-[18px] h-[18px] rounded-full bg-surface-1 transition-all"
-        style={{ left: on ? '21px' : '3px' }}
+        className="absolute top-[3px] w-[18px] h-[18px] rounded-full bg-surface-1 transition-transform duration-base"
+        style={{ left: 3, transform: on ? 'translateX(18px)' : 'none' }}
       />
     </button>
   );
@@ -332,7 +311,13 @@ function IntegrationForm({
       setCreds({});
       onDone();
     } catch (e) {
-      toast.error(apiErrorMessage(e) || tr('Échec de l’enregistrement', 'Save failed'));
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'L’intégration n’a pas pu être enregistrée. Réessayez.',
+            'The integration could not be saved. Try again.',
+          ),
+      );
     }
   };
 
@@ -341,32 +326,52 @@ function IntegrationForm({
     try {
       const res = await pull.mutateAsync(existing.id);
       toast.success(
-        tr(`Pull terminé — ${res.received} findings`, `Pull complete — ${res.received} findings`),
+        tr(
+          `Récupération terminée : ${res.received} constats`,
+          `Retrieval complete: ${res.received} findings`,
+        ),
       );
     } catch (e) {
-      const msg = e instanceof Error ? e.message : tr('Échec du pull', 'Pull failed');
-      toast.error(msg);
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'Les constats n’ont pas pu être récupérés. Réessayez.',
+            'The findings could not be retrieved. Try again.',
+          ),
+      );
     }
   };
 
+  const { ask, dialog } = useConfirm();
   const del = async () => {
-    if (
-      !existing ||
-      !window.confirm(tr('Supprimer cette intégration ?', 'Delete this integration?'))
-    )
-      return;
+    if (!existing) return;
+    const ok = await ask({
+      title: tr('Supprimer cette intégration ?', 'Delete this integration?'),
+      description: tr(
+        'Les vulnérabilités déjà importées sont conservées.',
+        'Vulnerabilities already imported are kept.',
+      ),
+      confirmLabel: tr('Supprimer', 'Delete'),
+    });
+    if (!ok) return;
     try {
       await remove.mutateAsync(existing.id);
       toast.success(tr('Supprimée', 'Deleted'));
       onDone();
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'L’intégration n’a pas pu être supprimée. Réessayez.',
+          'The integration could not be deleted. Try again.',
+        ),
+      );
     }
   };
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      {dialog}
+      <div>
         {!meta.livePull && (
           <div
             className="flex items-start gap-2 rounded-[10px] p-3 mb-4 text-[12px]"
@@ -382,14 +387,14 @@ function IntegrationForm({
             />
             <span>
               {tr(
-                'Ce connecteur ne fait pas de live-pull REST (protocole non-REST ou SDK). Utilisez le webhook ou l’import.',
-                'This connector has no REST live-pull (non-REST protocol or SDK). Use the webhook or import.',
+                'OpenDefender Risk ne peut pas interroger ce scanner par API REST. Utilisez le webhook ou l’import.',
+                'OpenDefender Risk cannot query this scanner through a REST API. Use the webhook or the import.',
               )}
             </span>
           </div>
         )}
 
-        <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+        <label className="block text-[11px] font-medium text-ink-muted mb-1">
           {tr('Nom', 'Name')}
         </label>
         <input
@@ -402,7 +407,7 @@ function IntegrationForm({
 
         {meta.baseUrl && (
           <>
-            <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               {pick(meta.baseUrl.label)}
               {meta.baseUrl.required && ' *'}
             </label>
@@ -428,7 +433,7 @@ function IntegrationForm({
           </>
         )}
 
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5 mt-1">
+        <div className="text-[11px] font-medium text-ink-muted mb-1.5 mt-1">
           {tr('Identifiants API', 'API credentials')}
         </div>
         {meta.creds.map((f) => (
@@ -441,8 +446,8 @@ function IntegrationForm({
               placeholder={
                 existing?.has_credentials
                   ? tr(
-                      '•••••• (configuré — laisser vide pour conserver)',
-                      '•••••• (configured — leave blank to keep)',
+                      '•••••• (configuré, laisser vide pour conserver)',
+                      '•••••• (configured, leave blank to keep)',
                     )
                   : ''
               }
@@ -456,18 +461,28 @@ function IntegrationForm({
         <div className="h-px my-3" style={{ background: 'var(--border)' }} />
 
         <Row label={tr('Activée', 'Enabled')}>
-          <Toggle on={enabled} onChange={setEnabled} disabled={!canWrite} />
+          <Toggle
+            label={tr('Activée', 'Enabled')}
+            on={enabled}
+            onChange={setEnabled}
+            disabled={!canWrite}
+          />
         </Row>
 
         {meta.livePull && (
           <Row
-            label={tr('Live-pull (polling API)', 'Live-pull (API polling)')}
+            label={tr('Récupération automatique par API', 'Automatic retrieval by API')}
             sub={tr(
               'Interroge l’API du scanner périodiquement',
               'Polls the scanner API periodically',
             )}
           >
-            <Toggle on={livePull} onChange={setLivePull} disabled={!canWrite} />
+            <Toggle
+              label={tr('Récupération automatique (API)', 'Automatic retrieval (API)')}
+              on={livePull}
+              onChange={setLivePull}
+              disabled={!canWrite}
+            />
           </Row>
         )}
         {meta.livePull && livePull && (
@@ -490,11 +505,16 @@ function IntegrationForm({
         <Row
           label={tr('Webhook entrant', 'Inbound webhook')}
           sub={tr(
-            'Le scanner pousse ses findings vers OpenDefender Risk',
-            'The scanner pushes findings to OpenDefender Risk',
+            'Le scanner envoie ses constats à OpenDefender Risk',
+            'The scanner sends its findings to OpenDefender Risk',
           )}
         >
-          <Toggle on={webhook} onChange={setWebhook} disabled={!canWrite} />
+          <Toggle
+            label={tr('Webhook entrant', 'Inbound webhook')}
+            on={webhook}
+            onChange={setWebhook}
+            disabled={!canWrite}
+          />
         </Row>
         {webhook && webhookUrl && (
           <div
@@ -530,35 +550,48 @@ function IntegrationForm({
         )}
 
         <div className="h-px my-3" style={{ background: 'var(--border)' }} />
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+        <div className="text-[11px] font-medium text-ink-muted mb-1">
           {tr('Automatisation', 'Automation')}
         </div>
         <Row
-          label={tr('Créer un risque (P1/KEV)', 'Auto-create risk (P1/KEV)')}
+          label={tr(
+            'Créer un risque automatiquement (P1/KEV)',
+            'Create a risk automatically (P1/KEV)',
+          )}
           sub={tr(
-            'Une vuln critique sur un actif connu devient un risque',
-            'A critical vuln on a known asset becomes a risk',
+            'Une vulnérabilité critique sur un actif connu devient un risque',
+            'A critical vulnerability on a known asset becomes a risk',
           )}
         >
-          <Toggle on={autoRisk} onChange={setAutoRisk} disabled={!canWrite} />
+          <Toggle
+            label={tr('Créer un risque (P1/KEV)', 'Create a risk (P1/KEV)')}
+            on={autoRisk}
+            onChange={setAutoRisk}
+            disabled={!canWrite}
+          />
         </Row>
         <Row
-          label={tr('Ouvrir un ticket (P1/KEV)', 'Auto-open ticket (P1/KEV)')}
-          sub={tr('Nécessite un ITSM configuré', 'Requires ITSM configured')}
+          label={tr(
+            'Ouvrir un ticket automatiquement (P1/KEV)',
+            'Open a ticket automatically (P1/KEV)',
+          )}
+          sub={tr('Nécessite un outil ITSM configuré', 'Requires an ITSM tool to be set up')}
         >
-          <Toggle on={autoTicket} onChange={setAutoTicket} disabled={!canWrite} />
+          <Toggle
+            label={tr('Ouvrir un ticket (P1/KEV)', 'Open a ticket (P1/KEV)')}
+            on={autoTicket}
+            onChange={setAutoTicket}
+            disabled={!canWrite}
+          />
         </Row>
       </div>
 
       {canWrite && (
-        <div
-          className="px-5 py-3.5 flex items-center gap-2"
-          style={{ borderTop: '1px solid var(--border)' }}
-        >
+        <div className="sticky -bottom-4 -mx-(--modal-padding) -mb-4 mt-4 flex items-center gap-2 border-t border-subtle bg-surface-2 px-(--modal-padding) py-3">
           {existing && (
             <button
               onClick={del}
-              className="h-9 px-3 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+              className="h-9 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5"
               style={{
                 color: 'var(--critical)',
                 background: 'color-mix(in srgb,var(--critical) 12%,transparent)',
@@ -571,16 +604,16 @@ function IntegrationForm({
             <button
               onClick={runPull}
               disabled={pull.isPending}
-              className="h-9 px-3 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="h-9 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
               style={{ border: '1px solid var(--border-strong)', color: 'var(--accent-500)' }}
             >
-              <PlayCircle size={14} /> {tr('Pull maintenant', 'Pull now')}
+              <PlayCircle size={14} /> {tr('Récupérer maintenant', 'Retrieve now')}
             </button>
           )}
           <button
             onClick={() => submit(false)}
             disabled={save.isPending}
-            className="ml-auto h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="ml-auto h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Save size={15} /> {tr('Enregistrer', 'Save')}
@@ -608,7 +641,7 @@ function checkBaseUrl(
   if (credentialsMustBeReentered(saved, next, hasSavedCredentials, enteredCredentials)) {
     return tr(
       'Ressaisissez les identifiants : ils ne sont envoyés qu’à l’hôte pour lequel ils ont été saisis.',
-      'Re-enter the credentials: they are only sent to the host they were entered for.',
+      'Enter the credentials again: they are only sent to the host they were entered for.',
     );
   }
   return '';
@@ -663,14 +696,20 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
       toast.success(tr('Ticketing enregistré', 'Ticketing saved'));
       setCreds({});
     } catch (e) {
-      toast.error(apiErrorMessage(e) || tr('Échec de l’enregistrement', 'Save failed'));
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'Les réglages des tickets n’ont pas pu être enregistrés. Réessayez.',
+            'The ticketing settings could not be saved. Try again.',
+          ),
+      );
     }
   };
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-5 py-4">
-        <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5">
+      <div>
+        <label className="block text-[11px] font-medium text-ink-muted mb-1.5">
           {tr('Fournisseur', 'Provider')}
         </label>
         <div className="flex gap-2 mb-4">
@@ -678,7 +717,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
             <button
               key={p || 'none'}
               onClick={() => canWrite && setProvider(p)}
-              className="h-9 px-3.5 rounded-[9px] text-[12.5px] font-semibold"
+              className="h-9 px-3.5 rounded-full text-[12.5px] font-medium"
               style={{
                 border: `1px solid ${provider === p ? 'var(--accent)' : 'var(--border-strong)'}`,
                 color: provider === p ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -693,10 +732,15 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
         {meta && (
           <>
             <Row label={tr('Activé', 'Enabled')}>
-              <Toggle on={enabled} onChange={setEnabled} disabled={!canWrite} />
+              <Toggle
+                label={tr('Activé', 'Enabled')}
+                on={enabled}
+                onChange={setEnabled}
+                disabled={!canWrite}
+              />
             </Row>
 
-            <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1 mt-2">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1 mt-2">
               {pick(meta.baseUrl.label)}
             </label>
             <input
@@ -719,7 +763,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
               </p>
             )}
 
-            <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               {pick(meta.projectLabel)}
             </label>
             <input
@@ -733,7 +777,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
 
             {provider === 'jira' && (
               <>
-                <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+                <label className="block text-[11px] font-medium text-ink-muted mb-1">
                   {tr('Type de ticket', 'Issue type')}
                 </label>
                 <input
@@ -747,7 +791,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
               </>
             )}
 
-            <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5 mt-1">
+            <div className="text-[11px] font-medium text-ink-muted mb-1.5 mt-1">
               {tr('Identifiants', 'Credentials')}
             </div>
             {meta.creds.map((f) => (
@@ -777,7 +821,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
           <button
             onClick={submit}
             disabled={save.isPending}
-            className="h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Save size={15} /> {tr('Enregistrer', 'Save')}

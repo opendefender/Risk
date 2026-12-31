@@ -10,15 +10,32 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { MFAEnrollmentBanner } from '../MFAEnrollmentBanner';
+import { ActionQueue } from '../../dashboard/console/ActionQueue';
 import type { MFAStatus } from '../mfaPolicyService';
 
 const fetchMFAStatus = vi.fn();
 vi.mock('../mfaPolicyService', async () => {
   const actual = await vi.importActual<typeof import('../mfaPolicyService')>('../mfaPolicyService');
   return { ...actual, fetchMFAStatus: (...a: unknown[]) => fetchMFAStatus(...a) };
+});
+
+// The row is rendered by the dashboard queue; its other sources have nothing.
+vi.mock('../../onboarding/useActivation', async () => {
+  const actual = await vi.importActual<typeof import('../../onboarding/useActivation')>(
+    '../../onboarding/useActivation',
+  );
+  return {
+    ...actual,
+    useActivationState: () => ({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }),
+  };
 });
 
 function status(over: Partial<MFAStatus> = {}): MFAStatus {
@@ -37,7 +54,9 @@ function renderBanner() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MFAEnrollmentBanner />
+      <MemoryRouter>
+        <ActionQueue />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -69,8 +88,10 @@ describe('MFAEnrollmentBanner — dismiss collapse (#751 phase 4)', () => {
     expect(shell).toHaveAttribute('data-open', 'false');
     expect(shell).toBeInTheDocument();
 
-    // Then, after its exit timer, it is gone for real.
+    // Then, after its exit timer, it is gone for real, and it was the last item:
+    // no titled, empty queue is left behind.
     await waitFor(() => expect(shell).not.toBeInTheDocument());
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
   it('is removed immediately under prefers-reduced-motion', async () => {

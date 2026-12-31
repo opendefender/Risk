@@ -16,7 +16,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { DetailPage } from '../../shared/DetailPage';
-import { Card, Avatar } from '../../shared/ui';
+import { Card } from '../../shared/ui';
+import { People } from '../../shared/people/People';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { critColor, softFill } from '../../shared/riskColors';
@@ -59,7 +60,13 @@ export function MitigationDetailPage() {
       qc.invalidateQueries({ queryKey: ['mitigations'] });
       toast.success(tr('Statut mis à jour', 'Status updated'));
     },
-    onError: () => toast.error(tr('Échec de la mise à jour', 'Update failed')),
+    onError: () =>
+      toast.error(
+        tr(
+          'Le statut n’a pas pu être mis à jour. Réessayez.',
+          'The status could not be updated. Try again.',
+        ),
+      ),
   });
 
   const current = miti ? (STATUS_TO_COL[miti.rawStatus] ?? miti.column) : 'todo';
@@ -85,7 +92,7 @@ export function MitigationDetailPage() {
             />
             <span className="mono text-[11.5px] text-ink-muted">{miti.risk}</span>
             <span
-              className="text-[11.5px] font-semibold px-2 py-[2px] rounded-full"
+              className="text-[11.5px] font-medium px-2 py-[2px] rounded-full"
               style={{
                 color: critColor[miti.crit],
                 background: softFill(critColor[miti.crit], 15),
@@ -101,16 +108,10 @@ export function MitigationDetailPage() {
         <Card style={{ padding: '18px 20px' }}>
           {/* Status control — how a plan moves across the board. */}
           <div className="mb-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2">
+            <div className="text-[11px] font-medium text-ink-muted mb-2">
               {tr('Statut', 'Status')}
             </div>
-            <div
-              className="inline-flex rounded-[10px] p-0.5 w-full"
-              style={{
-                border: '1px solid var(--border-strong)',
-                background: 'var(--bg-secondary)',
-              }}
-            >
+            <div className="inline-flex gap-0.5 rounded-lg p-0.5 w-full bg-surface-3">
               {steps.map(([col, label]) => {
                 const active = current === col;
                 return (
@@ -119,10 +120,10 @@ export function MitigationDetailPage() {
                     disabled={setStatus.isPending || !canUpdate}
                     aria-pressed={active}
                     onClick={() => !active && setStatus.mutate(COL_TO_STATUS[col])}
-                    className="flex-1 h-9 rounded-[8px] text-[12px] font-semibold transition-colors disabled:opacity-60"
+                    className="flex-1 h-9 rounded-md text-[12px] font-medium transition-colors disabled:opacity-60"
                     style={{
-                      background: active ? 'var(--accent)' : 'transparent',
-                      color: active ? 'var(--fg-on-solid)' : 'var(--fg-secondary)',
+                      background: active ? 'var(--surface-2)' : 'transparent',
+                      color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
                     }}
                   >
                     {label}
@@ -133,7 +134,7 @@ export function MitigationDetailPage() {
           </div>
 
           <div className="mb-6">
-            <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2">
+            <div className="text-[11px] font-medium text-ink-muted mb-2">
               {tr('Avancement', 'Progress')}
             </div>
             <div className="flex items-center gap-2">
@@ -157,7 +158,7 @@ export function MitigationDetailPage() {
 
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+              <div className="text-[11px] font-medium text-ink-muted mb-1">
                 {tr('Échéance', 'Due')}
               </div>
               <div
@@ -169,23 +170,21 @@ export function MitigationDetailPage() {
               </div>
             </div>
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+              <div className="text-[11px] font-medium text-ink-muted mb-1">
                 {tr('Responsable', 'Owner')}
               </div>
-              <Avatar initials={miti.owner} size={26} />
+              <People of={miti.people} size={26} className="text-[13px] text-ink" />
             </div>
           </div>
 
           {miti.description && (
             <div className="mb-6">
-              <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
-                Description
-              </div>
+              <div className="text-[11px] font-medium text-ink-muted mb-1">Description</div>
               <p className="text-[13px] text-ink-soft leading-relaxed">{miti.description}</p>
             </div>
           )}
 
-          <Link to="/risks" className="text-[12.5px] font-semibold text-accent hover:underline">
+          <Link to="/risks" className="text-[12.5px] font-medium text-accent hover:underline">
             {tr('Voir le registre des risques', 'View the risk register')}
           </Link>
         </Card>

@@ -59,7 +59,7 @@ export const NOTIF_CATEGORIES: NotifCategoryMeta[] = [
   {
     key: 'collaboration',
     label: { fr: 'Collaboration', en: 'Collaboration' },
-    desc: { fr: 'Mentions, commentaires, War Room.', en: 'Mentions, comments, War Room.' },
+    desc: { fr: 'Mentions, commentaires, cellule de crise.', en: 'Mentions, comments, war room.' },
     icon: Users,
     color: 'var(--accent-500)',
   },
@@ -96,6 +96,13 @@ export function categoryForType(type: string): NotifCategory {
     default:
       return 'security';
   }
+}
+
+/** Types that call for action now. They alone carry colour in the panel: a
+ *  finished scan shares the security category with a critical risk, and must not
+ *  look like one. */
+export function isAlertType(type: string): boolean {
+  return type === 'critical_risk' || type === 'sla_breach' || type === 'mfa_disabled';
 }
 
 export function categoryMeta(key: NotifCategory): NotifCategoryMeta {

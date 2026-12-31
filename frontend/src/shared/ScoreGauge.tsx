@@ -81,12 +81,8 @@ export function ScoreGauge({
   const unmeasured = score?.measured === false;
 
   return (
-    <div
-      className="rounded-[16px]"
-      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
-      data-testid="score-gauge"
-    >
-      <div className="px-[22px] pt-5 pb-2 text-[13px] font-semibold text-ink-soft flex items-center gap-1.5">
+    <div className="or-card" data-testid="score-gauge">
+      <div className="px-[22px] pt-5 pb-2 text-[13px] font-medium text-ink-soft flex items-center gap-1.5">
         {title}
         <ScoreExplainerButton score={measuredScore} />
       </div>
@@ -119,7 +115,6 @@ export function ScoreGauge({
               strokeDashoffset={arcRevealed ? 1 - pct : 1}
               data-testid="score-arc"
               style={{
-                filter: `drop-shadow(0 0 6px ${color})`,
                 transition: 'stroke-dashoffset var(--dur-panel) var(--ease-out)',
               }}
             />
@@ -127,7 +122,7 @@ export function ScoreGauge({
         </svg>
         <div className="absolute left-0 right-0 text-center" style={{ top: '48px' }}>
           <div
-            className="disp mono text-[44px] font-bold text-ink leading-none"
+            className="disp tabular-nums text-[44px] font-medium text-ink leading-none"
             data-testid="score-value"
           >
             {loading ? (
@@ -154,7 +149,7 @@ export function ScoreGauge({
           {/* The band, printed exactly as the server sent it. */}
           {measuredScore && (
             <div
-              className="text-[12.5px] font-semibold mt-1"
+              className="text-[12.5px] font-medium mt-1"
               style={{ color }}
               data-testid="score-band"
             >
@@ -179,10 +174,10 @@ export function ScoreGauge({
       {measuredScore && measuredScore.inherent !== measuredScore.residual && (
         <div className="px-[22px] pt-2 text-[11.5px] text-ink-muted text-center">
           {tr('Inhérent ', 'Inherent ')}
-          <span className="mono text-ink-soft">{measuredScore.inherent.toFixed(0)}</span>
+          <span className="tabular-nums text-ink-soft">{measuredScore.inherent.toFixed(0)}</span>
           {' → '}
           {tr('résiduel ', 'residual ')}
-          <span className="mono font-semibold" style={{ color }}>
+          <span className="tabular-nums font-medium" style={{ color }}>
             {measuredScore.residual.toFixed(0)}
           </span>
         </div>
@@ -191,7 +186,7 @@ export function ScoreGauge({
       {ctaLabel && onDetails && (
         <button
           onClick={onDetails}
-          className="mx-[22px] mb-5 mt-3 h-[34px] rounded-[9px] text-[12.5px] font-semibold text-ink hover:bg-hover transition-colors"
+          className="mx-[22px] mb-5 mt-3 h-[34px] rounded-full text-[12.5px] font-medium text-ink hover:bg-hover transition-colors"
           style={{
             width: 'calc(100% - 44px)',
             border: '1px solid var(--border-strong)',

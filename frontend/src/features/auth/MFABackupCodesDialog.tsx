@@ -40,8 +40,8 @@ type Values = z.infer<ReturnType<typeof schema>>;
 
 function downloadCodes(codes: string[], email: string, tr: Tr) {
   const header = tr(
-    `Codes de secours OpenDefender Risk — ${email}\nChaque code ne fonctionne qu'une fois.\n\n`,
-    `OpenDefender Risk backup codes — ${email}\nEach code works once.\n\n`,
+    `Codes de secours OpenDefender Risk pour ${email}\nChaque code ne fonctionne qu'une fois.\n\n`,
+    `OpenDefender Risk backup codes for ${email}\nEach code works once.\n\n`,
   );
   const blob = new Blob([header + codes.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -114,7 +114,7 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
               toast.error(
                 body?.error ||
                   tr(
-                    'La génération a échoué. Vos anciens codes restent valables. Réessayez dans un instant.',
+                    'Les nouveaux codes n’ont pas pu être générés. Vos anciens codes restent valables. Réessayez dans un instant.',
                     'Could not generate new codes. Your old codes still work. Try again in a moment.',
                   ),
               );
@@ -132,7 +132,12 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
       toast.success(tr('Codes copiés', 'Codes copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error(tr('Copie impossible', 'Could not copy'));
+      toast.error(
+        tr(
+          'Les codes n’ont pas pu être copiés. Sélectionnez-les à la main ou téléchargez le fichier.',
+          'Could not copy the codes. Select them by hand or download the file.',
+        ),
+      );
     }
   };
 
@@ -160,7 +165,7 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
           </span>
         }
         footer={
-          <Button onClick={onClose} data-testid="mfa-regenerate-done">
+          <Button variant="primary" onClick={onClose} data-testid="mfa-regenerate-done">
             {tr("J'ai mis mes codes à l'abri", 'I have saved my codes')}
           </Button>
         }
@@ -247,6 +252,7 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
             {tr('Annuler', 'Cancel')}
           </Button>
           <Button
+            variant="primary"
             type="submit"
             form="mfa-regenerate-form"
             loading={busy}

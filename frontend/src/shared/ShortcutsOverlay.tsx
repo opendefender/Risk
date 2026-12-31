@@ -92,12 +92,12 @@ export function ShortcutsOverlay({
           >
             <Keyboard size={18} />
           </div>
-          <div className="flex-1 text-[15px] font-bold text-ink">
+          <div className="flex-1 text-[15px] font-medium text-ink">
             {fr ? 'Raccourcis clavier' : 'Keyboard shortcuts'}
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:bg-hover transition-colors shrink-0"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-hover transition-colors shrink-0"
             aria-label={fr ? 'Fermer' : 'Close'}
           >
             <X size={17} />
@@ -107,9 +107,7 @@ export function ShortcutsOverlay({
         <div className="p-5 flex flex-col gap-5">
           {sections(fr).map((sec) => (
             <div key={sec.title}>
-              <div className="text-[11px] text-ink-muted uppercase tracking-wide font-semibold mb-2">
-                {sec.title}
-              </div>
+              <div className="text-xs text-ink-muted font-medium mb-2">{sec.title}</div>
               <div className="flex flex-col gap-1">
                 {sec.rows.map((row) => (
                   <div

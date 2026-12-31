@@ -72,7 +72,13 @@ export function AuditIntegrityPanel({
     },
     onError: (e) => {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      toast.error(msg || tr('Enregistrement impossible', 'Could not save'));
+      toast.error(
+        msg ||
+          tr(
+            'La durée de rétention n’a pas pu être enregistrée. Réessayez.',
+            'The retention period could not be saved. Try again.',
+          ),
+      );
     },
   });
 
@@ -83,9 +89,9 @@ export function AuditIntegrityPanel({
         res.pruned > 0
           ? tr(
               `${res.pruned} entrée(s) purgée(s) et scellée(s).`,
-              `${res.pruned} entries pruned and sealed.`,
+              `${res.pruned} entries purged and sealed.`,
             )
-          : tr('Rien à purger.', 'Nothing to prune.'),
+          : tr('Rien à purger.', 'Nothing to purge.'),
       );
       void qc.invalidateQueries({ queryKey: KEY });
       void qc.invalidateQueries({ queryKey: ['governance', 'audit'] });
@@ -111,7 +117,12 @@ export function AuditIntegrityPanel({
       download(blob, `audit-trail-${new Date().toISOString().slice(0, 10)}.${format}`);
       toast.success(tr('Export signé téléchargé', 'Signed export downloaded'));
     } catch {
-      toast.error(tr('L’export a échoué', 'The export failed'));
+      toast.error(
+        tr(
+          'La piste d’audit n’a pas pu être exportée. Réessayez.',
+          'The audit trail could not be exported. Try again.',
+        ),
+      );
     } finally {
       setExporting(null);
     }
@@ -147,19 +158,19 @@ export function AuditIntegrityPanel({
 
           <div className="flex-1 min-w-[280px]">
             <p
-              className="text-[13.5px] font-bold"
+              className="text-[13.5px] font-medium"
               style={{ color: valid ? 'var(--low)' : 'var(--critical)' }}
             >
               {report.isLoading
                 ? tr('Vérification de la chaîne…', 'Verifying the chain…')
                 : valid
                   ? tr(
-                      'Chaîne intacte — aucune altération détectée',
-                      'Chain intact — no alteration detected',
+                      'Chaîne intacte, aucune altération détectée',
+                      'Chain intact, no alteration detected',
                     )
                   : tr(
-                      'Chaîne rompue — le journal a été altéré',
-                      'Chain broken — the journal has been altered',
+                      'Chaîne rompue : le journal a été altéré',
+                      'Chain broken: the journal has been altered',
                     )}
             </p>
             <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
@@ -173,7 +184,8 @@ export function AuditIntegrityPanel({
                 {r.verified}/{r.total_events} {tr('vérifiées', 'verified')}
                 {r.seals > 0 &&
                   ` · ${r.seals} ${tr('scellé(s) de rétention', 'retention seal(s)')}`}
-                {r.head_hash && ` · ${tr('tête', 'head')} ${r.head_hash.slice(0, 12)}…`}
+                {r.head_hash &&
+                  ` · ${tr('dernier hachage', 'latest hash')} ${r.head_hash.slice(0, 12)}…`}
                 {` · ${new Date(r.checked_at).toLocaleString()}`}
               </p>
             )}
@@ -212,10 +224,10 @@ export function AuditIntegrityPanel({
                   color: 'var(--fg-primary)',
                 }}
               >
-                <span className="mono font-bold" style={{ color: 'var(--critical)' }}>
+                <span className="mono font-medium" style={{ color: 'var(--critical)' }}>
                   #{b.sequence}
                 </span>{' '}
-                <span className="font-semibold">{b.kind}</span> — {b.detail}
+                <span className="font-medium">{b.kind}</span> · {b.detail}
               </div>
             ))}
             {breaks.length > 8 && (
@@ -228,8 +240,8 @@ export function AuditIntegrityPanel({
 
         <p className="text-[11.5px] mt-2" style={{ color: 'var(--fg-secondary)' }}>
           {tr(
-            'L’export emporte le verdict de la chaîne et une signature du déploiement : un export d’un journal altéré le dit sur sa face.',
-            'The export carries the chain verdict and a deployment signature: an export of a tampered journal says so on its face.',
+            'L’export contient le résultat de la vérification de la chaîne et, si une clé de signature est configurée, une signature de votre installation. Si le journal a été altéré, l’export l’indique.',
+            'The export includes the result of the chain check and, if a signing key is configured, a signature from your installation. If the journal was tampered with, the export says so.',
           )}
         </p>
       </Card>
@@ -239,21 +251,21 @@ export function AuditIntegrityPanel({
           <div className="flex items-center gap-3 flex-wrap">
             <Clock size={16} style={{ color: 'var(--fg-secondary)' }} />
             <div className="flex-1 min-w-[240px]">
-              <p className="text-[13px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+              <p className="text-[13px] font-medium" style={{ color: 'var(--fg-primary)' }}>
                 {tr('Rétention', 'Retention')}
               </p>
               <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
                 {days === 0
                   ? tr(
-                      'Conservation illimitée — rien n’est jamais supprimé.',
-                      'Kept forever — nothing is ever deleted.',
+                      'Conservation illimitée : rien n’est jamais supprimé.',
+                      'Kept forever: nothing is ever deleted.',
                     )
                   : tr(
                       `Les entrées de plus de ${days} jours sont purgées. La purge est scellée : la chaîne reste vérifiable de part et d’autre de la coupure.`,
-                      `Entries older than ${days} days are pruned. The prune is sealed: the chain stays verifiable across the gap.`,
+                      `Entries older than ${days} days are purged. The purge is sealed: the chain can still be verified before and after the gap.`,
                     )}
                 {retention.data?.last_pruned_at &&
-                  ` · ${tr('dernière purge', 'last prune')} ${new Date(retention.data.last_pruned_at).toLocaleDateString()}`}
+                  ` · ${tr('dernière purge', 'last purge')} ${new Date(retention.data.last_pruned_at).toLocaleDateString()}`}
               </p>
             </div>
             <input
@@ -280,7 +292,7 @@ export function AuditIntegrityPanel({
             />
             {retentionDays > 0 && (
               <Btn
-                label={tr('Purger maintenant', 'Prune now')}
+                label={tr('Purger maintenant', 'Purge now')}
                 icon={Download}
                 onClick={() => applyRetention.mutate()}
                 disabled={applyRetention.isPending}

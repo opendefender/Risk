@@ -121,7 +121,7 @@ function FileRow({
         {status !== 'done' && !disabled ? (
           <button
             type="button"
-            className="p-1 rounded-md hover:bg-surface-3 text-ink-muted shrink-0"
+            className="p-1 rounded-full hover:bg-surface-3 text-ink-muted shrink-0"
             aria-label={t('evidence.upload.remove', { name: file.name })}
             onClick={() => onRemove(item.id)}
           >
@@ -139,7 +139,7 @@ function FileRow({
           className="mt-1.5 h-1.5 rounded-full bg-surface-3 overflow-hidden"
         >
           <div
-            className="h-full bg-accent transition-[width] duration-150 motion-reduce:transition-none"
+            className="h-full bg-accent transition-[width] duration-fast motion-reduce:transition-none"
             style={{ width: `${percent}%` }}
           />
         </div>

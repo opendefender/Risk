@@ -57,7 +57,7 @@ async function generate(name = 'CI/CD') {
     value: { writeText },
     configurable: true,
   });
-  await user.type(screen.getByLabelText('Token name'), name);
+  await user.type(screen.getByLabelText('Name of the new token'), name);
   await user.click(screen.getByRole('button', { name: 'Generate token' }));
 }
 
@@ -117,7 +117,7 @@ describe('ApiTokensPanel', () => {
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
     expect(toastSuccess).not.toHaveBeenCalledWith('Token created and copied to clipboard');
-    expect(toastSuccess).toHaveBeenCalledWith('Token created — copy it below');
+    expect(toastSuccess).toHaveBeenCalledWith('Token created. Copy it below');
     expect(screen.getByLabelText('Token value')).toHaveValue(SECRET);
   });
 
@@ -126,7 +126,9 @@ describe('ApiTokensPanel', () => {
     renderPanel();
     await generate();
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Creation failed'));
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('The token could not be created. Try again.'),
+    );
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
   });

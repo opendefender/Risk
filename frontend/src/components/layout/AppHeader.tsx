@@ -36,6 +36,7 @@ import type { LocaleCode } from '../../i18n/locales';
 import { ENABLED_LOCALES, localeDefinition } from '../../i18n/locales';
 import { NOTIF_EXIT_MS } from './notifMotion';
 import { QuietBoundary } from '../../shared/system/QuietBoundary';
+import { changeTheme } from '../../shared/themeTransition';
 
 // The panel and everything it draws load on the first open, not with the shell
 // (#966). Hovering or focusing the bell starts the fetch, so by the time the
@@ -53,7 +54,7 @@ interface AppHeaderProps {
 }
 
 const iconBtn =
-  'w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-fg-secondary hover:bg-surface-3 hover:text-ink transition-colors';
+  'w-[34px] h-[34px] rounded-full flex items-center justify-center text-fg-secondary hover:bg-surface-3 hover:text-ink transition-colors';
 
 export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
   const setCmdkOpen = useUIStore((s) => s.setCmdkOpen);
@@ -70,7 +71,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
   const nextLocaleLabel = (() => {
     const offered = ENABLED_LOCALES;
     const next = offered[(offered.indexOf(lang) + 1) % offered.length];
-    return `${localeDefinition(next).nativeName} — ${localeDefinition(lang).nativeName}`;
+    return `${localeDefinition(next).nativeName} / ${localeDefinition(lang).nativeName}`;
   })();
 
   const densityMeta = {
@@ -141,7 +142,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
           title={nextLocaleLabel}
           aria-label={nextLocaleLabel}
         >
-          <span className="mono text-[11px] font-semibold">{lang.toUpperCase()}</span>
+          <span className="mono text-[11px] font-medium">{lang.toUpperCase()}</span>
         </button>
 
         <Hint
@@ -164,7 +165,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
         </Hint>
 
         <button
-          onClick={toggleTheme}
+          onClick={(e) => changeTheme(toggleTheme, e.currentTarget)}
           className={iconBtn}
           title={theme === 'dark' ? L.themeToLight : L.themeToDark}
           /* Names what pressing it DOES, not a static "toggle theme" — the
@@ -262,7 +263,7 @@ function NotifBadge({ count, armed }: { count: number; armed: boolean }) {
       aria-hidden="true"
       data-armed={armed}
       data-visible={visible}
-      className="notif-badge absolute top-[5px] right-[5px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center text-[9.5px] font-bold tabular-nums"
+      className="notif-badge absolute top-[5px] right-[5px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center text-[11px] font-medium tabular-nums"
       style={{
         background: 'var(--danger-solid)',
         color: 'var(--fg-on-solid)',
@@ -357,7 +358,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'INITIALIZING':
         m = {
           color: 'var(--medium)',
-          label: ['Reconnexion au flux…', 'Reconnecting to the live stream…'],
+          label: ['Reconnexion au direct…', 'Reconnecting live updates…'],
           pulse: false,
         };
         liveState = 'live-reconnecting';
@@ -365,7 +366,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'RESYNCING':
         m = {
           color: 'var(--medium)',
-          label: ['Resynchronisation en cours', 'Resynchronising'],
+          label: ['Actualisation des données', 'Refreshing the data'],
           pulse: false,
         };
         liveState = 'live-resyncing';
@@ -388,8 +389,8 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
         m = {
           color: 'var(--fg-muted)',
           label: [
-            'Direct interrompu — rechargez pour actualiser',
-            'Live updates stopped — reload to refresh',
+            'Direct interrompu. Rechargez pour actualiser',
+            'Live updates stopped. Reload to refresh',
           ],
           pulse: false,
         };

@@ -30,7 +30,7 @@ interface ScoreRangeFieldsProps {
   disabled?: boolean;
 }
 
-const LABEL = 'text-xs font-medium text-fg-secondary uppercase tracking-wider';
+const LABEL = 'text-xs font-medium text-fg-secondaryr';
 
 export function ScoreRangeFields({
   idPrefix,
@@ -74,7 +74,7 @@ export function ScoreRangeFields({
         />
         <div className="flex items-center justify-between text-xs text-fg-secondary">
           <span>0</span>
-          <span className="font-semibold text-fg-primary">{impactText}</span>
+          <span className="font-medium text-fg-primary">{impactText}</span>
           <span>10</span>
         </div>
         {impactError && <p className="text-xs text-danger-text mt-1">{impactError}</p>}
@@ -100,7 +100,7 @@ export function ScoreRangeFields({
         />
         <div className="flex items-center justify-between text-xs text-fg-secondary">
           <span>0</span>
-          <span className="font-semibold text-fg-primary">{probabilityText}</span>
+          <span className="font-medium text-fg-primary">{probabilityText}</span>
           <span>1</span>
         </div>
         {probabilityError && <p className="text-xs text-danger-text mt-1">{probabilityError}</p>}

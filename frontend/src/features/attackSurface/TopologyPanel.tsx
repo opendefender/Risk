@@ -13,9 +13,9 @@ import {
   ArrowUpLeft,
   ChevronDown,
   ChevronRight,
-  Crosshair,
   Globe,
   Link2,
+  Waypoints,
   X,
 } from 'lucide-react';
 
@@ -31,7 +31,7 @@ import { useAssetAnalysis } from '../entity-drawer/useEntityDrawer';
 import type { ExposurePathLike } from './topologyModel';
 import type { TopologyNode } from './topologyTypes';
 
-const panel = 'bg-surface-1 border border-border-subtle rounded-[14px] px-5 py-[18px]';
+const panel = 'or-card px-5 py-[18px]';
 
 /* --------------------------------------------------------------- paths */
 
@@ -73,7 +73,7 @@ export function PathsPanel({
       : t('topology.pathsSummary', { count: paths.length, hops: maxHops, max: 4 });
   return (
     <section className={panel} data-testid="topo-paths">
-      <h2 className="m-0 text-[13.5px] font-semibold text-ink">{t('topology.pathsTitle')}</h2>
+      <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('topology.pathsTitle')}</h2>
       <p className="m-0 mt-1.5 mb-3.5 text-[12.5px] leading-[1.55] text-ink-soft">{summary}</p>
 
       {canEdit && (!anyExposed || !anyEdges) && (
@@ -118,7 +118,7 @@ export function PathsPanel({
                 }`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="mono text-[11px] font-semibold uppercase text-ink-muted">
+                  <span className="mono text-[11px] font-medium text-ink-muted">
                     {t('topology.pathN', { n: i + 1 })}
                   </span>
                   <span className="mono text-[11px] px-1.5 py-0.5 rounded bg-surface-2 text-ink-soft">
@@ -137,7 +137,7 @@ export function PathsPanel({
                         <span
                           className={`px-1.5 py-0.5 rounded-full ${
                             last
-                              ? 'bg-surface-3 text-ink font-semibold'
+                              ? 'bg-surface-3 text-ink font-medium'
                               : 'bg-surface-2 text-ink-soft'
                           }`}
                         >
@@ -150,7 +150,7 @@ export function PathsPanel({
                 {(target.kev > 0 || target.vulns > 0) && (
                   <span className="flex gap-1.5 mt-1.5 text-[11px]">
                     {target.kev > 0 && (
-                      <span className="font-bold px-1.5 py-0.5 rounded bg-danger-surface text-danger-text">
+                      <span className="font-medium px-1.5 py-0.5 rounded bg-danger-surface text-danger-text">
                         {t('topology.kevOnTarget', { count: target.kev })}
                       </span>
                     )}
@@ -167,6 +167,46 @@ export function PathsPanel({
       {paths.length > 0 && (
         <p className="m-0 mt-3 text-[11.5px] text-ink-muted">{t('topology.pathsRule')}</p>
       )}
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------- first */
+
+/** The assets whose stop touches the most others. */
+export function FirstPanel({
+  items,
+  atLeast,
+  onSelect,
+}: {
+  items: readonly { id: string; name: string; count: number }[];
+  /** The estate is cut, so the counts are a minimum. */
+  atLeast: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <section className={panel} data-testid="topo-first">
+      <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('topology.firstTitle')}</h2>
+      <p className="m-0 mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+        {t('topology.firstSub')}
+      </p>
+      <ul className="m-0 mt-2 p-0 list-none">
+        {items.map((it) => (
+          <li key={it.id} className="border-b border-border-subtle last:border-0">
+            <button
+              type="button"
+              onClick={() => onSelect(it.id)}
+              className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-[13px] text-ink hover:text-accent-strong"
+            >
+              <span className="truncate">{it.name}</span>
+              <span className="shrink-0 text-ink-soft">
+                {t(atLeast ? 'topology.touchedAtLeast' : 'topology.touched', { count: it.count })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -188,6 +228,7 @@ export function NodePanel({
   onChain,
   editor,
   startEditing = false,
+  impact,
 }: {
   node: TopologyNode;
   zoneLabel: string;
@@ -204,6 +245,8 @@ export function NodePanel({
   editor: React.ReactNode;
   /** Opens the dependency editor at once (the "add dependencies" path). */
   startEditing?: boolean;
+  /** How many assets stop with this one, directly or in a chain. */
+  impact: { count: number; atLeast: boolean };
 }) {
   const { t, locale } = useI18n();
   const canSeeVulns = useAuthStore((s) => s.hasPermission('vulnerabilities:read'));
@@ -211,14 +254,14 @@ export function NodePanel({
   const [editing, setEditing] = useState(startEditing);
   const crit = ((node.criticality ?? 'LOW') as string).toLowerCase() as Criticality;
 
-  const heading = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted';
+  const heading = 'text-[11px] font-medium text-ink-muted';
 
   return (
     <section className={panel} data-testid="topo-node">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           {slug && <div className="mono text-[11px] text-ink-muted truncate">{slug}</div>}
-          <h2 className="m-0 mt-1 text-[19px] font-semibold text-ink leading-tight">{node.name}</h2>
+          <h2 className="m-0 mt-1 text-[19px] font-medium text-ink leading-tight">{node.name}</h2>
           <div className="text-[12.5px] text-ink-soft mt-0.5">
             {[node.type, zoneLabel].filter(Boolean).join(' · ')}
           </div>
@@ -239,6 +282,17 @@ export function NodePanel({
           {node.internet_exposed ? t('topology.exposed') : t('topology.internal')}
         </span>
       </div>
+
+      <p className="m-0 mt-4 text-[13px] leading-[1.45] text-ink-soft" data-testid="topo-impact">
+        {impact.count > 0 && (
+          <span className="mono block text-[34px] leading-[40px] font-medium text-ink">
+            {impact.atLeast ? t('topology.atLeast', { count: impact.count }) : impact.count}
+          </span>
+        )}
+        {impact.atLeast && impact.count === 0
+          ? t('topology.impactUnknown')
+          : t('topology.impact', { count: impact.count })}
+      </p>
 
       <div className="mt-4">
         {canSeeVulns ? (
@@ -269,7 +323,7 @@ export function NodePanel({
       <div className="grid gap-2 mt-4">
         <Button
           variant={chainOn ? 'secondary' : 'ghost'}
-          icon={Crosshair}
+          icon={Waypoints}
           onClick={onChain}
           aria-pressed={chainOn}
         >

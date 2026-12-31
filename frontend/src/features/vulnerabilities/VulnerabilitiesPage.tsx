@@ -268,9 +268,9 @@ export function VulnerabilitiesPage() {
               style={{ background: (SEVERITY_META[v.severity] ?? SEVERITY_META.info).color }}
             />
             <span className="sr-only">{t(`vulns.sev.${v.severity}`)}</span>
-            <span className="truncate font-semibold text-ink">{v.title}</span>
+            <span className="truncate font-medium text-ink">{v.title}</span>
             {v.kev && (
-              <span className="shrink-0 px-1.5 rounded text-[10.5px] font-bold leading-[18px] bg-danger-surface text-danger-text">
+              <span className="shrink-0 px-1.5 rounded text-[11px] font-medium leading-[18px] bg-danger-surface text-danger-text">
                 <Term term="KEV">{t('vulns.kev')}</Term>
               </span>
             )}
@@ -286,7 +286,7 @@ export function VulnerabilitiesPage() {
         width: 72,
         exportValue: (v) => (v.cvss_score ? v.cvss_score.toFixed(1) : ''),
         render: (v) => (
-          <span className="font-semibold" style={{ color: cvssColor(v.cvss_score) }}>
+          <span className="font-medium" style={{ color: cvssColor(v.cvss_score) }}>
             {v.cvss_score
               ? formatNumber(locale, v.cvss_score, {
                   minimumFractionDigits: 1,
@@ -456,7 +456,7 @@ export function VulnerabilitiesPage() {
               aria-pressed={on}
               onClick={() => table.toggleFilter('severity', sev, true)}
               data-testid={`vuln-sev-${sev}`}
-              className={`h-[34px] px-2.5 rounded-[10px] border text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors motion-safe:active:translate-y-px ${
+              className={`h-[34px] px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors motion-safe:active:translate-y-px ${
                 on
                   ? 'bg-surface-2 border-border-strong text-ink'
                   : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
@@ -478,7 +478,7 @@ export function VulnerabilitiesPage() {
         controlFirst
         checked={kevOnly}
         onChange={(e) => table.setFilter('kev', e.target.checked ? ['true'] : [])}
-        label={<span className="text-[12.5px] font-semibold">{t('vulns.kevOnly')}</span>}
+        label={<span className="text-[12.5px] font-medium">{t('vulns.kevOnly')}</span>}
         data-testid="vuln-kev-only"
       />
       <Switch
@@ -487,7 +487,7 @@ export function VulnerabilitiesPage() {
         checked={includeFixed}
         onChange={(e) => table.setFilter('fixed', e.target.checked ? ['1'] : [])}
         label={
-          <span className="text-[12.5px] font-semibold" title={t('vulns.includeFixedHint')}>
+          <span className="text-[12.5px] font-medium" title={t('vulns.includeFixedHint')}>
             {t('vulns.includeFixed')}
           </span>
         }
@@ -497,7 +497,7 @@ export function VulnerabilitiesPage() {
   );
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('vulns.title')}
@@ -533,12 +533,12 @@ export function VulnerabilitiesPage() {
       {focusId && !focusOnPage && focused.data && (
         <section
           aria-label={focused.data.cve_id || focused.data.title}
-          className="mb-3 rounded-[14px] border border-border-default bg-surface-1"
+          className="mb-3 or-card"
           data-testid="vuln-focused"
         >
           <div className="flex items-center gap-3 px-5 pt-3">
             <span className="mono text-[12.5px] text-ink-muted">{focused.data.cve_id}</span>
-            <span className="flex-1 font-semibold text-ink truncate">{focused.data.title}</span>
+            <span className="flex-1 font-medium text-ink truncate">{focused.data.title}</span>
             <Button
               variant="ghost"
               size="sm"
@@ -610,7 +610,7 @@ export function VulnerabilitiesPage() {
         }
       />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('vulns.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="vulnerabilities" />
       <IngestModal isOpen={ingestOpen} onClose={() => setIngestOpen(false)} />
       <IntegrationsPanel
         isOpen={connectorsOpen}
@@ -640,7 +640,7 @@ function KpiStrip({
   const { t, locale } = useI18n();
   if (error) {
     return (
-      <div className="mb-4 rounded-[14px] border border-border-subtle bg-surface-1 px-5">
+      <div className="mb-4 or-card px-5">
         <BlockError onRetry={onRetry} />
       </div>
     );
@@ -695,7 +695,7 @@ function KpiStrip({
   ];
   return (
     <div
-      className="mb-4 grid grid-cols-2 lg:grid-cols-4 rounded-[14px] border border-border-subtle bg-surface-1 overflow-hidden"
+      className="mb-4 grid grid-cols-2 lg:grid-cols-4 or-card overflow-hidden"
       data-testid="vuln-kpis"
       aria-busy={loading || undefined}
     >
@@ -707,17 +707,14 @@ function KpiStrip({
           } ${i >= 2 ? 'border-t lg:border-t-0' : ''}`}
           data-testid={`vuln-kpi-${tile.key}`}
         >
-          <div
-            className="text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted"
-            title={tile.hint}
-          >
+          <div className="text-[11px] font-medium text-ink-muted" title={tile.hint}>
             {tile.label}
           </div>
           {tile.value === null ? (
             <div className="or-skeleton rounded-[6px] h-7 w-16 mt-2" />
           ) : (
             <div
-              className={`mono text-[28px] font-semibold mt-1.5 leading-tight ${tile.tone ?? 'text-ink'}`}
+              className={`tabular-nums text-[28px] font-medium mt-1.5 leading-tight ${tile.tone ?? 'text-ink'}`}
             >
               {tile.value}
             </div>
@@ -738,16 +735,16 @@ function SlaCell({ v, now }: { v: Vulnerability; now: Date }) {
     case 'none':
       return <span className="text-ink-muted">—</span>;
     case 'today':
-      return <span className="font-semibold text-warning-text">{t('vulns.sla.today')}</span>;
+      return <span className="font-medium text-warning-text">{t('vulns.sla.today')}</span>;
     case 'late':
       return (
-        <span className="font-semibold text-danger-text">
+        <span className="font-medium text-danger-text">
           {t('vulns.sla.late', { count: s.days })}
         </span>
       );
     case 'left':
       return (
-        <span className={`font-semibold ${s.days <= 3 ? 'text-warning-text' : 'text-ink-soft'}`}>
+        <span className={`font-medium ${s.days <= 3 ? 'text-warning-text' : 'text-ink-soft'}`}>
           {t('vulns.sla.left', { count: s.days })}
         </span>
       );
@@ -807,7 +804,7 @@ function VulnDetail({
         return t('vulns.signal.affected', { count: s.count });
     }
   };
-  const label = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted';
+  const label = 'text-[11px] font-medium text-ink-muted';
   const actionIcon: Partial<Record<VulnStatus, typeof Wrench>> = {
     in_remediation: Wrench,
     remediated: CheckCircle2,
@@ -946,7 +943,7 @@ function VulnDetail({
               href={safeExternalUrl(v.ticket_url) ?? '#'}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 h-8 px-2 text-[12.5px] font-semibold text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 h-8 px-2 text-[12.5px] font-medium text-accent hover:underline"
             >
               <Ticket size={13} aria-hidden="true" /> {v.ticket_key}{' '}
               <ExternalLink size={12} aria-hidden="true" />
@@ -973,7 +970,7 @@ function VulnDetail({
         {v.risk_id && (
           <Link
             to={`/risks?focus=${encodeURIComponent(v.risk_id)}`}
-            className="text-[12.5px] font-semibold text-accent hover:underline"
+            className="text-[12.5px] font-medium text-accent hover:underline"
           >
             {t('vulns.field.linkedRisk')} · {t('vulns.field.openRisk')}
           </Link>
@@ -998,7 +995,7 @@ function VulnDetail({
  *  installed and the fixed version, and how sure the match is. */
 function PackageFacts({ raw }: { raw: VulnRawData }) {
   const { t } = useI18n();
-  const label = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted';
+  const label = 'text-[11px] font-medium text-ink-muted';
   return (
     <div data-testid="vuln-package">
       <div className={label}>{t('vulns.pkg.title')}</div>

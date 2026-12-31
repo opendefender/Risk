@@ -92,6 +92,25 @@ describe('AppHeader — notification panel (#751 phase 4)', () => {
     useUIStore.setState({ lang: 'en' });
   });
 
+  it('keeps colour and the warning shape for alerts, even inside one category', async () => {
+    notificationsMock.mockReturnValue({
+      notifications: [
+        notifications[0],
+        { ...notifications[0], id: 'n3', type: 'scan_complete', subject: 'Scan finished' },
+      ],
+      isLoading: false,
+      isError: false,
+    });
+    renderHeader();
+    await userEvent.click(bell());
+
+    const alert = await screen.findByRole('button', { name: /critical risk detected/i });
+    const scan = screen.getByRole('button', { name: /scan finished/i });
+    expect(alert.querySelector('svg')).toHaveAttribute('data-alert', 'true');
+    expect(scan.querySelector('svg')).toHaveAttribute('data-alert', 'false');
+    expect(alert.querySelector('svg')?.innerHTML).not.toBe(scan.querySelector('svg')?.innerHTML);
+  });
+
   it('Escape closes the panel and returns focus to the bell trigger', async () => {
     renderHeader();
     await userEvent.click(bell());

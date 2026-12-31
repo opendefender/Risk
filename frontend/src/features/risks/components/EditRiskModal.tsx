@@ -4,30 +4,21 @@
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
 import { ScoreRangeFields } from '../ScoreRangeFields';
-import { useEffect, useRef } from 'react';
-import { AnimatePresence, dialogMotion, motion } from '../../../shared/motion';
+import { useEffect, useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../../../lib/apiError';
 
 import { useRiskStore, type Risk } from '../../../hooks/useRiskStore';
 import { useAssetStore } from '../../../hooks/useAssetStore';
-import {
-  Button,
-  Field,
-  Input,
-  ScrollProgress,
-  TagInput,
-  useDismissableLayer,
-} from '../../../shared/ds';
+import { Button, Field, Input, TagInput, Modal } from '../../../shared/ds';
 import { useI18n } from '../../../hooks/useI18n';
 import { useRiskTagLabels } from '../useRiskTagLabels';
 
 const riskSchema = z.object({
-  title: z.string().min(5).max(100),
+  title: z.string().trim().min(5).max(100),
   description: z.string().min(10),
   // THE SCORE ENGINE SCALES, not 1-5. Score = Probability (0.0-1.0) x Impact
   // (0.0-10.0) x AssetCriticality. This form used to declare 1-5 for both, which
@@ -68,10 +59,9 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
   const { updateRisk, isLoading } = useRiskStore();
   const { assets, fetchAssets } = useAssetStore();
 
+  const formId = useId();
   const { t } = useI18n();
   const tagLabels = useRiskTagLabels();
-  // The form scrolls under a pinned header; the keyline shows how far down it is.
-  const formRef = useRef<HTMLFormElement>(null);
 
   const {
     register,
@@ -109,22 +99,6 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
       reset();
     }
   }, [isOpen, risk, setValue, reset, fetchAssets]);
-
-  // Accessibility: focus title input when modal opens
-  useEffect(() => {
-    if (!isOpen) return;
-    const t = window.setTimeout(() => {
-      const el = document.querySelector('input[name="title"]') as HTMLInputElement | null;
-      el?.focus();
-    }, 40);
-    return () => window.clearTimeout(t);
-  }, [isOpen]);
-
-  // Escape, the Tab trap and focus return come from the shared layer stack, so
-  // this modal sits above the risk drawer it opens from and Escape closes only
-  // the modal.
-  const panelRef = useRef<HTMLDivElement>(null);
-  useDismissableLayer(panelRef, { open: isOpen, onClose });
 
   const selectedAssetIds = watch('asset_ids') || [];
   const selectedFrameworks = watch('frameworks') || [];
@@ -175,178 +149,137 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
+    <Modal
+      open={isOpen}
+      onClose={handleClose}
+      title={t('risks.editRisk')}
+      closeLabel={t('common.close')}
+      footer={
         <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={handleClose}
-            className="fixed inset-0 bg-surface-overlay z-80"
+          <Button variant="secondary" onClick={handleClose} disabled={isLoading}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" type="submit" form={formId} loading={isLoading || isSubmitting}>
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Field
+          label={t('risks.fieldTitle')}
+          message={errors.title?.message}
+          status={errors.title?.message ? 'invalid' : 'default'}
+        >
+          <Input {...register('title')} disabled={isLoading} autoFocus />
+        </Field>
+
+        <div className="space-y-1.5">
+          <label htmlFor="edit-risk-description" className="text-xs font-medium text-fg-secondary">
+            {t('risks.fieldDescription')}
+          </label>
+          <textarea
+            id="edit-risk-description"
+            {...register('description')}
+            rows={4}
+            disabled={isLoading}
+            className={`w-full bg-surface-1 border ${errors.description ? 'border-danger' : 'border-border'} rounded-lg p-3 text-sm text-fg-primary focus:ring-2 focus:ring-primary/50 outline-none resize-none transition-colors ${isLoading ? 'opacity-70' : ''}`}
           />
+          {errors.description && (
+            <p className="text-xs text-danger-text mt-1">{errors.description?.message}</p>
+          )}
+        </div>
 
-          <motion.div
-            ref={panelRef}
-            {...dialogMotion}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-risk-title"
-            className="fixed inset-0 m-auto w-full max-w-lg h-fit max-h-[90vh] bg-surface border border-border rounded-xl shadow-2xl p-6 z-90 overflow-hidden"
+        <ScoreRangeFields
+          idPrefix="edit-risk"
+          probability={watch('probability')}
+          impact={watch('impact')}
+          probabilityProps={register('probability', { valueAsNumber: true })}
+          impactProps={register('impact', { valueAsNumber: true })}
+          probabilityLabel={t('risks.probability')}
+          impactLabel={t('risks.impact')}
+          probabilityError={errors.probability?.message}
+          impactError={errors.impact?.message}
+          disabled={isLoading}
+        />
+
+        {/* Assets selector */}
+        <div className="space-y-2 pt-2">
+          {/* A <label> with no control names nothing. These are toggle
+                    buttons, so the set is a group named by its own text. */}
+          <div
+            id="edit-risk-assets-label"
+            className="text-xs font-medium text-fg-secondary flex justify-between"
           >
-            <div className="flex justify-between items-center border-b border-border-strong/5 pb-4">
-              <h2
-                id="edit-risk-title"
-                className="text-xl font-bold text-fg-primary flex items-center gap-2"
-              >
-                <ShieldAlert className="text-primary" size={20} aria-hidden="true" />{' '}
-                {t('risks.editRisk')}
-              </h2>
-              <button
-                onClick={handleClose}
-                aria-label={t('common.close')}
-                className="text-fg-muted hover:text-fg-primary transition-colors"
-              >
-                <X size={24} aria-hidden="true" />
-              </button>
-            </div>
-            {/* On the header's bottom rule; the 23px below restores its old mb-6. */}
-            <ScrollProgress target={formRef} className="-mt-px mb-[23px]" />
-
-            <form
-              ref={formRef}
-              onSubmit={handleSubmit(onSubmit)}
-              className="space-y-4 overflow-y-auto pr-2 max-h-[calc(90vh-140px)]"
-            >
-              <Field
-                label={t('risks.fieldTitle')}
-                message={errors.title?.message}
-                status={errors.title?.message ? 'invalid' : 'default'}
-              >
-                <Input {...register('title')} disabled={isLoading} />
-              </Field>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="edit-risk-description"
-                  className="text-xs font-medium text-fg-secondary uppercase tracking-wider"
-                >
-                  {t('risks.fieldDescription')}
-                </label>
-                <textarea
-                  id="edit-risk-description"
-                  {...register('description')}
-                  rows={4}
-                  disabled={isLoading}
-                  className={`w-full bg-surface-1 border ${errors.description ? 'border-danger' : 'border-border'} rounded-lg p-3 text-sm text-fg-primary focus:ring-2 focus:ring-primary/50 outline-none resize-none transition-colors ${isLoading ? 'opacity-70' : ''}`}
-                />
-                {errors.description && (
-                  <p className="text-xs text-danger-text mt-1">{errors.description?.message}</p>
-                )}
+            {t('risks.affectedAssets')}
+            <span className="text-[11px] bg-surface-2 px-2 py-0.5 rounded-full">
+              {t('risks.selectedCount', { count: selectedAssetIds.length })}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-border rounded-lg bg-surface-1/30">
+            {assets.length === 0 ? (
+              <div className="text-fg-muted text-xs w-full text-center py-2">
+                {t('risks.noAssets')}
               </div>
+            ) : (
+              assets.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => toggleAsset(a.id)}
+                  disabled={isLoading}
+                  aria-pressed={selectedAssetIds.includes(a.id)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedAssetIds.includes(a.id) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary'} ${isLoading ? 'opacity-70' : ''}`}
+                >
+                  {a.name}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
 
-              <ScoreRangeFields
-                idPrefix="edit-risk"
-                probability={watch('probability')}
-                impact={watch('impact')}
-                probabilityProps={register('probability', { valueAsNumber: true })}
-                impactProps={register('impact', { valueAsNumber: true })}
-                probabilityLabel={t('risks.probability')}
-                impactLabel={t('risks.impact')}
-                probabilityError={errors.probability?.message}
-                impactError={errors.impact?.message}
+        <Field label={t('risks.riskTags')}>
+          <Controller
+            name="tags"
+            control={control}
+            render={({ field }) => (
+              <TagInput
+                value={field.value}
+                onValueChange={field.onChange}
+                labels={tagLabels}
                 disabled={isLoading}
               />
+            )}
+          />
+        </Field>
 
-              {/* Assets selector */}
-              <div className="space-y-2 pt-2">
-                {/* A <label> with no control names nothing. These are toggle
-                    buttons, so the set is a group named by its own text. */}
-                <div
-                  id="edit-risk-assets-label"
-                  className="text-xs font-medium text-fg-secondary uppercase tracking-wider flex justify-between"
-                >
-                  {t('risks.affectedAssets')}
-                  <span className="text-[10px] bg-surface-2 px-2 py-0.5 rounded-full">
-                    {t('risks.selectedCount', { count: selectedAssetIds.length })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-border rounded-lg bg-surface-1/30">
-                  {assets.length === 0 ? (
-                    <div className="text-fg-muted text-xs w-full text-center py-2">
-                      {t('risks.noAssets')}
-                    </div>
-                  ) : (
-                    assets.map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => toggleAsset(a.id)}
-                        disabled={isLoading}
-                        aria-pressed={selectedAssetIds.includes(a.id)}
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition-all ${selectedAssetIds.includes(a.id) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary'} ${isLoading ? 'opacity-70' : ''}`}
-                      >
-                        {a.name}
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <Field label={t('risks.riskTags')}>
-                <Controller
-                  name="tags"
-                  control={control}
-                  render={({ field }) => (
-                    <TagInput
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      labels={tagLabels}
-                      disabled={isLoading}
-                    />
-                  )}
-                />
-              </Field>
-
-              {/* Frameworks selector */}
-              <div className="space-y-2 pt-2">
-                <div
-                  id="edit-risk-frameworks-label"
-                  className="text-xs font-medium text-fg-secondary uppercase tracking-wider flex justify-between"
-                >
-                  {t('risks.frameworks')}
-                  <span className="text-[10px] bg-surface-2 px-2 py-0.5 rounded-full">
-                    {t('risks.selectedCount', { count: selectedFrameworks.length })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2 p-2">
-                  {frameworksList.map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => toggleFramework(f)}
-                      disabled={isLoading}
-                      aria-pressed={selectedFrameworks.includes(f)}
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-all ${selectedFrameworks.includes(f) ? 'bg-success/20 border-success text-success-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
-                    >
-                      {f}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border-strong/5 sticky bottom-0 bg-surface">
-                <Button type="button" variant="ghost" onClick={handleClose} disabled={isLoading}>
-                  {t('common.cancel')}
-                </Button>
-                <Button variant="primary" type="submit" loading={isLoading || isSubmitting}>
-                  {t('common.save')}
-                </Button>
-              </div>
-            </form>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+        {/* Frameworks selector */}
+        <div className="space-y-2 pt-2">
+          <div
+            id="edit-risk-frameworks-label"
+            className="text-xs font-medium text-fg-secondary flex justify-between"
+          >
+            {t('risks.frameworks')}
+            <span className="text-[11px] bg-surface-2 px-2 py-0.5 rounded-full">
+              {t('risks.selectedCount', { count: selectedFrameworks.length })}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 p-2">
+            {frameworksList.map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => toggleFramework(f)}
+                disabled={isLoading}
+                aria-pressed={selectedFrameworks.includes(f)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedFrameworks.includes(f) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+      </form>
+    </Modal>
   );
 };

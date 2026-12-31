@@ -6,12 +6,10 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from '../../shared/motion';
 import {
-  Sparkles,
   FileText,
   Download,
   CheckCircle2,
   Trash2,
-  Loader2,
   AlertTriangle,
   ShieldAlert,
   ScrollText,
@@ -19,6 +17,7 @@ import {
 import { AlertDialog, Button, cn } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
 import { ProgressState } from '../../shared/ProgressState';
+import { PageFrame, PageHeader } from '../../shared/ui';
 import { useBoardReports, useBoardReport } from './useBoardReports';
 import type { BoardReport, BoardLocale } from '../../types/board';
 
@@ -33,8 +32,8 @@ function formatFCFA(n: number): string {
 }
 
 function provenanceLabel(model: string): string {
-  if (!model || model === 'template') return 'Modèle déterministe (sans IA)';
-  return `Rédigé par l'IA — ${model}`;
+  if (!model || model === 'template') return 'Rédigé à partir d’un modèle type (sans IA)';
+  return `Rédigé par l'IA (${model})`;
 }
 
 function StatusBadge({ status }: { status: BoardReport['status'] }) {
@@ -43,7 +42,7 @@ function StatusBadge({ status }: { status: BoardReport['status'] }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border',
+        'inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border',
         approved
           ? 'bg-success/10 text-success-text border-success/30'
           : 'bg-warning/10 text-warning-text border-warning/30',
@@ -80,69 +79,63 @@ export const BoardReportPage = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-2xl font-bold mb-1 flex items-center gap-2">
-            <Sparkles size={22} className="text-primary" />
-            Rapport du conseil
-          </h2>
-          <p className="text-fg-secondary text-sm max-w-2xl">
-            Une synthèse mensuelle, non technique, pour le conseil d'administration : posture de
-            risque, conformité réglementaire et exposition financière estimée en FCFA. Généré en
-            brouillon, relu, puis approuvé avant diffusion.
-          </p>
-        </div>
-
-        {/* Generate control */}
-        <div className="flex items-center gap-2 shrink-0">
-          <input
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            aria-label={t('boardReport.generate.period')}
-            placeholder={
-              locale === 'fr'
-                ? t('boardReport.generate.placeholderFr')
-                : t('boardReport.generate.placeholderEn')
-            }
-            className="bg-surface border border-border rounded-lg px-3 py-2 text-sm w-48 focus:outline-none focus:ring-2 focus:ring-primary/40"
-          />
-          <select
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as BoardLocale)}
-            className="bg-surface border border-border rounded-lg px-2 py-2 text-sm focus:outline-none"
-            aria-label="Langue"
-          >
-            <option value="fr">FR</option>
-            <option value="en">EN</option>
-          </select>
-          <Button
-            variant="primary"
-            onClick={onGenerate}
-            loading={generate.isPending}
-            className="shadow-lg shadow-primary/20"
-          >
-            <Sparkles size={16} className="mr-2" />
-            Générer
-          </Button>
-        </div>
-      </div>
+    <PageFrame>
+      <PageHeader
+        title="Rapport du conseil"
+        subtitle="Une synthèse mensuelle, non technique, pour le conseil d'administration : posture de risque, conformité réglementaire et exposition financière estimée en FCFA. Généré en brouillon, relu, puis approuvé avant diffusion."
+        actions={
+          <>
+            <input
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              aria-label={t('boardReport.generate.period')}
+              placeholder={
+                locale === 'fr'
+                  ? t('boardReport.generate.placeholderFr')
+                  : t('boardReport.generate.placeholderEn')
+              }
+              className="bg-surface border border-border rounded-lg px-3 py-2 text-sm w-48 focus:outline-none focus:ring-2 focus:ring-primary/40"
+            />
+            <select
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as BoardLocale)}
+              className="bg-surface border border-border rounded-lg px-2 py-2 text-sm focus:outline-none"
+              aria-label="Langue"
+            >
+              <option value="fr">FR</option>
+              <option value="en">EN</option>
+            </select>
+            <Button
+              variant="primary"
+              icon={FileText}
+              onClick={onGenerate}
+              loading={generate.isPending}
+            >
+              Générer
+            </Button>
+          </>
+        }
+      />
 
       {generate.isError && (
         <div className="mb-4 flex items-center gap-2 text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg px-4 py-2">
-          <AlertTriangle size={16} /> La génération a échoué. Réessayez.
+          <AlertTriangle size={16} /> Le rapport n’a pas pu être généré. Réessayez.
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* List */}
-        <div className="lg:col-span-4 space-y-3">
+        <div
+          className={cn(
+            'space-y-3',
+            !isLoading && !error && reports.length === 0 ? 'lg:col-span-12' : 'lg:col-span-4',
+          )}
+        >
           {isLoading ? (
             <ListSkeleton />
           ) : error ? (
             <div className="text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg p-4">
-              Erreur de chargement des rapports.
+              Les rapports n’ont pas pu être chargés. Rechargez la page.
             </div>
           ) : reports.length === 0 ? (
             <EmptyList generating={generate.isPending} onGenerate={onGenerate} />
@@ -180,7 +173,7 @@ export const BoardReportPage = () => {
           )}
         </div>
       </div>
-    </div>
+    </PageFrame>
   );
 };
 
@@ -201,16 +194,12 @@ function ReportCard({
     <button
       onClick={onSelect}
       className={cn(
-        'w-full text-left bg-surface border rounded-xl p-4 transition-all',
-        active
-          ? 'border-primary/60 ring-1 ring-primary/40'
-          : 'border-border hover:border-border-default',
+        'or-card w-full text-left p-4 transition-shadow',
+        active ? 'ring-2 ring-accent' : 'hover:ring-1 hover:ring-border-default',
       )}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="font-semibold text-sm text-fg-primary truncate">
-          {report.period_label}
-        </span>
+        <span className="font-medium text-sm text-fg-primary truncate">{report.period_label}</span>
         <StatusBadge status={report.status} />
       </div>
       <div className="flex items-center gap-4 text-xs text-fg-secondary">
@@ -223,7 +212,10 @@ function ReportCard({
         <span>
           Risques <span className="text-fg-primary font-medium">{report.risks_total}</span>
           {report.risks_critical > 0 && (
-            <span className="text-danger-text"> ({report.risks_critical} crit.)</span>
+            <span className="text-danger-text">
+              {' '}
+              ({report.risks_critical} critique{report.risks_critical > 1 ? 's' : ''})
+            </span>
           )}
         </span>
       </div>
@@ -236,7 +228,7 @@ function ListSkeleton() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="bg-surface border border-border rounded-xl p-4 animate-pulse">
+        <div key={i} className="or-card p-4">
           <div className="h-4 w-24 bg-surface-1/10 rounded mb-3" />
           <div className="h-3 w-40 bg-surface-1/5 rounded" />
         </div>
@@ -250,12 +242,12 @@ function EmptyList({ generating, onGenerate }: { generating: boolean; onGenerate
   // (LLM when configured) — a genuine multi-second wait, so show the steps (UX-09).
   if (generating) {
     return (
-      <div className="bg-surface border border-dashed border-border rounded-xl p-2">
+      <div className="or-card p-2">
         <ProgressState
           title="Génération du rapport…"
-          stat="Agrégation de la posture réelle du tenant"
+          stat="À partir des données réelles de votre organisation"
           steps={[
-            'Agrégation de la posture (risques, conformité, finances)',
+            'Collecte des données (risques, conformité, finances)',
             'Rédaction de la synthèse et des commentaires',
             'Finalisation du brouillon',
           ]}
@@ -264,13 +256,13 @@ function EmptyList({ generating, onGenerate }: { generating: boolean; onGenerate
     );
   }
   return (
-    <div className="bg-surface border border-dashed border-border rounded-xl p-8 text-center">
+    <div className="or-card p-8 text-center">
       <FileText size={40} className="mx-auto mb-3 text-fg-muted" />
       <p className="text-sm text-fg-secondary mb-4">
         Aucun rapport pour l'instant. Générez le premier rapport du conseil en un clic.
       </p>
-      <Button variant="primary" onClick={onGenerate} loading={generating}>
-        <Sparkles size={16} className="mr-2" /> Générer le premier rapport
+      <Button variant="primary" icon={FileText} onClick={onGenerate} loading={generating}>
+        Générer le premier rapport
       </Button>
     </div>
   );
@@ -310,6 +302,7 @@ function ReportDetail({
   const { t, fmt } = useI18n();
   const { report, isLoading, error, update, approve, download } = useBoardReport(id);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Approval freezes the report and puts the approver's name in the PDF, so
   // it is asked, never done on one click (#1876).
   const [confirmingApproval, setConfirmingApproval] = useState(false);
@@ -325,12 +318,12 @@ function ReportDetail({
   }, [report, draft]);
 
   if (isLoading || !report || !draft) {
-    return <div className="bg-surface border border-border rounded-xl p-8 animate-pulse h-96" />;
+    return <div className="or-skeleton h-96 rounded-xl" />;
   }
   if (error) {
     return (
       <div className="text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg p-4">
-        Erreur de chargement du rapport.
+        Ce rapport n’a pas pu être chargé. Rechargez la page.
       </div>
     );
   }
@@ -363,12 +356,12 @@ function ReportDetail({
         key={report.id}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-surface border border-border rounded-xl p-6"
+        className="or-card p-6"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 mb-1">
           <div>
-            <h3 className="text-lg font-bold text-fg-primary">{report.title}</h3>
+            <h3 className="text-lg font-medium text-fg-primary">{report.title}</h3>
             <p className="text-xs text-fg-muted mt-0.5">
               {provenanceLabel(report.generated_by_model)}
             </p>
@@ -383,7 +376,9 @@ function ReportDetail({
             label="Risques actifs"
             value={`${report.risks_total}`}
             sub={
-              report.risks_critical > 0 ? `${report.risks_critical} critiques` : 'aucun critique'
+              report.risks_critical > 0
+                ? `${report.risks_critical} critique${report.risks_critical > 1 ? 's' : ''}`
+                : 'aucun critique'
             }
             danger={report.risks_critical > 0}
           />
@@ -433,7 +428,7 @@ function ReportDetail({
 
           {report.frameworks_snapshot && report.frameworks_snapshot.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold text-fg-secondary mb-2">
+              <h4 className="text-sm font-medium text-fg-secondary mb-2">
                 Conformité par référentiel
               </h4>
               <div className="space-y-2">
@@ -487,7 +482,13 @@ function ReportDetail({
             <Download size={16} className="mr-2" /> Télécharger le PDF
           </Button>
           <div className="flex-1" />
-          <Button variant="destructive" onClick={onDeleted} loading={deleting} title="Supprimer">
+          <Button
+            variant="destructive"
+            onClick={() => setConfirmingDelete(true)}
+            loading={deleting}
+            title={t('common.delete')}
+            aria-label={t('common.delete')}
+          >
             <Trash2 size={16} />
           </Button>
         </div>
@@ -515,6 +516,17 @@ function ReportDetail({
           </p>
         )}
 
+        <AlertDialog
+          open={confirmingDelete}
+          tone="destructive"
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={onDeleted}
+          title={t('boardReport.remove.title')}
+          description={t('boardReport.remove.body')}
+          confirmLabel={t('common.delete')}
+          cancelLabel={t('common.cancel')}
+          busy={deleting}
+        />
         <AlertDialog
           open={confirmingApproval}
           onCancel={() => setConfirmingApproval(false)}
@@ -551,9 +563,13 @@ function KpiTile({
 }) {
   return (
     <div className="bg-surface-1/5 border border-border rounded-lg p-3">
-      <div className="text-[11px] uppercase tracking-wide text-fg-muted mb-1">{label}</div>
+      <div className="text-[11px] text-fg-muted mb-1">{label}</div>
       <div
-        className={cn('font-bold', small ? 'text-base' : 'text-2xl', danger && 'text-danger-text')}
+        className={cn(
+          'font-medium',
+          small ? 'text-base' : 'text-2xl',
+          danger && 'text-danger-text',
+        )}
       >
         {value}
       </div>
@@ -574,7 +590,7 @@ function RiskChips({ report }: { report: BoardReport }) {
       {chips.map((c) => (
         <span key={c.label} className="inline-flex items-center gap-1.5 text-xs text-fg-secondary">
           <span className={cn('w-2.5 h-2.5 rounded-sm', c.color)} />
-          {c.label}: <span className="font-semibold">{c.count}</span>
+          {c.label}: <span className="font-medium">{c.count}</span>
         </span>
       ))}
     </div>
@@ -603,7 +619,7 @@ function Section({
         ) : (
           <FileText size={14} className="text-fg-muted" />
         )}
-        <h4 id={titleId} className="text-sm font-semibold text-fg-secondary">
+        <h4 id={titleId} className="text-sm font-medium text-fg-secondary">
           {title}
         </h4>
       </div>

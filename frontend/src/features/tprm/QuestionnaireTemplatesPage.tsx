@@ -37,7 +37,7 @@ export function QuestionnaireTemplatesPage() {
     {
       key: 'name',
       header: t('vendorTemplates.columns.name'),
-      render: (row) => <span className="font-semibold text-ink">{row.name}</span>,
+      render: (row) => <span className="font-medium text-ink">{row.name}</span>,
       sortValue: (row) => row.name.toLowerCase(),
       hideable: false,
       frozen: true,
@@ -77,7 +77,7 @@ export function QuestionnaireTemplatesPage() {
 
   const empty = (
     <Card className="p-6 text-center">
-      <h2 className="text-[15px] font-bold text-ink mb-1.5">{t('vendorTemplates.emptyTitle')}</h2>
+      <h2 className="text-[15px] font-medium text-ink mb-1.5">{t('vendorTemplates.emptyTitle')}</h2>
       <p className="text-[13.5px] text-ink-soft mb-4">
         {canManage ? t('vendorTemplates.emptyBody') : t('vendorTemplates.emptyReadOnly')}
       </p>

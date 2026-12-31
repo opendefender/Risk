@@ -12,29 +12,29 @@
 // shown as empty promises; their routes still exist for progressive disclosure.
 
 import {
-  FolderCheck,
-  LayoutDashboard,
-  TrendingUp,
-  ShieldAlert,
-  ShieldCheck,
-  Siren,
-  Server,
-  ClipboardCheck,
-  Globe,
-  Database,
-  Atom,
-  FileText,
-  Lightbulb,
-  Radar,
-  Settings,
+  Boxes,
   Bug,
+  ClipboardCheck,
   Coins,
-  Workflow,
-  Scale,
-  Users,
-  History,
-  ListChecks,
+  FileText,
+  FolderCheck,
   Handshake,
+  History,
+  LayoutDashboard,
+  ListChecks,
+  MessagesSquare,
+  Network,
+  Rss,
+  Scale,
+  Server,
+  Settings,
+  ShieldAlert,
+  Siren,
+  Telescope,
+  TrendingUp,
+  Users,
+  Workflow,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import type { UIStrings } from './uiStrings';
@@ -93,6 +93,12 @@ export interface NavItem {
   /** Other pathnames that light this item up: pages it owns that live
    *  outside its own path (the CVE feed at /threat-map under Threat Intel). */
   alsoActive?: string[];
+  /**
+   * The key of the entry this page is a view of. The page is reached by the
+   * switch in its header (or a Settings tab), so the sidebar shows one entry for
+   * both and lights it on either. Search still finds the page by its own name.
+   */
+  within?: string;
 }
 
 export interface NavGroup {
@@ -140,6 +146,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/?view=executive',
         view: 'executive',
         perm: 'risks:read',
+        within: 'dashboard',
       },
       {
         key: 'financial',
@@ -155,13 +162,14 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     groupKey: 'g_identify',
     items: [
-      { key: 'assets', labelKey: 'n_assets', icon: Database, path: '/assets', perm: 'assets:read' },
+      { key: 'assets', labelKey: 'n_assets', icon: Boxes, path: '/assets', perm: 'assets:read' },
       {
         key: 'universe',
         labelKey: 'n_universe',
-        icon: Atom,
+        icon: Network,
         path: '/assets/topology',
         perm: 'assets:read',
+        within: 'assets',
       },
       // TPRM v1: a vendor is an asset of category vendor (ADR 0004 D1), so the
       // register sits with the inventory. Free and Pro see the upsell screen.
@@ -183,7 +191,7 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         key: 'cti',
         labelKey: 'n_cti',
-        icon: Globe,
+        icon: Rss,
         path: '/threat-intel',
         alsoActive: ['/threat-map'],
         perm: 'risks:read',
@@ -211,7 +219,7 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         key: 'mitigations',
         labelKey: 'n_mitigations',
-        icon: ShieldCheck,
+        icon: Wrench,
         path: '/risks/mitigations',
         perm: 'mitigations:read',
       },
@@ -263,16 +271,17 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         key: 'ai',
         labelKey: 'n_ai',
-        icon: Lightbulb,
+        icon: MessagesSquare,
         path: '/recommendations',
         perm: 'risks:read',
       },
       {
         key: 'emerging',
         labelKey: 'n_emerging',
-        icon: Radar,
+        icon: Telescope,
         path: '/ai/emerging-risks',
         perm: 'risks:read',
+        within: 'ai',
       },
       {
         key: 'governance',
@@ -296,9 +305,15 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Users,
         path: '/settings/members',
         adminOnly: true,
+        within: 'settings',
+      },
+      {
+        key: 'settings',
+        labelKey: 'n_settings',
+        icon: Settings,
+        path: '/settings',
         badge: { count: 'pending_invitations', tone: 'info' },
       },
-      { key: 'settings', labelKey: 'n_settings', icon: Settings, path: '/settings' },
     ],
   },
 ];
@@ -334,7 +349,15 @@ export function activeNavKey(items: readonly NavItem[], pathname: string, search
       }
     }
   }
-  return best;
+  return items.find((i) => i.key === best)?.within ?? best;
+}
+
+/** The groups as the sidebar draws them: one entry per page, its other views
+ *  left to the page's own switch. Empty groups are dropped. */
+export function sidebarGroups(groups: NavGroup[]): NavGroup[] {
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.within) }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** Items hoisted above the grouped nav (e.g. Dashboard), in the given (already
