@@ -120,3 +120,17 @@ describe('riskMap — the three classification concepts stay apart', () => {
     expect(ui.ownerName).toBe('legacy@openrisk.io');
   });
 });
+
+// #1972: the store patches `title` before the server answers. Reading `name`
+// first kept the old text on screen after a rename.
+describe('riskMap: the name shown', () => {
+  it('is the title when the two fields differ', () => {
+    const renamed = { ...risk({ title: 'New title' }), name: 'Old title' } as Risk;
+    expect(mapRisk(renamed, 'fr').name).toBe('New title');
+  });
+
+  it('falls back to the legacy name when there is no title', () => {
+    const legacy = { ...risk({ title: '' }), name: 'Legacy name' } as Risk;
+    expect(mapRisk(legacy, 'fr').name).toBe('Legacy name');
+  });
+});
