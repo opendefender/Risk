@@ -14,8 +14,8 @@
 // actually matters.
 
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, ArrowRight, CircleCheck, Link2 } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { ArrowRight, CircleCheck, Link2 } from 'lucide-react';
 import { PageFrame, PageHeader, Card, CritBadge, SkeletonRows, EmptyState } from '../../shared/ui';
 import type { Criticality } from '../../shared/riskColors';
 import { critColor } from '../../shared/riskColors';
@@ -36,13 +36,6 @@ export function UnmappedRisksPage() {
 
   return (
     <PageFrame>
-      <Link
-        to="/risks"
-        className="mb-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-muted hover:text-ink"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('withoutControl.back')}
-      </Link>
       <PageHeader
         title={t('withoutControl.title')}
         count={sorted.length ? String(sorted.length) : null}
@@ -77,7 +70,7 @@ export function UnmappedRisksPage() {
               <li key={r.id}>
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <span
-                    className="tabular-nums w-12 shrink-0 text-right text-[15px] font-medium"
+                    className="tabular-nums shrink-0 text-[15px] sm:w-12 sm:text-right font-medium"
                     style={{
                       color: critColor[(r.criticality?.toLowerCase() as Criticality) ?? 'low'],
                     }}
@@ -88,7 +81,7 @@ export function UnmappedRisksPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/risks?focus=${r.id}`)}
-                    className="min-w-0 flex-1 truncate text-left text-[13.5px] font-medium text-ink hover:text-accent-strong"
+                    className="order-last w-full text-left text-[13.5px] font-medium text-ink hover:text-accent-strong sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate"
                   >
                     {r.title}
                   </button>
@@ -97,7 +90,7 @@ export function UnmappedRisksPage() {
                       type="button"
                       aria-expanded={openId === r.id}
                       onClick={() => setOpenId(openId === r.id ? null : r.id)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:border-accent"
+                      className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:border-accent"
                     >
                       <Link2 size={13} aria-hidden="true" />
                       {openId === r.id ? t('controlLink.close') : t('controlLink.attach')}
@@ -107,7 +100,7 @@ export function UnmappedRisksPage() {
                     type="button"
                     onClick={() => navigate(`/risks?focus=${r.id}`)}
                     aria-label={t('withoutControl.open', { title: r.title })}
-                    className="shrink-0 text-ink-muted hover:text-accent-strong"
+                    className="-m-1.5 shrink-0 p-1.5 text-ink-muted hover:text-accent-strong"
                   >
                     <ArrowRight size={15} />
                   </button>

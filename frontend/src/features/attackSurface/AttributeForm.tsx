@@ -33,6 +33,20 @@ interface AttributeFormProps {
 }
 
 /**
+ * The group headings the built-in catalogue ships, in French only. A heading a
+ * tenant wrote is not in the list and is shown as written.
+ */
+const BUILT_IN_GROUPS: Record<string, string> = {
+  Identité: 'assets.form.groups.identity',
+  Conformité: 'assets.form.groups.compliance',
+  Contrat: 'assets.form.groups.contract',
+  Exploitation: 'assets.form.groups.operations',
+  Exposition: 'assets.form.groups.exposure',
+  Rattachement: 'assets.form.groups.belonging',
+  Sécurité: 'assets.form.groups.security',
+};
+
+/**
  * The text shown for an enum value. The stored value is an unaccented machine
  * key ("developpement"); the server ships its display labels in `enum_labels`.
  * A value without a label (a tenant-defined one) falls back to the key.
@@ -80,7 +94,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
       {groups.map((group) => (
         <fieldset key={group.name} className="space-y-3">
           <legend className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
-            {group.name}
+            {BUILT_IN_GROUPS[group.name] ? t(BUILT_IN_GROUPS[group.name]) : group.name}
           </legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {group.defs.map((def) => (

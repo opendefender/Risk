@@ -43,12 +43,25 @@ describe('#1976 — finding a control', () => {
 
   it('ranks a rare shared word above a common one', () => {
     const list = [
-      option('1', 'Contrôle des accès physiques'),
-      option('2', 'Contrôle des accès réseau'),
-      option('3', 'Contrôle des accès distants'),
-      option('4', 'Hameçonnage et messagerie'),
+      option('1', 'Accès physiques aux locaux'),
+      option('2', 'Accès au code source'),
+      option('3', 'Accès depuis les locaux distants'),
+      option('4', 'Accès à la messagerie'),
     ];
-    expect(codes(suggestControls(list, 'Hameçonnage donnant accès au réseau'))[0]).not.toBe('1');
-    expect(codes(suggestControls(list, 'Hameçonnage : contrôle'))[0]).toBe('4');
+    expect(codes(suggestControls(list, 'Accès à la messagerie d’un tiers'))[0]).toBe('4');
+  });
+
+  it('crosses the words of one subject, and the two languages', () => {
+    const list = [
+      option('A.6.3', 'Information security awareness, education and training'),
+      option('A.8.13', 'Information backup'),
+      option('A.6.2', 'Terms and conditions of employment'),
+      option('EXT-2', 'Localisation des données dans l’État du siège'),
+    ];
+    expect(codes(suggestControls(list, 'Fuite de données clients par hameçonnage'))).toEqual([
+      'A.6.3',
+    ]);
+    expect(codes(suggestControls(list, 'Perte des sauvegardes'))).toEqual(['A.8.13']);
+    expect(codes(suggestControls(list, 'Un employé perd des données'))).toEqual([]);
   });
 });

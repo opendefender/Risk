@@ -106,7 +106,10 @@
     "acceptanceReason": "Acceptance Reason",
     "duplicateRisk": "Duplicate Risk",
     "bulkActions": "Bulk Actions",
-    "selectedCount": "{count} selected",
+    "selectedCount": {
+      "one": "{count} selected",
+      "other": "{count} selected"
+    },
     "bulkDelete": "Delete",
     "bulkChangeStatus": "Change Status",
     "bulkAssignTo": "Assign To",
@@ -551,6 +554,15 @@
         "min": "At least {min}",
         "max": "At most {max}",
         "between": "Between {min} and {max}"
+      },
+      "groups": {
+        "identity": "Identity",
+        "compliance": "Compliance",
+        "contract": "Contract",
+        "operations": "Operations",
+        "exposure": "Exposure",
+        "belonging": "Belongs to",
+        "security": "Security"
       }
     },
     "criticality": {
@@ -3505,7 +3517,6 @@
     "title": "Risks without a control",
     "link": "Risks without a control",
     "intro": "No compliance control covers these risks yet. The most exposed come first.",
-    "back": "Risk register",
     "loadError": "Could not load the list.",
     "retry": "Retry",
     "emptyTitle": "Every open risk has a control",

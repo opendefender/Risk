@@ -602,6 +602,14 @@ export function RiskRegisterPage() {
         : unquantified
           ? t('riskRegister.subtitle.unquantified', { count: activeCount })
           : t('riskRegister.subtitle.noAle', { count: activeCount })}
+      {' · '}
+      <Link
+        to="/risks/unmapped"
+        data-testid="risk-without-control"
+        className="font-medium text-accent-strong hover:underline"
+      >
+        {t('withoutControl.link')}
+      </Link>
     </span>
   );
 
@@ -657,13 +665,6 @@ export function RiskRegisterPage() {
           {t('riskRegister.counts.retry')}
         </button>
       )}
-      <Link
-        to="/risks/unmapped"
-        data-testid="risk-without-control"
-        className="shrink-0 text-[12.5px] font-medium text-accent-strong hover:underline"
-      >
-        {t('withoutControl.link')}
-      </Link>
     </>
   );
   const exportButton = (

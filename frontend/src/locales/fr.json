@@ -106,7 +106,10 @@
     "acceptanceReason": "Justification de l'acceptation",
     "duplicateRisk": "Dupliquer le risque",
     "bulkActions": "Actions en masse",
-    "selectedCount": "{count} sélectionné(s)",
+    "selectedCount": {
+      "one": "{count} sélectionné",
+      "other": "{count} sélectionnés"
+    },
     "bulkDelete": "Supprimer",
     "bulkChangeStatus": "Changer le statut",
     "bulkAssignTo": "Assigner à",
@@ -551,6 +554,15 @@
         "min": "Au moins {min}",
         "max": "Au plus {max}",
         "between": "Entre {min} et {max}"
+      },
+      "groups": {
+        "identity": "Identité",
+        "compliance": "Conformité",
+        "contract": "Contrat",
+        "operations": "Exploitation",
+        "exposure": "Exposition",
+        "belonging": "Rattachement",
+        "security": "Sécurité"
       }
     },
     "criticality": {
@@ -3505,7 +3517,6 @@
     "title": "Risques sans contrôle",
     "link": "Risques sans contrôle",
     "intro": "Aucun contrôle de conformité ne couvre encore ces risques. Les plus exposés sont en premier.",
-    "back": "Registre des risques",
     "loadError": "Impossible de charger la liste.",
     "retry": "Réessayer",
     "emptyTitle": "Chaque risque ouvert a un contrôle",

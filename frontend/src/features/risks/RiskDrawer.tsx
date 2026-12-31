@@ -696,9 +696,12 @@ function Controls({
           </button>
         ) : null}
       </div>
-      <Collapse id={panelId} open={linking} className="pt-2.5">
-        <LinkControl riskId={riskId} about={about} autoFocus />
-      </Collapse>
+      {/* The panel clips its content: the margin leaves room for the focus ring. */}
+      <div className="-mx-1">
+        <Collapse id={panelId} open={linking} className="px-1 pb-1 pt-2.5">
+          <LinkControl riskId={riskId} about={about} autoFocus />
+        </Collapse>
+      </div>
     </div>
   );
 }

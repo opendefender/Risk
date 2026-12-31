@@ -240,27 +240,33 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
             {t('assets.form.details')}
           </button>
           <p className="mt-1 text-xs text-ink-muted">{t('assets.form.detailsHint')}</p>
-          <Collapse id="create-asset-details" open={detailsOpen} className="space-y-4 pt-4">
-            <Field label={t('assets.form.owner')}>
-              <PersonInput
-                value={owner}
-                onChange={(v) => setValue('owner', v, { shouldDirty: true })}
-                disabled={isSubmitting}
-              />
-            </Field>
-
-            {category && defs.length > 0 ? (
-              <div className="rounded-2xl border border-border p-4">
-                <AttributeForm
-                  defs={defs}
-                  values={attributes}
-                  onChange={changeAttributes}
+          <div className="-mx-1">
+            <Collapse
+              id="create-asset-details"
+              open={detailsOpen}
+              className="space-y-4 px-1 pb-1 pt-4"
+            >
+              <Field label={t('assets.form.owner')}>
+                <PersonInput
+                  value={owner}
+                  onChange={(v) => setValue('owner', v, { shouldDirty: true })}
                   disabled={isSubmitting}
-                  errors={attributeErrors}
                 />
-              </div>
-            ) : null}
-          </Collapse>
+              </Field>
+
+              {category && defs.length > 0 ? (
+                <div className="rounded-2xl border border-border p-4">
+                  <AttributeForm
+                    defs={defs}
+                    values={attributes}
+                    onChange={changeAttributes}
+                    disabled={isSubmitting}
+                    errors={attributeErrors}
+                  />
+                </div>
+              ) : null}
+            </Collapse>
+          </div>
         </div>
       </form>
     </Modal>
