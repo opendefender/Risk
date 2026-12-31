@@ -165,6 +165,7 @@ export interface PostMortemView {
   post_mortem: PostMortem;
   missing: string[] | null;
   required: boolean;
+  /** English, for API clients. Screens use closureBlockMessage (#1962). */
   blocks_closure?: string;
 }
 

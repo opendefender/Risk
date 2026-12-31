@@ -24,6 +24,7 @@ import {
   statusMeta,
   reporterLabel,
   timelineMessage,
+  closureBlockMessage,
 } from './incidentMeta';
 import { useI18n } from '../../hooks/useI18n';
 import type {
@@ -238,7 +239,7 @@ export function IncidentDrawer({
                         'Post-mortem publié — ouvrir le compte rendu.',
                         'Post-mortem published — open the record.',
                       )
-                    : (pmView.blocks_closure ?? tr('Post-mortem requis.', 'Post-mortem required.'))}
+                    : closureBlockMessage(pmView, t, lang)}
                 </span>
               </button>
             )}

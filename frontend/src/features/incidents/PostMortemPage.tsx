@@ -18,7 +18,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { useFormat } from '../../hooks/useI18n';
+import { useFormat, useI18n } from '../../hooks/useI18n';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -43,7 +43,7 @@ import {
   usePostMortemMutations,
   type AutosaveState,
 } from './useIncidents';
-import { postMortemFieldLabel } from './incidentMeta';
+import { closureBlockMessage, postMortemFieldLabel } from './incidentMeta';
 import type { PostMortemInput, PostMortemTimelineEntry } from './incidentService';
 import {
   firstPostMortemError,
@@ -205,6 +205,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
   const parsed = Number(id);
   const incidentId = Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const fmt = useFormat();
   // Saving and publishing need incidents:update server-side; without it the
   // review is shown read-only rather than as a form that can only fail.
@@ -238,6 +239,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
   // actions became — and never sent again.
   const shown = published && view ? toPostMortemInput(view.post_mortem) : form;
   const missing = view?.missing ?? [];
+  const closureBlock = view ? closureBlockMessage(view, t, lang) : null;
 
   const validate = useCallback(
     (f: PostMortemInput) => firstPostMortemError(f, tr, riskIds),
@@ -355,7 +357,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
       {shown && view && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-4 min-w-0">
-            {view.blocks_closure && (
+            {closureBlock && (
               <div
                 className="rounded-[10px] p-3 flex items-start gap-2.5 text-[12.5px]"
                 style={{
@@ -369,7 +371,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                   style={{ color: 'var(--critical)' }}
                   className="shrink-0 mt-0.5"
                 />
-                <span>{view.blocks_closure}</span>
+                <span>{closureBlock}</span>
               </div>
             )}
 

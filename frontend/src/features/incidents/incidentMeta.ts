@@ -5,7 +5,7 @@
 // the detail drawer and the War Room all render the same badges.
 
 import type { UseI18nReturn } from '../../hooks/useI18n';
-import type { Incident, IncidentSeverity, IncidentStatus } from './incidentService';
+import type { Incident, IncidentSeverity, IncidentStatus, PostMortemView } from './incidentService';
 
 export const SEV: Record<IncidentSeverity, { color: string; fr: string; en: string }> = {
   critical: { color: 'var(--critical)', fr: 'Critique', en: 'Critical' },
@@ -130,4 +130,23 @@ export function postMortemFieldLabel(key: string, lang: string): string {
   const label = POST_MORTEM_FIELD_LABEL[key];
   if (!label) return key;
   return lang === 'fr' ? label.fr : label.en;
+}
+
+/**
+ * Why the incident cannot be closed yet, in the interface language, or null
+ * when the review does not stand in the way. Built from the view's facts: the
+ * server's own `blocks_closure` sentence is English and names raw field keys
+ * (#1962).
+ */
+export function closureBlockMessage(
+  view: PostMortemView,
+  t: Translate,
+  lang: string,
+): string | null {
+  if (!view.required || view.post_mortem.status === 'published') return null;
+  const missing = view.missing ?? [];
+  if (missing.length === 0) return t('incidents.closureBlock.unpublished');
+  return t('incidents.closureBlock.incomplete', {
+    fields: missing.map((m) => postMortemFieldLabel(m, lang)).join(' · '),
+  });
 }
