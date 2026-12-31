@@ -96,7 +96,7 @@ func alignRiskNames(db *gorm.DB) error {
 			return nil
 		}
 	}
-	const differs = `btrim(title) <> '' AND name IS DISTINCT FROM title`
+	const differs = `title ~ '[^[:space:]]' AND name IS DISTINCT FROM title`
 	return db.Transaction(func(tx *gorm.DB) error {
 		var found bool
 		if err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM risks WHERE ` + differs + `)`).Scan(&found).Error; err != nil {
@@ -115,6 +115,8 @@ func alignRiskNames(db *gorm.DB) error {
 				name         text,
 				backed_up_at timestamptz NOT NULL DEFAULT now()
 			)`,
+			// Deleting a risk looks its backups up through the foreign key.
+			`CREATE INDEX IF NOT EXISTS idx_risk_name_backups_risk_id ON risk_name_backups (risk_id)`,
 			// One statement: a name is never replaced without being kept.
 			`WITH differing AS (
 				SELECT id, tenant_id, name, title FROM risks WHERE ` + differs + ` FOR UPDATE

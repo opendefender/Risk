@@ -6,12 +6,16 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 )
 
 // #1972: a rename answered 200 and wrote title only. The register, the sheet and
@@ -120,4 +124,21 @@ func TestUpdateRisk_BlankStoredTitleTakesTheName(t *testing.T) {
 	name, title := h.storedNames(t, id)
 	assert.Equal(t, "Old title", name)
 	assert.Equal(t, "Old title", title)
+}
+
+// The incident sync updates its risk from a struct, a write whose save hook
+// runs on the row it read and not on the new values.
+func TestSyncedRisk_RetitleKeepsTheNamesEqual(t *testing.T) {
+	h := newTenantRiskApp(t)
+	tenant := uuid.New()
+	synced := func(title string) *domain.Risk {
+		return &domain.Risk{ID: uuid.New(), OrganizationID: tenant, TenantID: tenant, Title: title, Source: "THEHIVE", ExternalID: "case-1", Impact: 5, Probability: 0.5}
+	}
+	first := synced("[INCIDENT] one")
+	require.NoError(t, repository.CreateRiskIfNotExists(context.Background(), first))
+	require.NoError(t, repository.CreateRiskIfNotExists(context.Background(), synced("[INCIDENT] two")))
+
+	name, title := h.storedNames(t, first.ID.String())
+	assert.Equal(t, "[INCIDENT] two", title)
+	assert.Equal(t, "[INCIDENT] two", name)
 }

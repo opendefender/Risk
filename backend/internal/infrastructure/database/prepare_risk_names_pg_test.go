@@ -51,11 +51,12 @@ func TestAlignRiskNames_Postgres(t *testing.T) {
 	require.NoError(t, db.Exec(`CREATE TABLE risks (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name text, title text, deleted_at timestamptz)`).Error)
 
 	tenantA, tenantB := uuid.New(), uuid.New()
-	renamedA, renamedB, trashed, same, untitled := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	renamedA, renamedB, trashed, same, untitled, tabbed := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, name, title, deleted_at) VALUES
 		(?, ?, 'Old A', 'New A', NULL), (?, ?, 'Old B', 'New B', NULL),
-		(?, ?, 'Old T', 'New T', now()), (?, ?, 'Same', 'Same', NULL), (?, ?, 'Only name', '', NULL)`,
-		renamedA, tenantA, renamedB, tenantB, trashed, tenantA, same, tenantA, untitled, tenantA).Error)
+		(?, ?, 'Old T', 'New T', now()), (?, ?, 'Same', 'Same', NULL), (?, ?, 'Only name', '', NULL),
+		(?, ?, 'Tab', E'\t', NULL)`,
+		renamedA, tenantA, renamedB, tenantB, trashed, tenantA, same, tenantA, untitled, tenantA, tabbed, tenantA).Error)
 
 	names := func() map[uuid.UUID][2]string {
 		var rows []struct {
@@ -87,6 +88,7 @@ func TestAlignRiskNames_Postgres(t *testing.T) {
 			trashed:  {"New T", "New T"},
 			same:     {"Same", "Same"},
 			untitled: {"Only name", ""},
+			tabbed:   {"Tab", "\t"},
 		}, names())
 		require.ElementsMatch(t, []backup{
 			{renamedA, tenantA, "Old A"}, {renamedB, tenantB, "Old B"}, {trashed, tenantA, "Old T"},
