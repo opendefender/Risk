@@ -7,6 +7,7 @@
 // with an editable criticality, then "Import selection" promotes them to the
 // real inventory.
 
+import { useConfirm } from '../../shared/useConfirm';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import {
@@ -109,9 +110,17 @@ export function ScanPreviewPage() {
     });
   };
 
-  const doIgnore = () => {
-    if (!confirm(tr('Ignorer et supprimer ce preview ?', 'Ignore and discard this preview?')))
-      return;
+  const { ask, dialog } = useConfirm();
+  const doIgnore = async () => {
+    const ok = await ask({
+      title: tr('Ignorer ce résultat de scan ?', 'Discard this scan result?'),
+      description: tr(
+        'Rien n’est importé et le résultat est supprimé.',
+        'Nothing is imported and the result is deleted.',
+      ),
+      confirmLabel: tr('Ignorer', 'Discard'),
+    });
+    if (!ok) return;
     ignorePreview.mutate(undefined, {
       onSuccess: () => {
         toast.success(tr('Preview ignoré', 'Preview discarded'));
@@ -168,6 +177,7 @@ export function ScanPreviewPage() {
 
   return (
     <PageFrame>
+      {dialog}
       <button
         onClick={() => navigate('/infrastructure')}
         className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3"

@@ -12,10 +12,19 @@
 import { useQuery } from '@tanstack/react-query';
 import type { NavCount } from '../../shared/navModel';
 import { useOrganizationCounts } from '../../features/organization/useOrganization';
-import { actionCenterService } from '../../features/action-center/actionCenterService';
-import { vulnerabilityService } from '../../features/vulnerabilities/vulnerabilityService';
-import { incidentService } from '../../features/incidents/incidentService';
 import { useAuthStore } from '../../hooks/useAuthStore';
+
+// Fetched with the first count: three services the shell does not need to paint.
+const actionItems = () =>
+  import('../../features/action-center/actionCenterService').then((m) =>
+    m.actionCenterService.list({ limit: 1, offset: 0 }),
+  );
+const vulnerabilityStats = () =>
+  import('../../features/vulnerabilities/vulnerabilityService').then((m) =>
+    m.vulnerabilityService.stats(),
+  );
+const incidentStats = () =>
+  import('../../features/incidents/incidentService').then((m) => m.incidentService.stats());
 
 const REFRESH_MS = 60_000;
 
@@ -26,20 +35,20 @@ export function useNavCounts(can: (perm: string) => boolean): Record<NavCount, n
   // limit=1: only the total is wanted, the rows are not.
   const actions = useQuery({
     queryKey: ['nav-counts', tenant, 'action-items'],
-    queryFn: () => actionCenterService.list({ limit: 1, offset: 0 }),
+    queryFn: actionItems,
     refetchInterval: REFRESH_MS,
     retry: 1,
   });
   const vulns = useQuery({
     queryKey: ['vulnerabilities', 'stats'],
-    queryFn: vulnerabilityService.stats,
+    queryFn: vulnerabilityStats,
     enabled: can('vulnerabilities:read'),
     refetchInterval: REFRESH_MS,
     retry: 1,
   });
   const incidents = useQuery({
     queryKey: ['incidents', 'stats'],
-    queryFn: () => incidentService.stats(),
+    queryFn: incidentStats,
     enabled: can('incidents:read'),
     refetchInterval: REFRESH_MS,
     retry: 1,

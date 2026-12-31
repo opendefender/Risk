@@ -15,7 +15,7 @@ import {
   X,
   ChevronDown,
   Route as RouteIcon,
-  Coins,
+  Calculator,
   SlidersHorizontal,
   Loader2,
   Bug,
@@ -693,7 +693,7 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
         </div>
         <button
           onClick={() => navigate('/risks/weighting')}
-          className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition-all hover:bg-hover"
+          className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition hover:bg-hover"
           style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
         >
           <SlidersHorizontal size={15} /> {tr('Configurer les pondérations', 'Configure weights')}
@@ -1091,7 +1091,7 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
                 className="w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
                 style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
               >
-                <Coins size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}
+                <Calculator size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}
               </button>
               <div className="text-[11px] text-ink-muted mt-2">
                 {tr(

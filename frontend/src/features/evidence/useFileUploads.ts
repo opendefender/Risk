@@ -103,7 +103,11 @@ export function useFileUploads(onAllSaved: (count: number) => void) {
       setDragging(!pending);
     },
     onDragLeave: (e: DragEvent) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+      // A dialog is portalled: its nodes are not inside the element that listens.
+      const to = e.relatedTarget as Element | null;
+      if (!e.currentTarget.contains(to) && !to?.closest('[aria-modal="true"]')) {
+        setDragging(false);
+      }
     },
     onDrop: (e: DragEvent) => {
       if (!carriesFiles(e)) return;

@@ -76,11 +76,10 @@
   --drawer-w-xl: 780px;
 
   /* -------------------------------------------------------------- overlay ---
-     Backdrop blur is 4px, not 20px. A heavy blur is the single most common
-     "premium" tell and it costs a full-screen filter pass on every frame of the
-     open animation; 4px is enough to push the page back behind a scrim that is
-     already doing most of the work. */
-  --overlay-blur: 4px;
+     No backdrop blur. Even at 4px it was a full-screen filter pass on every
+     frame of the opening, measured at half the frame rate; the scrim already
+     pushes the page back. */
+  --overlay-blur: 0px;
 
   /* ---------------------------------------------------------------- table ---
      Row rhythm comes from the --den-* density tokens in primitives.css. These

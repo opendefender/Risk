@@ -13,9 +13,9 @@ import {
   ArrowUpLeft,
   ChevronDown,
   ChevronRight,
-  Crosshair,
   Globe,
   Link2,
+  Waypoints,
   X,
 } from 'lucide-react';
 
@@ -254,7 +254,7 @@ export function NodePanel({
   const [editing, setEditing] = useState(startEditing);
   const crit = ((node.criticality ?? 'LOW') as string).toLowerCase() as Criticality;
 
-  const heading = 'text-[10.5px] font-medium text-ink-muted';
+  const heading = 'text-[11px] font-medium text-ink-muted';
 
   return (
     <section className={panel} data-testid="topo-node">
@@ -323,7 +323,7 @@ export function NodePanel({
       <div className="grid gap-2 mt-4">
         <Button
           variant={chainOn ? 'secondary' : 'ghost'}
-          icon={Crosshair}
+          icon={Waypoints}
           onClick={onChain}
           aria-pressed={chainOn}
         >

@@ -99,9 +99,7 @@ export function BillingPanel() {
   const [busyPlan, setBusyPlan] = useState<PlanKey | null>(null);
 
   if (isLoading || !ent) {
-    return (
-      <div className="h-40 rounded-[16px] animate-pulse" style={{ background: 'var(--bg-elev)' }} />
-    );
+    return <div className="h-40 rounded-[16px] or-skeleton" />;
   }
 
   const currentPlan = ent.plan;

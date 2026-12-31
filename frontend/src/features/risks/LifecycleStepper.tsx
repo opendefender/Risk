@@ -21,6 +21,7 @@ import {
   Lock,
   RotateCcw,
   ShieldCheck,
+  Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
@@ -35,7 +36,7 @@ import {
 
 /** Icon for the way out of each guard, so a blocked step is never a dead end. */
 const GUARD_ACTION: Record<TransitionGuard, { icon: typeof ShieldCheck }> = {
-  active_mitigation: { icon: ShieldCheck },
+  active_mitigation: { icon: Wrench },
   subactions_complete: { icon: ShieldCheck },
   governance_approval: { icon: Lock },
 };
@@ -61,8 +62,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy>
-        <div className="h-3 w-40 animate-pulse rounded-full bg-app" />
-        <div className="h-16 animate-pulse rounded-3xl bg-app" />
+        <div className="h-3 w-40 or-skeleton rounded-full" />
+        <div className="h-16 or-skeleton rounded-3xl" />
       </div>
     );
   }

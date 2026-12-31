@@ -16,7 +16,7 @@
 
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, ChevronDown, LifeBuoy, X } from 'lucide-react';
+import { Check, ChevronDown, Compass, X } from 'lucide-react';
 
 import { useUIStore } from '../../store/uiStore';
 import { useI18n } from '../../hooks/useI18n';
@@ -122,7 +122,7 @@ export function OnboardingQueueRow({ state }: { state: ActivationState }) {
             <Button
               variant="ghost"
               size="sm"
-              icon={LifeBuoy}
+              icon={Compass}
               className="mt-2"
               onClick={() => window.dispatchEvent(new CustomEvent('openrisk:tour'))}
             >

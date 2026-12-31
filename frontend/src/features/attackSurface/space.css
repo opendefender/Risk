@@ -21,6 +21,10 @@
   --graph-edge: #747bb8;
   --graph-edge-active: #7f9bff;
   --graph-edge-needs: #6fd3c7;
+  /* The lights that travel along the links. */
+  --flow: #c3d0ff;
+  --flow-hit: #ffffff;
+  --flow-needs: #d3fff8;
   --critical: #ff7463;
   --high: #ffa03a;
   --medium: #f2d74e;
@@ -42,6 +46,10 @@
   --planet-clear: rgb(255 255 255 / 0);
   --planet-shade: rgb(0 0 0 / 0.6);
   --planet-icon: #14100f;
+  /* The light at the centre, where the data is. */
+  --sun: rgb(255 226 176 / 0.42);
+  --sun-halo: rgb(150 150 255 / 0.2);
+  --sun-clear: rgb(120 130 255 / 0);
 
   color: var(--fg-primary);
   background: radial-gradient(
@@ -69,11 +77,17 @@
   --graph-edge: #6a71a6;
   --graph-edge-active: #1b3ae0;
   --graph-edge-needs: #0b6b62;
+  --flow: #1b3ae0;
+  --flow-hit: #0a1a80;
+  --flow-needs: #053f39;
   --critical: #b31b12;
   --high: #885000;
   --medium: #6b5300;
   --low: #166b32;
   --warning-text: #7a4a00;
   --dust: #6a71a6;
-  --planet-shade: rgb(0 0 0 / 0.32);
+  --planet-shade: rgb(0 0 0 / 0.36);
+  --sun: rgb(255 205 120 / 0.42);
+  --sun-halo: rgb(255 236 200 / 0.4);
+  --sun-clear: rgb(255 240 215 / 0);
 }

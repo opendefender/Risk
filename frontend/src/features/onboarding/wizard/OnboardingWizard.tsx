@@ -141,7 +141,7 @@ export function OnboardingWizard() {
               // Criterion 13: the bar does not slide for a viewer who asked not
               // to be animated. Handled in CSS rather than JS so it also covers
               // the very first paint.
-              transition: 'width .45s var(--ease-out, ease)',
+              transition: 'width var(--motion-panel)',
             }}
           />
         </div>
@@ -174,7 +174,7 @@ export function OnboardingWizard() {
                   }}
                 >
                   <span
-                    className="w-[18px] h-[18px] rounded-full inline-flex items-center justify-center text-[10px] font-medium"
+                    className="w-[18px] h-[18px] rounded-full inline-flex items-center justify-center text-[11px] font-medium"
                     style={{
                       background: done
                         ? 'color-mix(in srgb,var(--low) 20%,transparent)'

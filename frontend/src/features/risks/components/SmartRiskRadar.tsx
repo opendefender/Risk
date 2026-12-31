@@ -59,7 +59,7 @@ export function SmartRiskHeadline({ data, lang }: SmartProps) {
         >
           {data.score.toFixed(0)}
         </span>
-        <span className="text-[9px] text-ink-muted mt-0.5">/ 100</span>
+        <span className="text-[11px] text-ink-muted mt-0.5">/ 100</span>
       </div>
       <div className="min-w-0">
         <h3 className="m-0 text-[14px] font-medium text-ink mb-1">
@@ -143,7 +143,7 @@ export function SmartRiskFactors({
               }}
             />
           </div>
-          {f.detail && <div className="text-[10.5px] text-ink-muted mt-0.5">{f.detail}</div>}
+          {f.detail && <div className="text-[11px] text-ink-muted mt-0.5">{f.detail}</div>}
         </div>
       ))}
     </div>

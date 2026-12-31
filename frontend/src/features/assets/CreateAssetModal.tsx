@@ -3,19 +3,17 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, dialogMotion, motion } from '../../shared/motion';
-import { useForm } from 'react-hook-form';
+import { controlClasses } from '../../shared/ds/fieldContext';
+import { useState, useId } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, Server } from 'lucide-react';
-import { Button, Field, Input } from '../../shared/ds';
+import { Button, Field, Input, Modal } from '../../shared/ds';
+import { PersonInput } from '../../shared/people/PersonInput';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { useAssets } from './useAssets';
 import { ASSET_CRITICALITIES, ASSET_TYPES } from '../../types/asset';
-import { useEscapeToClose } from '../../shared/useBackTo';
 import { apiErrorMessage } from '../../lib/apiError';
 import { attributeForServerError, missingRequiredAttributes } from './createAssetErrors';
 import { AttributeForm } from '../attackSurface/AttributeForm';
@@ -40,16 +38,20 @@ interface CreateAssetModalProps {
 }
 
 export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetModalProps) => {
-  // Esc closes this overlay (spec §2).
-  useEscapeToClose(isOpen, onClose);
+  const formId = useId();
   const { t } = useI18n();
   const toast = useToast();
   const { createAsset } = useAssets();
+  // Opened from the vendor register, the dialog says what its button said.
+  const isVendor = initialType === 'Supplier';
+  const title = t(isVendor ? 'vendors.board.add' : 'assets.createAsset');
 
   const { defsFor } = useAssetSchemas();
 
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     reset,
     watch,
@@ -63,6 +65,7 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
       owner: '',
     },
   });
+  const owner = useWatch({ control, name: 'owner' }) ?? '';
 
   const selectedType = watch('type');
   // One type field: the typed-attribute category is derived from it.
@@ -117,159 +120,113 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
     }
   };
 
-  // Portalled for the reason shared/ds/Modal states: a transformed ancestor
-  // becomes the containing block of a `position: fixed` child. The inventory
-  // renders this modal inside <PageFrame>, whose `animate-or-fadeup` holds a
-  // translateY (`fill-mode: both`), so the scrim and the panel were anchored to
-  // the page content box rather than the viewport — the modal sat off-centre.
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
+  return (
+    <Modal
+      open={isOpen}
+      onClose={handleClose}
+      title={title}
+      closeLabel={t('common.close')}
+      footer={
         <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={handleClose}
-            className="fixed inset-0 z-40 bg-surface-overlay backdrop-blur-sm"
-          />
-          <motion.div
-            {...dialogMotion}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          >
-            {/* Announced as a dialog and named by its own heading. Without these
-                a screen reader walks straight past the form into the inventory
-                behind it, which is still in the tree. */}
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="create-asset-title"
-              className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-elevated shadow-card-lg"
-            >
-              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-5">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-2xl bg-primary/10 p-2 text-primary">
-                    <Server size={20} />
-                  </div>
-                  <h2 id="create-asset-title" className="text-xl font-medium text-ink">
-                    {t('assets.createAsset')}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  aria-label={t('common.close')}
-                  className="rounded-full p-2 text-ink-soft hover:bg-hover hover:text-ink transition-colors"
-                >
-                  <X size={20} aria-hidden="true" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-                <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6 scrollbar-thin">
-                  {formError ? (
-                    <div
-                      role="alert"
-                      data-testid="create-asset-error"
-                      className="rounded-2xl bg-danger-surface px-4 py-3 text-sm text-danger-text"
-                    >
-                      {formError}
-                    </div>
-                  ) : null}
-                  <Field
-                    label={t('assets.form.name')}
-                    message={errors.name?.message}
-                    status={errors.name?.message ? 'invalid' : 'default'}
-                  >
-                    <Input
-                      {...register('name')}
-                      disabled={isSubmitting}
-                      placeholder="Production-DB-01"
-                      autoFocus
-                    />
-                  </Field>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="create-asset-type"
-                        className="text-xs font-medium text-ink-muted"
-                      >
-                        {t('assets.form.type')}
-                      </label>
-                      <select
-                        id="create-asset-type"
-                        {...register('type', {
-                          // The old bag belongs to the old schema; carrying it over
-                          // would submit attributes the new type never declared.
-                          onChange: () => setAttributes({}),
-                        })}
-                        disabled={isSubmitting}
-                        className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                      >
-                        {ASSET_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {assetTypeLabel(t, type)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="create-asset-criticality"
-                        className="text-xs font-medium text-ink-muted"
-                      >
-                        {t('assets.form.criticality')}
-                      </label>
-                      <select
-                        id="create-asset-criticality"
-                        {...register('criticality')}
-                        disabled={isSubmitting}
-                        className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                      >
-                        {ASSET_CRITICALITIES.map((level) => (
-                          <option key={level} value={level}>
-                            {t(`assets.criticality.${level}`)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <Field label={t('assets.form.owner')}>
-                    <Input {...register('owner')} disabled={isSubmitting} placeholder="IT Dept" />
-                  </Field>
-
-                  {category && defs.length > 0 ? (
-                    <div className="rounded-2xl border border-border p-4">
-                      <AttributeForm
-                        defs={defs}
-                        values={attributes}
-                        onChange={(next) => {
-                          setAttributes(next);
-                          setAttributeErrors({});
-                        }}
-                        disabled={isSubmitting}
-                        errors={attributeErrors}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="flex shrink-0 justify-end gap-3 border-t border-border bg-elevated px-6 py-4">
-                  <Button type="button" variant="ghost" onClick={handleClose}>
-                    {t('common.cancel', 'Cancel')}
-                  </Button>
-                  <Button type="submit" variant="primary" loading={isSubmitting}>
-                    {t('assets.createAsset')}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </motion.div>
+          <Button variant="secondary" onClick={handleClose}>
+            {t('common.cancel', 'Cancel')}
+          </Button>
+          <Button variant="primary" type="submit" form={formId} loading={isSubmitting}>
+            {title}
+          </Button>
         </>
-      )}
-    </AnimatePresence>,
-    document.body,
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {formError ? (
+          <div
+            role="alert"
+            data-testid="create-asset-error"
+            className="rounded-2xl bg-danger-surface px-4 py-3 text-sm text-danger-text"
+          >
+            {formError}
+          </div>
+        ) : null}
+        <Field
+          label={t(isVendor ? 'vendors.nameLabel' : 'assets.form.name')}
+          message={errors.name?.message}
+          status={errors.name?.message ? 'invalid' : 'default'}
+        >
+          <Input
+            {...register('name')}
+            disabled={isSubmitting}
+            placeholder={isVendor ? undefined : 'Production-DB-01'}
+            autoFocus
+          />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label htmlFor="create-asset-type" className="text-xs font-medium text-ink-muted">
+              {t('assets.form.type')}
+            </label>
+            <select
+              id="create-asset-type"
+              {...register('type', {
+                // The old bag belongs to the old schema; carrying it over
+                // would submit attributes the new type never declared.
+                onChange: () => setAttributes({}),
+              })}
+              disabled={isSubmitting}
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
+            >
+              {ASSET_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {assetTypeLabel(t, type)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="create-asset-criticality"
+              className="text-xs font-medium text-ink-muted"
+            >
+              {t('assets.form.criticality')}
+            </label>
+            <select
+              id="create-asset-criticality"
+              {...register('criticality')}
+              disabled={isSubmitting}
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
+            >
+              {ASSET_CRITICALITIES.map((level) => (
+                <option key={level} value={level}>
+                  {t(`assets.criticality.${level}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <Field label={t('assets.form.owner')}>
+          <PersonInput
+            value={owner}
+            onChange={(v) => setValue('owner', v, { shouldDirty: true })}
+            disabled={isSubmitting}
+          />
+        </Field>
+
+        {category && defs.length > 0 ? (
+          <div className="rounded-2xl border border-border p-4">
+            <AttributeForm
+              defs={defs}
+              values={attributes}
+              onChange={(next) => {
+                setAttributes(next);
+                setAttributeErrors({});
+              }}
+              disabled={isSubmitting}
+              errors={attributeErrors}
+            />
+          </div>
+        ) : null}
+      </form>
+    </Modal>
   );
 };

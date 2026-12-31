@@ -225,7 +225,7 @@ function ListSkeleton() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="or-card p-4 animate-pulse">
+        <div key={i} className="or-card p-4">
           <div className="h-4 w-24 bg-surface-1/10 rounded mb-3" />
           <div className="h-3 w-40 bg-surface-1/5 rounded" />
         </div>
@@ -299,6 +299,7 @@ function ReportDetail({
   const { t, fmt } = useI18n();
   const { report, isLoading, error, update, approve, download } = useBoardReport(id);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Approval freezes the report and puts the approver's name in the PDF, so
   // it is asked, never done on one click (#1876).
   const [confirmingApproval, setConfirmingApproval] = useState(false);
@@ -314,7 +315,7 @@ function ReportDetail({
   }, [report, draft]);
 
   if (isLoading || !report || !draft) {
-    return <div className="or-card p-8 animate-pulse h-96" />;
+    return <div className="or-skeleton h-96 rounded-xl" />;
   }
   if (error) {
     return (
@@ -476,7 +477,13 @@ function ReportDetail({
             <Download size={16} className="mr-2" /> Télécharger le PDF
           </Button>
           <div className="flex-1" />
-          <Button variant="destructive" onClick={onDeleted} loading={deleting} title="Supprimer">
+          <Button
+            variant="destructive"
+            onClick={() => setConfirmingDelete(true)}
+            loading={deleting}
+            title={t('common.delete')}
+            aria-label={t('common.delete')}
+          >
             <Trash2 size={16} />
           </Button>
         </div>
@@ -504,6 +511,17 @@ function ReportDetail({
           </p>
         )}
 
+        <AlertDialog
+          open={confirmingDelete}
+          tone="destructive"
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={onDeleted}
+          title={t('boardReport.remove.title')}
+          description={t('boardReport.remove.body')}
+          confirmLabel={t('common.delete')}
+          cancelLabel={t('common.cancel')}
+          busy={deleting}
+        />
         <AlertDialog
           open={confirmingApproval}
           onCancel={() => setConfirmingApproval(false)}

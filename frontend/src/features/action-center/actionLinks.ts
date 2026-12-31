@@ -32,13 +32,12 @@
 // carries the query string through untouched.
 
 import {
-  Handshake,
-  Bug,
   AlertTriangle,
+  Bug,
   CalendarClock,
   ClipboardCheck,
+  Handshake,
   ListChecks,
-  ShieldCheck,
   Siren,
   Wrench,
   type LucideIcon,
@@ -85,7 +84,7 @@ export interface ActionTypePresentation {
  */
 export const ACTION_TYPE_PRESENTATION: Record<ActionItemType, ActionTypePresentation> = {
   overdue_mitigation: {
-    icon: ShieldCheck,
+    icon: Wrench,
     labelKey: 'overdue_mitigation',
     tone: 'text-danger-text',
   },
@@ -105,7 +104,7 @@ export const ACTION_TYPE_PRESENTATION: Record<ActionItemType, ActionTypePresenta
   vulnerability_sla: { icon: Bug, labelKey: 'vulnerability_sla', tone: 'text-danger-text' },
   vendor_followup: { icon: Handshake, labelKey: 'vendor_followup', tone: 'text-warning-text' },
   mitigation_review: {
-    icon: ShieldCheck,
+    icon: Wrench,
     labelKey: 'mitigation_review',
     tone: 'text-warning-text',
   },

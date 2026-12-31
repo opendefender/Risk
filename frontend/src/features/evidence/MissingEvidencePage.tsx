@@ -12,7 +12,7 @@
 // refreshing.
 
 import { useMemo, useState } from 'react';
-import { RefreshCw, FileWarning, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CircleCheck, FileWarning, RefreshCw } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   PageFrame,
@@ -99,7 +99,7 @@ export function MissingEvidencePage() {
       ) : !data || data.length === 0 ? (
         <EmptyState
           variant="first-use"
-          icon={ShieldCheck}
+          icon={CircleCheck}
           title={tr('Aucun référentiel suivi', 'No framework tracked')}
           description={tr(
             'Importez un référentiel pour voir quelles preuves vous manquent.',

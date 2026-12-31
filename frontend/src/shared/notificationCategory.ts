@@ -59,7 +59,7 @@ export const NOTIF_CATEGORIES: NotifCategoryMeta[] = [
   {
     key: 'collaboration',
     label: { fr: 'Collaboration', en: 'Collaboration' },
-    desc: { fr: 'Mentions, commentaires, War Room.', en: 'Mentions, comments, War Room.' },
+    desc: { fr: 'Mentions, commentaires, cellule de crise.', en: 'Mentions, comments, war room.' },
     icon: Users,
     color: 'var(--accent-500)',
   },

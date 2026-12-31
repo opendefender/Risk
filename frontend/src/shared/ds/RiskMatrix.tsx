@@ -197,7 +197,7 @@ export function RiskMatrix({
                             type="button"
                             onClick={() => onSelect(item.id)}
                             aria-label={name}
-                            className="flex h-5 w-5 items-center justify-center rounded-full text-2xs font-medium text-fg-on-solid transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="flex h-5 w-5 items-center justify-center rounded-full text-2xs font-medium text-fg-on-solid transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             style={{ background: markerColour }}
                           >
                             <span aria-hidden="true">{item.marker}</span>

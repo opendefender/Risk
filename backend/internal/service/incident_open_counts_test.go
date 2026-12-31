@@ -74,3 +74,32 @@ func TestOpenIncidentCountsBySeverity_Unauthorized(t *testing.T) {
 		require.Nil(t, got)
 	}
 }
+
+// #1948: the counters on the dashboard and the incident page must agree with
+// the organisation score on what is open.
+func TestGetIncidentStats_AgreesWithTheScore(t *testing.T) {
+	db := newIncidentRiskDB(t)
+	svc := NewIncidentService(db)
+	tA, tB := uuid.New(), uuid.New()
+
+	seedIncident(t, db, tA, "critical", "in_progress")
+	seedIncident(t, db, tA, "high", "investigating")
+	seedIncident(t, db, tA, "low", "open")
+	seedIncident(t, db, tA, "critical", "resolved")
+	seedIncident(t, db, tA, "critical", "closed")
+	seedIncident(t, db, tB, "critical", "open")
+
+	stats := svc.GetIncidentStats(tA.String())
+	require.EqualValues(t, 5, stats["total_incidents"])
+	require.EqualValues(t, 3, stats["open_incidents"])
+	require.EqualValues(t, 2, stats["resolved_incidents"])
+	require.EqualValues(t, 1, stats["critical_incidents"])
+
+	counts, err := svc.OpenIncidentCountsBySeverity(tA.String())
+	require.NoError(t, err)
+	open := 0
+	for _, n := range counts {
+		open += n
+	}
+	require.EqualValues(t, open, stats["open_incidents"])
+}

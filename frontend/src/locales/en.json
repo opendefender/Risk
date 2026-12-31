@@ -323,7 +323,12 @@
     "fieldTitle": "Title",
     "fieldDescription": "Description",
     "fieldDeadline": "Deadline",
-    "fieldPriority": "Priority"
+    "fieldPriority": "Priority",
+    "fieldRisk": "Risk to treat",
+    "riskRequired": "Choose the risk this plan treats.",
+    "created": "Mitigation plan created",
+    "createFailed": "The plan could not be created",
+    "risksFailed": "The risks could not be loaded."
   },
   "compliance": {
     "title": "Compliance",
@@ -658,9 +663,9 @@
   },
   "bulk": {
     "title": {
-      "delete": "Delete {n} {entity}?",
-      "changeStatus": "Change the status of {n} {entity}?",
-      "setOwner": "Change the owner of {n} {entity}?"
+      "delete": "Delete {what}?",
+      "changeStatus": "Change the status of {what}?",
+      "setOwner": "Change the owner of {what}?"
     },
     "subtitle": "Nothing has changed yet. This is what would.",
     "previewing": "Working out what would change…",
@@ -678,9 +683,9 @@
     "willChange": "Will change",
     "alreadyThere": "Already as asked",
     "missing": "{n} of the {total} selected rows no longer exist and will be refused.",
-    "nothingToDo": "None of the selected {entity} would change — they already hold that value.",
+    "nothingToDo": "Nothing would change: the selection already holds that value.",
     "noneFound": "None of the selected rows exist any more. Nothing would change.",
-    "willBeDeleted": "deleted",
+    "willBeDeleted": "to delete",
     "justification": "Reason (optional)",
     "justificationHelp": "Recorded on every audit entry this action writes.",
     "entity": {
@@ -694,7 +699,21 @@
     "applied": "{n} {entity} updated",
     "deleted": "{n} {entity} deleted",
     "changesTitle": "What changes",
-    "changesMore": "…and {n} more."
+    "changesMore": "…and {n} more.",
+    "noun": {
+      "risks": {
+        "one": "{count} risk",
+        "other": "{count} risks"
+      },
+      "assets": {
+        "one": "{count} asset",
+        "other": "{count} assets"
+      },
+      "vulnerabilities": {
+        "one": "{count} vulnerability",
+        "other": "{count} vulnerabilities"
+      }
+    }
   },
   "vendorTemplates": {
     "title": "Vendor questionnaires",
@@ -1061,7 +1080,8 @@
       "attNone": "Nothing urgent among the vendors shown.",
       "close": "Close",
       "noMatch": "No vendor matches this search."
-    }
+    },
+    "nameLabel": "Vendor name"
   },
   "vendorQuestionnaire": {
     "pageTitle": "Security questionnaire",
@@ -1210,7 +1230,7 @@
       },
       "invite": {
         "heading": "Invite your team",
-        "body": "Share this link. Roles are chosen in Settings › Members.",
+        "body": "Share this link. Roles are chosen in Settings › Members and access.",
         "copy": "Copy link",
         "copied": "Copied"
       },
@@ -1735,7 +1755,8 @@
       "evidence": "the evidence",
       "compliance": "the compliance item",
       "report": "the report",
-      "asset": "the asset"
+      "asset": "the asset",
+      "item": "an item"
     },
     "nounAfterDe": {
       "risk": "the risk",
@@ -1745,7 +1766,8 @@
       "evidence": "the evidence",
       "compliance": "the compliance item",
       "report": "the report",
-      "asset": "the asset"
+      "asset": "the asset",
+      "item": "of an item"
     },
     "loadMore": "Show older entries",
     "loadingMore": "Loading…",
@@ -1754,7 +1776,17 @@
     "retry": "Retry",
     "empty": "Nothing yet. What happens in the organisation shows up here.",
     "emptyFiltered": "Nothing in this category yet.",
-    "showAll": "Show everything"
+    "showAll": "Show everything",
+    "nounUnnamed": {
+      "risk": "a risk",
+      "incident": "an incident",
+      "vulnerability": "a vulnerability",
+      "mitigation": "a mitigation",
+      "evidence": "a piece of evidence",
+      "compliance": "a compliance item",
+      "report": "a report",
+      "asset": "an asset"
+    }
   },
   "inventory": {
     "title": "Inventory",
@@ -2108,8 +2140,12 @@
         "one": "{count} asset declared exposed.",
         "other": "{count} assets declared exposed."
       },
-      "failed": "Not saved for: {names}. Their schema may not have the \"Internet exposed\" attribute."
-    }
+      "failed": "Not declared: {names}. Fill in their required attributes on their own page first."
+    },
+    "flowPause": "Stop the flow",
+    "flowPlay": "Animate the flow",
+    "legendFlow": "goes to the assets that use it, volume not measured",
+    "legendFlowRoute": "direction it spreads"
   },
   "vulns": {
     "title": "Vulnerabilities",
@@ -2332,16 +2368,15 @@
   },
   "infra": {
     "title": "Infrastructure",
-    "subtitle": "Collection agents and scheduled scans.",
+    "subtitle": "Scan your network and clouds, then choose what enters the inventory.",
     "topology": "Topology",
-    "newConfig": "New config",
+    "newConfig": "Add a source",
     "launch": {
       "title": "Run a scan",
       "target": "Target",
       "type": "Type",
       "start": "Start",
-      "noTarget": "Pick a configuration",
-      "empty": "No scan configuration yet. Add one below and its target shows up here.",
+      "noTarget": "Pick a source",
       "providerType": "Set by the provider",
       "typeHint": {
         "discovery": "Live hosts and service versions, no vulnerability checks",
@@ -2356,8 +2391,8 @@
       "started": "Scan started on {name}",
       "queued": "No agent online: the scan is queued and runs once an agent connects.",
       "failed": "The scan could not be started",
-      "created": "Configuration created",
-      "deleted": "Configuration deleted",
+      "created": "Source added",
+      "deleted": "Source deleted",
       "deleteFailed": "Could not delete",
       "revoked": "Agent revoked",
       "revokeFailed": "Revoke failed"
@@ -2368,7 +2403,8 @@
       "running": "Running",
       "completed": "Completed",
       "failed": "Failed",
-      "timeout": "Timed out"
+      "timeout": "Timed out",
+      "noAgent": "Needs an agent"
     },
     "scans": {
       "title": "Scans",
@@ -2386,7 +2422,7 @@
     },
     "agents": {
       "title": "Agents",
-      "empty": "No agent connected. Deploy one from a network configuration.",
+      "empty": "No agent. You need one to scan an internal network.",
       "version": "agent {version}",
       "lastSeen": "Seen {when}",
       "revoke": "Revoke {name}",
@@ -2399,25 +2435,21 @@
         "scanning": "Scanning",
         "error": "Error",
         "revoked": "Revoked"
+      },
+      "waiting": {
+        "one": "{count} scan is waiting for an online agent.",
+        "other": "{count} scans are waiting for an online agent."
       }
     },
     "providers": {
-      "title": "Providers",
-      "onPrem": "On-premise (Agent)",
-      "configs": {
-        "exact": {
-          "0": "No configuration"
-        },
-        "one": "{count} configuration",
-        "other": "{count} configurations"
-      },
-      "add": "add",
-      "online": "{count} online"
+      "title": "Add a first source",
+      "intro": "What do you want to scan? Nothing enters the inventory without your approval.",
+      "readOnly": "No scan source. An administrator can add one.",
+      "onPrem": "Internal network (agent)",
+      "onPremShort": "On site"
     },
     "configs": {
-      "title": "Scan configurations",
-      "emptyTitle": "No configurations yet",
-      "emptyBody": "Add a cloud or on-prem scan to get started.",
+      "title": "Sources",
       "noTargets": "no targets",
       "allRegions": "all regions",
       "next": "Next: {date}",
@@ -2425,7 +2457,7 @@
       "scan": "Scan",
       "scanNow": "Scan {name} now",
       "delete": "Delete {name}",
-      "deleteTitle": "Delete this configuration?",
+      "deleteTitle": "Delete this source?",
       "deleteBody": "Scheduled scans of “{name}” stop. Assets already imported stay in the inventory.",
       "deleteConfirm": "Delete"
     }
@@ -2989,6 +3021,10 @@
       "frozen": "This report is approved and can no longer be edited.",
       "by": "Approved by {name} on {date}.",
       "on": "Approved on {date}."
+    },
+    "remove": {
+      "title": "Delete this report?",
+      "body": "Its text and figures are deleted. This cannot be undone."
     }
   },
   "settings": {
@@ -3088,7 +3124,7 @@
     "all": "All my rights",
     "some": "Only some rights",
     "pick": "Choose the rights to hand over",
-    "other": "Other right",
+    "unlisted": "Other right",
     "more": "{count} rights",
     "required": "Choose a person, at least one right and an end date."
   },
@@ -3187,7 +3223,10 @@
       "data_loss": "Data loss",
       "phishing": "Phishing",
       "malware": "Malware",
-      "unspecified": "Other"
+      "unspecified": "Other",
+      "unauthorized_access": "Unauthorised access",
+      "system_failure": "System failure",
+      "security_breach": "Security breach"
     },
     "role": {
       "admin": "Administrator",
@@ -3321,7 +3360,82 @@
       "missingTitle": "Link incomplete",
       "missingBody": "This page needs the link from the confirmation email. Open it again from your inbox.",
       "errorTitle": "Could not confirm",
-      "errorBody": "Something went wrong. Check your connection, then open the link again."
+      "errorBody": "Something went wrong. Check your connection, then open the link again.",
+      "backToSettings": "Back to settings"
     }
+  },
+  "assetSchemas": {
+    "saveFailed": "The schema could not be saved.",
+    "saved": "Schema saved.",
+    "resetTitle": "Restore the default schema for \"{category}\"?",
+    "resetBody": "Your own attributes leave the form. Values already entered stay on the assets, but an asset that has some can no longer be edited until those attributes are back in the schema.",
+    "resetConfirm": "Restore",
+    "resetDone": "Default schema restored.",
+    "resetFailed": "The default schema could not be restored.",
+    "loadFailed": "The schemas could not be loaded.",
+    "retry": "Try again",
+    "title": "Attributes by asset category",
+    "intro": "These attributes make up the entry form for assets in the category. The server checks the values entered.",
+    "categoryName": "Displayed name of the category",
+    "customized": "customized",
+    "default": "default",
+    "defaults": "Default values",
+    "readOnly": "Read only: only an administrator can change a schema.",
+    "key": "technical_key",
+    "label": "Displayed label",
+    "group": "Group",
+    "required": "required",
+    "moveUp": "Move the attribute up",
+    "moveDown": "Move the attribute down",
+    "remove": "Remove the attribute",
+    "values": "allowed values, separated by commas",
+    "help": "Help shown under the field",
+    "fingerprintHelp": "This attribute identifies the asset, so that vulnerabilities can be matched to it",
+    "fingerprint": "Fingerprint",
+    "none": "none",
+    "general": "General",
+    "add": "Add an attribute",
+    "category": {
+      "server": "Server",
+      "workstation": "Workstation",
+      "application": "Application",
+      "database": "Database",
+      "network": "Network device",
+      "cloud": "Cloud resource",
+      "vendor": "Vendor or third party",
+      "data_processing": "Data or processing"
+    },
+    "type": {
+      "string": "Short text",
+      "text": "Long text",
+      "number": "Number",
+      "integer": "Whole number",
+      "boolean": "Yes / no",
+      "enum": "Choice list",
+      "multi_enum": "Multiple choices",
+      "date": "Date",
+      "ip": "IP address",
+      "ip_list": "List of IP addresses",
+      "hostname": "Hostname",
+      "cidr": "CIDR range",
+      "url": "URL",
+      "email": "Email address",
+      "string_list": "List of values"
+    }
+  },
+  "people": {
+    "group": "{count} people: {names}",
+    "suggestions": "Members",
+    "role": {
+      "owner": "Owner",
+      "assignee": "Assignee",
+      "reviewer": "Reviewer",
+      "reporter": "Reporter"
+    }
+  },
+  "impact": {
+    "consequences": "Consequences",
+    "alternatives": "Other options",
+    "none": "Nothing else is linked to this item."
   }
 }

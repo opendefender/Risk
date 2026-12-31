@@ -5,9 +5,10 @@
 // GET/POST/PATCH/DELETE /compliance/audits. Schedule an audit, move it through
 // its lifecycle (planned → in progress → completed), and keep the history.
 
+import { People } from '../../shared/people/People';
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
-import { CalendarClock, Plus, Wand2, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Plus, Wrench } from 'lucide-react';
 import { useNavigate, Link } from 'react-router';
 import { toast } from 'sonner';
 import {
@@ -242,7 +243,9 @@ export function AuditsPage() {
                         {lang === 'fr' ? TYPE_LABEL[a.type]?.fr : TYPE_LABEL[a.type]?.en}
                       </td>
                       <td className="px-4 py-3 text-ink-soft">{fwName(a.framework_id)}</td>
-                      <td className="px-4 py-3 text-ink-soft">{a.auditor || '—'}</td>
+                      <td className="px-4 py-3 text-ink-soft">
+                        <People of={[{ name: a.auditor }]} className="max-w-[190px]" />
+                      </td>
                       <td className="px-4 py-3 text-ink-soft whitespace-nowrap">
                         {fmtDate(a.scheduled_start)} → {fmtDate(a.scheduled_end)}
                       </td>
@@ -300,7 +303,7 @@ export function AuditsPage() {
                                   'Generate remediation plans for the gaps',
                                 )}
                               >
-                                <Wand2 size={13} /> {tr('Remédier', 'Remediate')}
+                                <Wrench size={13} /> {tr('Remédier', 'Remediate')}
                               </button>
                             </Hint>
                           )}

@@ -27,28 +27,31 @@ import type { BulkPhase, UseGovernedBulk } from './useGovernedBulk';
 /** Every phase that renders something. `idle` renders nothing at all. */
 type ActivePhase = Exclude<BulkPhase, { kind: 'idle' }>;
 
+export type BulkEntity = 'risks' | 'assets' | 'vulnerabilities';
+
 interface BulkPreviewDialogProps {
   bulk: UseGovernedBulk;
   /** Human name of the register, already translated — "vulnerabilities". */
-  entityLabel: string;
+  /** What the rows are; the dialog counts them in the reader's language. */
+  entity: BulkEntity;
 }
 
-export function BulkPreviewDialog({ bulk, entityLabel }: BulkPreviewDialogProps) {
+export function BulkPreviewDialog({ bulk, entity }: BulkPreviewDialogProps) {
   // Unmounting on idle is what resets the justification between interactions:
   // carrying one over would attribute this batch's reason to the next batch's
   // audit rows. A reset effect would do the same thing less reliably.
   if (bulk.phase.kind === 'idle') return null;
-  return <Interaction bulk={bulk} phase={bulk.phase} entityLabel={entityLabel} />;
+  return <Interaction bulk={bulk} phase={bulk.phase} entity={entity} />;
 }
 
 function Interaction({
   bulk,
   phase,
-  entityLabel,
+  entity,
 }: {
   bulk: UseGovernedBulk;
   phase: ActivePhase;
-  entityLabel: string;
+  entity: BulkEntity;
 }) {
   const { t } = useI18n();
   const { confirm, retryPreview, close } = bulk;
@@ -62,13 +65,11 @@ function Interaction({
 
   const title = (
     destructive
-      ? t('bulk.title.delete', 'Delete {n} {entity}?')
+      ? t('bulk.title.delete', 'Delete {what}?')
       : phase.change.action === 'set_owner'
-        ? t('bulk.title.setOwner', 'Change the owner of {n} {entity}?')
-        : t('bulk.title.changeStatus', 'Change the status of {n} {entity}?')
-  )
-    .replace('{n}', String(subjectCount))
-    .replace('{entity}', entityLabel);
+        ? t('bulk.title.setOwner', 'Change the owner of {what}?')
+        : t('bulk.title.changeStatus', 'Change the status of {what}?')
+  ).replace('{what}', t(`bulk.noun.${entity}`, { count: subjectCount }));
 
   // After a refusal or a failed preview there is nothing to confirm — the only
   // way forward is to ask the server again.
@@ -119,7 +120,6 @@ function Interaction({
     >
       <PhaseBody
         phase={phase}
-        entityLabel={entityLabel}
         justification={justification}
         onJustificationChange={setJustification}
       />
@@ -129,12 +129,10 @@ function Interaction({
 
 function PhaseBody({
   phase,
-  entityLabel,
   justification,
   onJustificationChange,
 }: {
   phase: ActivePhase;
-  entityLabel: string;
   justification: string;
   onJustificationChange: (value: string) => void;
 }) {
@@ -259,10 +257,7 @@ function PhaseBody({
         </p>
       ) : affected === 0 ? (
         <p className="text-[13px] text-ink-muted" data-testid="bulk-preview-empty">
-          {t(
-            'bulk.nothingToDo',
-            'None of the selected {entity} would change — they already hold that value.',
-          ).replace('{entity}', entityLabel)}
+          {t('bulk.nothingToDo', 'Nothing would change: the selection already holds that value.')}
         </p>
       ) : (
         <ChangeList changes={changes} affected={affected} />

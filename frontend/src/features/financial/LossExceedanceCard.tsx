@@ -208,6 +208,7 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
               fill="none"
               stroke={C_RES}
               strokeWidth="2"
+              strokeDasharray="7 4"
               data-testid="fin-lec-residual"
             />
             <line
@@ -246,7 +247,7 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
               {t('financial.lec.exceed', { amount: fmtM(draft) })}
             </span>
             <span className="flex items-center gap-2">
-              <span className="w-3.5 h-0.5" style={{ background: C_RES }} />
+              <span className="w-5 border-t-2 border-dashed" style={{ borderColor: C_RES }} />
               {t('financial.lec.residual')} <b className="tabular-nums font-medium">{pct(pr)}</b>
             </span>
           </div>

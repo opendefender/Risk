@@ -246,12 +246,12 @@ function VulnRow({ v, onOpen }: { v: Vuln; onOpen: () => void }) {
         </span>
         <span className="flex items-center gap-1.5 justify-end">
           {v.kev && (
-            <span className="text-[10.5px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
+            <span className="text-[11px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
               {t('assetAnalysis.kev')}
             </span>
           )}
           {v.overdue && (
-            <span className="text-[10.5px] font-medium px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
+            <span className="text-[11px] font-medium px-[5px] py-0.5 rounded bg-danger-surface text-danger-text">
               {t('assetAnalysis.overdueChip')}
             </span>
           )}

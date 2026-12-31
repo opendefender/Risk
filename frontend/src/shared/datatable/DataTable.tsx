@@ -673,7 +673,7 @@ export function DataTable<T>({
           onClick={doExport}
           disabled={exporting}
           data-testid="table-export"
-          className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition-all hover:bg-hover disabled:opacity-60 shrink-0"
+          className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition hover:bg-hover disabled:opacity-60 shrink-0"
           style={{
             border: '1px solid var(--border-strong)',
             background: 'var(--bg-elevated)',
