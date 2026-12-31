@@ -35,6 +35,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- The risk drawer has five tabs instead of ten, all visible at once: Overview, Treatment,
+  Score, Context and History (#1967). Nothing was removed, and older links to a tab open
+  the section that now holds it. Assets, controls and incidents moved from Overview to
+  Context.
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).

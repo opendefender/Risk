@@ -704,7 +704,7 @@ function Mitigations({
   return (
     <div data-testid="risk-mitigations">
       {linked.length === 0 ? (
-        <div className="p-6 text-center border border-dashed border-border-default rounded-xl text-[13px] text-ink-muted">
+        <div className="mb-2.5 p-6 text-center border border-dashed border-border-default rounded-xl text-[13px] text-ink-muted">
           {t('riskRegister.drawer.miti.empty')}
         </div>
       ) : (

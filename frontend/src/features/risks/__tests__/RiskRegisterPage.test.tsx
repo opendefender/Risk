@@ -1058,6 +1058,28 @@ describe('the drawer', () => {
     expect(sectionsOf(drawer)).toEqual(['score', 'smart', 'financial']);
   });
 
+  it('moves to the mitigations of the same tab from a blocked lifecycle step', async () => {
+    transitions = {
+      ...(transitions as object),
+      options: [
+        {
+          to: 'mitigated',
+          label: 'Traité',
+          allowed: false,
+          reason: 'Un plan de mitigation actif est requis.',
+          guard: 'active_mitigation',
+          is_forward: true,
+        },
+      ],
+    };
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByTestId('risk-tab-treatment'));
+    await userEvent.click(
+      await within(drawer).findByRole('button', { name: /Ouvrir le plan de mitigation/ }),
+    );
+    expect(within(drawer).getByTestId('risk-section-miti')).toHaveFocus();
+  });
+
   it('says a section cannot be displayed without taking its neighbours down', async () => {
     // The fixture answers the score working with an unusable body.
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});

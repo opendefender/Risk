@@ -639,7 +639,7 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useRiskSmartScore(r.id);
+  const { data, isLoading, isError, refetch } = useRiskSmartScore(r.id);
 
   if (isLoading) {
     return (
@@ -654,7 +654,14 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
         {tr(
           'Impossible de calculer la priorité (SmartScore).',
           'Could not compute the priority (SmartScore).',
-        )}
+        )}{' '}
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="font-medium text-accent-strong hover:underline"
+        >
+          {t('riskRegister.retry')}
+        </button>
       </div>
     );
   }
@@ -931,7 +938,7 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
         </div>
       ) : fin ? (
         <>
-          <div className="grid grid-cols-3 gap-2 mb-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
             {stat('SLE', fmtAmount(display?.sle, fin.sle.xaf))}
             {stat(tr('Coût interruptions', 'Downtime cost'), fmtXAF(fin.downtime_cost.xaf))}
             {stat(
