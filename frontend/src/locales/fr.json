@@ -177,8 +177,8 @@
       "assetsHint": "La criticité des actifs liés entre dans le calcul du score.",
       "more": "Plus d’options",
       "mappingsFailed": {
-        "one": "Risque créé, mais {count} contrôle n’a pas pu être rattaché : {names}. Ouvrez le risque et cliquez sur « Rattacher un contrôle ».",
-        "other": "Risque créé, mais {count} contrôles n’ont pas pu être rattachés : {names}. Ouvrez le risque et cliquez sur « Rattacher un contrôle »."
+        "one": "Risque créé, mais {count} contrôle n’a pas pu être rattaché : {names}. Ouvrez le risque, puis Contexte, et cliquez sur « Rattacher un contrôle ».",
+        "other": "Risque créé, mais {count} contrôles n’ont pas pu être rattachés : {names}. Ouvrez le risque, puis Contexte, et cliquez sur « Rattacher un contrôle »."
       },
       "errors": {
         "titleShort": "L’intitulé doit comporter au moins 4 caractères.",

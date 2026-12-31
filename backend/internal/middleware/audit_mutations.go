@@ -163,6 +163,11 @@ func skipAudit(path string) bool {
 // the layers below observed (collector).
 func buildAuditEvent(c *fiber.Ctx, mw *RequestContext, col *audittrail.Collector) *domain.AuditEvent {
 	resType, resID, verb := resourceFromRoute(c)
+	// The same record whatever case the caller typed its id in: the entry is
+	// looked up, and its notes matched, by the canonical form.
+	if id, err := uuid.Parse(resID); err == nil {
+		resID = id.String()
+	}
 	action := actionFor(c.Method(), verb, resID)
 
 	var actorID *uuid.UUID

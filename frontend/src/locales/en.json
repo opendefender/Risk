@@ -177,8 +177,8 @@
       "assetsHint": "The criticality of linked assets feeds the score.",
       "more": "More options",
       "mappingsFailed": {
-        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk and click \"Link a control\".",
-        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk and click \"Link a control\"."
+        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\".",
+        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\"."
       },
       "errors": {
         "titleShort": "The title must be at least 4 characters long.",
@@ -3555,7 +3555,7 @@
       "other": "{count} results"
     },
     "more": "{shown} of {total} shown. Narrow the search.",
-    "noResult": "No control matches “{query}”.",
+    "noResult": "No control matches \"{query}\".",
     "already": "already linked",
     "linked": "{label} linked",
     "unlinked": "{label} unlinked",
