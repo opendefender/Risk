@@ -8276,13 +8276,17 @@ components:
         description:
           type: string
         impact:
-          type: integer
-          minimum: 1
-          maximum: 5
+          type: number
+          minimum: 0
+          maximum: 10
         probability:
-          type: integer
-          minimum: 1
-          maximum: 5
+          type: number
+          minimum: 0
+          maximum: 1
+        next_review_at:
+          type: [string, 'null']
+          format: date-time
+          description: Date of the next review. null clears it, absent leaves it.
         tags:
           type: array
           items:
