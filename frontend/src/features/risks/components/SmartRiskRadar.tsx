@@ -9,6 +9,8 @@
 
 import { RadarChart } from '../../../shared/ds/charts';
 import type { FactorKey, SmartRiskScore } from '../smartScoreService';
+import { factorDetail } from './factorDetail';
+import { riskLevelLabel } from '../../../shared/labels';
 import { critColor } from '../../../shared/riskColors';
 import type { LocaleCode } from '../../../i18n/locales';
 import { useI18n } from '../../../hooks/useI18n';
@@ -43,8 +45,35 @@ interface SmartProps {
   lang: LocaleCode;
 }
 
+/**
+ * What weighs most in the score, as a sentence. The server sends one in
+ * English only; the same three factors are named here from the same figures.
+ */
+function explain(
+  data: SmartRiskScore,
+  lang: LocaleCode,
+  t: ReturnType<typeof useI18n>['t'],
+  fmt: ReturnType<typeof useI18n>['fmt'],
+): string {
+  const score = fmt.fixed(data.score, 1);
+  const drivers = data.factors
+    .filter((f) => f.contribution > 0)
+    .sort((a, b) => b.contribution - a.contribution)
+    .slice(0, 3)
+    .map((f) =>
+      t('smartScore.driver', {
+        factor: factorLabel(f.key, lang),
+        weight: Math.round(f.weight * 100),
+      }),
+    );
+  return drivers.length === 0
+    ? t('smartScore.none', { score })
+    : t('smartScore.drivers', { score, drivers: drivers.join(', ') });
+}
+
 /** The score, its band and the sentence that explains it. */
 export function SmartRiskHeadline({ data, lang }: SmartProps) {
+  const { t, fmt } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const accent = smartColor(data.criticality);
   return (
@@ -65,10 +94,12 @@ export function SmartRiskHeadline({ data, lang }: SmartProps) {
         <h3 className="m-0 text-[14px] font-medium text-ink mb-1">
           {tr('Priorité (SmartScore)', 'Priority (SmartScore)')}
         </h3>
-        <div className="text-[13px] font-medium capitalize" style={{ color: accent }}>
-          {data.criticality}
+        <div className="text-[13px] font-medium" style={{ color: accent }}>
+          {riskLevelLabel(t, data.criticality)}
         </div>
-        <div className="text-[11.5px] text-ink-soft mt-0.5 leading-snug">{data.explanation}</div>
+        <div className="text-[11.5px] text-ink-soft mt-0.5 leading-snug">
+          {explain(data, lang, t, fmt)}
+        </div>
       </div>
     </div>
   );
@@ -143,7 +174,9 @@ export function SmartRiskFactors({
               }}
             />
           </div>
-          {f.detail && <div className="text-[11px] text-ink-muted mt-0.5">{f.detail}</div>}
+          {f.detail && (
+            <div className="text-[11px] text-ink-muted mt-0.5">{factorDetail(f.detail, lang)}</div>
+          )}
         </div>
       ))}
     </div>

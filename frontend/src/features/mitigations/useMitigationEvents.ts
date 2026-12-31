@@ -19,6 +19,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { useI18n } from '../../hooks/useI18n';
 import { realtime, type RealtimeEnvelope } from '../../lib/realtime';
 
 export interface MitigationAutoCompleted {
@@ -36,6 +37,7 @@ export interface MitigationAutoCompleted {
  */
 export function useMitigationEvents(onAutoCompleted?: (evt: MitigationAutoCompleted) => void) {
   const qc = useQueryClient();
+  const { t } = useI18n();
 
   useEffect(() => {
     realtime.start();
@@ -44,7 +46,7 @@ export function useMitigationEvents(onAutoCompleted?: (evt: MitigationAutoComple
       if (event.type !== 'mitigation.auto_completed') return;
 
       qc.invalidateQueries({ queryKey: ['mitigations'] });
-      toast.success('Mitigation détectée par le scanner');
+      toast.success(t('mitigations.detectedByScanner'));
 
       if (onAutoCompleted) {
         const payload = event.payload ?? {};
@@ -55,5 +57,5 @@ export function useMitigationEvents(onAutoCompleted?: (evt: MitigationAutoComple
         });
       }
     });
-  }, [qc, onAutoCompleted]);
+  }, [qc, onAutoCompleted, t]);
 }

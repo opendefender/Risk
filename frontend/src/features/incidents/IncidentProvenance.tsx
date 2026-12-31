@@ -98,7 +98,7 @@ export function OriginChip({ incident }: { incident: Incident }) {
     <span
       title={
         incident.origin_rule_name
-          ? `${lang === 'fr' ? 'Règle' : 'Rule'}: ${incident.origin_rule_name}`
+          ? `${lang === 'fr' ? 'Règle :' : 'Rule:'} ${incident.origin_rule_name}`
           : undefined
       }
       className="h-5 px-1.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1"

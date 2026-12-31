@@ -432,7 +432,7 @@ function Footer({
           data-testid="risk-transition-hint"
         >
           {acceptReason && closeReason && acceptReason !== closeReason
-            ? `${t('riskRegister.drawer.accept')} : ${acceptReason} · ${t('riskRegister.drawer.closeRisk')} : ${closeReason}`
+            ? `${t('riskRegister.drawer.accept')}${t('common.colon')} ${acceptReason} · ${t('riskRegister.drawer.closeRisk')}${t('common.colon')} ${closeReason}`
             : (acceptReason ?? closeReason)}
         </p>
       )}

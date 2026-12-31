@@ -68,6 +68,8 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { UserPicker } from '../../shared/UserPicker';
 import { permissionLabel } from '../rbac/access';
 import { useRbacCatalog } from '../rbac/useRbac';
+import type { LocaleCode } from '../../i18n/locales';
+import { auditActionLabel, auditEntityLabel, auditSentence } from './auditLabels';
 
 type Tab = 'audit' | 'approvals' | 'delegations' | 'workflows';
 
@@ -108,49 +110,8 @@ const ACTION_COLOR: Record<AuditAction, string> = {
   transfer: 'var(--warning)',
 };
 
-const ACTION_LABEL: Record<AuditAction, [string, string]> = {
-  create: ['Création', 'Created'],
-  update: ['Modification', 'Updated'],
-  delete: ['Suppression', 'Deleted'],
-  submit: ['Soumission', 'Submitted'],
-  approve: ['Approbation', 'Approved'],
-  reject: ['Refus', 'Rejected'],
-  delegate: ['Délégation', 'Delegated'],
-  revoke: ['Révocation', 'Revoked'],
-  login: ['Connexion', 'Signed in'],
-  export: ['Export', 'Exported'],
-  transfer: ['Transfert', 'Transferred'],
-};
-
-const ENTITY_LABEL: Record<string, [string, string]> = {
-  asset: ['Actif', 'Asset'],
-  risk: ['Risque', 'Risk'],
-  risk_acceptance: ['Acceptation de risque', 'Risk acceptance'],
-  compliance_control: ['Contrôle', 'Control'],
-  delegation: ['Délégation', 'Delegation'],
-  approval_request: ['Demande d’approbation', 'Approval request'],
-  audit_events: ['Piste d’audit', 'Audit trail'],
-  evidence: ['Preuve', 'Evidence'],
-  vendor: ['Fournisseur', 'Vendor'],
-  incident: ['Incident', 'Incident'],
-  user: ['Utilisateur', 'User'],
-  role: ['Rôle', 'Role'],
-  setup: ['Installation', 'Setup'],
-  organization_member: ['Membre', 'Member'],
-  pat: ['Jeton API', 'API token'],
-  preview: ['Aperçu', 'Preview'],
-  report_job: ['Rapport', 'Report'],
-  scanner_config: ['Configuration de scan', 'Scan configuration'],
-};
-/** A code with no label is at least spaced out. */
-const entityLabel = (code: string, lang: string) =>
-  ENTITY_LABEL[code]?.[lang === 'fr' ? 0 : 1] ?? code.replace(/_/g, ' ');
-const actionLabel = (a: AuditAction, lang: string) => ACTION_LABEL[a]?.[lang === 'fr' ? 0 : 1] ?? a;
-/** The recorded sentence, or one made from its two labels. */
-const eventTitle = (e: AuditEvent, lang: string) =>
-  e.summary && !e.summary.startsWith(`${e.action} ${e.entity_type}`)
-    ? e.summary
-    : `${actionLabel(e.action, lang)} · ${entityLabel(e.entity_type, lang)}`;
+const eventTitle = (e: AuditEvent, lang: LocaleCode) =>
+  auditSentence({ summary: e.summary, action: e.action, entityType: e.entity_type }, lang);
 
 const STATUS_COLOR: Record<string, string> = {
   pending: 'var(--warning)',
@@ -309,7 +270,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         single: true,
         options: AUDIT_ACTIONS.map((a) => ({
           value: a,
-          label: actionLabel(a, lang),
+          label: auditActionLabel(a, lang),
           color: ACTION_COLOR[a],
         })),
       },
@@ -317,7 +278,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         key: 'entity_type',
         label: tr('Entité', 'Entity'),
         single: true,
-        options: AUDIT_ENTITIES.map((e) => ({ value: e, label: entityLabel(e, lang) })),
+        options: AUDIT_ENTITIES.map((e) => ({ value: e, label: auditEntityLabel(e, lang) })),
       },
     ],
     [lang],
@@ -335,7 +296,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
             className="text-[11px] font-medium px-2 py-0.5 rounded-md"
             style={{ color: 'var(--fg-inverse)', background: ACTION_COLOR[e.action] }}
           >
-            {actionLabel(e.action, lang)}
+            {auditActionLabel(e.action, lang)}
           </span>
         ),
       },
@@ -354,7 +315,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         exportValue: (e) => e.entity_type,
         render: (e) => (
           <span className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
-            {entityLabel(e.entity_type, lang)}
+            {auditEntityLabel(e.entity_type, lang)}
           </span>
         ),
       },
@@ -489,7 +450,7 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
       onClose={onClose}
       size="lg"
       title={eventTitle(e, lang)}
-      subtitle={`${entityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
+      subtitle={`${auditEntityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
       closeLabel={tr('Fermer', 'Close')}
     >
       {e.ip_address && (

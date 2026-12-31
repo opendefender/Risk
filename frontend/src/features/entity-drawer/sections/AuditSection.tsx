@@ -14,8 +14,10 @@
 import { ErrorState, PermissionDenied, SkeletonRows, AuditEntry } from '../../../shared/ds';
 import { EmptyState } from '../../../shared/EmptyState';
 import { isEntityError } from '../entityService';
-import { formatDate, shortId } from './SummarySection';
+import { shortId } from './SummarySection';
 import { useUIStrings } from '../../../shared/uiStrings';
+import { useI18n, usePreferredDate } from '../../../hooks/useI18n';
+import { auditSentence } from '../../governance/auditLabels';
 import type { AuditRecord } from '../types';
 
 interface Props {
@@ -28,6 +30,8 @@ interface Props {
 
 export function AuditSection({ records, total, isLoading, error, onRetry }: Props) {
   const L = useUIStrings();
+  const { t, locale } = useI18n();
+  const when = usePreferredDate();
   if (isLoading) return <SkeletonRows rows={5} />;
 
   if (error) {
@@ -36,7 +40,10 @@ export function AuditSection({ records, total, isLoading, error, onRetry }: Prop
     // never work.
     if (isEntityError(error) && error.status === 403) {
       return (
-        <PermissionDenied resource="the audit trail" requiredPermission="governance:audit:read" />
+        <PermissionDenied
+          resource={t('entityDrawer.auditTrail')}
+          requiredPermission="governance:audit:read"
+        />
       );
     }
     return (
@@ -53,8 +60,8 @@ export function AuditSection({ records, total, isLoading, error, onRetry }: Prop
     return (
       <EmptyState
         variant="first-use"
-        title="No audit records"
-        description="Every change made through the application is recorded here, with the actor, the request and the before/after values."
+        title={t('entityDrawer.auditEmpty')}
+        description={t('entityDrawer.auditEmptyBody')}
       />
     );
   }
@@ -62,16 +69,16 @@ export function AuditSection({ records, total, isLoading, error, onRetry }: Prop
   return (
     <div className="flex flex-col gap-2">
       <p className="text-2xs text-fg-muted">
-        {total} record{total === 1 ? '' : 's'}
-        {records.length < total ? ` · showing the most recent ${records.length}` : ''}
+        {t('entityDrawer.records', { count: total })}
+        {records.length < total ? ` · ${t('entityDrawer.latest', { count: records.length })}` : ''}
       </p>
       <div>
         {records.map((r) => (
           <AuditEntry
             key={r.id}
-            actor={r.actor_email || shortId(r.actor_id) || 'System'}
-            action={r.summary || r.action}
-            timestamp={formatDate(r.created_at)}
+            actor={r.actor_email || shortId(r.actor_id) || t('entityDrawer.system')}
+            action={auditSentence({ summary: r.summary, action: r.action }, locale)}
+            timestamp={when.dateTime(r.created_at)}
             isoTimestamp={r.created_at}
             detail={<AuditDetail record={r} />}
           />

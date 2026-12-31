@@ -12,6 +12,7 @@
 // functional that is not: an action the API would refuse is disabled here for
 // the same reason, read from the same fields.
 
+import { auditSentence } from '../governance/auditLabels';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -837,7 +838,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
 
 /* ------------------------------------------------------------------- history */
 
-function AccessHistory({ tr }: { tr: Tr; lang: LocaleCode }) {
+function AccessHistory({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
   const when = usePreferredDate();
   const { data, isLoading, isError, refetch } = useMembershipAudit(100);
 
@@ -889,7 +890,12 @@ function AccessHistory({ tr }: { tr: Tr; lang: LocaleCode }) {
               {e.entity_type === 'invitation' ? <Mail size={14} /> : <Users size={14} />}
             </span>
             <div className="flex-1 min-w-0">
-              <div className="text-[13px] text-ink">{e.summary}</div>
+              <div className="text-[13px] text-ink">
+                {auditSentence(
+                  { summary: e.summary, action: e.action, entityType: e.entity_type },
+                  lang,
+                )}
+              </div>
               <div className="text-[11.5px] text-ink-muted mt-0.5">
                 {/* An event with no actor is a self-registration, recorded
                     before any session existed. Saying "System" is honest;

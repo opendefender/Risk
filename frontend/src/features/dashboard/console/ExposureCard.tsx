@@ -133,7 +133,7 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
         {buckets.map((b) => (
           <span
             key={b.key}
-            title={`${t(`dashboard.band.${b.key}`)} : ${millions(b.value, locale)} M`}
+            title={`${t(`dashboard.band.${b.key}`)}${t('common.colon')} ${millions(b.value, locale)} M`}
             style={{ flex: Math.max(b.value, 1), background: b.color }}
           />
         ))}

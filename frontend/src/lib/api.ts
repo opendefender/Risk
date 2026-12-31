@@ -67,6 +67,10 @@ api.interceptors.request.use((config) => {
     }
   }
 
+  // The language the user chose in the interface, not the browser's: the server
+  // words its messages in it (#1980).
+  config.headers['Accept-Language'] = useUIStore.getState().lang;
+
   // A FormData body must not carry the instance's JSON content type: axios
   // would then serialise the form to JSON, where a File becomes `{}` and its
   // bytes are lost (#1924). Without the header the browser writes
