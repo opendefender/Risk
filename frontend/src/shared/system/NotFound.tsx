@@ -16,8 +16,8 @@ export function NotFound() {
       code="404"
       title={tr('Page introuvable', 'Page not found')}
       message={tr(
-        "Cette page n'existe pas ou a été déplacée. Vérifiez l'adresse, ou revenez à un point connu.",
-        "This page doesn't exist or has moved. Check the address, or head back to a known spot.",
+        "Cette page n'existe pas ou a été déplacée. Vérifiez l'adresse, ou revenez au tableau de bord.",
+        "This page doesn't exist or has moved. Check the address, or go back to the dashboard.",
       )}
       actions={
         <>

@@ -207,7 +207,7 @@ describe('#1111 — the risk drawer reads the organisation currency', () => {
     expect(await screen.findByTestId('fin-drawer-band-locked')).toHaveTextContent(
       'ALE = SLE × ARO',
     );
-    expect(screen.getByRole('button', { name: 'Débloquer avec le plan Pro' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Passer au plan Pro' })).toBeInTheDocument();
     expect(screen.queryByTestId('fin-drawer-band')).not.toBeInTheDocument();
     expect(norm(screen.getByTestId('fin-drawer-ale').textContent)).toBe('7 622 €');
   });

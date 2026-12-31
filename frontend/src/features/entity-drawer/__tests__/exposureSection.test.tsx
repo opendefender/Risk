@@ -173,7 +173,7 @@ describe('#937 — asset exposure section', () => {
     expect(digest).toHaveTextContent('1 vulnérabilité exploitée activement');
     expect(digest).toHaveTextContent('1 correctif en retard');
     expect(digest).not.toHaveTextContent('risque lié');
-    expect(digest).toHaveTextContent('CVE-2025-55241 — Élévation de privilèges Entra ID');
+    expect(digest).toHaveTextContent('CVE-2025-55241 · Élévation de privilèges Entra ID');
     fireEvent.click(screen.getByRole('button', { name: "Voir l'analyse" }));
     expect(onMore).toHaveBeenCalled();
   });

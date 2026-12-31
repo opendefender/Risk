@@ -25,6 +25,6 @@ export function windowSummary(minutes: number, tr: Tr): string {
           : tr(`toutes les ${minutes} minutes`, `every ${minutes} minutes`);
   return tr(
     `Au plus un e-mail par élément et par personne ${span}. Le premier part tout de suite ; les changements suivants arrivent ensemble, dans un récapitulatif, à la fin de la période.`,
-    `At most one e-mail per item and per person ${span}. The first goes out at once; the changes that follow arrive together, in one digest, when the period ends.`,
+    `At most one email per item and per person ${span}. The first goes out at once; the changes that follow arrive together, in one digest, when the period ends.`,
   );
 }

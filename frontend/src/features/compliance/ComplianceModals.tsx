@@ -258,7 +258,16 @@ export function CreateFrameworkDialog({
           onClose();
         },
         onError: (err) =>
-          toast.error(createErrMsg(err, tr('Création échouée', 'Creation failed'), lang)),
+          toast.error(
+            createErrMsg(
+              err,
+              tr(
+                'Le référentiel n’a pas pu être créé. Réessayez.',
+                'The framework could not be created. Try again.',
+              ),
+              lang,
+            ),
+          ),
       },
     );
   };
@@ -349,7 +358,16 @@ export function CreateControlDialog({
           toast.success(tr('Contrôle ajouté', 'Control added'));
           onClose();
         },
-        onError: (err) => toast.error(errMsg(err, tr('Ajout échoué', 'Failed to add control'))),
+        onError: (err) =>
+          toast.error(
+            errMsg(
+              err,
+              tr(
+                'Le contrôle n’a pas pu être ajouté. Réessayez.',
+                'The control could not be added. Try again.',
+              ),
+            ),
+          ),
       },
     );
   };

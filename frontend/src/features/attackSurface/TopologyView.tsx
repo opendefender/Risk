@@ -259,7 +259,7 @@ export default function TopologyView() {
       ),
       background: resolveColor('var(--surface-1)', root),
       ink: resolveColor('var(--fg-primary)', root),
-      title: `${t('topology.title')} — ${st.nodes.length}`,
+      title: `${t('topology.title')} (${st.nodes.length})`,
       bands: layers?.bands.map((b) => ({ y: b.top, label: t(`topology.layer.${b.layer}`) })),
     };
     setExporting(true);
@@ -267,8 +267,8 @@ export default function TopologyView() {
       if (format === 'svg') downloadSvg(st, opts);
       else await downloadPng(st, opts);
       toast.success(t('topology.exported', { format: format.toUpperCase() }));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('topology.exportFailed'));
+    } catch {
+      toast.error(t('topology.exportFailed'));
     } finally {
       setExporting(false);
     }

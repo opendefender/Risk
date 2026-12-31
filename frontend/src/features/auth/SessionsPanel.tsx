@@ -38,14 +38,14 @@ const copyFor = (lang: LocaleCode) =>
           'Could not load your sessions. Refresh the page, or contact an administrator if it persists.',
         revoked: 'Device signed out.',
         revokedMany: (n: number) => `${n} device${n === 1 ? '' : 's'} signed out.`,
-        revokeFailed: 'Could not sign that device out. Try again in a moment.',
+        revokeFailed: 'Could not sign out. Sessions may still be active. Try again in a moment.',
         confirmTitle: 'Sign this device out?',
         confirmBody:
           'That device will have to sign in again. Anything it was doing is interrupted immediately.',
         confirmAllTitle: 'Sign out every other device?',
         confirmAllBody:
           'Every device except this one is signed out immediately. Use this if you think someone else has access to your account.',
-        alternative: 'Change your password instead — that also ends every session.',
+        alternative: 'Change your password instead. That also ends every session.',
         device: 'Device',
         ipAddress: 'IP address',
         unknown: 'unknown',
@@ -66,14 +66,15 @@ const copyFor = (lang: LocaleCode) =>
         revoked: 'Appareil déconnecté.',
         revokedMany: (n: number) =>
           `${n} appareil${n === 1 ? '' : 's'} déconnecté${n === 1 ? '' : 's'}.`,
-        revokeFailed: 'Impossible de déconnecter cet appareil. Réessayez dans un instant.',
+        revokeFailed:
+          'La déconnexion a échoué. Des sessions sont peut-être encore actives. Réessayez dans un instant.',
         confirmTitle: 'Déconnecter cet appareil ?',
         confirmBody:
           'Cet appareil devra se reconnecter. Tout travail en cours y est interrompu immédiatement.',
         confirmAllTitle: 'Déconnecter tous les autres appareils ?',
         confirmAllBody:
           'Tous les appareils sauf celui-ci sont déconnectés immédiatement. Utilisez ceci si vous pensez que quelqu’un d’autre accède à votre compte.',
-        alternative: 'Changer votre mot de passe — cela met aussi fin à toutes les sessions.',
+        alternative: 'Changer votre mot de passe. Cela met aussi fin à toutes les sessions.',
         device: 'Appareil',
         ipAddress: 'Adresse IP',
         unknown: 'inconnue',

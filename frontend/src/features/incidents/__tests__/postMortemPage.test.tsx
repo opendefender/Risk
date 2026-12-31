@@ -287,7 +287,7 @@ describe('PostMortemPage (#1941)', () => {
     expect(screen.queryByTestId('pm-autosave')).toBeNull();
     // The converted action says which risk its plan hangs off.
     expect(
-      await screen.findByText(/Suivi comme plan de mitigation — Perte des sauvegardes/),
+      await screen.findByText(/Suivi comme plan de mitigation · Perte des sauvegardes/),
     ).toBeInTheDocument();
     expect(pmPuts()).toHaveLength(0);
   });

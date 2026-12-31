@@ -101,7 +101,7 @@ export function OfflineBanner() {
             : tr('Connexion instable', 'Unstable connection')}
           {shown.pausedCount > 0 && (
             <>
-              {' — '}
+              {', '}
               {tr(
                 `${shown.pausedCount} modification(s) en attente d'envoi`,
                 `${shown.pausedCount} change(s) waiting to sync`,
@@ -109,7 +109,7 @@ export function OfflineBanner() {
             </>
           )}
           {shown.offline && shown.pausedCount === 0 && (
-            <> — {tr('vos données restent consultables', 'your data stays viewable')}</>
+            <>. {tr('Vos données restent consultables', 'Your data stays viewable')}</>
           )}
         </span>
       </div>

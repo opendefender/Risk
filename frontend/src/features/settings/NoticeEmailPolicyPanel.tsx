@@ -1,7 +1,7 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// #997 — Settings › Notifications › "E-mails d'avis".
+// #997 — Settings › Notifications › "E-mails de notification".
 //
 // How long notice e-mails about one item are grouped, for the whole
 // organization. The first e-mail goes out at once; the changes that follow
@@ -35,10 +35,10 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
     return (
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
         <ErrorState
-          title={tr('Réglage des e-mails indisponible', 'E-mail setting unavailable')}
+          title={tr('Réglage des e-mails indisponible', 'Email setting unavailable')}
           description={tr(
-            "Impossible de lire le réglage de l'organisation. Réessayez ; si le problème persiste, contactez un administrateur.",
-            "Could not read the organization's setting. Retry; if it persists, contact an administrator.",
+            "Impossible de lire le réglage de l'organisation. Si le problème persiste, contactez un administrateur.",
+            "Could not read the organization's setting. If it keeps happening, contact an administrator.",
           )}
           onRetry={() => void refetch()}
           retryLabel={tr('Réessayer', 'Retry')}
@@ -57,7 +57,13 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
   const choose = (minutes: number) => {
     const parsed = schema.safeParse(minutes);
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? tr('Valeur refusée.', 'Value refused.'));
+      toast.error(
+        parsed.error.issues[0]?.message ??
+          tr(
+            'Cette valeur n’est pas acceptée. Choisissez une des durées proposées.',
+            'This value is not accepted. Pick one of the offered durations.',
+          ),
+      );
       return;
     }
     if (parsed.data === policy.window_minutes || save.isPending) return;
@@ -77,7 +83,7 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
     <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
       <div className="flex flex-wrap items-center gap-2 mb-1.5">
         <h2 className="text-[15px] font-medium text-ink m-0">
-          {tr("E-mails d'avis", 'Notice e-mails')}
+          {tr('E-mails de notification', 'Notification emails')}
         </h2>
         <span
           className="text-[11px] font-medium px-2 py-0.5 rounded-full text-ink-soft"
@@ -90,8 +96,8 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
       </div>
       <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
         {tr(
-          "Les affectations, échéances, validations et changements d'état peuvent envoyer un e-mail. Pour éviter qu'une série de changements sur un même élément n'en envoie autant, ils sont regroupés. Un e-mail en file n'est jamais abandonné, et la cloche reste immédiate.",
-          'Assignments, deadlines, validations and state changes can send an e-mail. So that a run of changes to one item does not send as many, they are grouped. A queued e-mail is never dropped, and the bell stays immediate.',
+          "Les affectations, échéances, validations et changements d'état peuvent envoyer un e-mail. Pour éviter qu'une série de changements sur un même élément n'en envoie autant, ils sont regroupés. Un e-mail en attente n'est jamais abandonné, et la notification dans l'application reste immédiate.",
+          'Assignments, deadlines, validations and state changes can send an email. So that a run of changes to one item does not send as many, they are grouped. A queued email is never dropped, and the in-app notification stays immediate.',
         )}
       </p>
 
@@ -152,7 +158,7 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
       <p className="text-[12px] text-ink-muted leading-relaxed mt-2 mb-0">
         {tr(
           'Dans de rares cas, si le serveur redémarre au moment même de l’envoi, un e-mail peut arriver deux fois : il est renvoyé plutôt que perdu.',
-          'In rare cases, if the server restarts at the very moment of sending, an e-mail can arrive twice: it is sent again rather than lost.',
+          'In rare cases, if the server restarts at the very moment of sending, an email can arrive twice: it is sent again rather than lost.',
         )}
       </p>
       {!canEdit && (
