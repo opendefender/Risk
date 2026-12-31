@@ -142,6 +142,9 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
       const payload = {
         ...data,
         tags: data.tags,
+        // An empty list unlinks every asset, so a risk read without its assets
+        // must not send one unless some were picked.
+        asset_ids: risk.assets || data.asset_ids?.length ? data.asset_ids : undefined,
       };
       const saved = await updateRisk(risk.id, payload);
       toast.success(t('risks.updated'), {

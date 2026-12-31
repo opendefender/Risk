@@ -772,7 +772,8 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 	}
 
 	var assetIDs []uuid.UUID
-	if len(input.AssetIDs) > 0 {
+	// [] unlinks every asset; only an absent list leaves the links alone (#1976).
+	if input.AssetIDs != nil {
 		if assetIDs, err = parseAssetIDs(input.AssetIDs); err != nil {
 			return c.Status(400).JSON(fiber.Map{"error": "validation_failed", "details": err.Error()})
 		}
