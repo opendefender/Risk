@@ -10,6 +10,9 @@ plain wording, error messages, dashes and the banned words.
 - One idea per sentence, in the words people use. Name the thing and the action.
 - Explain an acronym the first time a screen shows it, or use the full words.
 - Cut slogans, abstractions and sentences that comment on the product.
+- State the fact and stop. No aphorism ("A review with no corrective action is a
+  story, not a review"), no "X, not Y" for effect, no "successfully", no greeting
+  from the assistant, no "ready-made" or "at the heart of".
 - Regulatory wording, frozen formulas and the glossary terms keep their wording.
 - Never drop a fact, a warning or a limit, and never promise more than the code does.
 
@@ -44,7 +47,10 @@ code parses. Anything else needs a written reason in the allowlist.
 
 Hyphens follow the dictionary. French ones are spelling (`peut-être`,
 `connectez-vous`) and stay. In English, write the closed form when it exists
-(`resend`, `reanalyse`) and drop the hyphen when the phrase is as clear without it.
+(`resend`, `reanalyse`) and drop the hyphen when the phrase is as clear without it:
+`exposed to the internet` for `internet-exposed`, `automatic mitigations` for
+`auto-mitigations`. The same goes for French prefixes: `prérempli`, `réanalyser`,
+`créé automatiquement` for `auto-créé`.
 
 ### Before and after, English
 

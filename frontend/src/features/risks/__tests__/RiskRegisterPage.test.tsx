@@ -545,6 +545,23 @@ describe('the three states', () => {
     window.removeEventListener('openrisk:new-risk', open);
   });
 
+  // #1333: one button per screen carries the accent fill, the header's.
+  it.each([
+    ['with risks', false],
+    ['when empty', true],
+  ])('has a single accent-filled button %s', async (_, empty) => {
+    if (empty) rows = [];
+    const { container } = renderPage();
+    if (empty) await screen.findByText('Aucun risque pour le moment');
+    else await screen.findByText('Compromission de la messagerie');
+    const filled = [...container.querySelectorAll('button')].filter((b) =>
+      /(^|\s)bg-accent-solid(\s|$)|--accent-solid/.test(
+        `${b.className} ${b.getAttribute('style') ?? ''}`,
+      ),
+    );
+    expect(filled).toEqual([screen.getByTestId('risk-new')]);
+  });
+
   it.each([
     ['risk-empty-model', true],
     ['risk-from-model', false],
@@ -1159,7 +1176,7 @@ describe('round-1 review and live-pass fixes', () => {
     const tab = screen.getByTestId('risk-tab-hot');
     await waitFor(() => expect(within(tab).getByText('2')).toBeInTheDocument());
     const count = within(tab).getByText('2');
-    expect(count.className).toMatch(/mono/);
+    expect(count.className).toMatch(/tabular-nums/);
     expect(count.className).not.toMatch(/rounded-full/);
   });
 

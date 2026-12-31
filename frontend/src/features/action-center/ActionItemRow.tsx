@@ -33,7 +33,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
     <li
       data-testid="action-center-item"
       data-action-type={item.type}
-      className="flex items-center gap-3.5 px-4 py-3.5 border-b border-border-subtle last:border-b-0"
+      className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-4 py-3.5 sm:flex-nowrap border-b border-border-subtle last:border-b-0"
     >
       <span
         aria-hidden="true"
@@ -42,8 +42,10 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
         {createElement(iconFor(item.type), { size: 16, strokeWidth: 1.75 })}
       </span>
 
-      <span className="flex-1 min-w-0">
-        <span className="block text-[13.5px] font-semibold text-ink truncate">{item.title}</span>
+      <span className="flex-[1_1_70%] min-w-0 sm:flex-1">
+        <span className="block text-[13.5px] font-medium text-ink line-clamp-2 sm:line-clamp-1">
+          {item.title}
+        </span>
         <span className="block text-[12px] text-ink-muted mt-0.5 truncate">
           {actionFacts(item, t)}
         </span>
@@ -55,7 +57,7 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
         to={href}
         data-testid="action-center-open"
         aria-label={`${cta}: ${item.title}`}
-        className="h-8 px-3 rounded-[9px] border border-border-control bg-surface-2 text-ink text-[12.5px] font-semibold flex items-center whitespace-nowrap hover:bg-surface-3 transition-colors"
+        className="ml-[48px] h-8 px-3 rounded-full border border-border-control sm:ml-0 bg-surface-2 text-ink text-[12.5px] font-medium flex items-center whitespace-nowrap hover:bg-surface-3 transition-colors"
       >
         {cta}
       </Link>
@@ -67,13 +69,13 @@ export function ActionItemRow({ item, href, onDone }: ActionItemRowProps) {
           data-testid="action-center-done"
           aria-label={`${t('actionCenter.done')}: ${item.title}`}
           title={t('actionCenter.done')}
-          className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-muted hover:bg-success-surface hover:text-success-text transition-colors shrink-0"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-success-surface hover:text-success-text transition-colors shrink-0"
         >
           <Check size={16} strokeWidth={2} />
         </button>
       ) : (
         // Keeps the verbs aligned in a column whether or not a row has a tick.
-        <span aria-hidden="true" className="w-8 shrink-0" />
+        <span aria-hidden="true" className="hidden w-8 shrink-0 sm:block" />
       )}
     </li>
   );

@@ -217,7 +217,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
 
   return (
     <section aria-labelledby="score-working-title" data-testid="score-working">
-      <h3 id="score-working-title" className="text-[13px] font-semibold text-ink mb-2">
+      <h3 id="score-working-title" className="text-[13px] font-medium text-ink mb-2">
         {tr('Le calcul du score P×I×C', 'How the P×I×C score is calculated')}
       </h3>
 
@@ -234,7 +234,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         ))}
         <span className="mx-2.5 text-ink-muted">=</span>
         <span
-          className="text-[22px] font-bold"
+          className="text-[22px] font-medium"
           style={{ color: band ? critColor[band] : 'var(--fg-primary)' }}
         >
           {/* One decimal, the precision the score carries everywhere else, so the
@@ -267,7 +267,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         </div>
       )}
 
-      <h3 className="text-[13px] font-semibold text-ink mt-5 mb-1">
+      <h3 className="text-[13px] font-medium text-ink mt-5 mb-1">
         {tr('D’où vient chaque terme', 'Where each term comes from')}
       </h3>
       {!data.sources_visible && (

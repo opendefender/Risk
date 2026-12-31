@@ -125,14 +125,16 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 &
 
 /**
  * Places labels without overlapping each other or another node (#907): each
- * label tries the right of its node, then the left, above and below, in
- * priority order. A label with nowhere to go is dropped, unless it must show
- * (hovered, selected), in which case it takes the right and may overlap.
+ * label tries the right of its node, the left, above, below, then the corners, in
+ * priority order; `first: 'below'` tries that side before. A label with nowhere to go is dropped, unless it must show
+ * (hovered, selected), in which case it takes the first side and may overlap.
  */
 export function placeLabels(
   labels: readonly LabelCandidate[],
   nodes: readonly { x: number; y: number; r: number }[],
   gap = 4,
+  first: 'right' | 'below' = 'right',
+  frame?: { w: number; h: number },
 ): PlacedLabel[] {
   const taken: Box[] = nodes.map((n) => ({
     x0: n.x - n.r,
@@ -160,14 +162,33 @@ export function placeLabels(
         y1: l.y + l.r + gap + h,
       },
     ];
+    if (first === 'below') spots.unshift(...spots.splice(3, 1));
+    // Then the corners, then a step further out.
+    const corner = l.r * 0.7;
+    const spot = (x0: number, y0: number): Box => ({ x0, y0, x1: x0 + l.width, y1: y0 + h });
+    spots.push(
+      spot(l.x + corner + gap, l.y + corner),
+      spot(l.x - corner - gap - l.width, l.y + corner),
+      spot(l.x + corner + gap, l.y - corner - h),
+      spot(l.x - corner - gap - l.width, l.y - corner - h),
+      // Lined up with one edge of the node, for a node near the frame.
+      spot(l.x - l.r, l.y + l.r + gap),
+      spot(l.x + l.r - l.width, l.y + l.r + gap),
+      spot(l.x - l.r, l.y - l.r - gap - h),
+      spot(l.x + l.r - l.width, l.y - l.r - gap - h),
+      spot(l.x - l.width / 2, l.y + l.r + gap + h),
+      spot(l.x - l.width / 2, l.y - l.r - gap - h * 2),
+    );
+    const inside = (b: Box) =>
+      !frame || (b.x0 >= 4 && b.y0 >= 4 && b.x1 <= frame.w - 4 && b.y1 <= frame.h - 4);
     // Its own node does not block it.
     const own = (b: Box) =>
       b.x0 === l.x - l.r && b.y0 === l.y - l.r && b.x1 === l.x + l.r && b.y1 === l.y + l.r;
-    const free = spots.find((s) => !taken.some((b) => !own(b) && overlaps(s, b)));
-    const spot = free ?? (l.mustShow ? spots[0] : undefined);
-    if (!spot) continue;
-    taken.push(spot);
-    out.push({ id: l.id, x: spot.x0, y: spot.y1 - h * 0.22 });
+    const free = spots.find((s) => inside(s) && !taken.some((b) => !own(b) && overlaps(s, b)));
+    const chosen = free ?? (l.mustShow ? (spots.find(inside) ?? spots[0]) : undefined);
+    if (!chosen) continue;
+    taken.push(chosen);
+    out.push({ id: l.id, x: chosen.x0, y: chosen.y1 - h * 0.22 });
   }
   return out;
 }

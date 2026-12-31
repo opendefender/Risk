@@ -23,11 +23,13 @@ import { MFAEnrollmentDialog } from '../auth/MFAEnrollmentDialog';
 import { MFADisableDialog } from '../auth/MFADisableDialog';
 import { MFABackupCodesDialog } from '../auth/MFABackupCodesDialog';
 import { useI18n } from '../../hooks/useI18n';
+import { useRbacCatalog } from '../rbac/useRbac';
 
 export function MFAPolicyPanel() {
+  const { data: catalog } = useRbacCatalog();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dayCount = (n: number) => t('common.days', { count: n });
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canEdit = hasPermission('*');
@@ -75,8 +77,11 @@ export function MFAPolicyPanel() {
     parsed <= policy.max_days;
   const dirty = touched && String(policy.grace_days) !== days.trim();
   const roles = [
-    ...(policy.privileged_org_roles ?? []),
-    ...(policy.privileged_business_roles ?? []),
+    ...(policy.privileged_org_roles ?? []).map((r) => t(`common.orgRole.${r}`)),
+    ...(policy.privileged_business_roles ?? []).map((key) => {
+      const role = catalog?.business_roles.find((r) => r.key === key);
+      return role ? (locale === 'fr' ? role.label_fr : role.label_en) : key;
+    }),
   ];
 
   const submit = (e: React.FormEvent) => {
@@ -99,19 +104,19 @@ export function MFAPolicyPanel() {
 
   return (
     <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-      <div className="text-[15px] font-semibold text-ink mb-1.5">
+      <div className="text-[15px] font-medium text-ink mb-1.5">
         {tr('Politique MFA', 'MFA policy')}
       </div>
       <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
         {tr(
-          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, le serveur bloque leur accès jusqu'à l'activation, dans l'application comme par l'API.",
-          'Privileged accounts get a set time to enable two-factor authentication. After that, the server blocks their access until they do, both in the application and through the API.',
+          "Les comptes privilégiés disposent d'un délai pour activer l'authentification à deux facteurs. Passé ce délai, l'accès est bloqué jusqu'à l'activation, dans l'application comme par l'API.",
+          'Privileged accounts get a window to enable two-factor authentication. After it expires, access is blocked until they enroll, in the app and through the API alike.',
         )}
       </p>
 
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+          <span className="text-[11px] font-medium text-ink-muted">
             {tr('Exiger le MFA après', 'Require MFA after')}
           </span>
           <div className="flex items-center gap-2">
@@ -139,7 +144,7 @@ export function MFAPolicyPanel() {
           <button
             type="submit"
             disabled={!valid || !dirty || save.isPending}
-            className="h-10 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
+            className="h-10 px-4 rounded-full text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition disabled:opacity-50"
             style={{
               border: 'none',
               background: 'var(--accent-solid)',
@@ -178,8 +183,8 @@ export function MFAPolicyPanel() {
                 {tr('Comptes concernés : ', 'Affected accounts: ')}
                 <span className="text-ink font-medium">{roles.join(', ')}</span>
                 {tr(
-                  '. Les autres membres reçoivent une recommandation, jamais un blocage.',
-                  '. Other members get a recommendation, never a block.',
+                  '. Pour les autres membres, le MFA est seulement recommandé.',
+                  '. For other members, MFA is only recommended.',
                 )}
               </div>
             )}
@@ -227,7 +232,7 @@ export function MFAAccountPanel() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="text-[13px] font-semibold"
+            className="text-[13px] font-medium"
             style={{ color: 'var(--accent-500)' }}
           >
             {tr('Réessayer', 'Retry')}
@@ -248,7 +253,7 @@ export function MFAAccountPanel() {
             <button
               type="button"
               onClick={() => setRegenerating(true)}
-              className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-ink transition-colors"
+              className="h-9 px-4 rounded-full text-[13px] font-medium text-ink transition-colors"
               style={{ border: '1px solid var(--border-strong)' }}
               data-testid="mfa-regenerate-open"
             >
@@ -267,7 +272,7 @@ export function MFAAccountPanel() {
               <button
                 type="button"
                 onClick={() => setDisabling(true)}
-                className="h-9 px-4 rounded-[10px] text-[13px] font-semibold transition-colors"
+                className="h-9 px-4 rounded-full text-[13px] font-medium transition-colors"
                 style={{ border: '1px solid var(--border-strong)', color: 'var(--critical)' }}
                 data-testid="mfa-disable-open"
               >
@@ -289,7 +294,7 @@ export function MFAAccountPanel() {
         <button
           type="button"
           onClick={() => setEnrolling(true)}
-          className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary transition-all"
+          className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary transition"
           style={{ border: 'none', background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {tr('Activer le MFA', 'Enable MFA')}
@@ -300,7 +305,7 @@ export function MFAAccountPanel() {
 
   return (
     <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-      <div className="text-[15px] font-semibold text-ink mb-3">
+      <div className="text-[15px] font-medium text-ink mb-3">
         {tr('Votre authentification', 'Your authentication')}
       </div>
       {body()}

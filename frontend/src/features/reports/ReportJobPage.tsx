@@ -97,7 +97,7 @@ export function ReportJobPage() {
               <div className="flex-1 min-w-0">
                 {running && (
                   <>
-                    <div className="text-[14px] font-semibold text-ink mb-1">
+                    <div className="text-[14px] font-medium text-ink mb-1">
                       {tr('Génération en cours…', 'Generating…')}
                     </div>
                     <div className="text-[12.5px] text-ink-soft">
@@ -110,7 +110,7 @@ export function ReportJobPage() {
                 )}
                 {done && (
                   <>
-                    <div className="text-[14px] font-semibold text-ink mb-1">
+                    <div className="text-[14px] font-medium text-ink mb-1">
                       {tr('Rapport prêt', 'Report ready')}
                     </div>
                     <div className="text-[12.5px] text-ink-soft">
@@ -123,7 +123,7 @@ export function ReportJobPage() {
                 )}
                 {failed && (
                   <>
-                    <div className="text-[14px] font-semibold text-ink mb-1">
+                    <div className="text-[14px] font-medium text-ink mb-1">
                       {tr('Le rapport n’a pas pu être généré', 'The report could not be generated')}
                     </div>
                     <div className="text-[12.5px] text-ink-soft">
@@ -151,7 +151,7 @@ export function ReportJobPage() {
           <div className="mt-5 flex items-center gap-4">
             <Link
               to="/reports"
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
             >
               <FileText size={14} /> {tr('Tous les rapports', 'All reports')}
             </Link>

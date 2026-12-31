@@ -54,13 +54,13 @@ export function BulkBar<T>({ count, actions, buildScope, onClear, labels }: Bulk
       role="toolbar"
       aria-label={labels.selected(count)}
       data-testid="bulk-bar"
-      className="fixed bottom-6 left-1/2 z-60 glass-strong rounded-[14px] shadow-card-lg px-3.5 py-2.5 flex items-center gap-3 flex-nowrap whitespace-nowrap max-w-[calc(100vw-2rem)] overflow-x-auto"
+      className="fixed bottom-6 left-1/2 z-60 bg-surface-2 border border-border-default rounded-[14px] shadow-card-lg px-3.5 py-2.5 flex items-center gap-3 flex-nowrap whitespace-nowrap max-w-[calc(100vw-2rem)] overflow-x-auto"
       style={{
         transform: 'translateX(-50%)',
         animation: 'or-fadeup var(--dur-slow) var(--ease-out)',
       }}
     >
-      <span className="text-[13px] font-semibold text-ink" data-testid="bulk-count">
+      <span className="text-[13px] font-medium text-ink" data-testid="bulk-count">
         {labels.selected(count)}
       </span>
       <span className="w-px h-5" style={{ background: 'var(--border-strong)' }} />
@@ -86,7 +86,7 @@ export function BulkBar<T>({ count, actions, buildScope, onClear, labels }: Bulk
                 data-testid={`bulk-action-${action.key}`}
               />
               {failed && (
-                <span role="alert" className="text-[12px] font-semibold text-danger-text">
+                <span role="alert" className="text-[12px] font-medium text-danger-text">
                   {labels.failed}
                 </span>
               )}
@@ -100,7 +100,7 @@ export function BulkBar<T>({ count, actions, buildScope, onClear, labels }: Bulk
             onClick={() => run(action)}
             disabled={phase.kind === 'running'}
             data-testid={`bulk-action-${action.key}`}
-            className="h-8 px-3 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="h-8 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
             style={
               failed
                 ? {
@@ -134,7 +134,7 @@ export function BulkBar<T>({ count, actions, buildScope, onClear, labels }: Bulk
         onClick={onClear}
         aria-label={labels.clear}
         data-testid="bulk-clear"
-        className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-ink-muted hover:bg-hover"
+        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-hover"
       >
         <X size={15} />
       </button>

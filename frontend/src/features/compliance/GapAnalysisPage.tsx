@@ -9,12 +9,12 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ChevronRight,
-  ShieldCheck,
+  CircleCheck,
   FileText,
   Filter,
   Wrench,
-  ArrowLeft,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import {
@@ -33,7 +33,7 @@ import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useGapAnalysis } from './useCompliance';
 import { CreateRemediationDialog } from './AuditRemediationModals';
-import type { ControlStatus, GapControl } from '../../types/compliance';
+import type { GapControl } from '../../types/compliance';
 
 const STATUS_META: Record<string, { color: string; fr: string; en: string }> = {
   in_progress: { color: 'var(--high)', fr: 'En cours', en: 'In progress' },
@@ -81,7 +81,7 @@ export function GapAnalysisPage() {
     <PageFrame>
       <button
         onClick={() => navigate('/compliance')}
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink mb-3 transition-colors"
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3 transition-colors"
       >
         <ArrowLeft size={15} /> {tr('Conformité', 'Compliance')}
       </button>
@@ -114,7 +114,7 @@ export function GapAnalysisPage() {
       ) : totalControls === 0 ? (
         <Card>
           <EmptyState
-            icon={ShieldCheck}
+            icon={CircleCheck}
             title={tr('Aucun référentiel suivi', 'No frameworks tracked')}
             description={tr(
               'Importez un référentiel pour lancer une analyse d’écarts.',
@@ -132,7 +132,7 @@ export function GapAnalysisPage() {
       ) : totalGaps === 0 ? (
         <Card>
           <EmptyState
-            icon={ShieldCheck}
+            icon={CircleCheck}
             title={tr('Aucun écart, 100 % couvert', 'No gaps, 100% covered')}
             description={tr(
               'Tous les contrôles applicables sont implémentés sur vos référentiels.',
@@ -146,13 +146,13 @@ export function GapAnalysisPage() {
           <Card style={{ padding: '22px 24px', marginBottom: 16 }}>
             <div className="flex items-center gap-6 flex-wrap">
               <RingGauge value={coverage} size={128} color={gaugeColor}>
-                <span className="disp mono text-[32px] font-bold text-ink">
+                <span className="disp tabular-nums text-[32px] font-medium text-ink">
                   {fmt.coverage(coverage)}
                 </span>
                 <span className="text-[11px] text-ink-muted">{tr('couvert', 'covered')}</span>
               </RingGauge>
               <div className="flex-1 min-w-[280px]">
-                <div className="disp text-[19px] font-bold text-ink mb-1.5 flex items-center gap-2">
+                <div className="disp text-[19px] font-medium text-ink mb-1.5 flex items-center gap-2">
                   <AlertTriangle size={18} style={{ color: 'var(--critical)' }} />
                   {totalGaps} {tr('écart', 'gap')}
                   {totalGaps > 1 ? 's' : ''}
@@ -209,11 +209,11 @@ export function GapAnalysisPage() {
                   style={{ borderBottom: '1px solid var(--border)' }}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="text-[14px] font-semibold text-ink group-hover:text-accent-strong-strong transition-colors">
+                    <span className="text-[14px] font-medium text-ink group-hover:text-accent-strong-strong transition-colors">
                       {group.name}
                     </span>
                     <span
-                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-full"
                       style={{
                         background: 'color-mix(in srgb,var(--critical) 12%,transparent)',
                         color: 'var(--critical)',
@@ -238,7 +238,7 @@ export function GapAnalysisPage() {
                         style={{ borderTop: '1px solid var(--border)' }}
                       >
                         <span
-                          className="mono text-[12px] font-semibold text-ink-soft shrink-0 mt-0.5 w-[92px] truncate"
+                          className="mono text-[12px] font-medium text-ink-soft shrink-0 mt-0.5 w-[92px] truncate"
                           title={g.reference_code}
                         >
                           {g.reference_code}
@@ -264,7 +264,7 @@ export function GapAnalysisPage() {
                             </span>
                           )}
                           <span
-                            className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-2.5 py-1 rounded-full"
+                            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full"
                             style={{
                               background: `color-mix(in srgb,${m.color} 12%,transparent)`,
                               color: m.color,
@@ -279,7 +279,7 @@ export function GapAnalysisPage() {
                           {canRemediate && (
                             <button
                               onClick={() => setRemediate(g)}
-                              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[8px] text-[11.5px] font-semibold text-ink-soft hover:text-ink transition-colors"
+                              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-medium text-ink-soft hover:text-ink transition-colors"
                               style={{
                                 border: '1px solid var(--border-strong)',
                                 background: 'var(--bg-elevated)',

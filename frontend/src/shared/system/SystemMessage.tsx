@@ -53,14 +53,14 @@ export function SystemMessage({
 
         {code && (
           <div
-            className="disp mono text-[40px] font-bold leading-none mb-2"
+            className="disp tabular-nums text-[40px] font-medium leading-none mb-2"
             style={{ color: tone ?? 'var(--fg-muted)' }}
           >
             {code}
           </div>
         )}
 
-        <h1 className="text-[18px] font-semibold text-ink mb-2">{title}</h1>
+        <h1 className="disp text-[18px] font-title text-ink mb-2">{title}</h1>
         <div className="text-[13.5px] text-ink-soft leading-relaxed mb-5">{message}</div>
 
         {children}

@@ -24,10 +24,11 @@ data and decide what to do about it. Everything below follows from that:
 1. **Density is a feature.** The base font size is 14px, not 16px. A risk
    register, a control table and a vulnerability queue all have to put a usable
    number of rows on screen. Airy spacing is a landing-page value.
-2. **Hierarchy comes from rules and surface steps, not shadows.** A shadow means
-   "this floats above the page and can be dismissed". Anything that cannot be
-   dismissed does not get one. This is why there are three border tokens and
-   only four elevation steps.
+2. **Hierarchy comes from surface steps, not outlines.** Content sits on
+   `.or-card`: a white sheet with an 18px radius and a very faint shadow in the
+   light theme, a lighter surface and no shadow in the dark one. Inside another
+   card or a dialog it is a quiet fill instead. A deeper shadow means "this floats
+   above the page and can be dismissed" (D-173).
 3. **Nothing decorative moves.** Motion exists for feedback, orientation and
    continuity. There are no ambient animations, no glows, no pulses except the
    one that marks a live critical state.
@@ -145,8 +146,8 @@ complete typographic decision rather than half of one.
 
 | Token | Size | Used for |
 | --- | --- | --- |
-| `--text-2xs` | 10.5px | Table headers, badges, metadata, timestamps |
-| `--text-xs` | 12px | Field labels, chips, secondary controls |
+| `--text-2xs` | 10.5px | Badges, metadata, timestamps |
+| `--text-xs` | 12px | Table headers, section and field labels, chips, secondary controls |
 | `--text-sm` | 13px | Body copy, table cells, buttons |
 | `--text-base` | 14px | The default; dense reading |
 | `--text-md` | 16px | Card and dialog titles |
@@ -155,13 +156,19 @@ complete typographic decision rather than half of one.
 | `--text-2xl` | 28px | Screen titles |
 | `--text-3xl` | 34px | The single largest number on a dashboard |
 
-Weights: 400 / 500 / 600 / 700 — four, deliberately. Leading:
-`none · tight 1.15 · snug 1.3 · normal 1.45 · relaxed 1.6`. Tracking:
-`display -0.02em` on large sizes, `caps 0.06em` on uppercase micro-labels.
+Weights: headings and buttons use 400 or 500, never 600 or 700. The 600 and 700
+tokens remain for text that is neither: figures, badges, initials, the wordmark.
+Leading: `none · tight 1.15 · snug 1.3 · normal 1.45 · relaxed 1.6`. Tracking:
+`display -0.02em` on large sizes.
+
+Labels are written in sentence case: section titles, table heads, matrix axes and
+badges. No tracked uppercase labels. `src/__tests__/sentence-case-labels.test.ts`
+fails if one comes back in any screen or shared component.
 
 **Numeric data** — scores, CVSS, counts, percentages, currency, dates — is set
-in `--font-mono` with `tabular-nums` so columns align and a changing value does
-not reflow its neighbours.
+in the interface family with `tabular-nums`, so columns align and a changing value
+does not reflow its neighbours. `--font-mono` is for identifiers: asset ids, CVE
+numbers, hashes, code. Some small figures still use it.
 
 ### Spacing
 
@@ -283,7 +290,8 @@ accent.
 
 ### Accent variants
 
-`azure` and `iris`, chosen by the user in Settings, applied as `data-variant`.
+Six: `azure` (the brand blue, first), `sky`, `teal`, `iris`, `plum` and
+`graphite`, chosen by the user in Settings, applied as `data-variant`.
 They are a **product** feature and are not part of the canonical design system,
 which declares one accent; they live below the contract in `tokens.css` and
 override only the accent.
@@ -295,10 +303,8 @@ one.
 
 Each variant also declares `--accent-500` alongside `--accent`. A variant that
 set only the latter would leave every accent-coloured *label* in the product on
-the default ultramarine while its rules and fills turned violet. Both variants
-already clear 4.5:1 on every warm surface at their existing values, so the two
-steps coincide for them — `check-contrast.mjs` is what proves that, per variant,
-per theme, rather than the sentence you are reading.
+the default ultramarine while its rules and fills changed. `check-contrast.mjs`
+proves the text and button pairs, per variant, per theme.
 
 ### The canonical contract
 
@@ -308,7 +314,7 @@ source of truth for both surfaces — the console and the marketing site — and
 verbatim copy is vendored here at `frontend/design-system/openrisk.tokens.css`.
 
 The product does not import it. It cannot: the console carries three things a
-shared contract has no room for — the azure/iris accent variants, the
+shared contract has no room for — the accent variants, the
 `--select-caret` glyph, and ~2000 call sites' worth of legacy aliases. So the
 copy is **compared against** instead:
 
@@ -341,10 +347,12 @@ All in `src/shared/ds`, exported from one barrel.
 
 ### Buttons
 
-`variant`: `primary` · `secondary` (default) · `ghost` · `destructive` · `link`
+`variant`: `primary` · `secondary` (default) · `soft` · `ghost` · `destructive` · `link`
 `size`: `sm` 28px · `md` 36px · `lg` 44px
 `loading` · `feedback: 'success' | 'error'` · `icon` · `iconPosition` · `fullWidth`
 
+- Every button is fully rounded; an icon-only one is a circle.
+- `soft` is a tint of the accent, for the action at the end of a list row.
 - One primary per view. Hierarchy is carried by fill: primary is the only filled
   accent, destructive the only filled red, everything else is a surface or
   nothing.
@@ -387,7 +395,7 @@ that says "no data here" and must never be mistaken for a healthy zero.
 ### Tables
 
 The `DataTable` in `src/shared/datatable` remains the table primitive (server and
-client modes, virtualisation, URL-backed facets, saved filters, column
+client modes, pagination, columns that fold when they do not fit, URL-backed facets, saved filters, column
 management, CSV export, full keyboard grid). W1-01 did not rewrite it; it
 supplies the tokens it consumes — `--den-*` for row rhythm, `--table-*` for the
 parts that do not change with density, and the named z-layers its portalled row

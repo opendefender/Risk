@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrganizationProfileForm } from '../OrganizationProfileForm';
 import { BRANDING_KEY, ORG_KEY } from '../../organization/useOrganization';
 import type { OrganizationView } from '../../organization/organizationService';
+import { ACCENT_PRESETS } from '../../../shared/accentPresets';
 
 const updateOrganization = vi.fn();
 vi.mock('../../organization/organizationService', async () => {
@@ -106,7 +107,7 @@ describe('OrganizationProfileForm', () => {
     const offered = Array.from(select.querySelectorAll('option')).map((o) =>
       o.getAttribute('value'),
     );
-    expect(offered).toEqual(['', 'azure', 'iris']);
+    expect(offered).toEqual(['', ...ACCENT_PRESETS]);
     await userEvent.selectOptions(select, 'iris');
     await userEvent.click(screen.getByTestId('org-profile-save'));
     await waitFor(() => expect(updateOrganization).toHaveBeenCalledTimes(1));

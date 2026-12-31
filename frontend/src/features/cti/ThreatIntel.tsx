@@ -12,11 +12,10 @@
 // not a silence.
 
 import { useState } from 'react';
-import { Globe, Crosshair, ShieldAlert, Search, Loader2 } from 'lucide-react';
+import { Crosshair, RefreshCw, Loader2, Rss, Search, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
-import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
+import { PageFrame, PageHeader, Btn, Chip, Card, SkeletonRows, EmptyState } from '../../shared/ui';
 import { critColor, type Criticality } from '../../shared/riskColors';
-import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { useCTIStats, useCTIVulnerabilities, useCTISync, useCTIMatch } from './useCTI';
 import type { CTIVulnerability } from './ctiService';
@@ -61,7 +60,6 @@ export function ThreatIntel() {
 
 function ThreatIntelScreen() {
   const { fmt: nf } = useI18n();
-  const L = useUIStrings();
   const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
@@ -125,19 +123,11 @@ function ThreatIntelScreen() {
   };
 
   // Four strings: nothing worth memoising.
-  const statCards: [string, string, string][] = [
-    [String(stats?.total ?? 0), tr('CVE actives', 'Active CVEs'), 'var(--accent)'],
-    [String(stats?.critical ?? 0), tr('Critiques', 'Critical'), 'var(--critical)'],
-    [
-      String(stats?.cisa_known ?? 0),
-      tr('CISA KEV (exploitées)', 'CISA KEV (exploited)'),
-      'var(--high)',
-    ],
-    [
-      String(stats?.cti_risks ?? 0),
-      tr('Risques auto-créés', 'Risks created automatically'),
-      'var(--low)',
-    ],
+  const statCards: [string, string][] = [
+    [String(stats?.total ?? 0), tr('CVE actives', 'Active CVEs')],
+    [String(stats?.critical ?? 0), tr('Critiques', 'Critical')],
+    [String(stats?.cisa_known ?? 0), tr('CISA KEV (exploitées)', 'CISA KEV (exploited)')],
+    [String(stats?.cti_risks ?? 0), tr('Risques créés automatiquement', 'Risks created automatically')],
   ];
 
   const list: CTIVulnerability[] = vulns ?? [];
@@ -145,7 +135,7 @@ function ThreatIntelScreen() {
   return (
     <PageFrame>
       <PageHeader
-        title={L.n_cti}
+        title={tr('Flux CVE', 'CVE feed')}
         count={stats ? String(stats.total) : null}
         actions={
           <div className="flex items-center gap-2">
@@ -164,7 +154,7 @@ function ThreatIntelScreen() {
             />
             <Btn
               label={syncing ? tr('Synchronisation…', 'Syncing…') : tr('Synchroniser', 'Sync feed')}
-              icon={syncing ? Loader2 : Globe}
+              icon={syncing ? Loader2 : RefreshCw}
               primary
               onClick={onSync}
               disabled={syncing || matching}
@@ -176,12 +166,10 @@ function ThreatIntelScreen() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        {statCards.map(([v, lbl, col]) => (
+        {statCards.map(([v, lbl]) => (
           <Card key={lbl} style={{ padding: '16px 18px' }}>
-            <div className="disp mono text-[28px] font-bold" style={{ color: col }}>
-              {v}
-            </div>
-            <div className="text-[12.5px] text-ink-soft mt-1">{lbl}</div>
+            <div className="text-[12.5px] text-ink-soft">{lbl}</div>
+            <div className="disp mt-1 text-[28px] font-medium tabular-nums text-ink">{v}</div>
           </Card>
         ))}
       </div>
@@ -198,18 +186,20 @@ function ThreatIntelScreen() {
           />
         </div>
         {['', 'CRITICAL', 'HIGH', 'MEDIUM'].map((s) => (
-          <button
+          <Chip
             key={s || 'all'}
-            onClick={() => setSev(s)}
-            className="h-9 px-3 rounded-[10px] text-[12.5px] font-semibold transition-colors"
-            style={
-              sev === s
-                ? { background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }
-                : { background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }
+            label={
+              s === ''
+                ? tr('Toutes', 'All')
+                : s === 'CRITICAL'
+                  ? tr('Critique', 'Critical')
+                  : s === 'HIGH'
+                    ? tr('Élevée', 'High')
+                    : tr('Moyenne', 'Medium')
             }
-          >
-            {s === '' ? tr('Toutes', 'All') : s}
-          </button>
+            active={sev === s}
+            onClick={() => setSev(s)}
+          />
         ))}
       </div>
 
@@ -226,7 +216,7 @@ function ThreatIntelScreen() {
           />
         ) : list.length === 0 ? (
           <EmptyState
-            icon={Globe}
+            icon={Rss}
             title={tr('Aucune CVE', 'No CVEs yet')}
             description={tr(
               'Synchronisez le flux pour récupérer les CVE du NVD et du CISA KEV.',
@@ -237,7 +227,7 @@ function ThreatIntelScreen() {
                 label={
                   syncing ? tr('Synchronisation…', 'Syncing…') : tr('Synchroniser', 'Sync feed')
                 }
-                icon={syncing ? Loader2 : Globe}
+                icon={syncing ? Loader2 : RefreshCw}
                 primary
                 onClick={onSync}
                 disabled={syncing}
@@ -264,10 +254,13 @@ function ThreatIntelScreen() {
                 style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}
               >
                 <div className="w-[52px] shrink-0 text-center">
-                  <div className="mono text-[17px] font-bold" style={{ color: critColor[crit] }}>
+                  <div
+                    className="tabular-nums text-[17px] font-medium"
+                    style={{ color: critColor[crit] }}
+                  >
                     {v.cvss_v3 > 0 ? nf.fixed(v.cvss_v3, 1) : '—'}
                   </div>
-                  <div className="text-[9px] text-ink-muted tracking-[.04em]">CVSS</div>
+                  <div className="text-[11px] text-ink-muted tracking-[.04em]">CVSS</div>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13.5px] font-medium text-ink truncate">
@@ -277,7 +270,7 @@ function ThreatIntelScreen() {
                     <span className="mono text-[11.5px] text-ink-muted">{v.cve_id}</span>
                     {v.cisa_known && (
                       <span
-                        className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded"
                         style={{
                           background: 'color-mix(in srgb, var(--critical) 16%, transparent)',
                           color: 'var(--critical)',
@@ -289,7 +282,7 @@ function ThreatIntelScreen() {
                     {techniques.map((t) => (
                       <span
                         key={t}
-                        className="mono text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                        className="mono text-[11px] font-medium px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--bg-hover)', color: 'var(--text-soft)' }}
                       >
                         {t}
@@ -301,7 +294,7 @@ function ThreatIntelScreen() {
                   {relTime(v.published_at, tr)}
                 </span>
                 <span
-                  className="inline-flex items-center gap-1.5 text-[12px] font-semibold w-[92px]"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-medium w-[92px]"
                   style={{ color: critColor[crit] }}
                 >
                   <span

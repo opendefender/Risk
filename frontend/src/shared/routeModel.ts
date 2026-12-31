@@ -150,8 +150,16 @@ export const ROUTES: RouteNode[] = [
   { path: '/incidents', labelKey: 'n_incidents', perm: 'incidents:read' },
   {
     path: '/incidents/:id/war-room',
-    label: { fr: 'War Room', en: 'War Room' },
+    label: { fr: 'Cellule de crise', en: 'War room' },
     parent: '/incidents',
+    perm: 'incidents:read',
+  },
+  {
+    // The review is a page of its own (#1941): an hour of writing needs a URL,
+    // a reload that keeps it, and a Back that lands in the War Room.
+    path: '/incidents/:id/post-mortem',
+    label: { fr: 'Post-mortem', en: 'Post-mortem' },
+    parent: '/incidents/:id/war-room',
     perm: 'incidents:read',
   },
 
@@ -290,7 +298,11 @@ export const ROUTES: RouteNode[] = [
   // Members owns invitations AND role assignment: they are one job ("give this
   // person the right access"), and splitting them across two screens is why
   // "Invite a member" used to land on Roles & permissions.
-  { path: '/settings/members', label: { fr: 'Membres', en: 'Members' }, parent: '/settings' },
+  {
+    path: '/settings/members',
+    label: { fr: 'Membres et accès', en: 'Members and access' },
+    parent: '/settings',
+  },
   { path: '/settings/profile', label: { fr: 'Mon profil', en: 'My profile' }, parent: '/settings' },
 ];
 

@@ -7,10 +7,11 @@
 // entitlements/billing endpoints; the backend enforces every gate.
 
 import { type BoundFormatters } from '../../i18n';
-import { useFormat } from '../../hooks/useI18n';
+import { useFormat, useI18n } from '../../hooks/useI18n';
+import { Switch } from '../../shared/ds';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Sparkles } from 'lucide-react';
+import { Check, BadgeCheck } from 'lucide-react';
 import {
   useEntitlements,
   useBilling,
@@ -61,7 +62,7 @@ const PLAN_HIGHLIGHTS: Record<PlanKey, string[]> = {
   ],
   enterprise: [
     'Utilisateurs illimités',
-    'Multi-organisation · On-premise',
+    'Plusieurs organisations · Sur vos serveurs',
     'SLA 99,9 %',
     'Support dédié',
   ],
@@ -98,9 +99,7 @@ export function BillingPanel() {
   const [busyPlan, setBusyPlan] = useState<PlanKey | null>(null);
 
   if (isLoading || !ent) {
-    return (
-      <div className="h-40 rounded-[16px] animate-pulse" style={{ background: 'var(--bg-elev)' }} />
-    );
+    return <div className="h-40 rounded-[16px] or-skeleton" />;
   }
 
   const currentPlan = ent.plan;
@@ -154,18 +153,15 @@ export function BillingPanel() {
   return (
     <div className="space-y-6">
       {/* Current plan + trial */}
-      <div
-        className="rounded-[16px] p-5"
-        style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-      >
+      <div className="or-card p-5">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <div className="text-[12px] uppercase tracking-wide text-ink-soft">Plan actuel</div>
-            <div className="disp text-[24px] font-bold text-ink flex items-center gap-2">
+            <div className="text-[12px] text-ink-soft">Plan actuel</div>
+            <div className="disp text-[24px] font-medium text-ink flex items-center gap-2">
               {PLAN_LABEL[currentPlan]}
               {sub?.status === 'trialing' && ent.trial?.active && (
                 <span
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full text-accent"
+                  className="text-[11px] font-medium px-2 py-0.5 rounded-full text-accent"
                   style={{ background: 'color-mix(in srgb,var(--accent) 14%,transparent)' }}
                 >
                   Essai · {ent.trial.days_left} j restants
@@ -173,7 +169,7 @@ export function BillingPanel() {
               )}
               {sub?.cancel_at_period_end && (
                 <span
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
                   style={{
                     color: 'var(--medium)',
                     background: 'color-mix(in srgb,var(--medium) 14%,transparent)',
@@ -197,7 +193,7 @@ export function BillingPanel() {
                     toast.error('La résiliation n’a pas pu être enregistrée. Réessayez.');
                   }
                 }}
-                className="h-9 px-4 rounded-[10px] text-[13px] font-semibold"
+                className="h-9 px-4 rounded-full text-[13px] font-medium"
                 style={{ border: '1px solid var(--border)', color: 'var(--ink-soft)' }}
               >
                 Résilier
@@ -213,11 +209,8 @@ export function BillingPanel() {
       </div>
 
       {/* Usage vs limits */}
-      <div
-        className="rounded-[16px] p-5"
-        style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-      >
-        <div className="text-[13px] font-semibold text-ink mb-3">Utilisation et limites</div>
+      <div className="or-card p-5">
+        <div className="text-[13px] font-medium text-ink mb-3">Usage vs limites</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {Object.entries(ent.limits).map(([key, l]) => {
             const unlimited = l.limit < 0;
@@ -229,7 +222,7 @@ export function BillingPanel() {
               <div key={key}>
                 <div className="flex justify-between text-[12.5px] mb-1">
                   <span className="text-ink-soft">{LIMIT_LABEL[key] ?? key}</span>
-                  <span className="font-semibold text-ink">
+                  <span className="font-medium text-ink">
                     {l.used} {unlimited ? '/ ∞' : `/ ${l.limit}`}
                   </span>
                 </div>
@@ -266,11 +259,11 @@ export function BillingPanel() {
               }}
             >
               <div className="flex items-center gap-1.5">
-                <span className="disp text-[18px] font-bold text-ink">{PLAN_LABEL[plan]}</span>
-                {plan === 'pro' && <Sparkles size={14} className="text-accent" />}
+                <span className="disp text-[18px] font-medium text-ink">{PLAN_LABEL[plan]}</span>
+                {plan === 'pro' && <BadgeCheck size={14} className="text-accent" />}
               </div>
               <div className="text-[12px] text-ink-soft mb-2">{PLAN_PITCH[plan]}</div>
-              <div className="disp text-[20px] font-bold text-ink mb-3">
+              <div className="disp text-[20px] font-medium text-ink mb-3">
                 {formatPrice(price, fmt)}
               </div>
               <ul className="space-y-1.5 mb-4 flex-1">
@@ -283,7 +276,7 @@ export function BillingPanel() {
               <button
                 disabled={isCurrent || busyPlan !== null || (plan === 'free' && !sub)}
                 onClick={() => act(plan)}
-                className="h-9 rounded-[10px] text-[13px] font-semibold transition disabled:opacity-50 disabled:pointer-events-none"
+                className="h-9 rounded-full text-[13px] font-medium transition disabled:opacity-50 disabled:pointer-events-none"
                 style={
                   isCurrent
                     ? { border: '1px solid var(--border)', color: 'var(--ink-soft)' }
@@ -309,11 +302,8 @@ export function BillingPanel() {
 
       {/* Invoices */}
       {billing && billing.invoices.length > 0 && (
-        <div
-          className="rounded-[16px] p-5"
-          style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-        >
-          <div className="text-[13px] font-semibold text-ink mb-3">Factures</div>
+        <div className="or-card p-5">
+          <div className="text-[13px] font-medium text-ink mb-3">Factures</div>
           <div className="space-y-2">
             {billing.invoices.map((inv) => (
               <div key={inv.id} className="flex items-center justify-between text-[12.5px]">
@@ -321,7 +311,7 @@ export function BillingPanel() {
                   {inv.number || inv.id.slice(0, 8)} · {fmt.date(inv.created_at)}
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="font-semibold text-ink">
+                  <span className="font-medium text-ink">
                     {fmt.currency(inv.amount_cents / 100, { currency: inv.currency })}
                   </span>
                   {inv.hosted_url && (
@@ -329,7 +319,7 @@ export function BillingPanel() {
                       href={inv.hosted_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-accent font-semibold"
+                      className="text-accent font-medium"
                     >
                       Voir
                     </a>
@@ -349,49 +339,29 @@ export function BillingPanel() {
 // Exported for the General tab: a self-hosted instance has no billing tab, and
 // the telemetry consent must stay reachable there (#612).
 export function TelemetryCard() {
+  const { t } = useI18n();
   const { data } = useTelemetry();
   const setTelemetry = useSetTelemetry();
   if (!data) return null;
   return (
-    <div
-      className="rounded-[16px] p-5"
-      style={{ background: 'var(--bg-elev)', border: '1px solid var(--border)' }}
-    >
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="max-w-[62ch]">
-          <div className="text-[13px] font-semibold text-ink mb-1">
-            Statistiques anonymes (facultatif)
-          </div>
-          <div className="text-[12.5px] text-ink-soft leading-relaxed">
-            Aidez-nous à améliorer OpenDefender Risk en partageant des statistiques d'usage{' '}
-            <strong>anonymes</strong> (jamais vos risques, actifs ou identités).
-            {data.env_forced_off &&
-              ' Désactivée sur cette instance par la variable d’environnement OPENRISK_TELEMETRY.'}{' '}
-            {data.schema_url && (
-              <a
-                href={data.schema_url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-accent font-semibold"
-              >
-                Voir les données envoyées
-              </a>
-            )}
-          </div>
-        </div>
-        <button
-          disabled={data.env_forced_off || setTelemetry.isPending}
-          onClick={() => setTelemetry.mutate(!data.consent)}
-          className="h-9 px-4 rounded-[10px] text-[13px] font-semibold disabled:opacity-50 disabled:pointer-events-none"
-          style={
-            data.enabled
-              ? { background: 'var(--accent)', color: 'var(--fg-primary)' }
-              : { border: '1px solid var(--border)', color: 'var(--ink-soft)' }
-          }
+    <div className="or-card px-[22px] py-5 mt-4">
+      <Switch
+        checked={data.enabled}
+        disabled={data.env_forced_off || setTelemetry.isPending}
+        onChange={() => setTelemetry.mutate(!data.consent)}
+        label={t('telemetry.title')}
+        description={data.env_forced_off ? t('telemetry.forced') : t('telemetry.about')}
+      />
+      {data.schema_url && (
+        <a
+          href={data.schema_url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center min-h-6 mt-1 text-[12.5px] text-accent font-medium"
         >
-          {data.enabled ? 'Activée' : 'Désactivée'}
-        </button>
-      </div>
+          {t('telemetry.schema')}
+        </a>
+      )}
     </div>
   );
 }

@@ -35,13 +35,14 @@ const queryClient = new QueryClient({
       networkMode: 'offlineFirst',
       staleTime: 30_000,
       gcTime: 24 * 60 * 60 * 1000, // keep cache a day so a reload offline still paints
-      // Never a 402 (#783): a gated preview behind FeatureGate would ask three times.
+      // Never a 4xx (#783, #1937): a gated preview behind FeatureGate would ask three times.
       retry: retryUnlessPlanRefusal(2),
       refetchOnReconnect: true,
     },
     mutations: {
       networkMode: 'online',
-      // Never a 402 either: a capped create would wait ~14 s before its notice.
+      // Never a 4xx either (#783, #1937): a refused write would wait ~9-14 s
+      // before the user reads why.
       retry: retryUnlessPlanRefusal(3),
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 15_000),
     },

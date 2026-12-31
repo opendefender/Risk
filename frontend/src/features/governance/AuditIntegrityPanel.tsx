@@ -158,7 +158,7 @@ export function AuditIntegrityPanel({
 
           <div className="flex-1 min-w-[280px]">
             <p
-              className="text-[13.5px] font-bold"
+              className="text-[13.5px] font-medium"
               style={{ color: valid ? 'var(--low)' : 'var(--critical)' }}
             >
               {report.isLoading
@@ -224,10 +224,10 @@ export function AuditIntegrityPanel({
                   color: 'var(--fg-primary)',
                 }}
               >
-                <span className="mono font-bold" style={{ color: 'var(--critical)' }}>
+                <span className="mono font-medium" style={{ color: 'var(--critical)' }}>
                   #{b.sequence}
                 </span>{' '}
-                <span className="font-semibold">{b.kind}</span> · {b.detail}
+                <span className="font-medium">{b.kind}</span> · {b.detail}
               </div>
             ))}
             {breaks.length > 8 && (
@@ -240,8 +240,8 @@ export function AuditIntegrityPanel({
 
         <p className="text-[11.5px] mt-2" style={{ color: 'var(--fg-secondary)' }}>
           {tr(
-            'L’export contient le résultat de la vérification de la chaîne et, si une clé de signature est configurée, une signature de votre installation : l’export d’un journal altéré l’indique lui-même.',
-            'The export includes the result of the chain check and, if a signing key is configured, a signature from your installation: an export of a tampered journal says so itself.',
+            'L’export contient le résultat de la vérification de la chaîne et, si une clé de signature est configurée, une signature de votre installation. Si le journal a été altéré, l’export l’indique.',
+            'The export includes the result of the chain check and, if a signing key is configured, a signature from your installation. If the journal was tampered with, the export says so.',
           )}
         </p>
       </Card>
@@ -251,7 +251,7 @@ export function AuditIntegrityPanel({
           <div className="flex items-center gap-3 flex-wrap">
             <Clock size={16} style={{ color: 'var(--fg-secondary)' }} />
             <div className="flex-1 min-w-[240px]">
-              <p className="text-[13px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+              <p className="text-[13px] font-medium" style={{ color: 'var(--fg-primary)' }}>
                 {tr('Rétention', 'Retention')}
               </p>
               <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>

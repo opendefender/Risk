@@ -21,6 +21,7 @@ import {
   Lock,
   RotateCcw,
   ShieldCheck,
+  Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
@@ -35,7 +36,7 @@ import {
 
 /** Icon for the way out of each guard, so a blocked step is never a dead end. */
 const GUARD_ACTION: Record<TransitionGuard, { icon: typeof ShieldCheck }> = {
-  active_mitigation: { icon: ShieldCheck },
+  active_mitigation: { icon: Wrench },
   subactions_complete: { icon: ShieldCheck },
   governance_approval: { icon: Lock },
 };
@@ -61,8 +62,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy>
-        <div className="h-3 w-40 animate-pulse rounded-full bg-app" />
-        <div className="h-16 animate-pulse rounded-3xl bg-app" />
+        <div className="h-3 w-40 or-skeleton rounded-full" />
+        <div className="h-16 or-skeleton rounded-3xl" />
       </div>
     );
   }
@@ -117,14 +118,14 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       {/* Progress spine ------------------------------------------------- */}
       <div>
         <div className="mb-1.5 flex items-baseline justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+          <span className="text-xs font-medium text-ink-muted">
             {tr('Étape actuelle', 'Current step')}
           </span>
           <span className="text-[11px] text-ink-muted">
             {data.step_index + 1} / {data.step_count}
           </span>
         </div>
-        <p className="text-lg font-semibold text-ink">{data.current_label}</p>
+        <p className="text-lg font-medium text-ink">{data.current_label}</p>
         <div
           className="mt-2 flex gap-1"
           role="img"
@@ -151,7 +152,7 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
         >
           <AlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--high)' }} />
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-ink">
+            <p className="text-[13px] font-medium text-ink">
               {tr('Étape suivante bloquée :', 'Next step blocked:')} {data.next_label}
             </p>
             <p className="mt-0.5 text-[13px] text-ink-soft">{data.blocked_reason}</p>
@@ -199,8 +200,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       {!canUpdate ? (
         <p className="text-[11px] text-ink-muted">
           {tr(
-            'Lecture seule : il faut la permission risks:update pour faire avancer un risque. Demandez-la à un administrateur.',
-            'Read-only: you need the risks:update permission to move a risk along. Ask an administrator for it.',
+            'Lecture seule : votre rôle ne permet pas de faire évoluer un risque.',
+            'Read-only: your role cannot move a risk along.',
           )}
         </p>
       ) : null}
@@ -259,7 +260,7 @@ function TransitionRow({
         </span>
 
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold text-ink">{opt.label}</span>
+          <span className="block text-[13px] font-medium text-ink">{opt.label}</span>
           {!opt.allowed && opt.reason ? (
             <span className="mt-0.5 block text-[12px] text-ink-soft">{opt.reason}</span>
           ) : null}
@@ -269,7 +270,7 @@ function TransitionRow({
           type="button"
           onClick={onRun}
           disabled={disabled || !opt.allowed || pending}
-          className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition disabled:cursor-not-allowed"
+          className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium transition disabled:cursor-not-allowed"
           style={{
             background: opt.allowed ? 'var(--accent-solid)' : 'transparent',
             color: opt.allowed ? 'var(--fg-on-solid)' : 'var(--ink-muted)',
@@ -291,7 +292,7 @@ function TransitionRow({
         <button
           type="button"
           onClick={wayOut}
-          className="mt-2 ml-9 inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline"
+          className="mt-2 ml-9 inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline"
         >
           {wayOutLabel}
           <ArrowRight size={12} />
@@ -317,7 +318,7 @@ export function StatePill({ state, label }: { state: RiskState; label?: string }
   const color = tone[state] ?? 'var(--ink-muted)';
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
       style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}
     >
       {state === 'closed' || state === 'mitigated' ? <Check size={10} /> : null}

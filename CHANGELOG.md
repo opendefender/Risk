@@ -9,12 +9,21 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
+  institutions COBAC supervises, next to COBAC R-2016/04 and separate from it. Onboarding
+  suggests it to CEMAC countries and for the COBAC goal. Articles 35 and 41 are not covered
+  and the text used is not the official publication; the framework says so, and has not been
+  reviewed by a professional.
+- The framework import picker shows what each framework covers before you import it (#1892).
 - **Accounts that sign in with a provider** (#1165): an invitation can be accepted with
   Google, GitHub or Microsoft instead of a password, when the provider has verified the
   invited address. Operators can also set `OAUTH2_ALLOWED_DOMAINS` and
   `OAUTH2_DEFAULT_ORGANIZATION` so that a verified address on their domain gets an account,
   with no permission, at first sign-in. This is off by default, and a wrong value stops the
   boot. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#sso-accounts).
+- **SAML 2.0 sign-in is back** (#1045), with one identity provider per deployment, set with the
+  `SAML2_*` variables and off by default. A response is accepted only if it is signed, on the
+  response or on the assertion, and answers a sign-in started here. See [docs/SAML_OAUTH2_INTEGRATION.md](docs/SAML_OAUTH2_INTEGRATION.md).
 - **UMOA cybersecurity framework** (#1891): Circulaire n°011-2026/CB/CS of the UMOA Banking
   Commission, in force on 1 January 2027, is importable: 107 controls on articles 4 to 46
   and 49, each citing its article. It is suggested at onboarding to banking and finance
@@ -32,12 +41,23 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - `POST /onboarding/starter-risks` skips the risks the register already has and lists them
   in `skipped`; it no longer answers 409. `GET` returns `already_added` on each risk in
   place of `pick` and `already_adopted`, and accepts `industry` and `country` (#1781).
-- The project domain is now `opendefender.app` (#1913). A fresh install seeds its first
-  administrator as `admin@opendefender.app`. **Upgrading:** an existing install keeps its
-  `admin@opendefender.io` account, and that account still signs in. The product has no way
-  yet to change an account's email, so leave it as it is. A development database seeded
-  before this change does not get the demo data again: reseed it. The boot warning about
-  the retired default password still checks the old address.
+- The project domain is now `opendefender.app` (#1913). **Upgrading:** an existing install
+  keeps its `admin@opendefender.io` account, and that account still signs in. A development
+  database seeded before this change does not get the demo data again: reseed it. The boot
+  warning about the retired default password still checks the old addresses.
+- **The first administrator is yours** (#1917, D-172). No account is created under an address
+  the project owns any more: `admin@opendefender.app` is gone. A new install either sets
+  `INITIAL_ADMIN_EMAIL` (with optional `INITIAL_ADMIN_NAME` and `INITIAL_ADMIN_ORG`), or sets
+  nothing, in which case the first boot creates no account and writes a one-time setup token
+  to `SETUP_TOKEN_FILE` (mode 0600, path logged, token never). The `/setup` page then creates
+  the administrator from that token and closes for good; `GET /setup/status` and
+  `POST /setup/admin` are the two public routes behind it. `scripts/install.sh` asks for the
+  address, or takes `--admin-email` / `INITIAL_ADMIN_EMAIL`, and stops without one when it has
+  no terminal; the Helm chart documents the variable in `values.yaml`. CI, E2E and the dev
+  setup use `admin@openrisk.test`. **Upgrading:** an existing install is unchanged, its
+  administrator stays under the address it has and nothing asks for the new variable. A new
+  install needs `INITIAL_ADMIN_EMAIL` or the `/setup` page. Scripts that signed in as
+  `admin@opendefender.app` on a fresh install must use their own address.
 
 ### Security
 - A second identity at the same provider is no longer linked to an account that already has

@@ -30,7 +30,7 @@ export function DuePill({ iso }: { iso: string }) {
   }
   return (
     <span
-      className="text-[11px] font-semibold px-2 py-[3px] rounded-full whitespace-nowrap"
+      className="text-[11px] font-medium px-2 py-[3px] rounded-full whitespace-nowrap"
       style={style}
     >
       {label}

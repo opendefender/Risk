@@ -60,7 +60,7 @@ export function RiskMatrixPanel({
     <div className="flex gap-4 flex-wrap items-start" data-testid="risk-matrix">
       <section
         aria-label={t('riskRegister.matrix.caption')}
-        className="flex-[1.6_1_560px] min-w-0 bg-surface-1 border border-border-subtle rounded-[14px] p-[18px] pb-3.5 overflow-x-auto"
+        className="flex-[1.6_1_560px] min-w-0 or-card p-[18px] pb-3.5 overflow-x-auto"
       >
         <table className="w-full table-fixed border-separate border-spacing-1.5 min-w-[520px]">
           <caption className="sr-only">{t('riskRegister.matrix.caption')}</caption>
@@ -74,7 +74,7 @@ export function RiskMatrixPanel({
                   key={i}
                   scope="col"
                   title={iName(i)}
-                  className="mono text-center text-[11px] font-medium text-ink-muted"
+                  className="tabular-nums text-center text-[11px] font-medium text-ink-muted"
                 >
                   {i}
                   <span className="sr-only"> ({iName(i)})</span>
@@ -88,7 +88,7 @@ export function RiskMatrixPanel({
                 <th
                   scope="row"
                   title={pName(p)}
-                  className="mono w-7 text-center text-[11px] font-medium text-ink-muted"
+                  className="tabular-nums w-7 text-center text-[11px] font-medium text-ink-muted"
                 >
                   {p}
                   <span className="sr-only"> ({pName(p)})</span>
@@ -104,8 +104,7 @@ export function RiskMatrixPanel({
                       key={i}
                       className="h-[92px] align-top rounded-[10px] p-1.5"
                       style={{
-                        background: softFill(tone, items.length ? 16 : 7),
-                        border: `1px solid ${softFill(tone, items.length ? 34 : 14)}`,
+                        background: softFill(tone, items.length ? 20 : 8),
                         boxShadow: on ? '0 0 0 2px var(--accent)' : undefined,
                       }}
                     >
@@ -121,7 +120,7 @@ export function RiskMatrixPanel({
                           count: items.length,
                         })}
                         data-testid={`risk-cell-${p}-${i}`}
-                        className="mono block w-full text-left text-[10.5px] text-ink-muted rounded-md hover:text-ink"
+                        className="tabular-nums block w-full text-left text-[11px] text-ink-muted rounded-md hover:text-ink"
                       >
                         {items.length > 0 ? items.length : '·'}
                       </button>
@@ -144,7 +143,7 @@ export function RiskMatrixPanel({
                                 : t('risks.band.unknown'),
                             })}
                             data-testid={`risk-marker-${r.id}`}
-                            className={`mono h-[22px] px-1.5 rounded-full text-[10.5px] font-semibold motion-safe:hover:scale-105 transition-transform ${
+                            className={`tabular-nums h-[22px] px-1.5 rounded-full text-[11px] font-medium hover:brightness-95 transition-[filter] ${
                               r.bandKnown ? 'text-fg-inverse' : 'bg-surface-3 text-ink'
                             }`}
                             // The band's own fill with the inverse text token: dark on
@@ -156,7 +155,7 @@ export function RiskMatrixPanel({
                           </button>
                         ))}
                         {more > 0 && (
-                          <span className="self-center text-[10.5px] font-semibold text-ink-soft">
+                          <span className="self-center text-[11px] font-medium text-ink-soft">
                             +{more}
                           </span>
                         )}
@@ -168,18 +167,15 @@ export function RiskMatrixPanel({
             ))}
           </tbody>
         </table>
-        <div className="flex justify-between mt-2 pl-[34px] text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted">
+        <div className="flex justify-between mt-2 pl-[34px] text-xs font-medium text-ink-muted">
           <span>↑ {t('riskRegister.matrix.probability')}</span>
           <span>{t('riskRegister.matrix.impact')} →</span>
         </div>
       </section>
 
-      <section
-        aria-live="polite"
-        className="flex-[1_1_320px] min-w-0 bg-surface-1 border border-border-subtle rounded-[14px] overflow-hidden"
-      >
+      <section aria-live="polite" className="flex-[1_1_320px] min-w-0 or-card overflow-hidden">
         <div className="px-[18px] pt-4 pb-2.5">
-          <h2 className="m-0 text-[13.5px] font-semibold text-ink">
+          <h2 className="m-0 text-[13.5px] font-medium text-ink">
             {cell
               ? t('riskRegister.matrix.cellTitle', { p: cell[0], i: cell[1] })
               : t('riskRegister.matrix.ranking')}
@@ -205,7 +201,7 @@ export function RiskMatrixPanel({
                 <button
                   type="button"
                   onClick={() => onOpen(r.id)}
-                  className="w-full flex items-center gap-2.5 px-[18px] py-2.5 text-left hover:bg-surface-2"
+                  className="w-full flex items-center gap-2.5 px-[18px] py-2.5 text-left hover:bg-surface-3"
                 >
                   <span
                     aria-hidden="true"
@@ -219,7 +215,7 @@ export function RiskMatrixPanel({
                     {r.id.slice(0, 8)}
                   </span>
                   <span className="flex-1 min-w-0 truncate text-[13px] text-ink">{r.name}</span>
-                  <span className="mono text-[12px] font-semibold text-ink">
+                  <span className="tabular-nums text-[12px] font-medium text-ink">
                     {formatScoreOf30(locale, r.score)}
                   </span>
                 </button>

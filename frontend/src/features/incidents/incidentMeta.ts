@@ -30,6 +30,8 @@ export const TYPES = [
   'data_loss',
   'phishing',
   'malware',
+  'unauthorized_access',
+  'system_failure',
   'other',
 ];
 
@@ -46,8 +48,12 @@ const labelOf = (t: Translate, ns: string, known: readonly string[], code: strin
 
 // "other" cannot be a catalogue key here: an object holding `other` reads as a
 // plural set to the translator, and the whole namespace stops resolving.
+/** Written by imports and older records, never offered in the form. */
+const KNOWN_TYPES = [...TYPES, 'security_breach'];
 export const typeLabel = (t: Translate, code: string) =>
-  code === 'other' ? t('incidents.type.unspecified', 'Autre') : labelOf(t, 'type', TYPES, code);
+  code === 'other'
+    ? t('incidents.type.unspecified', 'Autre')
+    : labelOf(t, 'type', KNOWN_TYPES, code);
 export const roleLabel = (t: Translate, code: string) =>
   labelOf(t, 'role', STAKEHOLDER_ROLES, code);
 export const channelLabel = (t: Translate, code: string) => labelOf(t, 'channel', CHANNELS, code);
@@ -88,6 +94,14 @@ export function timelineMessage(message: string, t: Translate): string {
       (detail ? ` (${detail})` : '')
     );
   }
+  // Written by IncidentService.UpdateIncidentLinks (#1933).
+  const link = /^(Linked|Unlinked) (risk|asset|control): (.*)$/.exec(message);
+  if (link) {
+    const [, verb, kind, name] = link;
+    return t(`incidents.timeline.${verb === 'Linked' ? 'linked' : 'unlinked'}.${kind}`, {
+      name,
+    });
+  }
   return message;
 }
 
@@ -108,3 +122,18 @@ export const PRIORITY_CODE: Record<IncidentSeverity, string> = {
 
 /** "INC-007": the reference an incident is quoted by in banners and lists. */
 export const incidentRef = (id: number) => `INC-${String(id).padStart(3, '0')}`;
+
+// Field keys the post-mortem API lists in `missing`, as a reviewer reads them.
+const POST_MORTEM_FIELD_LABEL: Record<string, { fr: string; en: string }> = {
+  summary: { fr: 'Résumé', en: 'Summary' },
+  root_cause: { fr: 'Cause racine', en: 'Root cause' },
+  impact: { fr: 'Impact', en: 'Impact' },
+  timeline: { fr: 'Chronologie', en: 'Timeline' },
+  corrective_actions: { fr: 'Actions correctives', en: 'Corrective actions' },
+};
+
+export function postMortemFieldLabel(key: string, lang: string): string {
+  const label = POST_MORTEM_FIELD_LABEL[key];
+  if (!label) return key;
+  return lang === 'fr' ? label.fr : label.en;
+}

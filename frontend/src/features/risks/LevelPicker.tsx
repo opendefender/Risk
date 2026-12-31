@@ -38,7 +38,7 @@ export function LevelPicker({
 }: LevelPickerProps) {
   return (
     <div role="group" aria-label={label} className="grid gap-1.5" data-testid={testId}>
-      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
+      <span className="flex items-center gap-1.5 text-[12px] font-medium text-ink-soft">
         {label}
         {help}
       </span>
@@ -58,7 +58,7 @@ export function LevelPicker({
                 if (!on) onPick(k);
               }}
               data-testid={testId ? `${testId}-${k}` : undefined}
-              className={`mono h-8 flex-1 rounded-lg border text-[13px] font-semibold transition-colors disabled:opacity-60 motion-safe:active:translate-y-px ${
+              className={`mono h-8 flex-1 rounded-lg border text-[13px] font-medium transition-colors disabled:opacity-60 motion-safe:active:translate-y-px ${
                 on
                   ? 'border-accent bg-accent-soft text-accent-strong'
                   : 'border-border-default bg-surface-2 text-ink-soft hover:border-border-strong'

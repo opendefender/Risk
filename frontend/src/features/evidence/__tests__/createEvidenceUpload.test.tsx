@@ -69,10 +69,10 @@ describe('record evidence: files', () => {
   });
 
   it('adds chosen files to dropped ones, once each, and lets one be removed', () => {
-    const { container } = show();
+    show();
     const a = pdf('a.pdf');
     drop([a]);
-    fireEvent.change(container.querySelector('input[type="file"]')!, {
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
       target: { files: [a, pdf('b.pdf')] },
     });
     expect(rows()).toHaveLength(2);
@@ -138,11 +138,29 @@ describe('record evidence: files', () => {
     expect(onSubmit.mock.calls.map(([input]) => input.file?.name)).toEqual(['b.pdf']);
   });
 
+  it("words the server's file refusal in the user's language", async () => {
+    useUIStore.setState({ lang: 'fr' });
+    onSubmit.mockRejectedValue(
+      Object.assign(new Error('400'), {
+        isAxiosError: true,
+        response: {
+          data: { error: 'This file type is not allowed.', code: 'evidence_file_type' },
+        },
+      }),
+    );
+    show();
+    drop([pdf('a.exe')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText(/Ce type de fichier n'est pas accepté/)).toBeInTheDocument();
+    expect(screen.queryByText(/not allowed/)).toBeNull();
+  });
+
   it('refuses an oversized file before sending anything', () => {
     show();
     drop([pdf('big.pdf', EVIDENCE_MAX_BYTES + 1), pdf('ok.pdf', EVIDENCE_MAX_BYTES)]);
 
-    expect(screen.getByText('This file is larger than 3 MB.')).toBeInTheDocument();
+    expect(screen.getByText('This file is larger than 15 MB.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove big.pdf' }));

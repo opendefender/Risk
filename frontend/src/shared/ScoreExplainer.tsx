@@ -17,9 +17,10 @@
 //   • inherent and residual are both shown, so "we treated it" is visible as a
 //     delta rather than as an unexplained drop.
 
+import { Modal } from './ds';
 import { localeTag } from '../i18n/locales';
-import { useEffect, useState } from 'react';
-import { Info, X, CheckCircle2, MinusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Info, CheckCircle2, MinusCircle } from 'lucide-react';
 
 import { useUIStore } from '../store/uiStore';
 import { formatFixed } from '../i18n/format';
@@ -83,64 +84,25 @@ export function ScoreExplainer({
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
-  useEffect(() => {
-    if (inline || !onClose) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, inline]);
-
   const available = score.breakdown.filter((f) => f.available);
   const missing = score.breakdown.filter((f) => !f.available);
   const maxContribution = Math.max(1, ...available.map((f) => f.contribution));
   const treated = score.inherent - score.residual;
 
+  const title = tr('Comment ce score est calculé', 'How this score is computed');
+  const subtitle = tr(
+    'Chaque contribution ci-dessous s’additionne pour donner le score.',
+    'Each contribution below adds up to the score.',
+  );
+
   const body = (
-    <div
-      role={inline ? undefined : 'dialog'}
-      aria-label={tr('Explication du score', 'Score explanation')}
-      data-testid="score-explainer"
-      className={
-        inline
-          ? 'w-full p-5'
-          : 'relative w-full max-w-[520px] max-h-[85vh] overflow-y-auto rounded-[16px] p-5'
-      }
-      style={
-        inline
-          ? undefined
-          : {
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-strong)',
-              boxShadow: 'var(--elev-3)',
-              animation: 'or-scalein var(--motion-enter)',
-            }
-      }
-    >
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <div className="text-[15.5px] font-bold text-ink">
-            {tr('Comment ce score est calculé', 'How this score is computed')}
-          </div>
-          <div className="text-[12.5px] text-ink-soft mt-0.5">
-            {tr(
-              'Chaque contribution ci-dessous s’additionne pour donner le score.',
-              'Each contribution below adds up to the score.',
-            )}
-          </div>
+    <div data-testid="score-explainer" className={inline ? 'w-full p-5' : undefined}>
+      {inline && (
+        <div className="mb-4">
+          <h2 className="m-0 text-[15.5px] font-medium text-ink">{title}</h2>
+          <p className="m-0 mt-0.5 text-[12.5px] text-ink-soft">{subtitle}</p>
         </div>
-        {!inline && onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-ink-muted hover:text-ink transition-colors shrink-0"
-            aria-label={tr('Fermer', 'Close')}
-          >
-            <X size={17} />
-          </button>
-        )}
-      </div>
+      )}
 
       {/* Inherent vs residual — the pair an auditor asks for. */}
       <div className="grid grid-cols-2 gap-3 mb-4">
@@ -167,9 +129,9 @@ export function ScoreExplainer({
           style={{ background: 'var(--bg-hover)' }}
         >
           {tr('Les mitigations appliquées retirent ', 'Applied mitigations remove ')}
-          <span className="mono font-semibold text-ink">{nf.fixed(treated, 1)}</span>
+          <span className="tabular-nums font-medium text-ink">{nf.fixed(treated, 1)}</span>
           {tr(' points, soit ', ' points, i.e. ')}
-          <span className="mono font-semibold text-ink">
+          <span className="tabular-nums font-medium text-ink">
             {Math.round(score.mitigation_effectiveness * 100)}%
           </span>
           {tr(" de l'exposition.", ' of the exposure.')}
@@ -177,7 +139,7 @@ export function ScoreExplainer({
       )}
 
       {/* Contributions */}
-      <div className="text-[11px] font-bold uppercase tracking-wide text-ink-muted mb-2">
+      <div className="text-xs font-medium text-ink-muted mb-2">
         {tr('Contribution de chaque facteur', 'Contribution of each factor')}
       </div>
       <ul className="list-none p-0 m-0 flex flex-col gap-2.5 mb-4">
@@ -191,15 +153,17 @@ export function ScoreExplainer({
         className="flex items-center justify-between rounded-[10px] px-3 py-2 mb-4 text-[13px]"
         style={{ background: 'var(--bg-hover)' }}
       >
-        <span className="font-semibold text-ink">
+        <span className="font-medium text-ink">
           {tr('Total (risque inhérent)', 'Total (inherent risk)')}
         </span>
-        <span className="mono font-bold text-ink">{nf.fixed(score.inherent, 1)} / 100</span>
+        <span className="tabular-nums font-medium text-ink">
+          {nf.fixed(score.inherent, 1)} / 100
+        </span>
       </div>
 
       {missing.length > 0 && (
         <div className="mb-4">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-ink-muted mb-1.5">
+          <div className="text-xs font-medium text-ink-muted mb-1.5">
             {tr('Non mesuré', 'Not measured')}
           </div>
           <ul className="list-none p-0 m-0 flex flex-col gap-1">
@@ -226,14 +190,14 @@ export function ScoreExplainer({
       {/* Assumptions */}
       {Object.keys(score.inputs ?? {}).length > 0 && (
         <details className="mb-3">
-          <summary className="text-[12.5px] font-semibold text-ink cursor-pointer">
+          <summary className="text-[12.5px] font-medium text-ink cursor-pointer">
             {tr('Hypothèses utilisées', 'Assumptions used')}
           </summary>
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
             {Object.entries(score.inputs).map(([key, value]) => (
               <div key={key} className="contents">
                 <dt className="text-ink-muted truncate">{key}</dt>
-                <dd className="mono text-ink text-right m-0">{formatInput(value)}</dd>
+                <dd className="tabular-nums text-ink text-right m-0">{formatInput(value)}</dd>
               </div>
             ))}
           </dl>
@@ -244,13 +208,13 @@ export function ScoreExplainer({
       <div className="text-[11.5px] text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1">
         <span>
           {tr('Calculé le ', 'Computed ')}
-          <span className="mono">{formatDate(score.computed_at, lang)}</span>
+          <span className="tabular-nums">{formatDate(score.computed_at, lang)}</span>
         </span>
         <span>
           {tr('Formule ', 'Formula ')}
-          <span className="mono">v{score.formula_version}</span>
+          <span className="tabular-nums">v{score.formula_version}</span>
         </span>
-        <span className="mono">{score.scope}</span>
+        <span className="tabular-nums">{score.scope}</span>
       </div>
     </div>
   );
@@ -258,17 +222,15 @@ export function ScoreExplainer({
   if (inline) return body;
 
   return (
-    <div className="fixed inset-0 z-80 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0"
-        style={{
-          background: 'var(--surface-overlay)',
-          backdropFilter: 'blur(var(--overlay-blur))',
-        }}
-        onClick={onClose}
-      />
+    <Modal
+      open
+      onClose={() => onClose?.()}
+      title={title}
+      subtitle={subtitle}
+      closeLabel={tr('Fermer', 'Close')}
+    >
       {body}
-    </div>
+    </Modal>
   );
 }
 
@@ -299,16 +261,16 @@ function ScoreCard({
     >
       <div className="text-[11.5px] text-ink-muted">{label}</div>
       <div className="flex items-baseline gap-1.5 mt-0.5">
-        <span className="mono text-[22px] font-bold" style={{ color }}>
+        <span className="tabular-nums text-[22px] font-medium" style={{ color }}>
           {nf.fixed(value, 1)}
         </span>
         <span className="text-[11px] text-ink-muted">/ 100</span>
       </div>
       {/* The band is the SERVER's, printed as received — never derived here. */}
-      <div className="text-[11.5px] font-semibold mt-0.5" style={{ color }}>
+      <div className="text-[11.5px] font-medium mt-0.5" style={{ color }}>
         {bandLabel(band, lang)}
       </div>
-      <div className="text-[10.5px] text-ink-muted mt-0.5">{hint}</div>
+      <div className="text-[11px] text-ink-muted mt-0.5">{hint}</div>
     </div>
   );
 }
@@ -318,16 +280,16 @@ function FactorBar({ factor, max, lang }: { factor: ScoreFactor; max: number; la
   return (
     <li data-testid={`score-factor-${factor.factor}`}>
       <div className="flex items-baseline justify-between gap-2 mb-1">
-        <span className="text-[12.5px] font-semibold text-ink flex items-center gap-1.5">
+        <span className="text-[12.5px] font-medium text-ink flex items-center gap-1.5">
           <CheckCircle2 size={12} className="text-ink-muted" />
           {factorLabel(factor.factor, lang)}
         </span>
-        <span className="mono text-[11.5px] text-ink-soft shrink-0">
+        <span className="tabular-nums text-[11.5px] text-ink-soft shrink-0">
           {factor.factor === CRITICAL_INCIDENT_FLOOR ? (
             // An adjustment, not a weighted factor: the score is held at the floor.
             <>
               {lang === 'fr' ? 'min.' : 'min'} {factor.raw.toFixed(0)} → +
-              <span className="font-bold text-ink">
+              <span className="font-medium text-ink">
                 {formatFixed(lang, factor.contribution, 1)}
               </span>
             </>
@@ -335,7 +297,7 @@ function FactorBar({ factor, max, lang }: { factor: ScoreFactor; max: number; la
             <>
               {/* The arithmetic, shown: weight × raw = contribution. */}
               {Math.round(factor.weight * 100)}% × {factor.raw.toFixed(0)} ={' '}
-              <span className="font-bold text-ink">
+              <span className="font-medium text-ink">
                 {formatFixed(lang, factor.contribution, 1)}
               </span>
             </>

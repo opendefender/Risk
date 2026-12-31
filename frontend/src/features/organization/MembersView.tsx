@@ -31,13 +31,12 @@ import {
   Search,
 } from 'lucide-react';
 import { Card, Chip, SkeletonRows, ErrorState } from '../../shared/ui';
-import { DeleteButton, Listbox, TabPanel, Tabs } from '../../shared/ds';
+import { DeleteButton, Listbox, TabPanel, Tabs, Modal, Button } from '../../shared/ds';
 import { EmptyState } from '../../shared/EmptyState';
 import { DangerConfirm } from '../../shared/DangerConfirm';
 import { useUIStore } from '../../store/uiStore';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { useEscapeToClose } from '../../shared/useBackTo';
 import { useRbacCatalog } from '../rbac/useRbac';
 import type { LocaleCode } from '../../i18n/locales';
 import {
@@ -182,7 +181,7 @@ export function MembersView() {
           <button
             onClick={() => setManualInvite(true)}
             data-testid="invite-member"
-            className="h-9 px-3.5 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <UserPlus size={15} /> {tr('Inviter un membre', 'Invite a member')}
@@ -358,22 +357,22 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
               </caption>
               <thead>
                 <tr
-                  className="text-left text-ink-muted text-[11px] uppercase tracking-wide"
+                  className="text-left text-ink-muted text-[11px]"
                   style={{ borderBottom: '1px solid var(--border)' }}
                 >
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     {tr('Membre', 'Member')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     {tr('Statut', 'Status')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     {tr('Accès', 'Access')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="px-4 py-3 font-medium">
                     {tr('Membre depuis', 'Member since')}
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold text-right">
+                  <th scope="col" className="px-4 py-3 font-medium text-right">
                     {tr('Actions', 'Actions')}
                   </th>
                 </tr>
@@ -398,37 +397,41 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                       }}
                     >
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-ink flex items-center gap-2">
+                        <div className="flex items-center gap-3">
                           <UserAvatar
                             userId={m.user_id}
                             name={m.full_name || m.email}
                             hasAvatar={m.has_avatar}
-                            size={26}
+                            size={32}
                           />
-                          {m.full_name || m.email}
-                          {m.is_owner && (
-                            <span
-                              className="text-[10px] px-1.5 py-0.5 rounded font-bold"
-                              style={{
-                                background: 'var(--accent-soft)',
-                                color: 'var(--accent-500)',
-                              }}
-                            >
-                              {tr('Propriétaire', 'Owner')}
-                            </span>
-                          )}
-                          {isSelf && (
-                            <span className="text-[11px] text-ink-muted">
-                              ({tr('vous', 'you')})
-                            </span>
-                          )}
+                          <div className="min-w-0">
+                            <div className="font-medium text-ink flex items-center gap-2 whitespace-nowrap">
+                              {m.full_name || m.email}
+                              {m.is_owner && (
+                                <span
+                                  className="text-[11px] px-1.5 py-0.5 rounded font-medium"
+                                  style={{
+                                    background: 'var(--accent-soft)',
+                                    color: 'var(--accent-500)',
+                                  }}
+                                >
+                                  {tr('Propriétaire', 'Owner')}
+                                </span>
+                              )}
+                              {isSelf && (
+                                <span className="text-[11px] text-ink-muted">
+                                  ({tr('vous', 'you')})
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11.5px] text-ink-muted">{m.email}</div>
+                          </div>
                         </div>
-                        <div className="text-[11.5px] text-ink-muted">{m.email}</div>
                       </td>
                       <td className="px-4 py-3">
                         {/* Colour AND words: a status must not depend on hue alone. */}
                         <span
-                          className="inline-flex items-center gap-1.5 text-[12px] font-semibold"
+                          className="inline-flex items-center gap-1.5 text-[12px] font-medium"
                           style={{ color: st.color }}
                         >
                           <span
@@ -486,7 +489,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                             <button
                               onClick={() => setConfirm({ member: m, next: 'deactivated' })}
                               disabled={busy}
-                              className="h-8 px-2.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5"
+                              className="h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5"
                               style={{
                                 border: '1px solid var(--border-strong)',
                                 color: 'var(--fg-secondary)',
@@ -499,7 +502,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                             <button
                               onClick={() => applyStatus(m, 'active')}
                               disabled={busy}
-                              className="h-8 px-2.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5"
+                              className="h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5"
                               style={{
                                 border: '1px solid var(--border-strong)',
                                 color: 'var(--low)',
@@ -671,25 +674,25 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
             <caption className="sr-only">{tr('Invitations', 'Invitations')}</caption>
             <thead>
               <tr
-                className="text-left text-ink-muted text-[11px] uppercase tracking-wide"
+                className="text-left text-ink-muted text-[11px]"
                 style={{ borderBottom: '1px solid var(--border)' }}
               >
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-medium">
                   {tr('Adresse', 'Address')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-medium">
                   {tr('Rôle', 'Role')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-medium">
                   {tr('Statut', 'Status')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-medium">
                   {tr('Expire le', 'Expires')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-medium">
                   {tr('Envois', 'Times sent')}
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold text-right">
+                <th scope="col" className="px-4 py-3 font-medium text-right">
                   {tr('Actions', 'Actions')}
                 </th>
               </tr>
@@ -716,7 +719,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                     <td className="px-4 py-3 text-ink-soft">{inv.role}</td>
                     <td className="px-4 py-3">
                       <span
-                        className="inline-flex items-center gap-1.5 text-[12px] font-semibold"
+                        className="inline-flex items-center gap-1.5 text-[12px] font-medium"
                         style={{ color: st.color }}
                       >
                         <span
@@ -750,7 +753,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                                     'Too many sends. Wait a moment',
                                   )
                             }
-                            className="h-8 px-2.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-45"
+                            className="h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-45"
                             style={{
                               border: '1px solid var(--border-strong)',
                               color: 'var(--fg-secondary)',
@@ -768,7 +771,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                               `Révoquer l'invitation de ${inv.email}`,
                               `Revoke the invitation for ${inv.email}`,
                             )}
-                            className="h-8 w-8 rounded-[8px] inline-flex items-center justify-center"
+                            className="h-8 w-8 rounded-full inline-flex items-center justify-center"
                             style={{
                               border: '1px solid var(--border-strong)',
                               color: 'var(--critical)',
@@ -936,7 +939,6 @@ function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
 }
 
 function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
-  useEscapeToClose(true, onClose);
   const lang = useUIStore((s) => s.lang);
   const { data: catalog } = useRbacCatalog();
   const invite = useInviteMember();
@@ -967,25 +969,34 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
   }
 
   return (
-    <Overlay onClose={onClose}>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-[16px] font-bold text-ink">
-          {tr('Inviter un membre', 'Invite a member')}
-        </h2>
-        <button
-          onClick={onClose}
-          className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:bg-hover"
-          aria-label={tr('Fermer', 'Close')}
-        >
-          <X size={17} />
-        </button>
-      </div>
+    <Modal
+      open
+      onClose={onClose}
+      title={tr('Inviter un membre', 'Invite a member')}
+      closeLabel={tr('Fermer', 'Close')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {tr('Annuler', 'Cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="invite-member"
+            disabled={!email || !role}
+            loading={invite.isPending}
+          >
+            {tr("Envoyer l'invitation", 'Send invitation')}
+          </Button>
+        </>
+      }
+    >
       {/* D-078: the plan caps active members; say so before the send fails. */}
       <div className="mb-3">
         <PlanCapNotice limitKey="users" showUsage />
       </div>
-      <form onSubmit={submit}>
-        <label className="block text-[12px] font-semibold text-ink-soft mb-1.5" htmlFor="inv-email">
+      <form id="invite-member" onSubmit={submit}>
+        <label className="block text-[12px] font-medium text-ink-soft mb-1.5" htmlFor="inv-email">
           {tr('Adresse email', 'Email address')}
         </label>
         <input
@@ -999,7 +1010,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
           className="w-full h-[42px] px-3.5 rounded-[11px] text-[14px] text-ink outline-none mb-3"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-app)' }}
         />
-        <label className="block text-[12px] font-semibold text-ink-soft mb-1.5" htmlFor="inv-role">
+        <label className="block text-[12px] font-medium text-ink-soft mb-1.5" htmlFor="inv-role">
           {tr('Accès', 'Access')}
         </label>
         <div className="mb-2">
@@ -1039,19 +1050,8 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
             <AlertTriangle size={14} className="shrink-0 mt-0.5" /> <span>{error}</span>
           </div>
         )}
-
-        <button
-          type="submit"
-          disabled={invite.isPending || !email || !role}
-          className="w-full h-[42px] rounded-[10px] text-[14px] font-semibold disabled:opacity-60"
-          style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-        >
-          {invite.isPending
-            ? tr('Envoi…', 'Sending…')
-            : tr("Envoyer l'invitation", 'Send invitation')}
-        </button>
       </form>
-    </Overlay>
+    </Modal>
   );
 }
 
@@ -1070,7 +1070,6 @@ function ManualLinkDialog({
   onClose: () => void;
   created?: boolean;
 }) {
-  useEscapeToClose(true, onClose);
   const sent = result.delivery === 'sent';
   const copy = () => {
     if (!result.accept_url) return;
@@ -1088,33 +1087,32 @@ function ManualLinkDialog({
   };
 
   return (
-    <Overlay onClose={onClose}>
-      <div className="flex items-start gap-3 mb-4">
-        <span
-          aria-hidden
-          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-          style={{
-            background: sent
-              ? 'color-mix(in srgb, var(--low) 14%, transparent)'
-              : 'color-mix(in srgb, var(--high) 14%, transparent)',
-            color: sent ? 'var(--low)' : 'var(--high)',
-          }}
-        >
-          {sent ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
-        </span>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-[15px] font-bold text-ink">
-            {sent
-              ? tr('Invitation envoyée', 'Invitation sent')
-              : tr(
-                  'Invitation créée, à transmettre vous-même',
-                  'Invitation created: deliver it yourself',
-                )}
-          </h2>
-          <div className="text-[13px] text-ink-soft mt-0.5 truncate">{result.invitation.email}</div>
-        </div>
-      </div>
-
+    <Modal
+      open
+      onClose={onClose}
+      title={
+        sent
+          ? tr('Invitation envoyée', 'Invitation sent')
+          : tr(
+              'Invitation créée, à transmettre vous-même',
+              'Invitation created: deliver it yourself',
+            )
+      }
+      subtitle={result.invitation.email}
+      closeLabel={tr('Fermer', 'Close')}
+      leading={
+        sent ? (
+          <CheckCircle2 size={18} className="mt-0.5 text-success-text" aria-hidden="true" />
+        ) : (
+          <AlertTriangle size={18} className="mt-0.5 text-warning-text" aria-hidden="true" />
+        )
+      }
+      footer={
+        <Button variant="primary" onClick={onClose}>
+          {tr('Terminé', 'Done')}
+        </Button>
+      }
+    >
       {sent ? (
         <p className="text-[13px] text-ink-soft leading-relaxed mb-4">
           {created
@@ -1143,7 +1141,7 @@ function ManualLinkDialog({
               </code>
               <button
                 onClick={copy}
-                className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-muted hover:bg-hover shrink-0"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:bg-hover shrink-0"
                 aria-label={tr('Copier le lien', 'Copy the link')}
               >
                 <Copy size={16} />
@@ -1152,40 +1150,7 @@ function ManualLinkDialog({
           )}
         </>
       )}
-
-      <button
-        onClick={onClose}
-        className="w-full h-[42px] rounded-[10px] text-[14px] font-semibold"
-        style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-      >
-        {tr('Terminé', 'Done')}
-      </button>
-    </Overlay>
-  );
-}
-
-function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div
-      className="fixed inset-0 z-90 flex items-center justify-center p-4"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(6px)' }}
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] rounded-[16px] p-5"
-        style={{
-          background: 'var(--bg-elevated)',
-          border: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-overlay)',
-          animation: 'or-scalein var(--motion-enter)',
-        }}
-      >
-        {children}
-      </div>
-    </div>
+    </Modal>
   );
 }
 

@@ -29,6 +29,7 @@ import { BrandWordmark, OpenRiskLogo } from '../../shared/Logo';
 import { authCopy, quoteAt } from './authStrings';
 import { GalaxyVisual } from './GalaxyVisual';
 import { cascade, usePrefersReducedMotion } from './motion';
+import { changeTheme } from '../../shared/themeTransition';
 
 // The narrative panel is a fixed dark brand surface in BOTH themes (see the
 // wrapper in AuthLayout). Anything drawn on it must therefore be a FIXED light
@@ -176,19 +177,19 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           type="button"
           onClick={toggleLang}
           data-testid="auth-lang-toggle"
-          className="h-10 px-3 rounded-[11px] flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
+          className="h-10 px-3 rounded-full flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           title={copy.languageToggle}
           aria-label={copy.languageToggle}
         >
           <Languages size={17} />
-          <span className="mono text-[12px] font-semibold uppercase">{lang}</span>
+          <span className="mono text-[12px] font-medium">{lang.toUpperCase()}</span>
         </button>
         <button
           type="button"
-          onClick={toggleTheme}
+          onClick={(e) => changeTheme(toggleTheme, e.currentTarget)}
           data-testid="auth-theme-toggle"
-          className="w-10 h-10 rounded-[11px] flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           title={copy.themeToggle}
           aria-label={copy.themeToggle}
@@ -210,18 +211,12 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center"
             style={{
               color: ON_BRAND_PANEL,
-              background: 'var(--accent-solid)',
+              background: 'var(--brand-solid)',
             }}
           >
             <OpenRiskLogo size={20} />
           </div>
-          <div>
-            <BrandWordmark size={19} style={{ color: ON_BRAND_PANEL }} />
-            {/* eslint-disable-next-line openrisk/no-raw-colors -- brand surface, see above */}
-            <div className="text-[11.5px]" style={{ color: 'rgba(255,255,255,.65)' }}>
-              {copy.productTagline}
-            </div>
-          </div>
+          <BrandWordmark size={19} style={{ color: ON_BRAND_PANEL }} />
         </div>
 
         <div className="relative max-w-[72%]" style={cascade(1, reduced)}>
@@ -233,7 +228,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <div className="flex-1 flex flex-col items-center justify-center p-8 relative">
         <div className="w-full max-w-[380px]">{children}</div>
 
-        {/* OpenRisk is the product; OpenDefender is the company behind it. The
+        {/* OpenDefender Risk is the product; OpenDefender is the company behind it. The
             link is real — a footer that names a company without letting you go
             and check is decoration. */}
         <div className="absolute bottom-5 left-0 right-0 text-center text-[11.5px] text-ink-muted">
@@ -242,7 +237,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             href="https://github.com/opendefender"
             target="_blank"
             rel="noreferrer noopener"
-            className="font-semibold text-ink-soft hover:text-ink transition-colors underline decoration-dotted underline-offset-2"
+            className="font-medium text-ink-soft hover:text-ink transition-colors underline decoration-dotted underline-offset-2"
           >
             {copy.footerCompany}
           </a>{' '}

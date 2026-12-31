@@ -238,6 +238,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       id={fieldId}
       className={cn(
         controlClasses(status, 'h-(--control-h-md) text-sm pr-8 appearance-none'),
+        // :read-only matches every <select>, so the read-only grey made each one look disabled.
+        'read-only:bg-surface-1 read-only:text-fg-primary',
         'bg-(image:--select-caret) bg-size-[10px] bg-position-[right_12px_center] bg-no-repeat',
         className,
       )}

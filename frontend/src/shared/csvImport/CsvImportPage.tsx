@@ -26,6 +26,7 @@ import {
   type ImportRowError,
   type T,
 } from './csvImportSchema';
+import { PageFrame } from '../ui';
 
 /** What differs from one import to the next. Strings are already
  * in the reader's language: the page builds its config with its own t. */
@@ -131,7 +132,7 @@ export const CsvImportPage = ({ config }: { config: CsvImportConfig }) => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <PageFrame>
       <div className="mb-6">
         <Link
           to={config.back.to}
@@ -139,7 +140,7 @@ export const CsvImportPage = ({ config }: { config: CsvImportConfig }) => {
         >
           <ArrowLeft size={15} /> {config.back.label}
         </Link>
-        <h1 className="text-2xl font-semibold text-fg-primary mb-1">{config.title}</h1>
+        <h1 className="disp text-2xl font-title text-fg-primary mb-1">{config.title}</h1>
         <p className="text-sm text-fg-secondary">{config.intro}</p>
       </div>
 
@@ -246,7 +247,7 @@ export const CsvImportPage = ({ config }: { config: CsvImportConfig }) => {
       <div aria-live="polite">
         {outcome && <OutcomePanel outcome={outcome} config={config} t={t} />}
       </div>
-    </div>
+    </PageFrame>
   );
 };
 

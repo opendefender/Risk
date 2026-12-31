@@ -33,6 +33,7 @@ import { currencyLabel, millions, toDisplay } from '../financial/money';
 import { useDashboardStats } from '../dashboard/useCommandCenter';
 import { useScoreHistory } from '../dashboard/useScoreHistory';
 import { frameworkColorFor } from '../compliance/complianceOverview';
+import { frameworkShortNames } from './frameworkShortNames';
 import { governanceService, type ApprovalRequest } from '../governance/governanceService';
 import {
   BlockEmpty,
@@ -41,6 +42,7 @@ import {
   Panel,
   PanelTitle,
 } from '../dashboard/console/Panel';
+import { DashboardViews } from '../../shared/pageViews';
 
 const ALL_TIME = { kind: 'preset', preset: 'all' } as const;
 const BAND_FILL: Record<string, string> = {
@@ -89,6 +91,7 @@ export function ExecutiveDashboard() {
         title={t('executive.title')}
         actions={
           <>
+            <DashboardViews active="executive" />
             <Button variant="secondary" icon={Link2} onClick={() => void copyLink()}>
               {t('executive.copyLink')}
             </Button>
@@ -230,18 +233,20 @@ function KpiStrip() {
   ];
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-px bg-border-subtle border border-border-subtle rounded-[14px] overflow-hidden mb-6">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-px or-card overflow-hidden mb-4">
       {tiles.map((k) => (
-        <div key={k.key} className="p-5 bg-surface-0" data-testid={`exec-kpi-${k.key}`}>
-          <div className="text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted">
-            {k.label}
-          </div>
+        <div
+          key={k.key}
+          className="p-5 shadow-[1px_1px_0_0_var(--border-subtle)]"
+          data-testid={`exec-kpi-${k.key}`}
+        >
+          <div className="text-[11px] font-medium text-ink-muted">{k.label}</div>
           {k.loading ? (
             <div className="or-skeleton h-[38px] w-28 rounded-[8px] mt-2" aria-busy="true" />
           ) : (
             <div className="flex items-baseline gap-1.5 mt-2">
               <span
-                className="mono text-[38px] font-semibold tracking-[-0.03em] leading-none"
+                className="tabular-nums text-[38px] font-medium tracking-[-0.03em] leading-none"
                 style={{ color: k.color }}
                 data-testid={`exec-kpi-${k.key}-value`}
               >
@@ -250,7 +255,7 @@ function KpiStrip() {
               {k.unit && <span className="text-[13px] text-ink-muted">{k.unit}</span>}
             </div>
           )}
-          <div className="text-[12px] mt-2 font-semibold" style={{ color: k.delta.color }}>
+          <div className="text-[12px] mt-2 font-medium" style={{ color: k.delta.color }}>
             {k.delta.text}
           </div>
         </div>
@@ -302,7 +307,7 @@ function TopExposures({ className = '' }: { className?: string }) {
                   <div className="flex gap-2.5 items-baseline text-[13px]">
                     <span className="mono text-[11.5px] text-ink-muted">#{r.id.slice(0, 8)}</span>
                     <span className="flex-1 min-w-0 truncate font-medium text-ink">{r.title}</span>
-                    <span className="mono font-semibold text-ink">
+                    <span className="tabular-nums font-medium text-ink">
                       {t('executive.top.value', { value: m(r.ale.xaf) })}
                     </span>
                   </div>
@@ -344,6 +349,7 @@ function FrameworkBars({ className = '' }: { className?: string }) {
     queryFn: () => complianceService.getGapAnalysis(),
   });
   const fw = gaps.data?.frameworks ?? [];
+  const labels = frameworkShortNames(fw.map((f) => f.framework_name));
   return (
     <Panel testId="exec-frameworks" className={`px-5 py-[18px] ${className}`}>
       <PanelTitle className="mb-3.5" title={t('executive.fw.title')} />
@@ -368,7 +374,7 @@ function FrameworkBars({ className = '' }: { className?: string }) {
                   className="grid grid-cols-[clamp(90px,36%,180px)_1fr_56px] gap-3 items-center text-[13px]"
                 >
                   <span className="font-medium text-ink truncate" title={f.framework_name}>
-                    {shortName(f.framework_name)}
+                    {labels[i]}
                   </span>
                   <span
                     className="h-2 rounded-[8px] overflow-hidden"
@@ -382,7 +388,7 @@ function FrameworkBars({ className = '' }: { className?: string }) {
                       }}
                     />
                   </span>
-                  <span className="mono font-semibold text-right text-ink whitespace-nowrap">
+                  <span className="tabular-nums font-medium text-right text-ink whitespace-nowrap">
                     {fmt.coverage(pct)}
                   </span>
                 </Link>
@@ -394,18 +400,6 @@ function FrameworkBars({ className = '' }: { className?: string }) {
       )}
     </Panel>
   );
-}
-
-/**
- * "ISO/IEC 27001:2022" → "ISO 27001", "NIST CSF 2.0" → "NIST CSF",
- * "COBAC R-2016/04" → "COBAC", "BCEAO — Sécurité des SI" → "BCEAO".
- */
-function shortName(name: string): string {
-  const iso = name.match(/ISO(?:\/IEC)?\s*(\d{4,5})/i);
-  if (iso) return `ISO ${iso[1]}`;
-  const head = name.split(/\s[—–-]\s|:/)[0].trim();
-  // Drop a trailing version or regulation number, never the whole name.
-  return head.replace(/\s+\S*\d\S*$/, '').trim() || head;
 }
 
 /* ------------------------------------------------- committee decisions */
@@ -518,7 +512,7 @@ function CommitteeDecisions() {
               className="flex items-center gap-4 px-5 py-3.5 border-t border-border-subtle flex-wrap"
             >
               <span className="flex-1 min-w-[260px]">
-                <span className="block text-[13.5px] font-semibold text-ink">{r.title}</span>
+                <span className="block text-[13.5px] font-medium text-ink">{r.title}</span>
                 <span className="block text-[12px] text-ink-muted mt-0.5">
                   {/* The requester's own summary reads like the design ("Exposition
                       2,1 M FCFA/an…"); without one, say what it is and who asked. */}
@@ -535,7 +529,7 @@ function CommitteeDecisions() {
               </span>
               {done ? (
                 <span
-                  className="text-[12px] font-semibold px-2.5 py-1 rounded-full"
+                  className="text-[12px] font-medium px-2.5 py-1 rounded-full"
                   style={{ background: 'var(--success-surface)', color: 'var(--success-text)' }}
                 >
                   {t('executive.decisions.approved')}
@@ -543,7 +537,7 @@ function CommitteeDecisions() {
               ) : (
                 <>
                   {last ? (
-                    <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full bg-surface-3 text-ink-soft">
+                    <span className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-surface-3 text-ink-soft">
                       {t('executive.decisions.deferredOn', {
                         date: formatDate(locale, last.deferred_at, {
                           day: 'numeric',

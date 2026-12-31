@@ -97,6 +97,8 @@ var expectedControlCounts = map[string]int{
 	"antic-cm": 25, // Loi n°2010/012 (Cameroun) — obligations of operators and CAs
 	"bceao":    56, // Règlement n°15/2002/CM/UEMOA and its instructions in force (#1182)
 	"cobac":    45, // Règlement COBAC R-2016/04 — internal control
+	// Règlement COBAC R-2024/01 — IT risk; art. 35 and 41 not read (#1892).
+	"cobac-r-2024-01": 85,
 
 	// Circulaire n°011-2026/CB/CS of the UMOA Banking Commission, art. 4-46 and 49 (#1891).
 	"umoa-cyber-2026": 107,
@@ -365,8 +367,8 @@ func TestCatalogReviewContract(t *testing.T) {
 				t.Errorf("catalog %q is %q but no committed review record exists", cat.Key, cat.Review.Status)
 			}
 		}
-		if n != 18 {
-			t.Errorf("expected 18 available catalogs, got %d", n)
+		if n != 19 {
+			t.Errorf("expected 19 available catalogs, got %d", n)
 		}
 	})
 

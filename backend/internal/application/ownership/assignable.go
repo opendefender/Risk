@@ -32,10 +32,14 @@ type MemberRepository interface {
 
 // Assignee is one pickable row.
 type Assignee struct {
-	UserID       uuid.UUID              `json:"user_id"`
-	Email        string                 `json:"email"`
-	FullName     string                 `json:"full_name"`
-	Initials     string                 `json:"initials"`
+	UserID   uuid.UUID `json:"user_id"`
+	Email    string    `json:"email"`
+	FullName string    `json:"full_name"`
+	Initials string    `json:"initials"`
+	// HasAvatar says an uploaded picture exists. The image itself is read through
+	// GET /users/:id/avatar, which checks the membership again; its storage key
+	// never leaves the server.
+	HasAvatar    bool                   `json:"has_avatar"`
 	OrgRole      domain.MemberRole      `json:"org_role"`
 	BusinessRole domain.BusinessRoleKey `json:"business_role,omitempty"`
 	// BusinessRoleLabel is the human label of the preset, so the picker can group
@@ -125,6 +129,7 @@ func (uc *ListAssignableUseCase) Execute(ctx context.Context, tenantID uuid.UUID
 		if m.User != nil {
 			a.Email = m.User.Email
 			a.FullName = m.User.FullName
+			a.HasAvatar = m.User.AvatarKey != ""
 		}
 		a.Initials = initialsOf(a.FullName, a.Email)
 

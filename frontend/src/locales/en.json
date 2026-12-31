@@ -29,6 +29,7 @@
     "name": "Name",
     "description": "Description",
     "noResults": "No results found",
+    "roleRefused": "Your role does not allow this action.",
     "emptyState": "Nothing to show here",
     "planName": "{plan} plan",
     "rowDetails": "Details",
@@ -51,12 +52,12 @@
   },
   "risks": {
     "title": "Risk Register",
-    "description": "Manage all your risks, mitigations, and treatments",
+    "description": "Your risks and their treatment plans",
     "createNew": "Create Risk",
     "createRisk": "Create New Risk",
     "editRisk": "Edit Risk",
     "deleteRisk": "Delete Risk",
-    "deleteConfirm": "Are you sure you want to delete this risk? This action cannot be undone.",
+    "deleteConfirm": "Delete this risk? This cannot be undone.",
     "riskName": "Risk Name",
     "riskDescription": "Description",
     "riskScore": "Score",
@@ -118,7 +119,7 @@
     "xlsx": "Excel",
     "importResults": "Import Results",
     "noRisks": "No Risks Found",
-    "noRisksDescription": "Start by creating your first risk to manage it here.",
+    "noRisksDescription": "Create your first risk to fill the register.",
     "createFirstRisk": "Create My First Risk",
     "createRiskSubtitle": "Create a risk with its score computed as you type.",
     "category": "Category",
@@ -156,7 +157,7 @@
     },
     "new": {
       "title": "New risk",
-      "subtitle": "It will be added to the register with the status “Open”.",
+      "subtitle": "It will be added to the register with the status \"Open\".",
       "titleLabel": "Title",
       "titlePlaceholder": "E.g. Compromise of the executive mailbox",
       "ownerLabel": "Owner",
@@ -173,8 +174,8 @@
       "assetsHint": "The criticality of linked assets feeds the score.",
       "more": "More options",
       "mappingsFailed": {
-        "one": "Risk created, but {count} mapping could not be saved: {names}. Map it from “Unmapped risks”.",
-        "other": "Risk created, but {count} mappings could not be saved: {names}. Map them from “Unmapped risks”."
+        "one": "Risk created, but {count} mapping could not be saved: {names}. Map it from \"Unmapped risks\".",
+        "other": "Risk created, but {count} mappings could not be saved: {names}. Map them from \"Unmapped risks\"."
       },
       "errors": {
         "titleShort": "The title must be at least 4 characters long.",
@@ -235,20 +236,23 @@
     "failedToDownloadEvidence": "The evidence could not be downloaded",
     "failedToDeleteEvidence": "The evidence could not be deleted",
     "evidence_integrity_mismatch": "Integrity check failed: the stored file no longer matches its recorded fingerprint. The download was refused and an integrity alert was raised.",
+    "evidence_file_too_large": "This file is larger than 15 MB.",
+    "evidence_file_empty": "This file is empty.",
+    "evidence_file_type": "This file type is not accepted. Add a PDF, PNG, JPEG, WebP, text or Office (docx, xlsx, pptx) file.",
     "evidence_superseded": "This version has already been replaced by a newer one. Replace the current version instead.",
     "failedToCreateAsset": "The asset could not be created",
     "failedToUpdateAsset": "The asset could not be updated",
     "failedToDeleteAsset": "The asset could not be deleted"
   },
   "messages": {
-    "riskCreatedSuccess": "Risk created successfully",
-    "riskUpdatedSuccess": "Risk updated successfully",
-    "riskDeletedSuccess": "Risk deleted successfully",
-    "riskAcceptedSuccess": "Risk accepted successfully",
-    "riskDuplicatedSuccess": "Risk duplicated successfully",
-    "mitigationAddedSuccess": "Mitigation plan added successfully",
-    "mitigationUpdatedSuccess": "Mitigation plan updated successfully",
-    "mitigationDeletedSuccess": "Mitigation plan deleted successfully",
+    "riskCreatedSuccess": "Risk created",
+    "riskUpdatedSuccess": "Risk updated",
+    "riskDeletedSuccess": "Risk deleted",
+    "riskAcceptedSuccess": "Risk accepted",
+    "riskDuplicatedSuccess": "Risk duplicated",
+    "mitigationAddedSuccess": "Mitigation plan added",
+    "mitigationUpdatedSuccess": "Mitigation plan updated",
+    "mitigationDeletedSuccess": "Mitigation plan deleted",
     "exportCompleted": "Export completed"
   },
   "filters": {
@@ -274,10 +278,10 @@
   },
   "mitigations": {
     "title": "Mitigation Plans",
-    "description": "Manage and track your risk mitigation plans",
+    "description": "Track your mitigation plans",
     "createNew": "New Plan",
     "noMitigations": "No mitigation plans",
-    "noMitigationsDescription": "Create your first plan to start managing your risks",
+    "noMitigationsDescription": "Create a first plan to treat a risk",
     "columns": {
       "todo": "To Do",
       "inProgress": "In Progress",
@@ -319,7 +323,12 @@
     "fieldTitle": "Title",
     "fieldDescription": "Description",
     "fieldDeadline": "Deadline",
-    "fieldPriority": "Priority"
+    "fieldPriority": "Priority",
+    "fieldRisk": "Risk to treat",
+    "riskRequired": "Choose the risk this plan treats.",
+    "created": "Mitigation plan created",
+    "createFailed": "The plan could not be created",
+    "risksFailed": "The risks could not be loaded."
   },
   "compliance": {
     "title": "Compliance",
@@ -401,7 +410,7 @@
       "dropHere": "Drop a JSON file here or click to choose one",
       "limits": ".json file, 2 MB maximum, 2000 controls maximum",
       "emptyTitle": "No file chosen",
-      "emptyHint": "Choose a framework JSON file, for example one exported from OpenDefender Risk with « Export (JSON) ».",
+      "emptyHint": "Choose a framework JSON file, for example one exported from OpenDefender Risk with \"Export (JSON)\".",
       "choose": "Choose a file",
       "onlyJson": "Only .json files are accepted",
       "fileEmpty": "The file is empty",
@@ -561,7 +570,7 @@
       "overdue_remediation": "Overdue remediation",
       "unknown": "Action required",
       "vulnerability_sla": "Vulnerability deadline",
-      "vendor_followup": "Vendor follow-up",
+      "vendor_followup": "Vendor reminder",
       "mitigation_review": "Mitigation to validate",
       "expired_acceptance": "Risk acceptance expired"
     },
@@ -612,7 +621,7 @@
       "vulnerability_sla": "Open",
       "vendor_followup": "Follow up",
       "unknown": "Open",
-      "expired_acceptance": "Re-assess"
+      "expired_acceptance": "Reassess"
     },
     "fact": {
       "kev": "KEV",
@@ -654,9 +663,9 @@
   },
   "bulk": {
     "title": {
-      "delete": "Delete {n} {entity}?",
-      "changeStatus": "Change the status of {n} {entity}?",
-      "setOwner": "Change the owner of {n} {entity}?"
+      "delete": "Delete {what}?",
+      "changeStatus": "Change the status of {what}?",
+      "setOwner": "Change the owner of {what}?"
     },
     "subtitle": "Nothing has changed yet. This is what would.",
     "previewing": "Working out what would change…",
@@ -674,9 +683,9 @@
     "willChange": "Will change",
     "alreadyThere": "Already as asked",
     "missing": "{n} of the {total} selected rows no longer exist and will be refused.",
-    "nothingToDo": "None of the selected {entity} would change because they already hold that value.",
+    "nothingToDo": "Nothing would change: the selection already holds that value.",
     "noneFound": "None of the selected rows exist any more. Nothing would change.",
-    "willBeDeleted": "deleted",
+    "willBeDeleted": "to delete",
     "justification": "Reason (optional)",
     "justificationHelp": "Recorded on every audit entry this action writes.",
     "entity": {
@@ -690,7 +699,21 @@
     "applied": "{n} {entity} updated",
     "deleted": "{n} {entity} deleted",
     "changesTitle": "What changes",
-    "changesMore": "…and {n} more."
+    "changesMore": "…and {n} more.",
+    "noun": {
+      "risks": {
+        "one": "{count} risk",
+        "other": "{count} risks"
+      },
+      "assets": {
+        "one": "{count} asset",
+        "other": "{count} assets"
+      },
+      "vulnerabilities": {
+        "one": "{count} vulnerability",
+        "other": "{count} vulnerabilities"
+      }
+    }
   },
   "vendorTemplates": {
     "title": "Vendor questionnaires",
@@ -739,9 +762,9 @@
       "answerChoice": "Choice",
       "answerText": "Free text",
       "weight": "Weight (0–10)",
-      "weightHelp": "How much this question counts in the vendor score. A free-text answer never scores.",
+      "weightHelp": "How much this question counts in the vendor score. A free text answer never scores.",
       "required": "Required",
-      "naAllowed": "Allow “not applicable”",
+      "naAllowed": "Allow \"not applicable\"",
       "controlRef": "Control reference (optional)",
       "controlRefHelp": "A citation you write yourself, for example a control identifier. It is never generated.",
       "options": "Answers offered",
@@ -957,7 +980,7 @@
       "notSubmitted": "Not submitted yet. The score is computed when the vendor submits.",
       "notScorable": "Submitted, but no answer could be scored.",
       "scoringVersion": "Formula {version}",
-      "selfAttested": "Answers are self-attested by the vendor.",
+      "selfAttested": "Answers are declared by the vendor.",
       "formula": "Each contribution is 100 × weight × (1 − points) ÷ the total weight of the scored questions. The contributions add up to the score.",
       "contact": "Contact",
       "sent": "Sent",
@@ -974,7 +997,7 @@
       "points": "Points",
       "contribution": "Contribution",
       "excluded": "Not applicable: left out of the score.",
-      "notScored": "Free-text answer: not scored."
+      "notScored": "Free text answer: not scored."
     },
     "board": {
       "summary": {
@@ -1057,7 +1080,8 @@
       "attNone": "Nothing urgent among the vendors shown.",
       "close": "Close",
       "noMatch": "No vendor matches this search."
-    }
+    },
+    "nameLabel": "Vendor name"
   },
   "vendorQuestionnaire": {
     "pageTitle": "Security questionnaire",
@@ -1150,7 +1174,7 @@
       },
       "cover": {
         "heading": "Cover this risk",
-        "lead": "Accept the proposed control and watch the residual risk fall.",
+        "lead": "Accept the proposed control to lower the residual risk.",
         "accept": "Accept this control",
         "inherent": "Inherent risk",
         "residual": "Residual risk",
@@ -1171,10 +1195,22 @@
         "other": "{count} controls implemented of {applicable} applicable"
       },
       "level": {
-        "critical": { "one": "{count} critical", "other": "{count} critical" },
-        "high": { "one": "{count} high", "other": "{count} high" },
-        "medium": { "one": "{count} medium", "other": "{count} medium" },
-        "low": { "one": "{count} low", "other": "{count} low" }
+        "critical": {
+          "one": "{count} critical",
+          "other": "{count} critical"
+        },
+        "high": {
+          "one": "{count} high",
+          "other": "{count} high"
+        },
+        "medium": {
+          "one": "{count} medium",
+          "other": "{count} medium"
+        },
+        "low": {
+          "one": "{count} low",
+          "other": "{count} low"
+        }
       },
       "topRisks": "Your largest exposures",
       "inherent": "Inherent",
@@ -1194,7 +1230,7 @@
       },
       "invite": {
         "heading": "Invite your team",
-        "body": "Share this link. Roles are chosen in Settings › Members.",
+        "body": "Share this link. Roles are chosen in Settings › Members and access.",
         "copy": "Copy link",
         "copied": "Copied"
       },
@@ -1214,9 +1250,9 @@
       "completeFailed": "The setup could not be finished. Try again."
     },
     "checklist": {
-      "close": "Hide the getting-started list",
+      "close": "Hide the setup list",
       "closed": "List hidden. You will find it again in settings.",
-      "reopen": "Show the getting-started list"
+      "reopen": "Show the setup list"
     }
   },
   "accountSecurity": {
@@ -1358,7 +1394,7 @@
     },
     "exposure": {
       "label": "Annualised exposure (ALE)",
-      "link": "CRQ",
+      "link": "Quantification",
       "unit": "M {currency}",
       "residual": "Residual after plan",
       "p95": "Worst case (P95)",
@@ -1426,7 +1462,8 @@
       "title": "Organisation exposure over {count} months",
       "range": "from {from} to {to}",
       "building": "The history builds up day by day. First reading: {date}.",
-      "aria": "Monthly organisation exposure, from {from} in {fromMonth} to {to} in {toMonth}"
+      "aria": "Monthly organisation exposure, from {from} in {fromMonth} to {to} in {toMonth}",
+      "ariaSingle": "Organisation exposure in {month}: {value} out of 100"
     },
     "matrix": {
       "title": "Risk matrix",
@@ -1443,7 +1480,7 @@
       "empty": "The matrix fills in with your first risk."
     },
     "priorities": {
-      "rssi": "Top priorities",
+      "rssi": "Next actions",
       "rm": "Risks and plans to move forward",
       "audit": "Controls and evidence to handle",
       "exec": "Decisions and risks to follow",
@@ -1464,7 +1501,59 @@
       "system": "OpenDefender Risk"
     },
     "retry": "Retry",
-    "loadError": "This part of the page could not be loaded."
+    "loadError": "This part of the page could not be loaded.",
+    "queue": {
+      "title": "To do",
+      "count": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "tag": {
+        "incident": "Incident",
+        "security": "Security",
+        "onboarding": "Get started"
+      },
+      "source": {
+        "incidents": "incidents",
+        "mfa": "your account’s MFA status",
+        "onboarding": "onboarding progress"
+      },
+      "loadError": "Could not load: {sources}.",
+      "mfa": {
+        "recommendedTitle": "Secure your account",
+        "recommendedDetail": "Two-factor authentication protects your account even if your password leaks.",
+        "graceTitle": "MFA will be required for your account",
+        "graceTitleDays": {
+          "one": "MFA required for your account in {count} day",
+          "other": "MFA required for your account in {count} days"
+        },
+        "graceDetail": "Your role grants access to sensitive data and settings.",
+        "expiringTitle": "Enable MFA now",
+        "expiringTitleDays": {
+          "one": "Enable MFA: {count} day left",
+          "other": "Enable MFA: {count} days left"
+        },
+        "expiringDetail": "After that, access is blocked until MFA is enabled.",
+        "expiringDetailImminent": "Your access to OpenDefender Risk will be blocked soon unless you enable MFA.",
+        "requiredTitle": "MFA required",
+        "requiredDetail": "The deadline has passed. Set up an authenticator app to get access back.",
+        "cta": "Enable MFA",
+        "dismiss": "Dismiss this reminder"
+      },
+      "onboarding": {
+        "start": "Start",
+        "allSteps": {
+          "one": "The step",
+          "other": "All {count} steps"
+        },
+        "hide": "Hide the setup list",
+        "progress": "Onboarding progress",
+        "now": "Do this next",
+        "tour": "Replay the product tour"
+      }
+    },
+    "newRisk": "New risk",
+    "noAccess": "Your role cannot see this"
   },
   "executive": {
     "title": "Executive view",
@@ -1495,7 +1584,7 @@
     },
     "fw": {
       "title": "Compliance by framework",
-      "note": "Implemented controls over applicable controls · not-applicable excluded",
+      "note": "Implemented controls over applicable controls · excluding those that do not apply",
       "empty": "No framework imported."
     },
     "decisions": {
@@ -1553,7 +1642,7 @@
       "rosiNone": "no costed plan"
     },
     "lec": {
-      "title": "Loss-exceedance curve",
+      "title": "Loss exceedance curve",
       "sub": "Probability that a year's loss exceeds a given amount",
       "appetite": "Risk appetite",
       "appetiteUnset": "not set",
@@ -1566,7 +1655,7 @@
       "residual": "After plan:",
       "xAxis": "Annual loss (M {currency})",
       "yAxis": "Probability of exceedance",
-      "aria": "Loss-exceedance curve, inherent and after plan; appetite at {amount} M {currency}",
+      "aria": "Loss exceedance curve, inherent and after plan; appetite at {amount} M {currency}",
       "empty": "The curve appears once a risk is quantified."
     },
     "exposure": {
@@ -1610,7 +1699,7 @@
     },
     "sim": {
       "title": "Investment simulator",
-      "sub": "Three settings, one decision sentence. Nothing is saved.",
+      "sub": "Change the settings to estimate the return on an investment. Nothing is saved.",
       "risk": "Risk",
       "measure": "Planned measure",
       "measurePh": "e.g. MFA on privileged accounts",
@@ -1666,7 +1755,8 @@
       "evidence": "the evidence",
       "compliance": "the compliance item",
       "report": "the report",
-      "asset": "the asset"
+      "asset": "the asset",
+      "item": "an item"
     },
     "nounAfterDe": {
       "risk": "the risk",
@@ -1676,7 +1766,8 @@
       "evidence": "the evidence",
       "compliance": "the compliance item",
       "report": "the report",
-      "asset": "the asset"
+      "asset": "the asset",
+      "item": "of an item"
     },
     "loadMore": "Show older entries",
     "loadingMore": "Loading…",
@@ -1685,7 +1776,17 @@
     "retry": "Retry",
     "empty": "Nothing yet. What happens in the organisation shows up here.",
     "emptyFiltered": "Nothing in this category yet.",
-    "showAll": "Show everything"
+    "showAll": "Show everything",
+    "nounUnnamed": {
+      "risk": "a risk",
+      "incident": "an incident",
+      "vulnerability": "a vulnerability",
+      "mitigation": "a mitigation",
+      "evidence": "a piece of evidence",
+      "compliance": "a compliance item",
+      "report": "a report",
+      "asset": "an asset"
+    }
   },
   "inventory": {
     "title": "Inventory",
@@ -1803,7 +1904,7 @@
         "other": "{count} critical or high vulnerabilities open."
       },
       "internet_facing": "Reachable from outside (zone: {zone}).",
-      "internet_facing_flag": "Declared internet-exposed.",
+      "internet_facing_flag": "Declared exposed to the internet.",
       "business_critical": "Asset of {level} criticality for the business.",
       "linked_risks": {
         "one": "{count} linked risk, score {score}.",
@@ -1863,7 +1964,8 @@
   },
   "topology": {
     "title": "Topology",
-    "subtitle": "Dependencies between assets. Select a node to isolate its neighbourhood.",
+    "subtitle": "From workstations down to data. Select an asset to see what stops with it.",
+    "subtitleUniverse": "Your data sits at the centre. The further out an asset is, the closer it is to people.",
     "paths": "Paths from the internet",
     "export": "Export",
     "exportSvg": "Export as SVG",
@@ -1873,13 +1975,10 @@
     "search": "Search an asset…",
     "searchLabel": "Search and centre on an asset",
     "noMatch": "No asset matches.",
-    "graph": "Graph",
-    "list": "List",
+    "layers": "Layers",
+    "universe": "Universe",
     "viewLabel": "Presentation",
     "display": "Display",
-    "layout": "Layout",
-    "layoutZones": "Topology",
-    "layoutUniverse": "Universe",
     "color": "Colour",
     "colorCrit": "Criticality",
     "colorExposure": "Internet exposure",
@@ -1892,13 +1991,52 @@
     },
     "countFiltered": "{shown} / {total} assets",
     "truncated": "The graph is capped at {limit} nodes: the most critical and most connected assets are shown. Filter by zone to see the rest. Exposure paths cover the whole estate.",
-    "loadError": "The topology could not be loaded.",
     "empty": "No asset to map.",
     "emptyHint": "Add assets and their dependencies to see the topology.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fit": "Fit to screen",
-    "canvasLabel": "Graph of the dependencies between assets. The list gives the same information by keyboard.",
+    "canvasLabel": "Graph of dependencies between assets. The Layers view gives the same information by keyboard.",
+    "legendHit": "stops with it",
+    "legendNeeds": "what it needs",
+    "legendMoon": "one moon per linked risk, two at most",
+    "legendRoute": "chain or path shown",
+    "layer": {
+      "user": "Workstations",
+      "network": "Network",
+      "platform": "Servers and platform",
+      "application": "Applications",
+      "data": "Data and storage",
+      "misc": "Others"
+    },
+    "assetLabel": {
+      "one": "{name}, {type}, {crit} criticality, {count} link",
+      "other": "{name}, {type}, {crit} criticality, {count} links"
+    },
+    "showMore": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    },
+    "showLess": "Show less",
+    "impact": {
+      "exact": {
+        "0": "No other asset stops with it."
+      },
+      "one": "asset stops with it",
+      "other": "assets stop with it"
+    },
+    "impactUnknown": "No other loaded asset stops with it. The estate is too large to load in full.",
+    "atLeast": "at least {count}",
+    "firstTitle": "Protect these first",
+    "firstSub": "The assets whose stop touches the most others.",
+    "touchedAtLeast": {
+      "one": "at least {count} touched",
+      "other": "at least {count} touched"
+    },
+    "touched": {
+      "one": "{count} touched",
+      "other": "{count} touched"
+    },
     "legendCrit": {
       "critical": "Critical criticality",
       "high": "High criticality",
@@ -1906,7 +2044,7 @@
       "low": "Low criticality"
     },
     "legendExposure": {
-      "exposed": "Internet-exposed",
+      "exposed": "Exposed to the internet",
       "internal": "Internal"
     },
     "rel": {
@@ -1935,7 +2073,7 @@
       "one": "One path links the internet to a critical asset in at most {hops} steps.",
       "other": "{count} paths link the internet to a critical asset in at most {hops} steps."
     },
-    "pathsNoExposed": "No asset is declared internet-exposed (\"Internet exposed\" attribute). Fill it in to compute the paths.",
+    "pathsNoExposed": "No asset is declared exposed to the internet (\"Internet exposed\" attribute). Fill it in to compute the paths.",
     "internet": "Internet",
     "pathShow": "Isolate this path",
     "pathsRule": "Computed by following dependencies the way an attacker moves, like the compromise chain.",
@@ -1957,7 +2095,7 @@
       "one": "{count} open vulnerability",
       "other": "{count} open vulnerabilities"
     },
-    "exposed": "Internet-exposed",
+    "exposed": "Exposed to the internet",
     "internal": "Not exposed",
     "chain": "If this asset is compromised…",
     "chainHide": "Hide the chain",
@@ -1968,19 +2106,10 @@
     "noDeps": "No dependency recorded.",
     "target": "Target…",
     "add": "Add",
-    "adding": "Working…",
     "remove": "Remove",
     "depAdded": "Dependency added.",
     "depAddFailed": "The dependency could not be added.",
     "depRemoveFailed": "The dependency could not be removed.",
-    "listCaption": "Assets and dependencies",
-    "colAsset": "Asset",
-    "colCrit": "Criticality",
-    "colExposed": "Exposed",
-    "colUp": "Depends on",
-    "colDown": "Feeds",
-    "yes": "Yes",
-    "no": "No",
     "pathsNoEdges": "No dependency is mapped yet: a path follows dependencies between assets. Add them from an asset.",
     "addDeps": "Add dependencies",
     "pathN": "Path {n}",
@@ -1995,7 +2124,7 @@
     "legendEntry": "Internet entry point",
     "declare": {
       "cta": "Declare exposed assets",
-      "title": "Internet-exposed assets",
+      "title": "Assets exposed to the internet",
       "sub": "Exposure paths start from assets declared exposed. Tick those reachable from the internet.",
       "likely": "zone {zone}",
       "none": "No server, application, network or cloud asset is left to declare.",
@@ -2011,8 +2140,12 @@
         "one": "{count} asset declared exposed.",
         "other": "{count} assets declared exposed."
       },
-      "failed": "Not saved for: {names}. Their schema may not have the \"Internet exposed\" attribute."
-    }
+      "failed": "Not declared: {names}. Fill in their required attributes on their own page first."
+    },
+    "flowPause": "Stop the flow",
+    "flowPlay": "Animate the flow",
+    "legendFlow": "goes to the assets that use it, volume not measured",
+    "legendFlowRoute": "direction it spreads"
   },
   "vulns": {
     "title": "Vulnerabilities",
@@ -2235,16 +2368,15 @@
   },
   "infra": {
     "title": "Infrastructure",
-    "subtitle": "Collection agents and scheduled scans.",
+    "subtitle": "Scan your network and clouds, then choose what enters the inventory.",
     "topology": "Topology",
-    "newConfig": "New config",
+    "newConfig": "Add a source",
     "launch": {
       "title": "Run a scan",
       "target": "Target",
       "type": "Type",
       "start": "Start",
-      "noTarget": "Pick a configuration",
-      "empty": "No scan configuration yet. Add one below and its target shows up here.",
+      "noTarget": "Pick a source",
       "providerType": "Set by the provider",
       "typeHint": {
         "discovery": "Live hosts and service versions, no vulnerability checks",
@@ -2259,9 +2391,9 @@
       "started": "Scan started on {name}",
       "queued": "No agent online: the scan is queued and runs once an agent connects.",
       "failed": "The scan could not be started",
-      "created": "Configuration created",
-      "deleted": "Configuration deleted",
-      "deleteFailed": "The configuration could not be deleted",
+      "created": "Source added",
+      "deleted": "Source deleted",
+      "deleteFailed": "The source could not be deleted. Try again.",
       "revoked": "Agent revoked",
       "revokeFailed": "The agent could not be revoked"
     },
@@ -2271,7 +2403,8 @@
       "running": "Running",
       "completed": "Completed",
       "failed": "Failed",
-      "timeout": "Timed out"
+      "timeout": "Timed out",
+      "noAgent": "Needs an agent"
     },
     "scans": {
       "title": "Scans",
@@ -2289,7 +2422,7 @@
     },
     "agents": {
       "title": "Agents",
-      "empty": "No agent connected. Deploy one from a network configuration.",
+      "empty": "No agent. You need one to scan an internal network.",
       "version": "agent {version}",
       "lastSeen": "Seen {when}",
       "revoke": "Revoke {name}",
@@ -2302,25 +2435,21 @@
         "scanning": "Scanning",
         "error": "Error",
         "revoked": "Revoked"
+      },
+      "waiting": {
+        "one": "{count} scan is waiting for an online agent.",
+        "other": "{count} scans are waiting for an online agent."
       }
     },
     "providers": {
-      "title": "Providers",
-      "onPrem": "On-premise (Agent)",
-      "configs": {
-        "exact": {
-          "0": "No configuration"
-        },
-        "one": "{count} configuration",
-        "other": "{count} configurations"
-      },
-      "add": "add",
-      "online": "{count} online"
+      "title": "Add a first source",
+      "intro": "What do you want to scan? Nothing enters the inventory without your approval.",
+      "readOnly": "No scan source. An administrator can add one.",
+      "onPrem": "Internal network (agent)",
+      "onPremShort": "On site"
     },
     "configs": {
-      "title": "Scan configurations",
-      "emptyTitle": "No configurations yet",
-      "emptyBody": "Add a cloud or on-prem scan to get started.",
+      "title": "Sources",
       "noTargets": "no targets",
       "allRegions": "all regions",
       "next": "Next: {date}",
@@ -2328,8 +2457,8 @@
       "scan": "Scan",
       "scanNow": "Scan {name} now",
       "delete": "Delete {name}",
-      "deleteTitle": "Delete this configuration?",
-      "deleteBody": "Scheduled scans of “{name}” stop. Assets already imported stay in the inventory.",
+      "deleteTitle": "Delete this source?",
+      "deleteBody": "Scheduled scans of \"{name}\" stop. Assets already imported stay in the inventory.",
       "deleteConfirm": "Delete"
     }
   },
@@ -2357,11 +2486,11 @@
       },
       "smart_score": {
         "title": "Smart risk score",
-        "description": "A multi-factor score (exposure, vulnerabilities, threats, financial value) instead of P×I alone."
+        "description": "A score built on several factors (exposure, vulnerabilities, threats, financial value) instead of P×I alone."
       },
       "executive_dashboard": {
         "title": "Executive dashboard",
-        "description": "Your whole posture (cyber score, financial exposure, KRIs) on one screen for the board."
+        "description": "Cyber score, financial exposure and KRIs on one screen, for the board."
       },
       "cti": {
         "title": "Threat intelligence (CTI)",
@@ -2737,7 +2866,29 @@
     }
   },
   "dangerZone": {
-    "deleteNotice": "Irreversible once the grace period ends. An export is made automatically, every administrator is notified, and you have {days} days to cancel."
+    "deleteNotice": "Irreversible once the grace period ends. An export is made automatically, every administrator is notified, and you have {days} days to cancel.",
+    "exportTitle": "Export your data",
+    "exportAbout": "A complete JSON archive of your organization: risks, assets, compliance, incidents.",
+    "export": "Export my organization",
+    "title": "Delete the organization",
+    "confirmName": "Type \"{name}\" to confirm",
+    "mfa": "MFA code",
+    "mfaHint": "If MFA is on for your account.",
+    "reason": "Reason (optional)",
+    "submit": "Schedule the deletion",
+    "scheduled": "Deletion scheduled. You have 30 days to cancel it.",
+    "mfaBad": "Invalid or missing MFA code.",
+    "nameBad": "The name does not match the organization.",
+    "failed": "Could not delete.",
+    "cancelled": "Deletion cancelled.",
+    "cancelFailed": "Could not cancel.",
+    "pendingTitle": "Deletion scheduled",
+    "pendingBody": "{name} will be permanently deleted on {date}. A full export was made beforehand.",
+    "daysLeft": {
+      "one": "{count} day left to cancel.",
+      "other": "{count} days left to cancel."
+    },
+    "cancel": "Cancel the deletion"
   },
   "evidence": {
     "provenance": {
@@ -2809,7 +2960,7 @@
       },
       "choose": "Choose files, or drop them here",
       "drop": "Drop the files here",
-      "hint": "Optional: evidence can be a link or a written statement. 3 MB at most per file.",
+      "hint": "Optional: evidence can be a link or a written statement. 15 MB at most per file.",
       "manyHint": "Each file is recorded as its own evidence, with the same details.",
       "titleManyHint": "With several files, the file name is added to the title.",
       "remove": "Remove {name}",
@@ -2819,7 +2970,7 @@
       "saving": "Saving…",
       "done": "Saved",
       "failed": "Not saved",
-      "tooLarge": "This file is larger than 3 MB.",
+      "tooLarge": "This file is larger than 15 MB.",
       "empty": "This file is empty.",
       "removeRefused": "Remove the files that cannot be sent before saving.",
       "summary": {
@@ -2828,6 +2979,7 @@
       },
       "partial": "Some files were not saved. Files already saved will not be sent again.",
       "retry": "Retry",
+      "save": "Save",
       "recorded": {
         "one": "Evidence recorded",
         "other": "{count} pieces of evidence recorded"
@@ -2840,7 +2992,10 @@
       "placeholderFr": "Period, in French (e.g. Juillet 2026)",
       "placeholderEn": "Period (e.g. July 2026)"
     },
-    "status": { "draft": "Draft", "approved": "Approved" },
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved"
+    },
     "approve": {
       "action": "Approve",
       "confirmTitle": "Approve this report?",
@@ -2854,6 +3009,163 @@
       "frozen": "This report is approved and can no longer be edited.",
       "by": "Approved by {name} on {date}.",
       "on": "Approved on {date}."
+    },
+    "remove": {
+      "title": "Delete this report?",
+      "body": "Its text and figures are deleted. This cannot be undone."
+    }
+  },
+  "settings": {
+    "menu": "Settings menu",
+    "group": {
+      "account": "My account",
+      "organization": "Organization",
+      "connections": "Connections and data",
+      "danger": "Deletion"
+    },
+    "tab": {
+      "profile": {
+        "label": "My profile",
+        "about": "Your identity, language and display."
+      },
+      "security": {
+        "label": "Sign-in and security",
+        "about": "What protects your account: MFA, password and connected devices."
+      },
+      "notif": {
+        "label": "Notifications",
+        "about": "What you receive, in the app and by email."
+      },
+      "general": {
+        "label": "General",
+        "about": "The organization’s identity and regional settings."
+      },
+      "members": {
+        "label": "Members and access",
+        "about": "Who is in the organization, with which role, and who changed what."
+      },
+      "policies": {
+        "label": "Policies",
+        "about": "What the organization requires of every member."
+      },
+      "billing": {
+        "label": "Billing",
+        "about": "The organization’s plan and its limits."
+      },
+      "integrations": {
+        "label": "Integrations",
+        "about": "The tools connected to the organization. Each is set up on the screen that uses it."
+      },
+      "tokens": {
+        "label": "API tokens",
+        "about": "The keys that open the API in your name."
+      },
+      "fields": {
+        "label": "Custom fields",
+        "about": "The fields your organization adds to its records."
+      },
+      "danger": {
+        "label": "Danger zone",
+        "about": "Take your data out, or delete the organization."
+      }
+    },
+    "back": "Back to the app"
+  },
+  "views": {
+    "dashboard": {
+      "label": "Dashboard views",
+      "overview": "Daily",
+      "executive": "Committee"
+    },
+    "assets": {
+      "label": "Asset views",
+      "list": "List",
+      "topology": "Topology"
+    },
+    "assistant": {
+      "label": "Assistant",
+      "questions": "Questions",
+      "emerging": "Emerging risks"
+    }
+  },
+  "accent": {
+    "title": "Accent color",
+    "about": "Buttons, links and markers. The change is immediate and only affects this device.",
+    "azure": "OpenDefender",
+    "sky": "Ocean",
+    "teal": "Lagoon",
+    "iris": "Violet",
+    "plum": "Plum",
+    "graphite": "Graphite"
+  },
+  "accessDenied": {
+    "title": "You do not have access to this page",
+    "role": "Your current role cannot open it.",
+    "adminOnly": "It is reserved for administrators of the organization.",
+    "roles": "Roles that can open it: {roles}.",
+    "ask": "If you need it, ask an administrator to change your role.",
+    "back": "Go back"
+  },
+  "delegation": {
+    "who": "Hand over to",
+    "scope": "Rights handed over",
+    "all": "All my rights",
+    "some": "Only some rights",
+    "pick": "Choose the rights to hand over",
+    "unlisted": "Other right",
+    "more": "{count} rights",
+    "required": "Choose a person, at least one right and an end date."
+  },
+  "telemetry": {
+    "title": "Anonymous telemetry",
+    "about": "Help improve OpenDefender Risk by sharing usage statistics, never your risks, assets or identity.",
+    "forced": "Turned off on this instance by the OPENRISK_TELEMETRY environment variable.",
+    "schema": "See what is sent"
+  },
+  "frameworkPicker": {
+    "title": "Import frameworks",
+    "subtitle": "Tick the ones that apply to you. Their controls are ready to track once imported.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "search": "Search a standard, a law, a country…",
+    "region": "Region",
+    "regions": {
+      "all": "All",
+      "africa": "Africa",
+      "europe": "Europe",
+      "northAmerica": "North America",
+      "international": "International"
+    },
+    "selected": {
+      "one": "{count} framework chosen · {controls} controls",
+      "other": "{count} frameworks chosen · {controls} controls"
+    },
+    "submit": {
+      "one": "Import",
+      "other": "Import all {count}"
+    },
+    "progress": "Importing {done} of {total}…",
+    "controls": {
+      "one": "{count} control",
+      "other": "{count} controls"
+    },
+    "owned": "Already imported",
+    "done": {
+      "one": "{count} framework imported, {controls} controls added.",
+      "other": "{count} frameworks imported, {controls} controls added."
+    },
+    "renumbered": "\"{name}\" updated: {count} control(s) renumbered, {added} added. Statuses and evidence kept. Please check: {codes}.",
+    "failed": "Import failed.",
+    "error": "Could not load the frameworks.",
+    "retry": "Retry",
+    "none": "No framework available.",
+    "noMatch": "No framework matches."
+  },
+  "table": {
+    "fit": "Fit to screen",
+    "folded": {
+      "one": "Show {count} more column",
+      "other": "Show {count} more columns"
     }
   },
   "incidents": {
@@ -2880,7 +3192,17 @@
     "timeline": {
       "created": "Incident declared",
       "openedAutomatically": "Incident opened automatically",
-      "byRule": " by rule \"{rule}\""
+      "byRule": " by rule \"{rule}\"",
+      "linked": {
+        "risk": "Linked risk: {name}",
+        "asset": "Linked asset: {name}",
+        "control": "Linked control: {name}"
+      },
+      "unlinked": {
+        "risk": "Unlinked risk: {name}",
+        "asset": "Unlinked asset: {name}",
+        "control": "Unlinked control: {name}"
+      }
     },
     "type": {
       "breach": "Data breach",
@@ -2889,7 +3211,10 @@
       "data_loss": "Data loss",
       "phishing": "Phishing",
       "malware": "Malware",
-      "unspecified": "Other"
+      "unspecified": "Other",
+      "unauthorized_access": "Unauthorised access",
+      "system_failure": "System failure",
+      "security_breach": "Security breach"
     },
     "role": {
       "admin": "Administrator",
@@ -2903,6 +3228,202 @@
       "slack": "Slack",
       "teams": "Teams",
       "sms": "SMS"
+    },
+    "links": {
+      "title": "Links",
+      "edit": "Edit links",
+      "save": "Save links",
+      "cancel": "Cancel",
+      "saved": "Links saved.",
+      "saveFailed": "The links could not be saved.",
+      "risks": "Risks",
+      "assets": "Assets",
+      "controls": "Controls",
+      "none": "None",
+      "deleted": "Deleted record",
+      "loading": "Loading links…",
+      "error": "The links could not be loaded.",
+      "searchControls": "Search controls",
+      "loadingControls": "Loading controls…",
+      "errorControls": "The controls could not be loaded.",
+      "emptyControls": "No internal controls.",
+      "controlsCeiling": "Only the first {count} controls are offered.",
+      "suggested": "Risks already linked to the chosen assets",
+      "suggestedTag": "Suggested"
+    },
+    "linked": {
+      "title": "Incidents",
+      "loading": "Loading incidents…",
+      "error": "The incidents could not be loaded.",
+      "empty": "No linked incident.",
+      "open": "Open incident {ref}"
     }
+  },
+  "setup": {
+    "title": "Create your administrator account",
+    "subtitle": "This install has no administrator yet. Create the first one with the single use setup token. This page closes for good once the account exists.",
+    "checking": "Checking whether setup is open",
+    "statusError": {
+      "title": "Setup status unavailable",
+      "body": "We could not reach the server to check whether setup is open. Check that the backend is running, then try again.",
+      "retry": "Try again"
+    },
+    "fields": {
+      "token": "Setup token",
+      "tokenHelp": "The token is in a file on the server, never in a log: the server log prints the path of that file. By default it is secrets/setup_token; in the self-hosted compose file and the Helm chart it is /app/uploads/.setup/setup_token.",
+      "fullName": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "showPassword": "Show the password",
+      "hidePassword": "Hide the password",
+      "organization": "Organisation name"
+    },
+    "submit": "Create the administrator account",
+    "submitting": "Creating the account...",
+    "backToSignIn": "Back to sign in",
+    "success": {
+      "title": "Administrator account created",
+      "body": "You can now sign in as {email}.",
+      "signIn": "Go to sign in"
+    },
+    "errors": {
+      "tokenRequired": "Enter the setup token.",
+      "tokenInvalid": "This setup token is not valid. Check the file on the server and try again.",
+      "fullNameRequired": "Enter your full name.",
+      "fullNameTooLong": "The full name must be 200 characters or fewer.",
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Choose a password.",
+      "passwordWeak": "This password does not meet the password policy. See the reasons below.",
+      "passwordNotAcceptable": "This password does not meet the password policy yet. See the reasons below.",
+      "organizationRequired": "Enter the organisation name.",
+      "organizationTooLong": "The organisation name must be 200 characters or fewer.",
+      "invalidFields": "The full name and the organisation name are required and must be 200 characters or fewer.",
+      "invalidRequest": "The server could not read the form. Reload the page and try again.",
+      "rateLimited": "Too many attempts. Try again in {minutes} min.",
+      "rateLimitedNoWait": "Too many attempts. Wait a few minutes and try again.",
+      "generic": "The account could not be created. Nothing was spent: your setup token is still valid. Try again.",
+      "alreadyDone": "An administrator account already exists. Sign in instead.",
+      "notAvailable": "Setup is closed on this install. Sign in instead."
+    }
+  },
+  "accountEmail": {
+    "section": "Email address",
+    "change": "Change",
+    "title": "Change your email address",
+    "subtitle": "We will send a confirmation link to the new address.",
+    "current": "Current address",
+    "newEmail": "New email address",
+    "password": "Current password",
+    "submit": "Send the link",
+    "submitting": "Sending…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "done": "Done",
+    "emailRequired": "Enter the new email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your current password.",
+    "sameEmail": "This is already your email address.",
+    "sentTitle": "Check your inbox",
+    "sentBody": "A confirmation link was sent to {email}. It is valid for one hour and can be used once.",
+    "sentUnchanged": "Your email address stays unchanged until you confirm the link.",
+    "managedByIdp": "This account signs in through your identity provider: its email address is managed there.",
+    "errWrongPassword": "The current password is incorrect.",
+    "errInvalidEmail": "This email address is not valid.",
+    "errSameEmail": "This is already your email address.",
+    "errTaken": "This address is already used by another account.",
+    "errRateLimited": "Too many requests. Try again in {minutes} min.",
+    "errRateLimitedLater": "Too many requests. Try again in a while.",
+    "errGeneric": "Could not send the link. Try again.",
+    "confirm": {
+      "loading": "Confirming your new email address…",
+      "successTitle": "Email address changed",
+      "successBody": "Your account now uses {email}. For your security every session was ended: sign in again with the new address.",
+      "successBodyNoRevoke": "Your account now uses {email}, but your other sessions could not be ended. Sign in again with the new address, then change your password from Settings > Security.",
+      "signIn": "Sign in",
+      "invalidTitle": "This link is not valid",
+      "invalidBody": "The link is unknown, expired or already used. Ask for a new one from Settings.",
+      "takenTitle": "Address no longer available",
+      "takenBody": "Another account has taken this address in the meantime. Your email address was not changed.",
+      "missingTitle": "Link incomplete",
+      "missingBody": "This page needs the link from the confirmation email. Open it again from your inbox.",
+      "errorTitle": "Could not confirm",
+      "errorBody": "Something went wrong. Check your connection, then open the link again.",
+      "backToSettings": "Back to settings"
+    }
+  },
+  "assetSchemas": {
+    "saveFailed": "The schema could not be saved.",
+    "saved": "Schema saved.",
+    "resetTitle": "Restore the default schema for \"{category}\"?",
+    "resetBody": "Your own attributes leave the form. Values already entered stay on the assets, but an asset that has some can no longer be edited until those attributes are back in the schema.",
+    "resetConfirm": "Restore",
+    "resetDone": "Default schema restored.",
+    "resetFailed": "The default schema could not be restored.",
+    "loadFailed": "The schemas could not be loaded.",
+    "retry": "Try again",
+    "title": "Attributes by asset category",
+    "intro": "These attributes make up the entry form for assets in the category. The server checks the values entered.",
+    "categoryName": "Displayed name of the category",
+    "customized": "customized",
+    "default": "default",
+    "defaults": "Default values",
+    "readOnly": "Read only: only an administrator can change a schema.",
+    "key": "technical_key",
+    "label": "Displayed label",
+    "group": "Group",
+    "required": "required",
+    "moveUp": "Move the attribute up",
+    "moveDown": "Move the attribute down",
+    "remove": "Remove the attribute",
+    "values": "allowed values, separated by commas",
+    "help": "Help shown under the field",
+    "fingerprintHelp": "This attribute identifies the asset, so that vulnerabilities can be matched to it",
+    "fingerprint": "Fingerprint",
+    "none": "none",
+    "general": "General",
+    "add": "Add an attribute",
+    "category": {
+      "server": "Server",
+      "workstation": "Workstation",
+      "application": "Application",
+      "database": "Database",
+      "network": "Network device",
+      "cloud": "Cloud resource",
+      "vendor": "Vendor or third party",
+      "data_processing": "Data or processing"
+    },
+    "type": {
+      "string": "Short text",
+      "text": "Long text",
+      "number": "Number",
+      "integer": "Whole number",
+      "boolean": "Yes / no",
+      "enum": "Choice list",
+      "multi_enum": "Multiple choices",
+      "date": "Date",
+      "ip": "IP address",
+      "ip_list": "List of IP addresses",
+      "hostname": "Hostname",
+      "cidr": "CIDR range",
+      "url": "URL",
+      "email": "Email address",
+      "string_list": "List of values"
+    }
+  },
+  "people": {
+    "group": "{count} people: {names}",
+    "suggestions": "Members",
+    "role": {
+      "owner": "Owner",
+      "assignee": "Assignee",
+      "reviewer": "Reviewer",
+      "reporter": "Reporter"
+    }
+  },
+  "impact": {
+    "consequences": "Consequences",
+    "alternatives": "Other options",
+    "none": "Nothing else is linked to this item."
   }
 }

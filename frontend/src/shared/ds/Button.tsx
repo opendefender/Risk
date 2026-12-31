@@ -5,7 +5,7 @@
  * Button — the canonical control.
  *
  * ANATOMY   [ optional leading icon ][ label ][ optional trailing icon ]
- *           inside a token-sized box; loading swaps the leading slot for a
+ *           inside a token-sized, fully rounded box; loading swaps the leading slot for a
  *           spinner so the label never moves.
  *
  * VARIANTS  primary | secondary | ghost | destructive | link
@@ -50,7 +50,7 @@ import { cn } from './cn';
  * rather than the invisible start frame — see the keyframe comment in
  * index.css). It never competes with `loading`: Button picks loading first.
  */
-function SuccessCheck() {
+function SuccessCheck({ onSolid }: { onSolid: boolean }) {
   return (
     <svg
       width={16}
@@ -58,7 +58,8 @@ function SuccessCheck() {
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
-      className="motion-safe:animate-or-checkfade text-success-text"
+      // Green on the blue or red of a filled button cannot be read: take its text colour.
+      className={cn('motion-safe:animate-or-checkfade', !onSolid && 'text-success-text')}
     >
       <path
         d="M20 6 9 17l-5-5"
@@ -74,7 +75,7 @@ function SuccessCheck() {
   );
 }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'link';
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'destructive' | 'link';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonBase extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -109,6 +110,10 @@ const VARIANT: Record<ButtonVariant, string> = {
      identifiable as a control at 3:1 without being loud. */
   secondary:
     'bg-surface-2 text-fg-primary border border-control hover:bg-surface-3 active:bg-surface-3',
+  /* A tint of the accent and no outline: the action at the end of a
+     list row, where a stack of outlined boxes reads as a form. The label
+     carries the affordance, at text contrast. */
+  soft: 'bg-accent-soft text-accent-strong border border-transparent hover:bg-surface-3',
   /* No border, no fill until hover. For toolbars and row actions, where five
      bordered buttons in a row would read as a fence. */
   ghost:
@@ -123,12 +128,12 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'h-(--control-h-sm) px-(--control-px-sm) text-xs rounded-sm gap-(--control-gap)',
-  md: 'h-(--control-h-md) px-(--control-px-md) text-sm rounded-md gap-(--control-gap)',
-  lg: 'h-(--control-h-lg) px-(--control-px-lg) text-base rounded-md gap-(--control-gap)',
+  sm: 'h-(--control-h-sm) px-(--control-px-sm) text-xs rounded-full gap-(--control-gap)',
+  md: 'h-(--control-h-md) px-(--control-px-md) text-sm rounded-full gap-(--control-gap)',
+  lg: 'h-(--control-h-lg) px-(--control-px-lg) text-base rounded-full gap-(--control-gap)',
 };
 
-/** Square when there is no label, so an icon button is not a wide pill. */
+/** As wide as it is high when there is no label: a circle, not a wide pill. */
 const ICON_ONLY_SIZE: Record<ButtonSize, string> = {
   sm: 'w-(--control-h-sm) px-0',
   md: 'w-(--control-h-md) px-0',
@@ -164,7 +169,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const glyph = loading ? (
     <Loader2 size={px} strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" />
   ) : feedback === 'success' ? (
-    <SuccessCheck />
+    <SuccessCheck onSolid={variant === 'primary' || variant === 'destructive'} />
   ) : LeadIcon ? (
     <LeadIcon size={px} strokeWidth={1.9} aria-hidden="true" />
   ) : null;
@@ -176,11 +181,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center font-semibold',
-        'transition-[background-color,color,border-color,filter,transform] duration-fast ease-out',
-        /* Presses move 1px. Enough to feel mechanical, small enough that it
-           never reads as the button falling over. */
-        variant !== 'link' && 'motion-safe:active:translate-y-px',
+        'inline-flex shrink-0 select-none items-center justify-center font-medium',
+        'transition-[background-color,color,border-color,filter,scale] duration-fast ease-out',
+        /* The press comes from the base layer (index.css), the same for every
+           button in the product. A link does not sink. */
+        variant === 'link' && 'active:scale-100',
         'disabled:pointer-events-none disabled:opacity-55',
         VARIANT[variant],
         variant !== 'link' && SIZE[size],

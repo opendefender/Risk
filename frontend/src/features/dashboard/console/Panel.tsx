@@ -21,29 +21,24 @@ export function Panel({
   testId?: string;
 }) {
   return (
-    <section
-      data-testid={testId}
-      className={`bg-surface-1 border border-border-subtle rounded-[14px] min-w-0 ${className}`}
-      style={style}
-    >
+    <section data-testid={testId} className={`or-card min-w-0 ${className}`} style={style}>
       {children}
     </section>
   );
 }
 
-/** Small-caps label at the top of a figure card ("SCORE D'EXPOSITION"). */
+/** Quiet label at the top of a figure card ("Score d'exposition"). */
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <span className="text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted">
-      {children}
-    </span>
-  );
+  return <span className="text-xs text-ink-muted">{children}</span>;
 }
 
 /** The accent text link in a panel header ("Détail", "Ouvrir", "Tout voir"). */
 export function HeaderLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="text-[12px] font-semibold text-accent-strong hover:underline">
+    <Link
+      to={to}
+      className="inline-flex items-center min-h-6 max-sm:min-h-10 max-sm:-my-2 text-[12px] font-medium text-accent-strong hover:underline"
+    >
       {children}
     </Link>
   );
@@ -61,7 +56,7 @@ export function PanelTitle({
 }) {
   return (
     <div className={`flex justify-between items-baseline gap-3 ${className}`}>
-      <h2 className="m-0 text-[13.5px] font-semibold text-ink">{title}</h2>
+      <h2 className="m-0 text-[13.5px] font-medium text-ink">{title}</h2>
       {aside}
     </div>
   );
@@ -91,7 +86,7 @@ export function BlockError({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="text-[12px] font-semibold text-accent-strong hover:underline"
+        className="text-[12px] font-medium text-accent-strong hover:underline"
       >
         {t('dashboard.retry')}
       </button>

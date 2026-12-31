@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { Filter, X } from 'lucide-react';
 import { useAssetSchemas } from './useAssetSchemas';
-import { ASSET_CATEGORIES, CATEGORY_LABELS, type AssetCategory } from './schemaTypes';
+import { ASSET_CATEGORIES, type AssetCategory } from './schemaTypes';
 import { useI18n } from '../../hooks/useI18n';
 
 /**
@@ -84,7 +84,7 @@ export function AttributeSearchBar({
           <option value="">{t('assets.attributeSearch.categoryPlaceholder')}</option>
           {ASSET_CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
+              {t(`assetSchemas.category.${c}`)}
             </option>
           ))}
         </select>
@@ -158,7 +158,7 @@ export function AttributeSearchBar({
               type="button"
               onClick={addTerm}
               disabled={!pendingKey || !pendingValue.trim()}
-              className="rounded-lg px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
+              className="rounded-full px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
               style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
             >
               {t('assets.attributeSearch.apply')}

@@ -31,7 +31,7 @@ export function systemTheme(): Theme {
 export function resolveTheme(mode: ThemeMode): Theme {
   return mode === 'system' ? systemTheme() : mode;
 }
-export type Variant = 'azure' | 'iris';
+export type Variant = 'azure' | 'sky' | 'teal' | 'iris' | 'plum' | 'graphite';
 /**
  * The active language. Derived from the locale registry rather than written out
  * here: adding a language to `src/i18n/locales.ts` widens this type and every
@@ -48,6 +48,9 @@ interface UIState {
   /** The user's choice, including 'system'. Read this to render the picker. */
   themeMode: ThemeMode;
   variant: Variant;
+  /** The organization accent last applied on this device. Kept so that a reload
+   *  does not put it back over the colour this person chose since. */
+  orgAccent?: string;
   lang: Lang;
   density: Density;
   sidebarCollapsed: boolean;
@@ -71,6 +74,7 @@ interface UIState {
   setThemeMode: (m: ThemeMode) => void;
   toggleTheme: () => void;
   setVariant: (v: Variant) => void;
+  setOrgAccent: (accent: string | undefined) => void;
   setLang: (l: Lang) => void;
   toggleLang: () => void;
   setDensity: (d: Density) => void;
@@ -174,6 +178,7 @@ export const useUIStore = create<UIState>()(
         applyDom(get().theme, variant, get().lang);
         set({ variant });
       },
+      setOrgAccent: (orgAccent) => set({ orgAccent }),
       setLang: (requested) => {
         // A registered-but-disabled locale (one with no catalogue yet) must never
         // become the active language, however it arrives — a stale localStorage
@@ -230,6 +235,7 @@ export const useUIStore = create<UIState>()(
       partialize: (s) => ({
         themeMode: s.themeMode,
         variant: s.variant,
+        orgAccent: s.orgAccent,
         lang: s.lang,
         density: s.density,
         sidebarCollapsed: s.sidebarCollapsed,

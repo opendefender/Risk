@@ -143,6 +143,56 @@ export async function changePassword(
 }
 
 // ---------------------------------------------------------------------------
+// Change the account's email address (#1916)
+// ---------------------------------------------------------------------------
+
+export type ChangeEmailErrorCode =
+  | 'wrong_current_password'
+  | 'no_local_password'
+  | 'invalid_email'
+  | 'same_email'
+  | 'email_taken'
+  | 'rate_limited';
+
+export interface ChangeEmailErrorBody {
+  error?: string;
+  code?: ChangeEmailErrorCode;
+  /** Seconds until the next request is accepted (429). */
+  retry_after?: number;
+}
+
+/** Asks for a confirmation link to the NEW address. The email does not change yet. */
+export async function requestEmailChange(
+  newEmail: string,
+  currentPassword: string,
+  locale: Lang,
+): Promise<void> {
+  await api.post('/auth/email/change', {
+    new_email: newEmail,
+    current_password: currentPassword,
+    locale,
+  });
+}
+
+export type ConfirmEmailErrorCode = 'invalid_token' | 'email_taken';
+
+export interface ConfirmEmailErrorBody {
+  error?: string;
+  code?: ConfirmEmailErrorCode;
+}
+
+export interface ConfirmEmailResult {
+  email: string;
+  sessions_revoked: boolean;
+}
+
+/** Confirms the emailed link. Single use: call it exactly once per token. */
+export async function confirmEmailChange(token: string, locale: Lang): Promise<ConfirmEmailResult> {
+  const { data } = await api.post<ConfirmEmailResult>('/auth/email/confirm', { token, locale });
+  return data;
+}
+
+// ---------------------------------------------------------------------------
 // Sessions
 // ---------------------------------------------------------------------------
 
@@ -299,12 +349,13 @@ export async function configuredOAuthProviders(): Promise<string[]> {
 }
 
 /**
- * Where the browser goes to accept an invitation with a provider. A navigation,
- * not a request: the backend answers with a redirect to the provider.
+ * Where the browser goes to sign in with a provider, or to accept an invitation
+ * with it. A navigation, not a request: the backend answers with a redirect.
  */
-export function oauthInvitationUrl(provider: string, lang: string, invitation: string): string {
-  const query = new URLSearchParams({ lang, invitation });
-  return `${api.defaults.baseURL ?? ''}/auth/oauth2/login/${provider}?${query}`;
+export function providerSignInUrl(provider: string, lang: string, invitation?: string): string {
+  const query = new URLSearchParams(invitation ? { lang, invitation } : { lang });
+  const path = provider === 'saml2' ? 'saml2/login' : `oauth2/login/${provider}`;
+  return `${api.defaults.baseURL ?? ''}/auth/${path}?${query}`;
 }
 
 /**

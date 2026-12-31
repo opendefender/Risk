@@ -41,7 +41,7 @@ export function setup() {
     throw new Error('ADMIN_PASSWORD is not set: pass --env ADMIN_PASSWORD=...');
   }
   const res = http.post(`${BASE_URL}/auth/login`, {
-    email: __ENV.ADMIN_EMAIL || 'admin@opendefender.app',
+    email: __ENV.ADMIN_EMAIL || 'admin@openrisk.test',
     password: __ENV.ADMIN_PASSWORD
   });
 

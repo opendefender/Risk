@@ -41,11 +41,11 @@ const MARKS: CoachMark[] = [
     placement: 'right',
     fr: {
       title: 'Commencez ici',
-      body: "Ajoutez un risque : son score et son exposition financière sont calculés immédiatement. C'est le cœur d'OpenDefender Risk.",
+      body: 'Ajoutez un risque : son score et son exposition financière sont calculés immédiatement.',
     },
     en: {
       title: 'Start here',
-      body: 'Add a risk: its score and financial exposure are computed immediately. This is the heart of OpenDefender Risk.',
+      body: 'Add a risk: its score and financial exposure are computed immediately.',
     },
   },
   {
@@ -228,7 +228,9 @@ export function ProductTour() {
           width: rect.width + 8,
           height: rect.height + 8,
           border: '2px solid var(--accent)',
-          transition: 'all .2s ease',
+          transition: ['top', 'left', 'width', 'height']
+            .map((p) => `${p} var(--dur-slow) var(--ease-out)`)
+            .join(', '),
         }}
       />
 
@@ -246,7 +248,7 @@ export function ProductTour() {
         }}
       >
         <div className="flex items-start justify-between gap-2 mb-1.5">
-          <span className="text-[13.5px] font-bold text-ink">{copy.title}</span>
+          <span className="text-[13.5px] font-medium text-ink">{copy.title}</span>
           <button
             type="button"
             onClick={close}
@@ -268,7 +270,7 @@ export function ProductTour() {
               type="button"
               data-testid="tour-skip"
               onClick={close}
-              className="text-[12px] font-semibold text-ink-soft"
+              className="text-[12px] font-medium text-ink-soft"
             >
               {tr('Passer', 'Skip')}
             </button>
@@ -276,7 +278,7 @@ export function ProductTour() {
               type="button"
               data-testid="tour-next"
               onClick={() => (isLast ? close() : setStep((s) => (s ?? 0) + 1))}
-              className="h-8 px-3 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5"
+              className="h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5"
               style={{
                 background: 'var(--accent-solid)',
                 color: 'var(--fg-on-solid)',

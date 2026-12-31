@@ -62,7 +62,6 @@ const NOT_YET_REGISTERED = new Set<string>([
   'frontend/src/features/governance/GovernancePage.tsx',
   'frontend/src/features/incidents/DeclareIncidentModal.tsx',
   'frontend/src/features/incidents/IncidentDrawer.tsx',
-  'frontend/src/features/incidents/PostMortemPanel.tsx',
   'frontend/src/features/incidents/WarRoom.tsx',
   'frontend/src/features/infrastructure/AgentDeployModal.tsx',
   'frontend/src/features/infrastructure/ScanConfigDrawer.tsx',
@@ -95,13 +94,26 @@ const NOT_YET_REGISTERED = new Set<string>([
 ]);
 
 /**
- * Web fonts are fetched at runtime (Inter / DM Sans / JetBrains Mono). A
+ * Web fonts are fetched at runtime (Red Hat Text, Red Hat Display and JetBrains Mono). A
  * screenshot taken before they land captures the fallback face, so the same
  * page yields two different images depending on cache state — a diff that looks
  * like a typography regression and is not. Waiting for document.fonts is what
  * makes the suite deterministic.
  */
 async function waitForFonts(page: import('@playwright/test').Page) {
+  // `document.fonts.ready` alone resolves before the imported stylesheet has declared
+  // the faces, and the reference then holds the fallback. Ask for each face by name.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const faces = ['400 14px "Red Hat Text"', '700 24px "Red Hat Display"'];
+          const loaded = await Promise.all(faces.map((f) => document.fonts.load(f)));
+          return loaded.every((l) => l.length > 0);
+        }),
+      { message: 'the web fonts are loaded', timeout: 20_000 },
+    )
+    .toBe(true);
   await page.evaluate(() => document.fonts.ready);
 }
 

@@ -165,7 +165,7 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
           </span>
         }
         footer={
-          <Button onClick={onClose} data-testid="mfa-regenerate-done">
+          <Button variant="primary" onClick={onClose} data-testid="mfa-regenerate-done">
             {tr("J'ai mis mes codes à l'abri", 'I have saved my codes')}
           </Button>
         }
@@ -252,6 +252,7 @@ export function MFABackupCodesDialog({ onClose }: { onClose: () => void }) {
             {tr('Annuler', 'Cancel')}
           </Button>
           <Button
+            variant="primary"
             type="submit"
             form="mfa-regenerate-form"
             loading={busy}

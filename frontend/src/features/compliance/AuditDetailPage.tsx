@@ -7,9 +7,10 @@
 // there was nothing to link to and nothing to come back from. It is now a route
 // with a declared parent, which is what makes Back and the breadcrumb work.
 
+import { People } from '../../shared/people/People';
 import { useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
-import { Wand2, Trash2, FileText } from 'lucide-react';
+import { FileText, Trash2, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { DetailPage, DetailField } from '../../shared/DetailPage';
 import { Btn, Card } from '../../shared/ui';
@@ -96,7 +97,7 @@ export function AuditDetailPage() {
         audit && status ? (
           <>
             <span
-              className="text-[11.5px] font-semibold px-2 py-[3px] rounded-md"
+              className="text-[11.5px] font-medium px-2 py-[3px] rounded-md"
               style={{
                 color: status.color,
                 background: `color-mix(in srgb, ${status.color} 14%, transparent)`,
@@ -127,7 +128,7 @@ export function AuditDetailPage() {
             {canRemediate && audit.framework_id && (
               <Btn
                 label={tr('Générer les plans', 'Generate plans')}
-                icon={Wand2}
+                icon={Wrench}
                 onClick={remediate}
               />
             )}
@@ -146,11 +147,13 @@ export function AuditDetailPage() {
       {audit && (
         <>
           <Card style={{ padding: '4px 18px 14px' }}>
-            <DetailField label={tr('Auditeur', 'Auditor')}>{audit.auditor}</DetailField>
+            <DetailField label={tr('Auditeur', 'Auditor')}>
+              <People of={[{ name: audit.auditor }]} />
+            </DetailField>
             <DetailField label={tr('Périmètre', 'Scope')}>{audit.scope}</DetailField>
             <DetailField label={tr('Synthèse', 'Summary')}>{audit.summary}</DetailField>
             <DetailField label={tr('Référentiel', 'Framework')}>
-              {framework?.name ?? tr('Programme entier', 'Programme-wide')}
+              {framework?.name ?? tr('Programme entier', 'Whole programme')}
             </DetailField>
             <DetailField label={tr('Début planifié', 'Scheduled start')}>
               {formatDate(audit.scheduled_start, lang)}
@@ -167,7 +170,7 @@ export function AuditDetailPage() {
 
           {canWrite && (
             <div className="mt-5">
-              <div className="text-[13px] font-semibold text-ink mb-2.5">
+              <div className="text-[13px] font-medium text-ink mb-2.5">
                 {tr('Statut', 'Status')}
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -178,7 +181,7 @@ export function AuditDetailPage() {
                     <button
                       key={s}
                       onClick={() => !active && setStatus(s)}
-                      className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold transition-colors"
+                      className="h-8 px-3 rounded-full text-[12.5px] font-medium transition-colors"
                       style={{
                         color: active ? 'var(--fg-on-solid)' : m.color,
                         background: active
@@ -197,7 +200,7 @@ export function AuditDetailPage() {
           <div className="mt-5">
             <Link
               to="/compliance/remediation"
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
             >
               <FileText size={14} /> {tr('Voir les plans de remédiation', 'View remediation plans')}
             </Link>
@@ -235,7 +238,7 @@ export function AuditDetailPage() {
             { label: tr('Statut', 'Status'), value: pickLocalized(lang, status) ?? audit.status },
             {
               label: tr('Référentiel', 'Framework'),
-              value: framework?.name ?? tr('Programme entier', 'Programme-wide'),
+              value: framework?.name ?? tr('Programme entier', 'Whole programme'),
             },
           ]}
           confirmLabel={tr('Supprimer', 'Delete')}

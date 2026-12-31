@@ -11,7 +11,7 @@
 // anything security-relevant on this; it's a growth surface, not authorization.
 
 import type { ReactNode } from 'react';
-import { Lock, ArrowRight, Sparkles } from 'lucide-react';
+import { Lock, ArrowRight } from 'lucide-react';
 
 interface UpsellLockProps {
   title: string;
@@ -62,15 +62,15 @@ export function UpsellLock({
             <Lock size={22} />
           </div>
           {moment && (
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.06em] text-accent mb-2">
-              <Sparkles size={12} /> {moment}
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-accent mb-2">
+              <Lock size={12} /> {moment}
             </div>
           )}
-          <h3 className="disp text-[21px] font-bold tracking-tight text-ink mb-2">{title}</h3>
+          <h3 className="disp text-[21px] font-medium tracking-tight text-ink mb-2">{title}</h3>
           <p className="text-[13.5px] text-ink-soft leading-relaxed mb-5">{description}</p>
           <button
             onClick={onUpgrade}
-            className="h-10 px-5 rounded-[11px] inline-flex items-center gap-2 text-[13.5px] font-semibold text-fg-primary transition-[filter] hover:brightness-110"
+            className="h-10 px-5 rounded-full inline-flex items-center gap-2 text-[13.5px] font-medium text-fg-primary transition-[filter] hover:brightness-110"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             {ctaLabel} <ArrowRight size={16} />

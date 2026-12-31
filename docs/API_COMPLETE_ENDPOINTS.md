@@ -60,18 +60,18 @@
 ### 6. SAML2 Login
 - **Endpoint**: `GET /auth/saml2/login`
 - **Auth**: ❌ No
-- **Response**: `302` to `/login?error=provider_not_configured&provider=saml2`. SAML sign-in is turned off until signed assertions are verified
+- **Response**: `302` to the identity provider, or to `/login?error=provider_not_configured&provider=saml2` while SAML is off
 
 ### 7. SAML2 ACS
 - **Endpoint**: `POST /auth/saml2/acs`
 - **Auth**: ❌ No
 - **Body**: SAML response from IdP
-- **Response**: `302` to `/login?error=provider_not_configured&provider=saml2`, whatever the body. No user or session is created
+- **Response**: `302` to the app with session cookies, or to `/login?error=…`
 
 ### 8. SAML2 Metadata
 - **Endpoint**: `GET /auth/saml2/metadata`
 - **Auth**: ❌ No
-- **Response**: XML SAML metadata
+- **Response**: XML SAML metadata, or `302` to `/login?error=provider_not_configured&provider=saml2` while SAML is off
 
 ### 9. Get Current User Profile
 - **Endpoint**: `GET /users/me`

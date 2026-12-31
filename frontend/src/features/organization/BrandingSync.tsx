@@ -10,7 +10,7 @@
 //
 // Renders nothing; mounted once inside the authenticated layout.
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { useUIStore } from '../../store/uiStore';
 import { isAccentPreset } from '../../shared/accentPresets';
@@ -19,16 +19,17 @@ import { useOrganizationBranding } from './useOrganization';
 export function BrandingSync() {
   const { data } = useOrganizationBranding();
   const setVariant = useUIStore((s) => s.setVariant);
-  const applied = useRef<string | undefined>(undefined);
+  const setOrgAccent = useUIStore((s) => s.setOrgAccent);
 
   useEffect(() => {
     if (!data) return;
-    const accent = data.accent;
-    if (isAccentPreset(accent) && accent !== applied.current) {
-      setVariant(accent);
-    }
-    applied.current = accent;
-  }, [data, setVariant]);
+    const accent = data.accent || undefined;
+    // Read from the store, not a ref: the ref started empty on every load, so
+    // the organization's colour came back over the member's own choice (#1333).
+    if (accent === useUIStore.getState().orgAccent) return;
+    if (isAccentPreset(accent)) setVariant(accent);
+    setOrgAccent(accent);
+  }, [data, setVariant, setOrgAccent]);
 
   return null;
 }

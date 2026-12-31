@@ -481,6 +481,21 @@ func TestCreate_CleansUpStoredFileWhenTheRowFails(t *testing.T) {
 	}
 }
 
+// Each refusal carries the code the screens translate (#1925).
+func TestCreate_FileRefusalsCarryACode(t *testing.T) {
+	for want, content := range map[string]string{
+		domain.ReasonEvidenceFileTooLarge: "%PDF-1.4" + strings.Repeat("a", fileupload.EvidenceMaxBytes),
+		domain.ReasonEvidenceFileEmpty:    "",
+		domain.ReasonEvidenceFileType:     "<html><script>x</script></html>",
+	} {
+		f := setup(t)
+		_, err := f.svc.Create(context.Background(), f.tenant, CreateInput{Title: "t", Filename: "a.pdf", Content: strings.NewReader(content)})
+		if got := domain.ReasonFromError(err); got != want {
+			t.Errorf("code %q, want %q (%v)", got, want, err)
+		}
+	}
+}
+
 // Reuse is the whole point: attach an existing artifact to a second framework's
 // control without re-uploading anything.
 func TestLink_ReusesOneArtifactAcrossFrameworks(t *testing.T) {

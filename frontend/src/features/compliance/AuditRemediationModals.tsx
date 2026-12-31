@@ -5,7 +5,6 @@
 // language. Reuse the shared modal primitives from ComplianceModals.tsx.
 
 import { useState } from 'react';
-import { CalendarClock, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
 import { ModalShell, Field, SelectField, TextArea, FooterButtons } from './ComplianceModals';
@@ -102,16 +101,16 @@ export function CreateAuditDialog({
   return (
     <ModalShell
       title={tr('Planifier un audit', 'Schedule an audit')}
-      icon={<CalendarClock size={18} />}
       onClose={onClose}
       onSubmit={submit}
-      footer={
+      footer={(formId) => (
         <FooterButtons
+          formId={formId}
           onCancel={onClose}
           submitLabel={tr('Planifier', 'Schedule')}
           pending={createAudit.isPending}
         />
-      }
+      )}
     >
       <Field
         label={tr('Titre', 'Title')}
@@ -245,16 +244,16 @@ export function CreateRemediationDialog({
   return (
     <ModalShell
       title={tr('Plan de remédiation', 'Remediation plan')}
-      icon={<Wrench size={18} />}
       onClose={onClose}
       onSubmit={submit}
-      footer={
+      footer={(formId) => (
         <FooterButtons
+          formId={formId}
           onCancel={onClose}
           submitLabel={tr('Créer', 'Create')}
           pending={createRemediation.isPending}
         />
-      }
+      )}
     >
       {controlLabel && (
         <div
@@ -262,7 +261,7 @@ export function CreateRemediationDialog({
           style={{ background: 'var(--bg-hover)', border: '1px solid var(--border)' }}
         >
           {tr('Lié au contrôle', 'Linked to control')} :{' '}
-          <span className="font-semibold text-ink">{controlLabel}</span>
+          <span className="font-medium text-ink">{controlLabel}</span>
         </div>
       )}
       <Field

@@ -71,6 +71,7 @@ jobs:
               --set backend.deployment=self_hosted \
               --set-file secrets.inline.rsaPrivateKey="$RUNNER_TEMP/keys/private.pem" \
               --set-file secrets.inline.rsaPublicKey="$RUNNER_TEMP/keys/public.pem" \
+              --set backend.env.INITIAL_ADMIN_EMAIL=admin@openrisk.test \
               --set backend.env.INITIAL_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
               --set secrets.inline.mfaEncryptionKey="$MFA_KEY" \
               --set secrets.inline.scannerCredentialKey="$SCAN_KEY" \

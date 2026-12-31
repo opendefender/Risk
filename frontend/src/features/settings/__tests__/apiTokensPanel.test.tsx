@@ -57,7 +57,7 @@ async function generate(name = 'CI/CD') {
     value: { writeText },
     configurable: true,
   });
-  await user.type(screen.getByLabelText('Token name'), name);
+  await user.type(screen.getByLabelText('Name of the new token'), name);
   await user.click(screen.getByRole('button', { name: 'Generate token' }));
 }
 

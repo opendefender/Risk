@@ -1,14 +1,14 @@
 {
-  "total": 76,
+  "total": 63,
   "rules": {
-    "@typescript-eslint/no-unused-vars": 23,
-    "@typescript-eslint/no-explicit-any": 12,
-    "react-hooks/set-state-in-effect": 11,
+    "@typescript-eslint/no-unused-vars": 13,
+    "@typescript-eslint/no-explicit-any": 11,
+    "react-hooks/set-state-in-effect": 10,
     "react-hooks/preserve-manual-memoization": 8,
     "react-refresh/only-export-components": 8,
     "react-hooks/static-components": 6,
-    "react-hooks/purity": 3,
     "prefer-const": 2,
+    "react-hooks/purity": 2,
     "@typescript-eslint/no-unused-expressions": 1,
     "react-hooks/refs": 1,
     "react-hooks/rules-of-hooks": 1

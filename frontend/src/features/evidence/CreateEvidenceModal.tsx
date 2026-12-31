@@ -9,17 +9,19 @@
 // three, because a row asserting a control is covered by nothing is worse than
 // no row.
 
-import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { X, Paperclip } from 'lucide-react';
+import { controlClasses } from '../../shared/ds/fieldContext';
+import { Modal } from '../../shared/ds';
+import { useState } from 'react';
+import { Paperclip } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useFrameworks, useControls } from '../compliance/useCompliance';
 import { useI18n } from '../../hooks/useI18n';
-import { apiErrorMessage } from '../../lib/apiError';
 import type { EvidenceUploadOptions } from '../../services/evidenceService';
 import { EVIDENCE_TYPE_META } from './evidenceMeta';
 import { EvidenceFilePicker } from './EvidenceFilePicker';
-import { addFiles, titleFor, type UploadItem } from './uploadItems';
+import { titleFor } from './uploadItems';
+import { useFileUploads } from './useFileUploads';
 import type { CreateEvidenceInput, EvidenceType } from '../../types/evidence';
 
 export function CreateEvidenceModal({
@@ -46,13 +48,8 @@ export function CreateEvidenceModal({
   const [externalUrl, setExternalUrl] = useState('');
   const [collectedAt, setCollectedAt] = useState(new Date().toISOString().slice(0, 10));
   const [validUntil, setValidUntil] = useState('');
-  const [items, setItems] = useState<UploadItem[]>([]);
-  const [pending, setPending] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const abort = useRef<AbortController | null>(null);
-  // Leaving the page takes the dialog away without closing it. The files still
-  // waiting must not go out then, possibly under another session.
-  useEffect(() => () => abort.current?.abort(), []);
+  const uploads = useFileUploads(onRecorded);
+  const { items, pending, doneCount, failed } = uploads;
   const [frameworkId, setFrameworkId] = useState('');
   const [controlIds, setControlIds] = useState<string[]>(presetControlIds ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -60,25 +57,12 @@ export function CreateEvidenceModal({
   const { frameworks } = useFrameworks();
   const { controls } = useControls(frameworkId || undefined);
 
-  const toSend = items.filter((i) => i.status === 'queued' || i.status === 'failed');
-  const doneCount = items.filter((i) => i.status === 'done').length;
-  const refused = items.some((i) => i.status === 'refused');
-  const failed = items.some((i) => i.status === 'failed');
-
-  const substance = Boolean(items.length > 0 || externalUrl.trim() || description.trim());
+  const substance = Boolean(externalUrl.trim() || description.trim());
   const canSubmit =
-    !pending &&
-    !refused &&
-    (items.length > 0 ? toSend.length > 0 : Boolean(title.trim()) && substance);
-
-  const patch = (id: string, change: Partial<UploadItem>) =>
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...change } : i)));
+    items.length > 0 ? uploads.ready : !pending && Boolean(title.trim()) && substance;
 
   async function submit() {
     setError(null);
-    setPending(true);
-    const controller = new AbortController();
-    abort.current = controller;
     const shared = {
       type,
       description: description.trim() || undefined,
@@ -87,120 +71,60 @@ export function CreateEvidenceModal({
       valid_until: validUntil || undefined,
       control_ids: controlIds,
     };
-    try {
-      if (items.length === 0) {
-        await onSubmit({ ...shared, title: title.trim() }, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        onRecorded(1);
-        return;
-      }
-      // One at a time: the bars advance in a readable order, and one slow link
-      // is not split between every file. A refused file does not stop the rest.
-      let saved = doneCount;
-      for (const item of toSend) {
-        patch(item.id, { status: 'uploading', percent: 0, error: undefined });
-        try {
-          await onSubmit(
-            {
-              ...shared,
-              title: titleFor(title.trim(), item.file.name, items.length > 1),
-              file: item.file,
-            },
-            { signal: controller.signal, onProgress: (percent) => patch(item.id, { percent }) },
-          );
-          saved += 1;
-          patch(item.id, { status: 'done', percent: 100 });
-        } catch (e) {
-          if (controller.signal.aborted) return;
-          patch(item.id, {
-            status: 'failed',
-            error: apiErrorMessage(e) || t('errors.failedToUploadEvidence'),
-          });
-        }
-        if (controller.signal.aborted) return;
-      }
-      if (saved === items.length) onRecorded(saved);
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      setError(
-        apiErrorMessage(e) ||
-          tr(
-            'La preuve n’a pas pu être enregistrée. Votre saisie est conservée. Réessayez.',
-            'The evidence could not be saved. Your entries are still here. Try again.',
-          ),
+    if (items.length > 0) {
+      await uploads.sendAll((file, options) =>
+        onSubmit(
+          { ...shared, title: titleFor(title.trim(), file.name, items.length > 1), file },
+          options,
+        ),
       );
-    } finally {
-      setPending(false);
+      return;
     }
+    await uploads.run(async (signal) => {
+      try {
+        await onSubmit({ ...shared, title: title.trim() }, { signal });
+        if (!signal.aborted) onRecorded(1);
+      } catch (e) {
+        if (!signal.aborted) setError(uploads.errorText(e));
+      }
+    });
   }
 
-  /** Dropping the last unsaved file after a partial success finishes the job. */
-  function removeFile(id: string) {
-    const left = items.filter((i) => i.id !== id);
-    setItems(left);
-    if (left.length > 0 && left.every((i) => i.status === 'done')) onRecorded(left.length);
-  }
-
-  /** Closing stops the file in flight and the ones still waiting. */
   function close() {
-    abort.current?.abort();
+    uploads.stop();
     onClose();
   }
 
-  // The whole dialog takes the drop. A file released beside the zone would
-  // otherwise make the browser open it, and the form would be lost.
-  const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
-  function onDrop(e: DragEvent) {
-    if (!carriesFiles(e)) return;
-    e.preventDefault();
-    setDragging(false);
-    if (pending) return;
-    const dropped = Array.from(e.dataTransfer.files);
-    setItems((prev) => addFiles(prev, dropped));
-  }
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onDragOver={(e) => {
-        if (!carriesFiles(e)) return;
-        e.preventDefault();
-        setDragging(!pending);
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-      }}
-      onDrop={onDrop}
-    >
-      {/* A stray click must not stop an upload, so the backdrop is inert then. */}
-      <div
-        className="absolute inset-0 bg-surface-overlay backdrop-blur-sm"
-        onClick={pending ? undefined : close}
-      />
-      {/* max-h + internal scroll: the submit button must never be pushed off
-          screen on a short viewport, which is a bug this project has already had. */}
-      {/* Announced as a dialog and named by its heading; the evidence library
-          behind it stays in the accessibility tree otherwise. */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-evidence-title"
-        className="relative w-full max-w-[560px] max-h-[90vh] flex flex-col rounded-xl bg-surface border border-line or-scalein"
+    <div className="contents" {...uploads.dropHandlers}>
+      <Modal
+        open
+        onClose={close}
+        title={tr('Enregistrer une preuve', 'Record evidence')}
+        dismissable={!pending}
+        closeLabel={tr('Fermer', 'Close')}
+        footer={
+          <>
+            <Btn
+              onClick={close}
+              label={doneCount > 0 && !pending ? tr('Fermer', 'Close') : tr('Annuler', 'Cancel')}
+            />
+            <Btn
+              primary
+              disabled={!canSubmit}
+              onClick={submit}
+              label={
+                pending
+                  ? t('evidence.upload.saving')
+                  : failed
+                    ? t('evidence.upload.retry')
+                    : tr('Enregistrer', 'Save')
+              }
+            />
+          </>
+        }
       >
-        <header className="px-5 py-4 border-b border-line flex items-center justify-between shrink-0">
-          <h2 id="create-evidence-title" className="text-ink font-semibold text-[15px]">
-            {tr('Enregistrer une preuve', 'Record evidence')}
-          </h2>
-          <button
-            className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
-            onClick={close}
-            aria-label={tr('Fermer', 'Close')}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="px-5 py-4 space-y-4 overflow-y-auto">
+        <div className="space-y-4">
           <Field
             label={tr('Intitulé', 'Title')}
             hint={items.length > 1 ? t('evidence.upload.titleManyHint') : undefined}
@@ -212,7 +136,7 @@ export function CreateEvidenceModal({
                 "ex. Rapport de test d'intrusion 2026",
                 'e.g. Penetration test report 2026',
               )}
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -244,13 +168,7 @@ export function CreateEvidenceModal({
             <p className="block text-[13px] font-medium text-ink mb-1">
               {t('evidence.upload.files')}
             </p>
-            <EvidenceFilePicker
-              items={items}
-              dragging={dragging}
-              disabled={pending}
-              onPick={(files) => setItems((prev) => addFiles(prev, files))}
-              onRemove={removeFile}
-            />
+            <EvidenceFilePicker {...uploads.pickerProps} />
           </div>
 
           <Field label={tr('Lien externe', 'External link')}>
@@ -258,7 +176,7 @@ export function CreateEvidenceModal({
               value={externalUrl}
               onChange={(e) => setExternalUrl(e.target.value)}
               placeholder="https://…"
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -267,7 +185,7 @@ export function CreateEvidenceModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -283,7 +201,7 @@ export function CreateEvidenceModal({
                 type="date"
                 value={collectedAt}
                 onChange={(e) => setCollectedAt(e.target.value)}
-                className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               />
             </Field>
             <Field
@@ -294,7 +212,7 @@ export function CreateEvidenceModal({
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
-                className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               />
             </Field>
           </div>
@@ -353,7 +271,7 @@ export function CreateEvidenceModal({
             ) : null}
           </Field>
 
-          {!substance ? (
+          {!substance && items.length === 0 ? (
             <p className="text-[12.5px]" style={{ color: 'var(--medium)' }}>
               {t('evidence.upload.nothingAttached')}
             </p>
@@ -364,25 +282,7 @@ export function CreateEvidenceModal({
             </p>
           ) : null}
         </div>
-
-        <footer className="px-5 py-3.5 border-t border-line flex justify-end gap-2 shrink-0">
-          <Btn
-            onClick={close}
-            label={doneCount > 0 && !pending ? tr('Fermer', 'Close') : tr('Annuler', 'Cancel')}
-          />
-          <Btn
-            disabled={!canSubmit}
-            onClick={submit}
-            label={
-              pending
-                ? t('evidence.upload.saving')
-                : failed
-                  ? t('evidence.upload.retry')
-                  : tr('Enregistrer', 'Save')
-            }
-          />
-        </footer>
-      </div>
+      </Modal>
     </div>
   );
 }

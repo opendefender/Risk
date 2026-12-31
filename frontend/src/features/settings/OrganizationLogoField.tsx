@@ -54,7 +54,7 @@ export function OrganizationLogoField({ org, tr }: { org: OrganizationView; tr: 
   };
 
   return (
-    <div className="flex items-center gap-2 flex-wrap mb-5" data-testid="org-logo-field">
+    <div className="flex items-center gap-2 flex-wrap" data-testid="org-logo-field">
       <input
         ref={input}
         type="file"

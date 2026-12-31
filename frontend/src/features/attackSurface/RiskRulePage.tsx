@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, FileText, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Check, FileText, Save, Trash2, SlidersHorizontal } from 'lucide-react';
 import { PageFrame, PageHeader, Card, EmptyState, SkeletonRows } from '../../shared/ui';
 import { useToast } from '../../hooks/useToast';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -122,7 +122,7 @@ export default function RiskRulePage() {
     setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title="Vulnérabilité → risque"
         count={drafts ? `${drafts.total} brouillon(s) à valider` : null}
@@ -134,7 +134,7 @@ export default function RiskRulePage() {
         <Card className="mb-6 p-5">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[15px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+              <h2 className="text-[15px] font-medium" style={{ color: 'var(--fg-primary)' }}>
                 Règle de création automatique
               </h2>
               <p className="mt-1 max-w-2xl text-[13px]" style={{ color: 'var(--fg-muted)' }}>
@@ -240,7 +240,7 @@ export default function RiskRulePage() {
               className="flex items-center gap-2 text-[13px]"
               style={{ color: 'var(--fg-secondary)' }}
             >
-              <Sparkles size={14} />
+              <SlidersHorizontal size={14} />
               {previewing ? (
                 'Simulation en cours…'
               ) : preview ? (
@@ -305,7 +305,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => save.mutate(draft)}
                 disabled={!dirty || save.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent)', color: 'var(--fg-inverse)' }}
               >
                 <Save size={15} />
@@ -319,7 +319,7 @@ export default function RiskRulePage() {
       {/* Bulk review of the drafts. */}
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+          <h2 className="text-[15px] font-medium" style={{ color: 'var(--fg-primary)' }}>
             Brouillons proposés
           </h2>
           {canReview && selected.size > 0 && (
@@ -330,7 +330,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'accept' })}
                 disabled={review.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
                 <Check size={14} /> Ajouter au registre
@@ -338,7 +338,7 @@ export default function RiskRulePage() {
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'dismiss' })}
                 disabled={review.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--critical)' }}
               >
                 <Trash2 size={14} /> Écarter
@@ -422,7 +422,7 @@ function DraftRow({
         ) : null}
       </div>
       <div className="shrink-0 text-right">
-        <div className="mono text-[13px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+        <div className="mono text-[13px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
           {risk.score != null ? nf.fixed(risk.score, 1) : '—'}
         </div>
         <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>

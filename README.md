@@ -52,7 +52,7 @@ cd Risk
 ./install.sh
 ```
 
-The installer generates the keys and secrets, starts everything, and prints the email and password of your administrator account. Then open `http://localhost:3000`. Running it again keeps your configuration and your account.
+The installer asks for the email address of your administrator account (or take it from `./install.sh --admin-email you@example.com`), generates the keys and secrets, starts everything, and prints that address with a generated password. Then open `http://localhost:3000` and sign in. No account is ever created under an address you did not give. If you start the stack another way and set no `INITIAL_ADMIN_EMAIL`, the server creates no account: open `/setup` and create it there with the one-time setup token the server wrote to a file ([how](docs/SELF_HOSTING.md)). Running the installer again keeps your configuration and your account.
 
 Going further: [upgrades and backups](docs/SELF_HOSTING.md) · [Kubernetes](docs/KUBERNETES_DEPLOYMENT.md) · [development setup](docs/LOCAL_DEVELOPMENT.md). Prefer not to host it? The [hosted beta](https://risk.opendefender.app/?utm_source=github&utm_medium=readme) opens on 18 January 2027.
 
@@ -86,7 +86,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
 | Inventory assets, their dependencies and their topology | **GA** | — | C-025 |
-| Navigate the topology as a map and export it as an image | Beta | The layout and the PNG/SVG export have no test. | C-071 |
+| Navigate the topology as a map and export it as an image | Beta | The drawing of the universe view and the PNG export have no test. | C-071 |
 | Choose the attributes recorded for each asset category | Beta | Eight fixed categories; you cannot add a new one. | C-070 |
 | Discover assets with ten collectors (AWS, Azure, Google Cloud, Kubernetes, Docker, VMware vCenter, Active Directory, Microsoft 365, GitHub, GitLab) and an on-premise agent (nmap) | Beta | Enterprise Edition code. The AWS and Azure collectors have no test, Google Cloud only has tests of its refusal paths; no scan against a real account is recorded. | C-006 |
 | Keep a vulnerability register sorted from P1 to P4 | **GA** | A vulnerability known to be exploited (CISA KEV) is always P1. | C-026 |
@@ -100,7 +100,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 
 | You can | Level | Good to know | Claim |
 |---|---|---|---|
-| Work with COBAC R-2016/04, BCEAO 15/2002/CM/UEMOA and ANTIC Cameroon Loi 2010/012 | Beta | Text reformulated, not yet reviewed by a professional ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
+| Work with COBAC R-2016/04 and R-2024/01, BCEAO 15/2002/CM/UEMOA and ANTIC Cameroon Loi 2010/012 | Beta | Text reformulated, not yet reviewed by a professional ([#1469](https://github.com/opendefender/Risk/issues/1469)). | C-005 |
 | Work with the UMOA Banking Commission's cybersecurity circular, n°011-2026/CB/CS, in force on 1 January 2027 | Beta | Same caveat. Deadlines are in the text of the controls; the product does not track the incident deadlines yet ([#1813](https://github.com/opendefender/Risk/issues/1813)), and the official self-assessment template is not included. | C-098 |
 | Import fourteen other frameworks, from ISO 27001 to DORA ([full list](#compliance-content)) | Beta | Same caveat. | C-024 |
 | Import your own framework from a JSON file | **GA** | 2 MiB and 2000 controls at most, all or nothing. No CSV, no OSCAL. | C-011 |
@@ -195,7 +195,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 
 What is missing or not proven today:
 
-- **SAML2 sign-in is turned off** ([#1045](https://github.com/opendefender/Risk/issues/1045)). Google, GitHub and Microsoft Entra sign-in work once the operator configures them; an account comes from an invitation or an allowed email domain. An account that has a password cannot switch to a provider.
+- **Single sign-on is configured by the operator, not in the product.** Google, GitHub, Microsoft Entra and one SAML 2.0 identity provider are set with environment variables. SAML has not been tried with a commercial identity provider yet, and has no single logout. An account that has a password cannot switch to a provider.
 - **No framework has been reviewed by a qualified professional** ([#1469](https://github.com/opendefender/Risk/issues/1469)).
 - **Release artifacts and container images are not signed** ([#795](https://github.com/opendefender/Risk/issues/795)).
 - **Evidence signatures are stored but never verified.** The chain of custody is recorded, but no screen shows it yet and its matrix row awaits verification; the tamper-evident vault is planned ([#380](https://github.com/opendefender/Risk/issues/380)).
@@ -215,6 +215,7 @@ Shipping a framework is not a certification, and OpenDefender Risk holds none.
 | Catalogue | Edition | Controls | Scope | Key |
 |---|---|---|---|---|
 | COBAC (CEMAC) — internal control | R-2016/04 | 45 | Internal-control obligations | `cobac` |
+| COBAC (CEMAC) — IT risk | R-2024/01 | 85 | IT risk management and information-system security; articles 35 and 41 not covered, their text has not been read | `cobac-r-2024-01` |
 | BCEAO / UEMOA — payment systems | Règlement 15/2002/CM/UEMOA | 56 | The regulation and its instructions in force, incl. e-money as amended by Instruction n°020 (2026) | `bceao` |
 | UMOA — cybersecurity | Circulaire n°011-2026/CB/CS | 107 | Articles 4 to 46 and 49. Banks, credit, payment and e-money institutions, financial companies; not microfinance | `umoa-cyber-2026` |
 | ANTIC (Cameroon) — cybersecurity | Loi 2010/012 | 25 | Obligations of operators and certification authorities | `antic-cm` |
@@ -292,7 +293,7 @@ The levels follow one rule: a `VERIFIED` row in the matrix is GA, a `PARTIAL` ro
 | C-059 | `scripts/install.sh`, `scripts/backup.sh`, `scripts/restore.sh` · [`selfhost-install.yml`](.github/workflows/selfhost-install.yml) |
 | C-060 | `helm/openrisk/` · [`helm-kind.yml`](.github/workflows/helm-kind.yml) |
 | C-070 | `backend/internal/domain/asset_schema_test.go` (`TestAssetCategories_Complete`) |
-| C-071 | `frontend/src/features/attackSurface/__tests__/topology.test.tsx` |
+| C-071 | `frontend/src/features/attackSurface/__tests__/` › `layerModel.test.ts`, `universeLayout.test.ts`, `topology.test.tsx` |
 | C-072 | `backend/internal/application/vulnerability/` › `integrations_test.go`, `vulnerability_test.go` (`TestIngest_NessusFinding_NormalizesAndPrioritizes`) |
 | C-073 | `backend/internal/handler/vuln_webhook_handler_test.go` (`TestParseWebhookFindings`) |
 | C-074 | `backend/internal/vulnscan/livepull/livepull_test.go` · `backend/internal/application/vulnerability/livepull_test.go` |

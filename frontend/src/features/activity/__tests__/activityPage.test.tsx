@@ -114,17 +114,25 @@ beforeEach(() => {
 
 describe('#905 — wording helpers', () => {
   it('builds the phrase from the verb, the domain and status changes', () => {
-    expect(phraseKeys(ev({ domain: 'risk' }))).toEqual({
+    expect(phraseKeys(ev({ domain: 'risk', object: 'Rançongiciel' }))).toEqual({
       verb: 'activity.verb.create',
       noun: 'activity.noun.risk',
     });
+    expect(phraseKeys(ev({ domain: 'risk', object: undefined })).noun).toBe(
+      'activity.nounUnnamed.risk',
+    );
     expect(
       phraseKeys(ev({ kind: 'update', domain: 'risk', changes: [{ field: 'status' }] })),
     ).toEqual({
       verb: 'activity.verb.status',
       noun: 'activity.nounAfterDe.risk',
     });
-    expect(phraseKeys(ev({ kind: 'escalate', domain: 'nope' }))).toEqual({
+    // An unknown domain with no name still ends on a noun; a name needs none.
+    expect(phraseKeys(ev({ kind: 'escalate', domain: 'nope', object: undefined }))).toEqual({
+      verb: 'activity.verb.fallback',
+      noun: 'activity.noun.item',
+    });
+    expect(phraseKeys(ev({ kind: 'escalate', domain: 'nope', object: 'Budget' }))).toEqual({
       verb: 'activity.verb.fallback',
       noun: null,
     });
@@ -144,7 +152,7 @@ describe('#905 — wording helpers', () => {
 
   it('takes initials from a name or an address', () => {
     expect(initialsOf('Fatou Ndiaye')).toBe('FN');
-    expect(initialsOf('admin@opendefender.app')).toBe('AD');
+    expect(initialsOf('admin@openrisk.test')).toBe('AD');
     expect(initialsOf('jean-marc.ekotto@x.io')).toBe('JM');
   });
 });
@@ -215,7 +223,9 @@ describe('#905 — Activity page', () => {
 
 describe('#905 — governance entries', () => {
   it('name their object without a noun', () => {
-    expect(phraseKeys(ev({ kind: 'defer', domain: 'governance' }))).toEqual({
+    expect(
+      phraseKeys(ev({ kind: 'defer', domain: 'governance', object: 'Budget du PRA' })),
+    ).toEqual({
       verb: 'activity.verb.defer',
       noun: null,
     });

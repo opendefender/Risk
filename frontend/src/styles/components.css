@@ -76,11 +76,10 @@
   --drawer-w-xl: 780px;
 
   /* -------------------------------------------------------------- overlay ---
-     Backdrop blur is 4px, not 20px. A heavy blur is the single most common
-     "premium" tell and it costs a full-screen filter pass on every frame of the
-     open animation; 4px is enough to push the page back behind a scrim that is
-     already doing most of the work. */
-  --overlay-blur: 4px;
+     No backdrop blur. Even at 4px it was a full-screen filter pass on every
+     frame of the opening, measured at half the frame rate; the scrim already
+     pushes the page back. */
+  --overlay-blur: 0px;
 
   /* ---------------------------------------------------------------- table ---
      Row rhythm comes from the --den-* density tokens in primitives.css. These
@@ -97,10 +96,9 @@
   --keyline-w: 2px;
 
   /* --------------------------------------------------------------- layout ---
-     Content measure. Prose caps at 68ch for readability; a data page runs wide
-     because a table with 9 columns needs the room. */
-  --content-max: 1180px;
-  --content-max-wide: 1320px;
+     Content measure. Prose caps at 68ch for readability; every page shares one
+     width, so the left edge never moves between two pages. */
+  --content-max: 1600px;
   --prose-max: 68ch;
   --sidebar-w: 248px;
   --sidebar-w-collapsed: 64px;

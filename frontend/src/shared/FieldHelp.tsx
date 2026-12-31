@@ -287,21 +287,21 @@ export function FieldHelp({
             boxShadow: 'var(--elev-2)',
           }}
         >
-          <span className="block text-[12.5px] font-bold text-ink mb-1">
+          <span className="block text-[12.5px] font-medium text-ink mb-1">
             {tr(copy.titleFr, copy.titleEn)}
           </span>
           <span className="block text-[12px] text-ink-soft leading-snug mb-2.5">
             {tr(copy.defFr, copy.defEn)}
           </span>
 
-          <span className="block text-[10.5px] font-bold uppercase tracking-wide text-ink-muted mb-1">
+          <span className="block text-xs font-medium text-ink-muted mb-1">
             {tr('Échelle', 'Scale')}
           </span>
           <span className="block mb-2.5">
             {copy.scale.map((row) => (
               <span key={row.level} className="flex items-start gap-2 text-[11.5px] mb-0.5">
                 <span
-                  className="mono shrink-0 font-bold"
+                  className="mono shrink-0 font-medium"
                   style={{ color: 'var(--accent-500)', minWidth: 44 }}
                 >
                   {row.level} · {row.value}
@@ -315,7 +315,7 @@ export function FieldHelp({
             className="block rounded-[8px] p-2 text-[11.5px] text-ink-soft leading-snug mb-2"
             style={{ background: 'var(--bg-hover)' }}
           >
-            <span className="font-semibold text-ink">{tr('Exemple :', 'Example:')} </span>
+            <span className="font-medium text-ink">{tr('Exemple :', 'Example:')} </span>
             {tr(example.fr, example.en)}
           </span>
 
@@ -323,7 +323,7 @@ export function FieldHelp({
             href={copy.doc}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[11.5px] font-semibold"
+            className="inline-flex items-center gap-1 text-[11.5px] font-medium"
             style={{ color: 'var(--accent-500)' }}
           >
             {tr('Documentation', 'Documentation')}

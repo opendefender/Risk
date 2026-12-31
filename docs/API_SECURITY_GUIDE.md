@@ -226,26 +226,26 @@ forged request cannot use up the real user's flow.
 
 #### SAML2 Flow
 
-> **Turned off.** `GET /saml2/login` and `POST /saml2/acs` redirect to
-> `/login?error=provider_not_configured&provider=saml2` and create nothing. SAML
-> returns through a library that verifies signed assertions. The steps below
-> describe that intended flow, not current behaviour.
+Off until `SAML2_IDP_METADATA_FILE` is set: the routes then answer with
+`/login?error=provider_not_configured&provider=saml2`. See
+[SAML_OAUTH2_INTEGRATION.md](SAML_OAUTH2_INTEGRATION.md).
 
-1. Initiate: `GET /api/v1/auth/saml2/login`
-2. Redirects to SAML IdP
+1. Initiate: `GET /api/v1/auth/saml2/login`. The request ID stays on the server, and
+   an HttpOnly, `SameSite=None; Secure` cookie ties the flow to the browser
+2. Redirects to the SAML identity provider
 3. User authenticates
-4. SAML assertion posted to: `POST /api/v1/auth/saml2/acs`
-5. OpenRisk creates/links user account
+4. The signed response is posted to `POST /api/v1/auth/saml2/acs`. A response from
+   another browser, or that answers no request, is refused
+5. Signature, issuer, audience, recipient, validity window and replay are checked, then
+   the account is resolved like an OAuth2 one
 6. Same exit as OAuth2 steps 5 and 6: session cookies, then a `302` to
-   `/auth/sso/complete`. SAML carries no return target, so the user lands on
-   their usual page. A failure while creating the session redirects to
+   `/auth/sso/complete`, which opens the `return_to` page given at step 1, or the
+   user's usual page. A failure while creating the session redirects to
    `/login?error=internal`.
 
 #### Enterprise SSO Setup
 
-SAML2 is turned off (see above). Its return on a library that verifies signed
-assertions is tracked in #1045.
-For OAuth2 providers, see the [SSO integration guide](./SAML_OAUTH2_INTEGRATION.md).
+For OAuth2 providers and SAML 2.0, see the [SSO integration guide](./SAML_OAUTH2_INTEGRATION.md).
 
 ---
 

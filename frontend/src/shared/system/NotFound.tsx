@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useNavigate } from 'react-router';
-import { Compass, ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft, Home, SearchX } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { SystemMessage } from './SystemMessage';
 
@@ -12,7 +12,7 @@ export function NotFound() {
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
     <SystemMessage
-      icon={Compass}
+      icon={SearchX}
       code="404"
       title={tr('Page introuvable', 'Page not found')}
       message={tr(
@@ -23,14 +23,14 @@ export function NotFound() {
         <>
           <button
             onClick={() => navigate(-1)}
-            className="h-10 px-4 rounded-[11px] inline-flex items-center gap-2 text-[13.5px] font-semibold"
+            className="h-10 px-4 rounded-full inline-flex items-center gap-2 text-[13.5px] font-medium"
             style={{ border: '1px solid var(--border)', color: 'var(--ink)' }}
           >
             <ArrowLeft size={16} /> {tr('Retour', 'Back')}
           </button>
           <button
             onClick={() => navigate('/')}
-            className="h-10 px-5 rounded-[11px] inline-flex items-center gap-2 text-[13.5px] font-semibold text-fg-primary"
+            className="h-10 px-5 rounded-full inline-flex items-center gap-2 text-[13.5px] font-medium text-fg-primary"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Home size={16} /> {tr('Tableau de bord', 'Dashboard')}

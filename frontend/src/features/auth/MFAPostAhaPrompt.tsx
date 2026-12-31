@@ -14,9 +14,8 @@
 // client decided the moment had arrived would be a prompt that fires at the
 // wrong time for every user who took a different path through the product.
 
+import { Modal, Button } from '../../shared/ds';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ShieldCheck, X } from 'lucide-react';
 
 import { useMFAStatus } from './useMfa';
 import { MFAEnrollmentDialog } from './MFAEnrollmentDialog';
@@ -87,86 +86,32 @@ export function MFAPostAhaPrompt() {
       <MFAEnrollmentDialog onClose={() => setEnrolling(false)} onEnrolled={() => setOpen(false)} />
     );
   }
-  if (!open) return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-75 flex items-center justify-center p-4"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
-      onClick={() => setOpen(false)}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mfa-aha-title"
-        aria-describedby="mfa-aha-body"
-        data-testid="mfa-post-aha-prompt"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-[16px] overflow-hidden"
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-lg)',
-        }}
-      >
-        <div
-          className="px-[22px] pt-5 pb-4 flex items-center gap-3"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <div
-            className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
-            style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
-          >
-            <ShieldCheck size={18} aria-hidden="true" />
-          </div>
-          <div id="mfa-aha-title" className="disp text-[17px] font-bold text-ink flex-1">
-            {tr('Protégez ce que vous venez de construire', 'Protect what you just built')}
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
-            style={{ background: 'var(--bg-hover)' }}
-            aria-label={tr('Fermer', 'Close')}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div id="mfa-aha-body" className="px-[22px] py-5 text-[13px] text-ink-soft leading-relaxed">
-          {tr(
-            'Votre registre de risques et votre posture de conformité vivent désormais dans OpenDefender Risk. L’authentification à deux facteurs empêche qu’un mot de passe compromis suffise à y accéder. L’activer prend deux minutes.',
-            'Your risk register and compliance posture now live in OpenDefender Risk. Two-factor authentication stops a leaked password from being enough to reach them. Setting it up takes two minutes.',
-          )}
-        </div>
-
-        <div
-          className="px-[22px] py-4 flex justify-end gap-2"
-          style={{ borderTop: '1px solid var(--border)' }}
-        >
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink-soft hover:text-ink transition-colors"
-            style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-          >
+  return (
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      title={tr('Protégez votre compte', 'Protect your account')}
+      closeLabel={tr('Fermer', 'Close')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
             {tr('Plus tard', 'Later')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setEnrolling(true)}
-            className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary transition-all"
-            style={{
-              border: 'none',
-              background: 'var(--accent-solid)',
-              color: 'var(--fg-on-solid)',
-            }}
-          >
+          </Button>
+          <Button variant="primary" onClick={() => setEnrolling(true)}>
             {tr('Activer le MFA', 'Enable MFA')}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+          </Button>
+        </>
+      }
+    >
+      <p
+        data-testid="mfa-post-aha-prompt"
+        className="m-0 text-[13px] leading-relaxed text-ink-soft"
+      >
+        {tr(
+          'Vos risques et vos données de conformité sont dans OpenDefender Risk. Avec l’authentification à deux facteurs, un mot de passe volé ne suffit plus pour y accéder.',
+          'Your risks and compliance data are in OpenDefender Risk. With two-factor authentication, a stolen password is no longer enough to reach them.',
+        )}
+      </p>
+    </Modal>
   );
 }

@@ -11,11 +11,11 @@
 // export, edit / history / delete per row, and creation, import and attribute
 // schemas in the "more" menu.
 
+import { People } from '../../shared/people/People';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
-  Atom,
   Boxes,
   History,
   MoreHorizontal,
@@ -59,9 +59,10 @@ import {
 import { useFocusParam } from '../../shared/useFocusParam';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { AttributeSearchBar } from '../attackSurface/AttributeSearchBar';
-import { CATEGORY_LABELS, type AssetCategory } from '../attackSurface/schemaTypes';
+import { type AssetCategory } from '../attackSurface/schemaTypes';
 import type { Asset } from '../../types/asset';
 import { BulkPreviewDialog, useGovernedBulk, type BulkChangeInput } from '../../shared/bulk';
+import { AssetViews } from '../../shared/pageViews';
 
 const CRIT_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 };
 const critOf = (a: Asset) => (a.criticality ?? 'LOW').toLowerCase() as Criticality;
@@ -194,6 +195,12 @@ export function InventoryPage() {
             <div className="min-w-0">
               <div className="text-[13px] font-medium text-ink truncate">{a.name}</div>
               {slug && <div className="mono text-[11px] text-ink-muted truncate">{slug}</div>}
+              {/* The columns fold on a phone; how critical it is must not. */}
+              {a.criticality && (
+                <div className="mt-1 sm:hidden">
+                  <CritBadge crit={critOf(a)} />
+                </div>
+              )}
             </div>
           );
         },
@@ -226,7 +233,7 @@ export function InventoryPage() {
         sortValue: (a) => (a.owner ?? '').toLowerCase(),
         exportValue: (a) => a.owner ?? '',
         render: (a) => (
-          <span className="text-[13px] text-ink-soft whitespace-nowrap">{a.owner || '—'}</span>
+          <People of={[{ name: a.owner }]} className="max-w-[190px] text-[13px] text-ink-soft" />
         ),
       },
       {
@@ -242,7 +249,9 @@ export function InventoryPage() {
         align: 'right',
         sortValue: (a) => a.risks?.length ?? 0,
         exportValue: (a) => a.risks?.length ?? 0,
-        render: (a) => <span className="mono font-semibold text-ink">{a.risks?.length ?? 0}</span>,
+        render: (a) => (
+          <span className="tabular-nums font-medium text-ink">{a.risks?.length ?? 0}</span>
+        ),
       },
       {
         key: 'vulns',
@@ -261,10 +270,12 @@ export function InventoryPage() {
           const n = e?.open_vulnerabilities ?? 0;
           return (
             <span className="whitespace-nowrap" data-testid="inv-vulns">
-              <span className={`mono font-semibold ${n ? 'text-ink' : 'text-ink-muted'}`}>{n}</span>
+              <span className={`tabular-nums font-medium ${n ? 'text-ink' : 'text-ink-muted'}`}>
+                {n}
+              </span>
               {(e?.kev_open ?? 0) > 0 && (
                 <span
-                  className="ml-1.5 text-[10px] font-bold tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
+                  className="ml-1.5 text-[11px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
                   title={t('inventory.kevTitle')}
                 >
                   {t('inventory.kev')}
@@ -303,7 +314,7 @@ export function InventoryPage() {
         render: (a) =>
           a.category ? (
             <span className="text-[12.5px] text-ink-soft">
-              {CATEGORY_LABELS[a.category as AssetCategory] ?? a.category}
+              {t(`assetSchemas.category.${a.category}`, a.category)}
             </span>
           ) : (
             <span className="text-[12px] text-ink-muted">{t('inventory.untyped')}</span>
@@ -319,7 +330,7 @@ export function InventoryPage() {
         render: (a) => {
           const sc = scoreOf(a);
           return sc != null ? (
-            <span className="mono font-semibold text-ink">{nf.fixed(sc, 1)}</span>
+            <span className="tabular-nums font-medium text-ink">{nf.fixed(sc, 1)}</span>
           ) : (
             <span className="text-ink-muted">—</span>
           );
@@ -403,7 +414,6 @@ export function InventoryPage() {
   const moreItems: MenuItem[] = [
     ...(canCreate
       ? [
-          { label: t('inventory.newAsset'), icon: Plus, onSelect: () => setCreating(true) },
           {
             label: t('inventory.import'),
             icon: Upload,
@@ -424,7 +434,7 @@ export function InventoryPage() {
   ].join(' · ');
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('inventory.title')}
@@ -443,6 +453,7 @@ export function InventoryPage() {
         }
         actions={
           <>
+            <AssetViews active="list" />
             <Menu
               label={t('inventory.more')}
               trigger={
@@ -450,10 +461,12 @@ export function InventoryPage() {
               }
               items={moreItems}
             />
-            <Button variant="secondary" icon={Atom} onClick={() => navigate('/assets/topology')}>
-              {t('inventory.topology')}
-            </Button>
             <DiscoverButton />
+            {canCreate && (
+              <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
+                {t('inventory.newAsset')}
+              </Button>
+            )}
           </>
         }
       />
@@ -505,14 +518,14 @@ export function InventoryPage() {
                   onClick={() => setKevOnly((v) => !v)}
                   title={t('inventory.kevTitle')}
                   data-testid="inv-kev-only"
-                  className={`h-9 px-3 rounded-[10px] border text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                  className={`h-9 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                     kevOnly
                       ? 'bg-danger-surface border-danger-text text-danger-text'
                       : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
                   }`}
                 >
                   {t('inventory.kevOnly')}
-                  <span className="mono text-[11px]">{kevAssets}</span>
+                  <span className="tabular-nums text-[11px]">{kevAssets}</span>
                 </button>
               )}
               <Button
@@ -560,7 +573,7 @@ export function InventoryPage() {
       />
       <AssetHistoryDrawer assetId={historyAssetId} onClose={() => setHistoryAssetId(null)} />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('inventory.delete.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="assets" />
 
       <ImpactDialog
         open={!!toDelete}

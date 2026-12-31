@@ -97,7 +97,7 @@ the hosting provider's own controls, and physical security.
 | `/api/v1/auth/mfa/challenge`, `/auth/sso/mfa` | `MFA_REQUIRED` typed token | `backend/internal/middleware/auth.go` (`MFATokenMiddleware`) |
 | `/api/v1/auth/mfa/setup`, `/auth/mfa/verify` | Enrolment token or session | `backend/internal/middleware/mfa_enrollment.go` |
 | `/api/v1/auth/oauth2/login/:provider`, `/callback/:provider` | None (the flow itself) | `backend/internal/handler/oauth2_handler.go` |
-| `/api/v1/auth/saml2/login`, `/acs`, `/metadata` | Disabled: login and ACS always refuse (#866). Metadata is still served | `backend/internal/handler/saml2_handler.go` |
+| `/api/v1/auth/saml2/login`, `/acs`, `/metadata` | None (the flow itself). Off until the operator sets an identity provider | `backend/internal/handler/saml2_handler.go`, `backend/internal/infrastructure/samlsp/provider.go` |
 | About 460 routes behind `protected` | JWT RS256 by cookie (with CSRF) or bearer, or a PAT | `backend/internal/middleware/protect.go`, `backend/internal/middleware/pat_middleware.go` |
 | `/api/v1/scanner/agents/register`, `/scanner/agent/{stream,push,inventory,heartbeat}` | RS256 agent tokens, hash-checked against the agent row, and an HMAC push signature | `backend/internal/handler/scanner_agent_handler.go` |
 | `/api/v1/vulnerabilities/webhook/:source` | Opaque per-integration token | `backend/internal/handler/vuln_webhook_handler.go` |
@@ -122,7 +122,7 @@ the hosting provider's own controls, and physical security.
 | I | Internal error text returned to the client | Global handler hides details in production (`backend/internal/middleware/errorhandler.go`). `serverError` helper. A guard test scans for `Status(5xx)` followed by `err.Error()` on the same line | Partial. The guard only matches a literal `Status(5\d\d)`: four handlers that write `fiber.StatusInternalServerError` still return `err.Error()` (`org_deletion_handler.go:99`, `billing_handler.go:119`, `cti_handler.go:128`, `dashboard_handler.go:165`). About 85 more lines return `err.Error()` at 4xx: #1346 |
 | I | Unauthenticated `/metrics` shows runtime and business metrics | none | #1346 |
 | I | Signed-in responses cached by a shared cache | `Cache-Control: no-store` by default (`backend/internal/middleware/securityheaders.go`) | Proven: `securityheaders_test.go::TestSecurityHeaders_DefaultsToNoStore`, `securityheaders_cache_test.go` |
-| D | Request flood from one IP or one noisy tenant | `IPRateLimit` and `TenantRateLimit` (`backend/internal/middleware/apiquota.go`). Fiber's default 4 MB body limit. 10 s read and write timeouts | Proven: `apiquota_test.go::TestTenantRateLimit_IsolatesNoisyNeighbour`. Route-by-route coverage is not proven: #1318 |
+| D | Request flood from one IP or one noisy tenant | `IPRateLimit` and `TenantRateLimit` (`backend/internal/middleware/apiquota.go`). 4 MB body limit and 10 s read and write timeouts, except on the evidence transfer routes: 16 MB and 2 min (`backend/internal/middleware/request_limits.go`) | Proven: `apiquota_test.go::TestTenantRateLimit_IsolatesNoisyNeighbour`. Route-by-route coverage is not proven: #1318 |
 | E | Authenticated user reaches a route without the needed permission | `RequirePermission` / `RequireRole` guards. A ratchet stops the unguarded set from growing | Partial: `internal/handler/authz_matrix_test.go`, `authz_route_coverage_test.go`. 83 routes are allow-listed as unguarded and rely on tenant scoping alone. The matrix does not cover every role and route combination |
 | E | Guard leakage through Fiber's `Use` semantics (a guard attached to a group applies to later sibling routes) | Route extraction by AST, plus the ratchet above | Proven: `internal/security/routes/extract_test.go` |
 
@@ -155,7 +155,7 @@ the hosting provider's own controls, and physical security.
 | S | Login CSRF or a swapped authorisation code | Per-attempt `state`, bound to a short-lived HttpOnly cookie and single-use. PKCE S256 for every provider | Proven: `oauth2_state_cookie_test.go`, `oauth2_flow_test.go::TestOAuthLogin_SendsPKCEChallengeAndState_AllProviders`, `TestOAuthCallback_StateIsSingleUse` |
 | S | Takeover through an unverified IdP e-mail | Accounts link only on a verified e-mail. Password accounts are not auto-linked. No provisioning | Proven: `internal/application/auth/oauth_link_test.go`, `oauth2_password_account_test.go` |
 | S | Forged Azure ID token | `tid`, `iss`, `aud` and expiry are checked. The signature is **not** verified (`ParseUnverified`); the token's integrity rests on the direct TLS back-channel from the code exchange (OIDC Core §3.1.3.7) | Proven for the claim checks: `oauth2_azure_identity_test.go`. Acceptable while the token only comes from the token endpoint |
-| S | Forged SAML assertion | SAML login and ACS refuse every request (#866) | Proven: `saml2_handler_test.go::TestSAML2ACS_RefusesAWellFormedSuccessResponse`. `/auth/saml2/metadata` still advertises `WantAssertionsSigned="false"`: #1344 |
+| S | Forged, replayed or misdirected SAML assertion | `crewjam/saml` checks signature, issuer, audience, recipient, validity and `InResponseTo`; SHA-1 is refused; a response is used once and only in the browser that started the flow (ADR 0018) | Proven: `samlsp/provider_test.go::TestVerify_Unauthorized`, `saml2_flow_test.go::TestSAMLACS_Unauthorized`, `TestSAMLACS_NotFound` |
 | T | Open redirect after login | `sanitiseReturnTo` on the server, `safeNextPath` on the client | Proven: `oauth2_flow_test.go::TestSanitiseReturnTo_RejectsOffsiteTargets`, `sso_session_test.go::TestIssueSSOSession_OffSiteReturnToIsIgnored` |
 | I | Client secret disclosure | Secrets are held server-side only and never logged | Code-read. A log-scan test is #1317 |
 | D | Provider response exhausts memory | User-info reads are capped at 1 MiB with a 10 s timeout (`oauth2_handler.go`) | Code-read |
@@ -173,7 +173,7 @@ the hosting provider's own controls, and physical security.
 | T | Stored XSS through an uploaded file served inline | Downloads are sent as `attachment` with `application/octet-stream`. `nosniff` comes from helmet | Code-read. The evidence `Content-Disposition` filename is not escaped (a `"` breaks the parameter): #1316 |
 | T | Malicious file type in evidence | Avatars and logos are type-sniffed (PNG/JPEG only, `backend/pkg/imageupload`). **Evidence and CSV imports have no type allow-list** | Avatar: proven (`imageupload_test.go`). Others: #1316 |
 | I | Cross-tenant evidence download | Get, Delete and Download are tenant-scoped | Proven: `internal/application/evidence/usecases_test.go::TestGetAndDelete_AreTenantScoped` |
-| D | Oversized upload | Fiber's default 4 MB body limit applies to every route. There is no per-endpoint limit except on avatars | #1316 |
+| D | Oversized upload | 4 MB body limit on every route, except the three multipart evidence upload routes: 16 MB, for a 15 MB file (`backend/internal/middleware/request_limits.go`). Avatars and CSV imports have a lower limit of their own | #1316, #1925 |
 
 ### 7.2 Outbound connectors (SSRF and stored credentials)
 

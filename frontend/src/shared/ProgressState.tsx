@@ -33,7 +33,7 @@ export function ProgressState({
       aria-live="polite"
     >
       <div className="w-full max-w-[360px]">
-        <div className="text-[15px] font-semibold text-ink mb-1">{title}</div>
+        <div className="text-[15px] font-medium text-ink mb-1">{title}</div>
         {stat != null && <div className="text-[13px] text-ink-soft mb-4">{stat}</div>}
 
         <div
@@ -48,7 +48,7 @@ export function ProgressState({
               style={{
                 width: `${Math.min(100, Math.max(0, percent))}%`,
                 background: 'var(--accent)',
-                transition: 'width .4s var(--ease-out, ease)',
+                transition: 'width var(--motion-panel)',
               }}
             />
           )}
@@ -72,7 +72,7 @@ export function ProgressState({
                   }}
                 >
                   <span
-                    className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0"
+                    className="w-4 h-4 rounded-full flex items-center justify-center text-[11px] shrink-0"
                     style={{
                       background: done
                         ? 'var(--low)'
@@ -84,7 +84,7 @@ export function ProgressState({
                   >
                     {done ? '✓' : i + 1}
                   </span>
-                  <span style={{ fontWeight: active ? 600 : 400 }}>{s}</span>
+                  <span style={{ fontWeight: active ? 500 : 400 }}>{s}</span>
                 </div>
               );
             })}

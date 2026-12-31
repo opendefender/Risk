@@ -17,9 +17,16 @@ import { useAuthStore } from '../../hooks/useAuthStore';
 import { landingForBusinessRole } from '../../shared/navModel';
 import { useUIStore } from '../../store/uiStore';
 import { authCopy, providerLabel, type OAuthErrorCode } from './authStrings';
-import { challengeMFA, setupMFA, verifyMFA } from './authService';
+import {
+  challengeMFA,
+  configuredOAuthProviders,
+  providerSignInUrl,
+  setupMFA,
+  verifyMFA,
+} from './authService';
 import { classifyChallengeRefusal, minutesToWait } from './challengeRefusal';
 import { OtpField, sanitiseCode } from '../../shared/ds';
+import { useSetupRedirect } from '../setup/useSetupRedirect';
 import { AuthLayout } from './AuthLayout';
 import { cascade, usePrefersReducedMotion } from './motion';
 import { PasswordStrength } from './PasswordStrength';
@@ -30,6 +37,8 @@ import { inputCls, inputStyle, primaryBtn, primaryStyle } from './formStyles';
 type View = 'login' | 'register';
 
 export function AuthScreen({ initialView = 'login' }: { initialView?: View }) {
+  // While the install has no administrator there is nobody to sign in as (#1917).
+  useSetupRedirect();
   const [view, setView] = useState<View>(initialView);
   // Why the login form is showing, when another screen sent the user to it:
   // a challenge that cannot take another code ends on the password (#872).
@@ -175,7 +184,6 @@ function LoginForm({
         return;
       }
 
-      toast.success(copy.signInTitle);
       navigate(landingForBusinessRole(useAuthStore.getState().user?.business_role));
     } catch (err) {
       // The server only says password_reset_required to someone who typed the
@@ -199,9 +207,23 @@ function LoginForm({
   // Only the providers this deployment configured get a button (#1863).
   const oauthProviders = useOAuthProviders();
   const startOAuth = (provider: string) => {
-    const base = api.defaults.baseURL ?? '';
-    window.location.href = `${base}/auth/oauth2/login/${provider}?lang=${lang}`;
+    window.location.href = providerSignInUrl(provider, lang);
   };
+
+  // SAML exists only where the operator set it up, so its button does too. If the
+  // list cannot be read, the other ways in still work and nothing is said.
+  const [samlOn, setSamlOn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    configuredOAuthProviders()
+      .then((p) => {
+        if (!cancelled) setSamlOn(p.includes('saml2'));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (mfa) {
     // The address and password stay filled in: signing in again is one click,
@@ -220,7 +242,7 @@ function LoginForm({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.signInTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.signInTitle}</h1>
         <div className="text-[14px] text-ink-soft mb-[26px]">{copy.signInSubtitle}</div>
       </div>
 
@@ -312,7 +334,7 @@ function LoginForm({
         </button>
       </div>
 
-      {oauthProviders.length > 0 && (
+      {(oauthProviders.length > 0 || samlOn) && (
         <>
           <div className="flex items-center gap-3 my-[18px]" style={cascade(5, reduced)}>
             <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
@@ -324,7 +346,7 @@ function LoginForm({
             className="grid gap-2.5 mb-2"
             style={{
               ...cascade(6, reduced),
-              gridTemplateColumns: `repeat(${oauthProviders.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${Math.max(oauthProviders.length, 1)}, minmax(0, 1fr))`,
             }}
           >
             {oauthProviders.map((id) => (
@@ -333,7 +355,7 @@ function LoginForm({
                 type="button"
                 data-testid={`oauth-${id}`}
                 onClick={() => startOAuth(id)}
-                className="h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
+                className="h-11 rounded-full text-[12.5px] font-medium text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
                 style={{
                   border: '1px solid var(--border-strong)',
                   background: 'var(--bg-elevated)',
@@ -342,6 +364,21 @@ function LoginForm({
                 {OAUTH_PROVIDER_LABELS[id]}
               </button>
             ))}
+            {samlOn && (
+              <button
+                type="button"
+                data-testid="oauth-saml2"
+                onClick={() => startOAuth('saml2')}
+                className="h-11 rounded-[11px] text-[12.5px] font-medium text-ink flex items-center justify-center hover:bg-hover transition-colors"
+                style={{
+                  gridColumn: '1 / -1',
+                  border: '1px solid var(--border-strong)',
+                  background: 'var(--bg-elevated)',
+                }}
+              >
+                {copy.continueWithSaml}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -354,7 +391,7 @@ function LoginForm({
             e.preventDefault();
             onRegister();
           }}
-          className="font-semibold"
+          className="font-medium"
         >
           {copy.createAccount}
         </a>
@@ -473,7 +510,7 @@ export function MFAChallenge({
         >
           <ShieldCheck size={22} />
         </div>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.mfaTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.mfaTitle}</h1>
         <p className="text-[14px] text-ink-soft mb-[26px] leading-relaxed">{copy.mfaSubtitle}</p>
       </div>
 
@@ -527,7 +564,7 @@ export function MFAChallenge({
       <div className="text-center text-[13px] text-ink-soft mt-[18px]" style={cascade(3, reduced)}>
         {/* Not while a code is in flight: its session would land after the user
             chose to leave, and override that choice. */}
-        <button type="button" onClick={onCancel} disabled={busy} className="font-semibold">
+        <button type="button" onClick={onCancel} disabled={busy} className="font-medium">
           {cancelLabel ?? copy.backToSignIn}
         </button>
       </div>
@@ -647,7 +684,7 @@ export function MFAEnrollment({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.mfaEnrolTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.mfaEnrolTitle}</h1>
         <p className="text-[14px] text-ink-soft mb-5 leading-relaxed">{copy.mfaEnrolSubtitle}</p>
       </div>
 
@@ -678,9 +715,7 @@ export function MFAEnrollment({
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           data-testid="backup-codes"
         >
-          <div className="text-[12.5px] font-semibold text-ink mb-1">
-            {copy.mfaEnrolBackupTitle}
-          </div>
+          <div className="text-[12.5px] font-medium text-ink mb-1">{copy.mfaEnrolBackupTitle}</div>
           <p className="text-[11.5px] text-ink-muted mb-2 leading-snug">
             {copy.mfaEnrolBackupBody}
           </p>
@@ -726,7 +761,7 @@ export function MFAEnrollment({
 
       {onCancel && (
         <div className="text-center text-[13px] text-ink-soft mt-[18px]">
-          <button type="button" onClick={onCancel} disabled={busy} className="font-semibold">
+          <button type="button" onClick={onCancel} disabled={busy} className="font-medium">
             {cancelLabel ?? copy.backToSignIn}
           </button>
         </div>
@@ -767,6 +802,9 @@ function RegisterForm({
   // from `email` so editing the field clears the offer rather than pointing
   // sign-in at an address nobody checked.
   const [existing, setExisting] = useState('');
+  // The server refused sign-up because first-administrator setup is pending
+  // (#1917). A 403 with its own code, never read as a session problem.
+  const [setupPending, setSetupPending] = useState(false);
   // Comes from the shared policy meter, which defers to the server.
   const [acceptable, setAcceptable] = useState(false);
 
@@ -831,7 +869,11 @@ function RegisterForm({
       const wait = throttleMinutes(err);
       // Only an email conflict may be told as one (#687). Any other 409 — a
       // username taken, say — shows what the server actually said.
-      if (wait !== undefined) {
+      setSetupPending(false);
+      if (status === 403 && body?.code === 'setup_pending') {
+        setError(copy.registerSetupPending);
+        setSetupPending(true);
+      } else if (wait !== undefined) {
         // Sign-up or the sign-in right after it was throttled (#688). Saying
         // "registration failed" here sent people to retry, which only extended
         // the wait.
@@ -872,18 +914,27 @@ function RegisterForm({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.registerTitle}</h1>
+        <h1 className="disp text-[24px] font-title text-ink mb-1.5">{copy.registerTitle}</h1>
         <div className="text-[14px] text-ink-soft mb-[26px]">{copy.registerSubtitle}</div>
       </div>
 
       <ErrorBanner>{error}</ErrorBanner>
+      {setupPending && (
+        <Link
+          to="/setup"
+          data-testid="register-setup-link"
+          className="block -mt-2 mb-4 text-[12.5px] font-medium"
+        >
+          {copy.registerSetupPendingLink}
+        </Link>
+      )}
       {existing && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 -mt-2 mb-4 text-[12.5px] font-medium">
           <button
             type="button"
             data-testid="register-conflict-signin"
             onClick={() => onLogin(existing)}
-            className="font-semibold"
+            className="font-medium"
           >
             {copy.registerConflictSignIn}
           </button>
@@ -985,7 +1036,7 @@ function RegisterForm({
             e.preventDefault();
             onLogin();
           }}
-          className="font-semibold"
+          className="font-medium"
         >
           {copy.signInLink}
         </a>

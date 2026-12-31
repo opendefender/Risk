@@ -76,7 +76,7 @@ export function RemediationDetailPage() {
         plan && status && priority ? (
           <>
             <span
-              className="text-[11.5px] font-semibold px-2 py-[3px] rounded-md"
+              className="text-[11.5px] font-medium px-2 py-[3px] rounded-md"
               style={{
                 color: status.color,
                 background: `color-mix(in srgb, ${status.color} 14%, transparent)`,
@@ -85,7 +85,7 @@ export function RemediationDetailPage() {
               {pickLocalized(lang, status)}
             </span>
             <span
-              className="text-[11.5px] font-semibold px-2 py-[3px] rounded-md"
+              className="text-[11.5px] font-medium px-2 py-[3px] rounded-md"
               style={{
                 color: priority.color,
                 background: `color-mix(in srgb, ${priority.color} 14%, transparent)`,
@@ -95,7 +95,7 @@ export function RemediationDetailPage() {
             </span>
             {overdue && (
               <span
-                className="inline-flex items-center gap-1 text-[11.5px] font-semibold"
+                className="inline-flex items-center gap-1 text-[11.5px] font-medium"
                 style={{ color: 'var(--critical)' }}
               >
                 <CalendarClock size={13} /> {tr('En retard', 'Overdue')}
@@ -154,7 +154,7 @@ export function RemediationDetailPage() {
 
           {canWrite && (
             <div className="mt-5">
-              <div className="text-[13px] font-semibold text-ink mb-2.5">
+              <div className="text-[13px] font-medium text-ink mb-2.5">
                 {tr('Statut', 'Status')}
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -165,7 +165,7 @@ export function RemediationDetailPage() {
                     <button
                       key={s}
                       onClick={() => !active && setStatus(s)}
-                      className="h-8 px-3 rounded-[9px] text-[12.5px] font-semibold transition-colors"
+                      className="h-8 px-3 rounded-full text-[12.5px] font-medium transition-colors"
                       style={{
                         color: active ? 'var(--fg-on-solid)' : m.color,
                         background: active

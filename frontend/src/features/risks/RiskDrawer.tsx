@@ -35,11 +35,13 @@ import {
   type ListboxOption,
   type TabItem,
   type MatrixBucket,
+  useExitGhost,
 } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
 import { ownershipPatch, type Assignee } from '../../services/ownershipService';
 import { mappingHref, mappingLabel } from '../../services/taxonomyService';
 import { millions } from '../financial/money';
+import { UserAvatar } from '../../shared/UserAvatar';
 import { memberName } from './riskMembers';
 import { TabLabel } from './RegisterToolbar';
 import { LevelPicker } from './LevelPicker';
@@ -53,6 +55,7 @@ import {
   DrawerSmart,
   DrawerTimeline,
 } from './RiskDrawerSections';
+import { LinkedIncidents } from '../incidents/LinkedIncidents';
 import { DRAWER_TABS, type DrawerTab } from './riskDrawerTarget';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import {
@@ -109,6 +112,8 @@ export function RiskDrawer({
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
   useDismissableLayer(panelRef, { open: true, onClose });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useExitGhost(rootRef, true);
 
   const mitiCount = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
   const tabsId = `risk-drawer-${r.id}`;
@@ -139,17 +144,18 @@ export function RiskDrawer({
     }
   };
 
-  const iconBtn = 'size-[30px] rounded-lg inline-flex items-center justify-center text-ink-muted';
+  const iconBtn = 'size-[30px] rounded-full inline-flex items-center justify-center text-ink-muted';
 
   // Portalled to document.body: the page frame carries a transform (animation
   // fill-mode), and a transformed ancestor would become the containing block of
   // this `position: fixed` panel and anchor it to the page instead of the screen.
   return createPortal(
     <div
-      className="fixed inset-0 z-70 flex justify-end"
+      ref={rootRef}
+      data-state="open"
+      className="or-scrim fixed inset-0 z-70 flex justify-end"
       style={{
         background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
         animation: 'or-fadein var(--motion-enter)',
       }}
       onMouseDown={(e) => {
@@ -163,7 +169,8 @@ export function RiskDrawer({
         aria-labelledby="risk-drawer-title"
         tabIndex={-1}
         data-testid="risk-drawer"
-        className="h-full flex flex-col bg-surface-1 border-l border-border-default outline-none"
+        data-state="open"
+        className="or-drawer-panel h-full flex flex-col bg-surface-1 border-l border-border-default outline-none"
         style={{
           width: 'min(100vw, 560px)',
           boxShadow: 'var(--shadow-lg)',
@@ -223,7 +230,7 @@ export function RiskDrawer({
           </div>
           <h2
             id="risk-drawer-title"
-            className="disp m-0 mt-2 mb-2.5 text-[21px] font-semibold leading-tight tracking-[-0.01em] text-ink"
+            className="disp m-0 mt-2 mb-2.5 text-[21px] font-medium leading-tight tracking-[-0.01em] text-ink"
           >
             {r.name}
           </h2>
@@ -353,7 +360,7 @@ function Footer({
         <button
           type="button"
           onClick={() => void transitions.refetch()}
-          className="text-[12px] font-semibold text-accent-strong hover:underline"
+          className="text-[12px] font-medium text-accent-strong hover:underline"
         >
           {t('riskRegister.retry')}
         </button>
@@ -386,7 +393,7 @@ function Footer({
 
 /* ---------------------------------------------------------------- overview */
 
-const sectionLabel = 'text-[12px] font-semibold text-ink-soft';
+const sectionLabel = 'text-[12px] font-medium text-ink-soft';
 
 function Overview({
   r,
@@ -434,7 +441,13 @@ function Overview({
   }));
   const ownerOptions: ListboxOption[] = [
     { value: NO_OWNER, label: t('riskRegister.drawer.unassigned') },
-    ...members.map((m) => ({ value: m.user_id, label: memberName(m) })),
+    ...members.map((m) => ({
+      value: m.user_id,
+      label: memberName(m),
+      leading: (
+        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
+      ),
+    })),
   ];
 
   const review = reviewState(r.nextReviewAt, r.statusValue, now);
@@ -464,11 +477,9 @@ function Overview({
 
   const figure = (label: string, value: ReactNode, tone?: string, hint?: string) => (
     <div className="px-3.5 py-3 min-w-0" title={hint}>
-      <div className="text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted">
-        {label}
-      </div>
+      <div className="text-xs font-medium text-ink-muted">{label}</div>
       <div
-        className="mono mt-1 flex flex-wrap items-baseline gap-x-1 text-[22px] font-semibold leading-tight"
+        className="tabular-nums mt-1 flex flex-wrap items-baseline gap-x-1 text-[22px] font-medium leading-tight"
         style={tone ? { color: tone } : undefined}
       >
         {value}
@@ -598,9 +609,13 @@ function Overview({
       <div className={`${sectionLabel} mb-2`}>{t('riskRegister.drawer.controls')}</div>
       <Controls riskId={r.id} />
 
+      {/* #1933: the incidents in which this risk materialised. */}
+      <div className={`${sectionLabel} mb-2`}>{t('incidents.linked.title', 'Incidents')}</div>
+      <LinkedIncidents filter={{ risk_id: r.id }} className="mb-[18px]" />
+
       <div className="flex justify-between text-[12.5px] pt-3.5 border-t border-border-subtle">
         <span className="text-ink-soft">{t('riskRegister.drawer.nextReview')}</span>
-        <span className={`font-semibold ${reviewTone}`} data-testid="risk-next-review">
+        <span className={`font-medium ${reviewTone}`} data-testid="risk-next-review">
           {reviewText}
         </span>
       </div>
@@ -627,7 +642,7 @@ function Controls({ riskId }: { riskId: string }) {
         <button
           type="button"
           onClick={() => void refetch()}
-          className="font-semibold text-accent-strong hover:underline"
+          className="font-medium text-accent-strong hover:underline"
         >
           {t('riskRegister.retry')}
         </button>
@@ -695,7 +710,7 @@ function Mitigations({
             className="block p-3.5 border border-border-subtle rounded-xl mb-2.5 hover:border-border-strong"
           >
             <div className="flex justify-between gap-2.5">
-              <span className="text-[13.5px] font-semibold text-ink">{m.title}</span>
+              <span className="text-[13.5px] font-medium text-ink">{m.title}</span>
               <span className="mono text-[12px] text-ink-muted shrink-0">{m.id.slice(0, 8)}</span>
             </div>
             <div className="flex items-center gap-2.5 mt-2.5">
@@ -750,7 +765,7 @@ export function DrawerStatus({
   return createPortal(
     <div
       className="fixed inset-0 z-70 flex justify-end"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
+      style={{ background: 'var(--surface-overlay)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -771,14 +786,14 @@ export function DrawerStatus({
             type="button"
             onClick={onClose}
             aria-label={t('riskRegister.drawer.close')}
-            className="size-[30px] rounded-lg inline-flex items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink"
+            className="size-[30px] rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink"
           >
             <X size={17} aria-hidden="true" />
           </button>
         </div>
         {error ? (
           <div className="px-5 py-8 text-center">
-            <p className="m-0 text-[14px] font-semibold text-ink">
+            <p className="m-0 text-[14px] font-medium text-ink">
               {t('riskRegister.drawer.loadFailedTitle')}
             </p>
             <p className="m-0 mt-1 mb-4 text-[13px] text-ink-muted">

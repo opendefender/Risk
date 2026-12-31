@@ -3,9 +3,9 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router';
-import { PanelLeftClose, PanelLeftOpen, Plus, Settings, LogOut, UserRound } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Plus, LogOut, UserRound } from 'lucide-react';
 import { cn } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
 import { useUIStrings } from '../../shared/uiStrings';
@@ -16,6 +16,7 @@ import { BrandWordmark, OpenRiskLogo } from '../../shared/Logo';
 import { OrgSwitcher } from './OrgSwitcher';
 import {
   visibleNavGroups,
+  sidebarGroups,
   pinnedItems,
   ALL_NAV_ITEMS,
   activeNavKey,
@@ -32,6 +33,9 @@ import { useI18n } from '../../hooks/useI18n';
 import { useMyProfile } from '../../features/profile/useProfile';
 import { OrgLogo } from '../../features/organization/OrgLogo';
 import { useNavGlide } from './useNavGlide';
+import { NavMarker } from './NavMarker';
+
+const SettingsNav = lazy(() => import('../../features/settings/SettingsNav'));
 
 // Badge colours from the redesign: a count of work is neutral, exposure is
 // danger, something waiting on someone else is info.
@@ -89,7 +93,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
   // (same permission gates the API enforces), so each business role sees a menu
   // coherent with its job.
   const navGroups = useMemo(
-    () => visibleNavGroups(can, isAdmin()),
+    () => sidebarGroups(visibleNavGroups(can, isAdmin())),
     // `can`/`isAdmin` are stable per permission set (memoized in usePermissions).
     [can, isAdmin],
   );
@@ -102,11 +106,17 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
     navigate('/login', { replace: true });
   };
 
+  // In Settings the sidebar becomes the Settings menu, with a way back to the
+  // page the reader came from (#1333).
+  const inSettings = pathname === '/settings' || pathname.startsWith('/settings/');
+  const [backTo, setBackTo] = useState('/');
+  if (!inSettings && backTo !== pathname + search) setBackTo(pathname + search);
+
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
     onMobileClose?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, search]);
 
   const activeKey = useMemo(
     () => activeNavKey(ALL_NAV_ITEMS, pathname, search),
@@ -127,7 +137,10 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
   // Live, tenant-scoped counters for the nav badges. A failed or refused read
   // leaves every count at zero, which renders no badge at all — the honest
   // outcome, since we do not know the number.
-  const navCounts = useNavCounts(can);
+  const counts = useNavCounts(can);
+  // Every member may read the counts, but only an administrator can open the
+  // invitations, so nobody else is told that some are waiting.
+  const navCounts = isAdmin() ? counts : { ...counts, pending_invitations: 0 };
 
   const navItem = (item: NavItem) => {
     const active = item.key === activeKey;
@@ -155,7 +168,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
         className={cn(
           'group/nav relative flex items-center gap-[11px] h-[34px] px-2.5 mb-px rounded-[8px] text-[13px] transition-colors',
           active
-            ? 'bg-surface-3 text-fg-primary font-semibold'
+            ? 'text-fg-primary font-medium'
             : cn(
                 'text-fg-secondary font-medium hover:text-fg-primary',
                 !glide.enabled && 'hover:bg-surface-3',
@@ -163,12 +176,6 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
           collapsed && 'justify-center px-0',
         )}
       >
-        {/* Keyline on the active entry, flush with the nav's left edge. */}
-        <span
-          aria-hidden="true"
-          className="absolute -left-2.5 top-[7px] bottom-[7px] w-[2px] rounded-r-[2px]"
-          style={{ background: active ? 'var(--accent)' : 'transparent' }}
-        />
         <Icon
           size={17}
           strokeWidth={1.75}
@@ -201,7 +208,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             />
           ) : (
             <span
-              className="mono text-[10.5px] font-semibold min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
+              className="tabular-nums text-[11px] font-medium min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
               style={{
                 background: BADGE_TONE[item.badge.tone].bg,
                 color: BADGE_TONE[item.badge.tone].fg,
@@ -227,7 +234,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
       )}
 
       <aside
-        style={{ transition: 'width 260ms var(--ease-out)' }}
+        style={{ transition: 'width var(--dur-slow) var(--ease-out)' }}
         className={cn(
           // Above the sticky header (z-50) when it slides in as a drawer on mobile.
           'h-screen bg-surface-1 border-r border-border-subtle flex flex-col z-60 overflow-hidden',
@@ -249,7 +256,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
               <div
                 className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center shrink-0 text-fg-on-solid"
                 style={{
-                  background: 'var(--accent-solid)',
+                  background: 'var(--brand-solid)',
                 }}
               >
                 <OpenRiskLogo size={18} />
@@ -273,77 +280,99 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             )}
           </div>
 
-          {/* Quick action — only for a member who may create a risk (#739). */}
-          {can('risks:create') && (
-            <div className={cn('px-[14px] pb-2.5', collapsed && 'px-2.5')}>
-              <button
-                data-tour="new-risk"
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent('openrisk:new-risk'));
-                  onMobileClose?.();
-                }}
-                className="w-full h-9 rounded-[10px] flex items-center justify-center gap-2 text-[13px] font-semibold transition-[filter,transform] hover:brightness-[1.08] active:translate-y-px"
-                style={{
-                  background: 'var(--accent-solid)',
-                  color: 'var(--fg-on-solid)',
-                }}
-                title={`${L.newRisk} (N)`}
-              >
-                <Plus size={16} strokeWidth={2.2} />
-                {!collapsed && <span>{L.newRisk}</span>}
-              </button>
-            </div>
-          )}
-
-          {/* Navigation */}
-          <nav
-            aria-label={tr('Navigation principale', 'Main navigation')}
-            className="relative flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-1 pb-2.5"
-            {...glide.navProps}
-          >
-            {/* First child, so every entry paints above it. Glides on
-                --motion-hover, fades out on --motion-exit, never scales. */}
-            {glide.enabled && (
-              <div
-                ref={glideRef}
-                aria-hidden="true"
-                data-testid="nav-glide"
-                data-visible="false"
-                className={cn(
-                  'pointer-events-none absolute top-0 left-0 rounded-[8px] bg-surface-3 opacity-0',
-                  'transition-opacity duration-fast ease-in',
-                  'data-[visible=true]:opacity-100 data-[visible=true]:ease-out',
-                  'data-[visible=true]:transition-[transform,height,opacity] data-[visible=true]:duration-fast',
-                )}
+          {inSettings ? (
+            // Its own chunk: most sessions never open Settings.
+            <Suspense fallback={<div className="flex-1" />}>
+              <SettingsNav
+                backTo={backTo}
+                collapsed={collapsed}
+                pendingInvitations={navCounts.pending_invitations}
               />
-            )}
-            {/* Pinned entries (Dashboard) hoisted above the intention groups. */}
-            {pinned.length > 0 && (
-              <>
-                {pinned.map(navItem)}
-                <div aria-hidden="true" className="h-px bg-border-subtle mt-2 mx-[2px] mb-[14px]" />
-              </>
-            )}
-            {navGroups.map((group) => {
-              const items = group.items.filter((i) => !i.pinned);
-              if (items.length === 0) return null;
-              return (
-                <div key={group.groupKey} className="mb-[14px]">
-                  {!collapsed && (
-                    <div className="text-[10px] tracking-[0.09em] uppercase font-semibold text-ink-muted px-2.5 pb-1.5">
-                      {L[group.groupKey]}
-                    </div>
-                  )}
-                  {items.map(navItem)}
+            </Suspense>
+          ) : (
+            <>
+              {/* Quick action — only for a member who may create a risk (#739).
+              Drawn like a nav entry: the accent fill belongs to the screen's
+              own primary action, not to the shell (#1333). */}
+              {can('risks:create') && (
+                <div className="px-2.5 pb-1">
+                  <button
+                    type="button"
+                    data-tour="new-risk"
+                    data-testid="sidebar-new-risk"
+                    onClick={() => {
+                      window.dispatchEvent(new CustomEvent('openrisk:new-risk'));
+                      onMobileClose?.();
+                    }}
+                    className={cn(
+                      'w-full h-[34px] flex items-center gap-[11px] px-2.5 rounded-[8px] text-[13px] font-medium',
+                      'text-fg-secondary hover:bg-surface-3 hover:text-fg-primary transition-colors',
+                      collapsed && 'justify-center px-0',
+                    )}
+                    title={`${L.newRisk} (N)`}
+                    aria-label={L.newRisk}
+                  >
+                    <Plus size={17} strokeWidth={1.75} className="shrink-0 text-fg-muted" />
+                    {!collapsed && <span>{L.newRisk}</span>}
+                  </button>
                 </div>
-              );
-            })}
-          </nav>
+              )}
+
+              {/* Navigation */}
+              <nav
+                aria-label={tr('Navigation principale', 'Main navigation')}
+                className="relative flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-1 pb-2.5"
+                {...glide.navProps}
+              >
+                <NavMarker activeKey={`${activeKey}:${collapsed}`} />
+                {/* First child, so every entry paints above it. Glides on
+                --motion-hover, fades out on --motion-exit, never scales. */}
+                {glide.enabled && (
+                  <div
+                    ref={glideRef}
+                    aria-hidden="true"
+                    data-testid="nav-glide"
+                    data-visible="false"
+                    className={cn(
+                      'pointer-events-none absolute top-0 left-0 rounded-[8px] bg-surface-3 opacity-0',
+                      'transition-opacity duration-fast ease-in',
+                      'data-[visible=true]:opacity-100 data-[visible=true]:ease-out',
+                      'data-[visible=true]:transition-[transform,height,opacity] data-[visible=true]:duration-fast',
+                    )}
+                  />
+                )}
+                {/* Pinned entries (Dashboard) hoisted above the intention groups. */}
+                {pinned.length > 0 && (
+                  <>
+                    {pinned.map(navItem)}
+                    <div
+                      aria-hidden="true"
+                      className="h-px bg-border-subtle mt-2 mx-[2px] mb-[14px]"
+                    />
+                  </>
+                )}
+                {navGroups.map((group) => {
+                  const items = group.items.filter((i) => !i.pinned);
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={group.groupKey} className="mb-[14px]">
+                      {!collapsed && (
+                        <div className="text-xs font-medium text-ink-muted px-2.5 pb-1.5">
+                          {L[group.groupKey]}
+                        </div>
+                      )}
+                      {items.map(navItem)}
+                    </div>
+                  );
+                })}
+              </nav>
+            </>
+          )}
 
           {/* Organisation exposure footer — the canonical tenant score; hidden
               until it has loaded, "not measured" when the tenant has nothing to
               score. Named as on every other surface (#1664). */}
-          {!collapsed && tenantScore !== undefined && (
+          {!collapsed && !inSettings && tenantScore !== undefined && (
             <Link
               to="/?view=executive"
               className="block w-full text-left px-4 py-3 border-t border-border-subtle hover:bg-surface-2 transition-colors"
@@ -359,7 +388,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   {bandLabel(measuredScore?.band, lang)}
                 </span>
                 <span
-                  className={`mono text-[12px] font-semibold${score === undefined ? ' text-ink-muted' : ''}`}
+                  className={`tabular-nums text-[12px] font-medium${score === undefined ? ' text-ink-muted' : ''}`}
                   style={score === undefined ? undefined : { color: scoreTextColor }}
                   data-testid="sidebar-score-value"
                 >
@@ -372,7 +401,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   style={{
                     width: `${score ?? 0}%`,
                     background: scoreColor,
-                    transition: 'width .8s cubic-bezier(.2,.8,.2,1)',
+                    transition: 'width var(--motion-panel)',
                   }}
                 />
               </div>
@@ -384,7 +413,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             </Link>
           )}
 
-          {/* User menu (account · settings · logout) + collapse */}
+          {/* User menu (profile · logout: Settings has its own entry just above) + collapse */}
           <div className="relative px-3 py-2.5 border-t border-border-subtle">
             {menuOpen && (
               <>
@@ -403,7 +432,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   }}
                 >
                   <div className="px-3 py-2.5 border-b border-border">
-                    <div className="text-[12.5px] font-semibold text-ink truncate">
+                    <div className="text-[12.5px] font-medium text-ink truncate">
                       {user?.full_name || user?.username || 'Admin'}
                     </div>
                     <div className="text-[11px] text-ink-muted truncate">{user?.email}</div>
@@ -416,15 +445,6 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[13px] font-medium text-ink hover:bg-hover transition-colors"
                   >
                     <UserRound size={16} strokeWidth={1.8} /> {L.myProfile}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMenuOpen(false);
-                      navigate('/settings');
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-[13px] font-medium text-ink hover:bg-hover transition-colors"
-                  >
-                    <Settings size={16} strokeWidth={1.8} /> {tr('Paramètres', 'Settings')}
                   </button>
                   <button
                     onClick={handleLogout}
@@ -457,7 +477,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                 />
                 {!collapsed && (
                   <div className="flex-1 min-w-0 text-left">
-                    <div className="text-[12px] font-semibold text-ink truncate">
+                    <div className="text-[12px] font-medium text-ink truncate">
                       {user?.full_name || user?.username || 'Admin'}
                     </div>
                     <SidebarRoleLabel />
@@ -467,7 +487,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
               {!collapsed && (
                 <button
                   onClick={toggleCollapse}
-                  className="hidden lg:flex w-7 h-7 rounded-[7px] items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors shrink-0"
+                  className="hidden lg:flex w-7 h-7 rounded-full items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors shrink-0"
                   aria-label={L.collapseSidebar}
                   title={L.collapseSidebar}
                 >
@@ -481,7 +501,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
           {collapsed && (
             <button
               onClick={toggleCollapse}
-              className="hidden lg:flex mx-auto mb-3 w-7 h-7 rounded-[7px] items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors"
+              className="hidden lg:flex mx-auto mb-3 w-7 h-7 rounded-full items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink transition-colors"
               aria-label={L.expandSidebar}
               title={L.expandSidebar}
             >

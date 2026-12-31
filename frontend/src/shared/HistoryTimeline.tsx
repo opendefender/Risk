@@ -115,7 +115,7 @@ export function HistoryTimeline({
             </div>
             {/* content */}
             <div className={`flex-1 min-w-0 ${last ? '' : 'pb-4'}`}>
-              <div className="text-[13.5px] font-semibold text-ink">{e.title}</div>
+              <div className="text-[13.5px] font-medium text-ink">{e.title}</div>
               {e.detail && <div className="text-[12.5px] text-ink-soft mt-0.5">{e.detail}</div>}
               {e.fields && e.fields.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">

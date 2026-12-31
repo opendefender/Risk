@@ -197,9 +197,13 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
 
   return (
     <>
-      <div className="mb-4">
+      <div className="or-card px-[22px] py-5 mb-4">
+        <label htmlFor="api-token-name" className="block mb-1.5 text-[12px] font-medium text-ink">
+          {tr('Nom du nouveau jeton', 'Name of the new token')}
+        </label>
         <div className="flex items-center gap-2.5 flex-wrap">
           <input
+            id="api-token-name"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -208,8 +212,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !create.isPending) doCreate();
             }}
-            placeholder={tr('Nom du jeton (ex. CI/CD)', 'Token name (e.g. CI/CD)')}
-            aria-label={tr('Nom du jeton', 'Token name')}
+            placeholder={tr('ex. CI/CD', 'e.g. CI/CD')}
             aria-invalid={nameError ? true : undefined}
             aria-describedby={nameError ? 'api-token-name-error' : undefined}
             className="flex-1 min-w-[200px] h-9 px-3.5 rounded-[10px] text-[13px] text-ink outline-none"
@@ -244,7 +247,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           className="mb-4 rounded-[12px] p-4"
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
         >
-          <h3 id="api-token-reveal-title" className="text-[13.5px] font-semibold text-ink">
+          <h3 id="api-token-reveal-title" className="text-[13.5px] font-medium text-ink">
             {tr(
               `Copiez le jeton « ${revealed.name} » maintenant`,
               `Copy the “${revealed.name}” token now`,

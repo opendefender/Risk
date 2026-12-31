@@ -87,8 +87,9 @@ describe('MFAPolicyPanel', () => {
   it('names who the window applies to, so the consequence is not left to guesswork', async () => {
     renderPanel();
     await screen.findByRole('spinbutton');
-    expect(document.body.textContent).toMatch(/admin, root, rssi/);
-    expect(document.body.textContent).toMatch(/recommendation|recommandation/i);
+    // By the names people know, never the codes.
+    expect(document.body.textContent).toMatch(/Admin\w*, (Owner|Propriétaire), (RSSI|CISO)/i);
+    expect(document.body.textContent).toMatch(/recommended|recommandé/i);
   });
 
   it('saves a new window', async () => {

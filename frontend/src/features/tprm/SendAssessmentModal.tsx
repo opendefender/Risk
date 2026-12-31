@@ -138,7 +138,7 @@ export function SendAssessmentModal({
             <p className="text-[13.5px] text-ink">{t('vendors.send.noTemplate')}</p>
             <Link
               to="/vendors/questionnaires/new"
-              className="text-[13.5px] font-semibold text-accent underline"
+              className="text-[13.5px] font-medium text-accent underline"
             >
               {t('vendors.send.createTemplate')}
             </Link>

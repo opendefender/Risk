@@ -95,7 +95,7 @@ function renderCounters(variant: 'rssi' | 'rm' | 'audit' | 'exec') {
 }
 
 const value = (key: string) =>
-  within(screen.getByTestId(`dash-counter-${key}`)).getByText(/./, { selector: '.mono' });
+  within(screen.getByTestId(`dash-counter-${key}`)).getByText(/./, { selector: '.tabular-nums' });
 
 beforeEach(() => {
   useUIStore.setState({ lang: 'fr' });

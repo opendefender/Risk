@@ -6,6 +6,11 @@
 > Contrainte directrice : la navigation doit refléter le **chemin naturel de
 > l'utilisateur** — *identifier → évaluer → traiter → prouver* — pas l'arborescence
 > technique du code. Cible : ≤ 5 intentions de premier niveau (UX-16).
+>
+> **Mise à jour du 2026-12-29 (#1333, D-173).** Quatre entrées ont quitté la barre
+> latérale et sont devenues des vues de leur page : Vue comité (Tableau de bord),
+> Topologie (Inventaire), Risques émergents (Assistant), Membres et accès (Paramètres).
+> Leurs adresses ne changent pas et la palette de commandes les trouve toujours.
 
 ---
 
@@ -144,17 +149,15 @@ Premier niveau : **Tableau de bord** (épinglé) + **6 groupes** = **7 entrées*
 
 | Groupe | Entrées (route) |
 |---|---|
-| **Piloter** | Tableau de bord `/` (épinglé) · Centre d'actions `/action-center` · Tableau exécutif `/?view=executive` · Quantification financière `/analytics/financial` · Activité `/activity` |
-| **Identifier** | Inventaire `/assets` · Topologie `/assets/topology` · Fournisseurs `/vendors` · Vulnérabilités `/vulnerabilities` · Threat Intel `/threat-map` · Infrastructure `/infrastructure` |
+| **Piloter** | Tableau de bord `/` (épinglé) · Centre d'actions `/action-center` · Quantification financière `/analytics/financial` · Activité `/activity` |
+| **Identifier** | Inventaire `/assets` · Fournisseurs `/vendors` · Vulnérabilités `/vulnerabilities` · Threat Intel `/threat-map` · Infrastructure `/infrastructure` |
 | **Évaluer** | Registre des risques `/risks` |
 | **Traiter** | Mitigations `/risks/mitigations` · Incidents `/incidents` · Automatisation `/automation` |
-| **Prouver** | Conformité `/compliance` · Preuves `/compliance/evidence` · Rapports `/reports` · IA Advisor `/recommendations` · Risques émergents `/ai/emerging-risks` · Gouvernance `/governance` |
-| **Admin** (utilitaire) | Rôles & accès `/settings/members` (admin) · Paramètres `/settings` |
+| **Prouver** | Conformité `/compliance` · Preuves `/compliance/evidence` · Rapports `/reports` · IA Advisor `/recommendations` · Gouvernance `/governance` |
+| **Admin** (utilitaire) | Paramètres `/settings` |
 
 Entrées ajoutées après la ratification et rangées selon §5 (UX-31) : Centre d'actions et Activité (Piloter, #433 / W1-02), Preuves (Prouver), Fournisseurs (Identifier, #673 — un fournisseur est un actif, ADR 0004 D1).
 
 ### Pas encore fait (reste honnête)
-- **Fusion Dashboard + Exécutif + Financier en une vue par rôle** (§2, intention 0) : ce sont toujours trois entrées distinctes de Piloter.
-- **IA en une seule entrée** (§3) : IA Advisor et Risques émergents restent deux entrées, conformément à l'arbitrage (b) du 2026-07-24.
-- **Rôles & accès fusionné dans Paramètres** (§3) : une entrée « Rôles & accès » subsiste dans le groupe utilitaire.
+- **Fusion Dashboard + Exécutif + Financier en une vue par rôle** (§2, intention 0) : la vue comité a rejoint le Tableau de bord (#1333), la Quantification financière reste une entrée à part.
 - **Utilitaire en pied de sidebar** (§2) : le groupe Admin est rendu comme dernier groupe de la liste, pas en pied.

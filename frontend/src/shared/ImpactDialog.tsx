@@ -8,6 +8,7 @@
 
 import type { ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useI18n } from '../hooks/useI18n';
 import { Button, Modal } from './ds';
 
 export interface ImpactItem {
@@ -48,11 +49,13 @@ export function ImpactDialog({
   impacts,
   alternatives = [],
   confirmLabel,
-  cancelLabel = 'Annuler',
+  cancelLabel,
   loading = false,
   onConfirm,
   onClose,
 }: ImpactDialogProps) {
+  const { t } = useI18n();
+  const cancel = cancelLabel ?? t('common.cancel');
   return (
     <Modal
       open={open}
@@ -60,7 +63,7 @@ export function ImpactDialog({
       size="sm"
       title={title}
       subtitle={description}
-      closeLabel={cancelLabel}
+      closeLabel={cancel}
       dismissable={!loading}
       leading={
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-danger-surface text-danger-text">
@@ -70,7 +73,7 @@ export function ImpactDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
-            {cancelLabel}
+            {cancel}
           </Button>
           <Button variant="destructive" onClick={onConfirm} loading={loading}>
             {confirmLabel}
@@ -78,21 +81,22 @@ export function ImpactDialog({
         </>
       }
     >
-      <p className="mb-2 text-sm font-semibold text-fg-primary">{subject}</p>
+      <p className="mb-2 text-sm font-medium text-fg-primary">{subject}</p>
 
       {impacts.length > 0 ? (
         <>
-          <p className="mb-2 text-2xs font-semibold uppercase tracking-caps text-fg-muted">
-            Conséquences
-          </p>
+          <p className="mb-2 text-2xs font-medium text-fg-muted">{t('impact.consequences')}</p>
           <ul className="mb-4 flex flex-col gap-1.5">
             {impacts.map((it, i) => (
               <li key={i} className="flex items-center gap-2.5 rounded-md bg-surface-3 px-3 py-2">
                 {it.icon && <span className="shrink-0 text-fg-muted">{it.icon}</span>}
-                <span className="flex-1 text-sm text-fg-primary">{it.label}</span>
-                {it.detail && (
-                  <span className="mono text-xs tabular-nums text-fg-secondary">{it.detail}</span>
-                )}
+                {/* A figure sits at the end of the line; a sentence goes under its label. */}
+                <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 text-sm text-fg-primary">
+                  <span>{it.label}</span>
+                  {it.detail && (
+                    <span className="text-xs tabular-nums text-fg-secondary">{it.detail}</span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
@@ -100,16 +104,12 @@ export function ImpactDialog({
       ) : (
         /* An explicit "nothing else is affected" rather than an empty region:
            the absence of consequences is itself the answer the user came for. */
-        <p className="mb-4 text-sm text-fg-secondary">
-          Aucun élément lié. Rien d’autre n’est affecté.
-        </p>
+        <p className="mb-4 text-sm text-fg-secondary">{t('impact.none')}</p>
       )}
 
       {alternatives.length > 0 && (
         <div>
-          <p className="mb-2 text-2xs font-semibold uppercase tracking-caps text-fg-muted">
-            Alternatives
-          </p>
+          <p className="mb-2 text-2xs font-medium text-fg-muted">{t('impact.alternatives')}</p>
           <div className="flex flex-col gap-2">
             {alternatives.map((alt, i) => (
               <button
@@ -119,7 +119,7 @@ export function ImpactDialog({
                 disabled={loading}
                 className="rounded-md border border-control bg-surface-1 px-3 py-2.5 text-left transition-colors duration-fast ease-out hover:bg-surface-3 disabled:opacity-60"
               >
-                <span className="block text-sm font-semibold text-fg-primary">{alt.label}</span>
+                <span className="block text-sm font-medium text-fg-primary">{alt.label}</span>
                 {alt.description && (
                   <span className="mt-0.5 block text-xs text-fg-secondary">{alt.description}</span>
                 )}

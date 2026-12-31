@@ -7,36 +7,37 @@
 //  - History: the execution audit trail with per-step outcomes.
 //  - Channels: the tenant Slack/Teams/email alert configuration.
 
+import { SuspendRuleDialog } from './SuspendRuleDialog';
+import { useConfirm } from '../../shared/useConfirm';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Workflow,
-  Plus,
-  Pencil,
-  Trash2,
-  Timer,
   AlertTriangle,
-  Siren,
-  Activity,
-  ChevronRight,
   ArrowRight,
   Bell,
-  MessageSquare,
-  Mail,
-  FlaskConical,
-  Pause,
-  PlayCircle,
-  RotateCcw,
-  Sparkles,
-  Webhook,
-  Smartphone,
   CheckCircle2,
-  XCircle,
+  ChevronRight,
+  FlaskConical,
+  History,
+  LayoutTemplate,
   Loader2,
-  HelpCircle,
+  Mail,
+  MessageSquare,
+  Pause,
+  Pencil,
+  PlayCircle,
+  Plus,
+  RotateCcw,
+  Siren,
+  Smartphone,
+  Timer,
+  Trash2,
+  Webhook,
+  Workflow,
+  XCircle,
 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
-import { Collapse, TabPanel, Tabs } from '../../shared/ds';
+import { Collapse, TabPanel, Tabs, Modal } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import {
@@ -78,16 +79,16 @@ type Tab = 'rules' | 'sla' | 'history' | 'channels';
 // to infer from its contents is a tab people click once.
 const TAB_PURPOSE: Record<Tab, { fr: string; en: string }> = {
   rules: {
-    fr: 'Une règle dit : quand ceci arrive, si ces conditions sont réunies, alors faire cela.',
-    en: 'A rule says: when this happens, if these conditions hold, then do that.',
+    fr: 'Une règle lance des actions quand un événement survient et que ses conditions sont réunies.',
+    en: 'A rule runs actions when an event happens and its conditions are met.',
   },
   sla: {
     fr: 'Le compte à rebours de chaque remédiation en cours, et ce qui se passe quand il expire.',
     en: 'The countdown on every remediation in flight, and what happens when it runs out.',
   },
   history: {
-    fr: 'Chaque déclenchement passé : ce qui est entré, ce qui en est sorti, et qui en répond.',
-    en: 'Every past firing: what went in, what came out, and who is answerable for it.',
+    fr: 'L’historique des exécutions, avec leur déclencheur, leur résultat et la personne responsable.',
+    en: 'Past runs, with their trigger, their outcome and the person responsible.',
   },
   channels: {
     fr: 'Où partent les alertes. Testez chaque canal séparément pour savoir lequel ne fonctionne pas.',
@@ -130,7 +131,7 @@ export function AutomationPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Automatisation', 'Automation')}
         count={`${rules.length} ${tr('règles', 'rules')}`}
@@ -216,6 +217,8 @@ function RulesView({
   const { data: state } = useAutomationState();
   const [testing, setTesting] = useState<AutomationRule | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const { ask, dialog } = useConfirm();
+  const [suspending, setSuspending] = useState<AutomationRule | null>(null);
 
   if (loading && rules.length === 0)
     return (
@@ -231,14 +234,14 @@ function RulesView({
           icon={Workflow}
           title={tr('Aucune règle pour l’instant', 'No rules yet')}
           description={tr(
-            'Une règle enchaîne des actions (ouvrir un risque, alerter, démarrer un SLA) dès qu’un événement survient. Partez d’un modèle prêt à l’emploi, testez-le sur vos vraies données, puis activez-le.',
-            'A rule chains actions (open a risk, alert, start an SLA) the moment an event happens. Start from a ready-made template, test it on your real data, then switch it on.',
+            'Une règle enchaîne des actions (ouvrir un risque, alerter, démarrer un SLA) dès qu’un événement survient. Partez d’un modèle, testez-le sur vos vraies données, puis activez-le.',
+            'A rule chains actions (open a risk, alert, start an SLA) the moment an event happens. Start from a template, test it on your real data, then switch it on.',
           )}
           primaryAction={
             canWrite ? (
               <Btn
                 label={tr('Partir d’un modèle', 'Start from a template')}
-                icon={Sparkles}
+                icon={LayoutTemplate}
                 primary
                 onClick={() => setShowTemplates(true)}
               />
@@ -256,29 +259,20 @@ function RulesView({
 
   const stateOf = (id: string) => state?.rules.find((r) => r.rule_id === id);
 
+  const suspend = async (r: AutomationRule, reason: string) => {
+    try {
+      await suspendRule.mutateAsync({ id: r.id, reason });
+      setSuspending(null);
+      toast.success(tr('Règle suspendue', 'Rule suspended'));
+    } catch (err) {
+      toast.error(planCapErrorMessage(err, lang) ?? tr('Échec', 'Failed'));
+    }
+  };
+
   const toggle = async (r: AutomationRule) => {
     try {
       if (r.enabled) {
-        // Suspending demands a reason: the next person needs to know why before
-        // switching it back on.
-        const reason = window.prompt(
-          tr(
-            'Pourquoi suspendre cette règle ? (visible par toute l’équipe)',
-            'Why are you suspending this rule? (visible to the whole team)',
-          ),
-        );
-        if (reason === null) return;
-        if (!reason.trim()) {
-          toast.error(
-            tr(
-              'Indiquez une raison. La règle n’a pas été suspendue.',
-              'Give a reason. The rule was not suspended.',
-            ),
-          );
-          return;
-        }
-        await suspendRule.mutateAsync({ id: r.id, reason: reason.trim() });
-        toast.success(tr('Règle suspendue', 'Rule suspended'));
+        setSuspending(r);
       } else {
         await enableRule.mutateAsync(r.id);
         toast.success(tr('Règle activée', 'Rule enabled'));
@@ -289,7 +283,15 @@ function RulesView({
   };
 
   const remove = async (r: AutomationRule) => {
-    if (!confirm(tr(`Supprimer « ${r.name} » ?`, `Delete "${r.name}"?`))) return;
+    const ok = await ask({
+      title: tr(`Supprimer « ${r.name} » ?`, `Delete "${r.name}"?`),
+      description: tr(
+        'La règle ne se déclenchera plus. Son historique est conservé.',
+        'The rule will no longer fire. Its history is kept.',
+      ),
+      confirmLabel: tr('Supprimer', 'Delete'),
+    });
+    if (!ok) return;
     try {
       await deleteRule.mutateAsync(r.id);
       toast.success(tr('Supprimée', 'Deleted'));
@@ -300,6 +302,15 @@ function RulesView({
 
   return (
     <div className="space-y-3">
+      {dialog}
+      {suspending && (
+        <SuspendRuleDialog
+          name={suspending.name}
+          busy={suspendRule.isPending}
+          onClose={() => setSuspending(null)}
+          onSuspend={(reason) => void suspend(suspending, reason)}
+        />
+      )}
       {/* Live state strip — the "indicateur d'état temps réel". */}
       {state && (
         <div className="flex items-center gap-2 flex-wrap text-[12px]">
@@ -323,7 +334,7 @@ function RulesView({
             .map(([k, n, color, label]) => (
               <span
                 key={k}
-                className="px-2 py-0.5 rounded-[7px] font-semibold"
+                className="px-2 py-0.5 rounded-[7px] font-medium"
                 style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
               >
                 {n} {label}
@@ -332,10 +343,10 @@ function RulesView({
           {canWrite && (
             <button
               onClick={() => setShowTemplates(true)}
-              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-semibold"
+              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium"
               style={{ color: 'var(--accent-500)' }}
             >
-              <Sparkles size={13} /> {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
+              <LayoutTemplate size={13} /> {tr('Modèles', 'Templates')}
             </button>
           )}
         </div>
@@ -355,11 +366,11 @@ function RulesView({
             <div className="flex items-start gap-3 flex-wrap">
               <div className="flex-1 min-w-[240px]">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[14px] font-bold text-ink">{r.name}</span>
+                  <span className="text-[14px] font-medium text-ink">{r.name}</span>
                   {health && (
                     <span
                       title={live?.health_detail}
-                      className="h-5 px-2 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1.5"
+                      className="h-5 px-2 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5"
                       style={{
                         background: `color-mix(in srgb, ${health.color} 14%, transparent)`,
                         color: health.color,
@@ -374,7 +385,7 @@ function RulesView({
                   )}
                   {r.trigger_count > 0 && (
                     <span className="text-[11px] text-ink-muted inline-flex items-center gap-1">
-                      <Activity size={11} /> {r.trigger_count}×
+                      <History size={11} /> {r.trigger_count}×
                     </span>
                   )}
                 </div>
@@ -395,7 +406,7 @@ function RulesView({
                 {/* Workflow chain: trigger → actions */}
                 <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
                   <span
-                    className="h-7 px-2.5 rounded-[8px] text-[11.5px] font-semibold inline-flex items-center gap-1.5"
+                    className="h-7 px-2.5 rounded-[8px] text-[11.5px] font-medium inline-flex items-center gap-1.5"
                     style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                   >
                     <TIcon size={12} /> {pick(t.label, lang)}
@@ -426,7 +437,7 @@ function RulesView({
                 <button
                   title={tr('Tester sans rien exécuter', 'Test without running anything')}
                   onClick={() => setTesting(r)}
-                  className="h-8 px-2.5 rounded-[8px] flex items-center gap-1.5 text-[12px] font-semibold"
+                  className="h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium"
                   style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
                 >
                   <FlaskConical size={14} /> {tr('Tester', 'Test')}
@@ -436,7 +447,7 @@ function RulesView({
                     <button
                       title={r.enabled ? tr('Suspendre', 'Suspend') : tr('Activer', 'Enable')}
                       onClick={() => toggle(r)}
-                      className="w-8 h-8 rounded-[8px] flex items-center justify-center"
+                      className="w-8 h-8 rounded-full flex items-center justify-center"
                       style={{
                         background: 'var(--bg-hover)',
                         color: r.enabled ? 'var(--medium)' : 'var(--low)',
@@ -447,7 +458,7 @@ function RulesView({
                     <button
                       title={tr('Modifier', 'Edit')}
                       onClick={() => onEdit(r)}
-                      className="w-8 h-8 rounded-[8px] flex items-center justify-center text-ink-soft"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
                       style={{ background: 'var(--bg-hover)' }}
                     >
                       <Pencil size={14} />
@@ -455,7 +466,7 @@ function RulesView({
                     <button
                       title={tr('Supprimer', 'Delete')}
                       onClick={() => remove(r)}
-                      className="w-8 h-8 rounded-[8px] flex items-center justify-center"
+                      className="w-8 h-8 rounded-full flex items-center justify-center"
                       style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                     >
                       <Trash2 size={14} />
@@ -471,7 +482,13 @@ function RulesView({
                 style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
               >
                 {tr('Suspendue : ', 'Suspended: ')}
-                {r.suspended_reason}
+                {/* The server writes this one in English for every adopted template. */}
+                {r.suspended_reason.startsWith('created from a template')
+                  ? tr(
+                      'Créée depuis un modèle. Testez-la, puis activez-la.',
+                      'Created from a template. Test it, then enable it.',
+                    )
+                  : r.suspended_reason}
               </div>
             )}
           </Card>
@@ -510,86 +527,62 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title={tr('Modèles', 'Templates')}
+      subtitle={tr(
+        'Ajoutées suspendues : testez-les sur vos données avant de les activer.',
+        'Added suspended: test them against your data before switching them on.',
+      )}
+      closeLabel={tr('Fermer', 'Close')}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="automation-templates-title"
-        className="w-full max-w-[720px] max-h-[85vh] flex flex-col rounded-[14px] or-scalein"
-        style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
-      >
-        <div
-          className="px-5 py-4 flex items-center justify-between"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <div>
-            <h2
-              id="automation-templates-title"
-              className="text-[15px] font-bold text-ink inline-flex items-center gap-2"
-            >
-              <Sparkles size={16} style={{ color: 'var(--accent-500)' }} aria-hidden="true" />
-              {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
-            </h2>
-            <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-              {tr(
-                'Ajoutées suspendues : testez-les sur vos données avant qu’elles ne se déclenchent.',
-                'Added suspended: test them against your data before they ever fire.',
-              )}
-            </p>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg">
-            <XCircle size={18} />
-          </button>
-        </div>
-        <div className="p-5 space-y-3 overflow-y-auto">
-          {isLoading && <SkeletonRows rows={3} />}
-          {templates.map(({ template, sentence }) => (
-            <Card key={template.key} style={{ padding: '14px 16px' }}>
-              <div className="flex items-start gap-3 flex-wrap">
-                <div className="flex-1 min-w-[240px]">
-                  <div className="text-[13.5px] font-bold text-ink">
-                    {lang === 'fr' ? template.name : template.name_en}
-                  </div>
-                  <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-                    {lang === 'fr' ? template.use_case : template.use_case_en}
-                  </p>
-                  <p className="text-[12.5px] mt-1.5" style={{ color: 'var(--fg-primary)' }}>
-                    {sentence}
-                  </p>
-                  {(template.requires_channels || template.requires_ticketing) && (
-                    <p
-                      className="text-[11.5px] mt-1.5 inline-flex items-center gap-1.5"
-                      style={{ color: 'var(--medium)' }}
-                    >
-                      <AlertTriangle size={12} />
-                      {tr('Nécessite : ', 'Needs: ')}
-                      {[
-                        template.requires_channels && tr('un canal d’alerte', 'an alert channel'),
-                        template.requires_ticketing &&
-                          tr('une intégration ITSM', 'an ITSM integration'),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
+      <div className="space-y-3">
+        {isLoading && <SkeletonRows rows={3} />}
+        {templates.map(({ template, sentence }) => (
+          <Card key={template.key} style={{ padding: '14px 16px' }}>
+            <div className="flex items-start gap-3 flex-wrap">
+              <div className="flex-1 min-w-[240px]">
+                <div className="text-[13.5px] font-medium text-ink">
+                  {lang === 'fr' ? template.name : template.name_en}
                 </div>
-                <Btn
-                  label={tr('Ajouter', 'Add')}
-                  icon={Plus}
-                  primary
-                  onClick={() =>
-                    adopt(template.key, lang === 'fr' ? template.name : template.name_en)
-                  }
-                />
+                <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
+                  {lang === 'fr' ? template.use_case : template.use_case_en}
+                </p>
+                <p className="text-[12.5px] mt-1.5" style={{ color: 'var(--fg-primary)' }}>
+                  {sentence}
+                </p>
+                {(template.requires_channels || template.requires_ticketing) && (
+                  <p
+                    className="text-[11.5px] mt-1.5 inline-flex items-center gap-1.5"
+                    style={{ color: 'var(--medium)' }}
+                  >
+                    <AlertTriangle size={12} />
+                    {tr('Nécessite : ', 'Needs: ')}
+                    {[
+                      template.requires_channels && tr('un canal d’alerte', 'an alert channel'),
+                      template.requires_ticketing &&
+                        tr('une intégration ITSM', 'an ITSM integration'),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
               </div>
-            </Card>
-          ))}
-        </div>
+              <Btn
+                label={tr('Ajouter', 'Add')}
+                icon={Plus}
+                primary
+                onClick={() =>
+                  adopt(template.key, lang === 'fr' ? template.name : template.name_en)
+                }
+              />
+            </div>
+          </Card>
+        ))}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -604,10 +597,10 @@ function SLAView() {
 
   const kpi = (label: string, value: number, color: string, Icon: typeof Timer) => (
     <Card style={{ padding: '14px 16px', flex: 1, minWidth: 130 }}>
-      <div className="flex items-center gap-2 text-ink-muted text-[11px] font-semibold uppercase tracking-[.04em]">
+      <div className="flex items-center gap-2 text-ink-muted text-[11px] font-medium">
         <Icon size={13} style={{ color }} /> {label}
       </div>
-      <div className="mono text-[24px] font-bold mt-1" style={{ color }}>
+      <div className="tabular-nums text-[24px] font-medium mt-1" style={{ color }}>
         {value}
       </div>
     </Card>
@@ -639,13 +632,11 @@ function SLAView() {
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]" style={{ minWidth: 640 }}>
               <thead>
-                <tr className="text-ink-muted text-[11px] uppercase tracking-[.04em]">
-                  <th className="text-left font-semibold px-3 py-2">{tr('Sujet', 'Subject')}</th>
-                  <th className="text-left font-semibold px-3 py-2">
-                    {tr('Sévérité', 'Severity')}
-                  </th>
-                  <th className="text-left font-semibold px-3 py-2">{tr('Statut', 'Status')}</th>
-                  <th className="text-left font-semibold px-3 py-2 w-[42%]">
+                <tr className="text-ink-muted text-[11px]">
+                  <th className="text-left font-medium px-3 py-2">{tr('Sujet', 'Subject')}</th>
+                  <th className="text-left font-medium px-3 py-2">{tr('Sévérité', 'Severity')}</th>
+                  <th className="text-left font-medium px-3 py-2">{tr('Statut', 'Status')}</th>
+                  <th className="text-left font-medium px-3 py-2 w-[42%]">
                     {tr('Échéance', 'Deadline')}
                   </th>
                 </tr>
@@ -678,7 +669,7 @@ function SLAView() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className="h-5 px-2 rounded-full text-[10.5px] font-semibold uppercase"
+                          className="h-5 px-2 rounded-full text-[11px] font-medium capitalize"
                           style={{
                             background: 'var(--bg-hover)',
                             color: SEVERITY_COLOR[t.severity] ?? 'var(--fg-secondary)',
@@ -689,7 +680,7 @@ function SLAView() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className="h-5 px-2 rounded-full text-[10.5px] font-semibold inline-flex items-center"
+                          className="h-5 px-2 rounded-full text-[11px] font-medium inline-flex items-center"
                           style={{ background: 'var(--bg-hover)', color: sm.color }}
                         >
                           {pick(sm.label, lang)}
@@ -747,7 +738,7 @@ function HistoryView() {
   if (execs.length === 0)
     return (
       <EmptyState
-        icon={Activity}
+        icon={History}
         title={tr('Aucune exécution', 'No runs yet')}
         description={tr(
           'Chaque fois qu’une règle se déclenche, sa trace apparaît ici : ce qui l’a déclenchée, chaque étape avec sa durée, le résultat, et qui l’a lancée. Vous pourrez rejouer une exécution à l’identique.',
@@ -799,17 +790,17 @@ function HistoryView() {
                   style={{ transform: open ? 'rotate(90deg)' : 'none' }}
                 />
                 <span
-                  className="h-5 px-2 rounded-full text-[10.5px] font-semibold"
+                  className="h-5 px-2 rounded-full text-[11px] font-medium"
                   style={{ background: 'var(--bg-hover)', color: sm.color }}
                 >
                   {pick(sm.label, lang)}
                 </span>
-                <span className="text-[13px] font-semibold text-ink truncate">{e.rule_name}</span>
+                <span className="text-[13px] font-medium text-ink truncate">{e.rule_name}</span>
                 {e.step_summary && (
                   <span className="text-[11px] text-ink-muted shrink-0">{e.step_summary}</span>
                 )}
                 <span
-                  className="text-[10.5px] px-1.5 py-0.5 rounded shrink-0"
+                  className="text-[11px] px-1.5 py-0.5 rounded shrink-0"
                   style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                 >
                   {modeLabel(e.mode)}
@@ -826,7 +817,7 @@ function HistoryView() {
                 <button
                   title={tr('Rejouer avec les mêmes données', 'Replay with the same input')}
                   onClick={() => replay(e.id)}
-                  className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                   style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
                 >
                   <RotateCcw size={14} />
@@ -849,7 +840,7 @@ function HistoryView() {
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
                   <p
-                    className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                    className="text-[11px] font-medium mb-1"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Entrée', 'Input')}
@@ -863,7 +854,7 @@ function HistoryView() {
                 </div>
                 <div>
                   <p
-                    className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                    className="text-[11px] font-medium mb-1"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Sortie', 'Output')}
@@ -879,15 +870,15 @@ function HistoryView() {
               <div className="space-y-1">
                 {(e.steps ?? []).map((st, i) => (
                   <div key={i} className="flex items-start gap-2 text-[12px]">
-                    <span className="mono text-[10.5px] w-4 text-ink-muted">{i + 1}</span>
+                    <span className="mono text-[11px] w-4 text-ink-muted">{i + 1}</span>
                     <span
-                      className="font-semibold shrink-0"
+                      className="font-medium shrink-0"
                       style={{ color: stepColor(st.status), minWidth: 96 }}
                     >
                       {st.action}
                     </span>
                     <span className="text-ink-muted flex-1">{st.detail}</span>
-                    <span className="mono text-[10.5px] text-ink-muted shrink-0">
+                    <span className="mono text-[11px] text-ink-muted shrink-0">
                       {st.duration_ms} ms
                     </span>
                   </div>
@@ -935,7 +926,7 @@ const CHANNEL_ROWS: {
     title: 'Email',
     hint: {
       fr: 'Adresse de repli quand une alerte par rôle ne trouve personne.',
-      en: 'Fallback address when a role-based alert resolves to nobody.',
+      en: 'Fallback address when an alert sent to a role reaches nobody.',
     },
   },
   {
@@ -1244,9 +1235,9 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
                 <span className="w-[13px]" />
               )}
               <Icon size={16} className="text-ink-soft" />
-              <span className="text-[13px] font-semibold text-ink">{title}</span>
+              <span className="text-[13px] font-medium text-ink">{title}</span>
               <span
-                className="h-5 px-2 rounded-full text-[10.5px] font-semibold"
+                className="h-5 px-2 rounded-full text-[11px] font-medium"
                 style={{
                   background: configured(key)
                     ? 'color-mix(in srgb, var(--low) 14%, transparent)'
@@ -1261,7 +1252,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               <button
                 onClick={() => runTest(key)}
                 disabled={isTesting}
-                className="ml-auto h-8 px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-semibold"
+                className="ml-auto h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium"
                 style={{ background: 'var(--bg-hover)', color: 'var(--accent-500)' }}
               >
                 {isTesting ? (

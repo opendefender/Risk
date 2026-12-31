@@ -7,25 +7,9 @@
 // Integrations, Notifications, Security, Billing, Danger. Endpoints whose tables
 // aren't migrated yet (roles/tenants/audit) degrade to an honest unavailable state.
 
-import { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate, useLocation } from 'react-router';
-import {
-  Settings as SettingsIcon,
-  Users,
-  UserRound,
-  KeyRound,
-  Building2,
-  SlidersHorizontal,
-  Plug,
-  Siren,
-  Shield,
-  CreditCard,
-  AlertTriangle,
-  FileText,
-  Check,
-  Database,
-  type LucideIcon,
-} from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router';
+import { SlidersHorizontal, Shield, FileText, Check, Database } from 'lucide-react';
 import {
   PageFrame,
   PageHeader,
@@ -35,13 +19,17 @@ import {
   EmptyState,
   ErrorState,
 } from '../../shared/ui';
+import { Button, Select } from '../../shared/ds';
 import { useUIStrings } from '../../shared/uiStrings';
+import { usePermissions } from '../../hooks/usePermissions';
+import { AccessDenied } from '../../shared/AccessDenied';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { SessionsPanel } from '../auth/SessionsPanel';
 import { ChangePasswordCard } from '../auth/ChangePasswordCard';
+import { AccountEmailRow } from './AccountEmailRow';
 import { MembersView } from '../organization/MembersView';
-import { useCustomFields, useTenants } from './adminData';
+import { useCustomFields } from './adminData';
 import { ApiTokensPanel } from './ApiTokensPanel';
 import {
   useNotificationPreferences,
@@ -54,7 +42,16 @@ import { PersonalizeCard } from '../onboarding/PersonalizeCard';
 import { BillingPanel, TelemetryCard } from '../billing/BillingPanel';
 import { useEntitlements, useIsSelfHosted } from '../billing/useEntitlements';
 import { planDisplayName } from '../../components/layout/planNames';
-import { settingsTabShown, settingsTabVisible } from './settingsTabs';
+import {
+  SETTINGS_GROUPS,
+  isTabKey,
+  settingsTabFrom,
+  settingsTabPath,
+  settingsTabShown,
+  settingsTabAdminOnly,
+  settingsTabVisible,
+  type TabKey,
+} from './settingsTabs';
 import { DangerZonePanel } from '../billing/DangerZonePanel';
 import { useOrganization } from '../organization/useOrganization';
 import { MFAPolicyPanel, MFAAccountPanel } from './MFAPolicyPanel';
@@ -66,18 +63,6 @@ import { ProfileTab } from '../profile/ProfileTab';
 import { useI18n } from '../../hooks/useI18n';
 import { localeTag } from '../../i18n/locales';
 
-type TabKey =
-  | 'profile'
-  | 'general'
-  | 'members'
-  | 'tokens'
-  | 'orgs'
-  | 'fields'
-  | 'integrations'
-  | 'notif'
-  | 'security'
-  | 'billing'
-  | 'danger';
 type Tr = (fr: string, en: string) => string;
 
 /* ---- reusable bits ----
@@ -138,10 +123,7 @@ function ServerToggleRow({
   };
   const inert = !!disabled || !!busy;
   return (
-    <div
-      className="flex items-center justify-between gap-5 py-[15px]"
-      style={{ borderBottom: '1px solid var(--border)' }}
-    >
+    <div className="flex items-center justify-between gap-5 py-[15px] border-b border-border-subtle last:border-b-0 last:pb-0">
       <div className="flex-1">
         <div className="text-[13.5px] font-medium text-ink" style={{ opacity: disabled ? 0.6 : 1 }}>
           {label}
@@ -155,7 +137,7 @@ function ServerToggleRow({
       </div>
       <div className="flex items-center gap-2.5 shrink-0">
         <span
-          className="text-[11.5px] font-semibold transition-opacity"
+          className="text-[11.5px] font-medium transition-opacity"
           role="status"
           style={{
             color: state === 'error' ? 'var(--critical)' : 'var(--low)',
@@ -164,7 +146,7 @@ function ServerToggleRow({
         >
           {state === 'error'
             ? tr('Non enregistré. Réessayez.', 'Not saved. Try again.')
-            : tr('Enregistré ✓', 'Saved ✓')}
+            : tr('Enregistré', 'Saved')}
         </span>
         <button
           onClick={toggle}
@@ -175,7 +157,7 @@ function ServerToggleRow({
             height: 24,
             borderRadius: 20,
             background: checked ? 'var(--accent)' : 'var(--bg-hover)',
-            transition: 'background .2s',
+            transition: 'background-color var(--motion-hover)',
           }}
           aria-pressed={checked}
           aria-label={label}
@@ -187,8 +169,9 @@ function ServerToggleRow({
               width: 20,
               height: 20,
               top: 2,
-              left: checked ? 20 : 2,
-              transition: 'left .2s',
+              left: 2,
+              transform: checked ? 'translateX(18px)' : 'none',
+              transition: 'transform var(--dur-base) var(--ease-out)',
               boxShadow: 'var(--elev-1)',
             }}
           />
@@ -213,16 +196,13 @@ function ServerToggleRow({
  */
 function EnforcedPolicyRow({ label, sub, tr }: { label: string; sub: string; tr: Tr }) {
   return (
-    <div
-      className="flex items-center justify-between gap-5 py-[15px]"
-      style={{ borderBottom: '1px solid var(--border)' }}
-    >
+    <div className="flex items-center justify-between gap-5 py-[15px] border-b border-border-subtle last:border-b-0 last:pb-0">
       <div className="flex-1">
         <div className="text-[13.5px] font-medium text-ink">{label}</div>
         <div className="text-[12px] text-ink-soft mt-0.5 leading-snug">{sub}</div>
       </div>
       <span
-        className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.05em] px-2 py-1 rounded-full"
+        className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full"
         style={{ color: 'var(--low)', background: 'color-mix(in srgb,var(--low) 14%,transparent)' }}
       >
         <Shield size={12} /> {tr('Toujours actif', 'Always on')}
@@ -232,7 +212,7 @@ function EnforcedPolicyRow({ label, sub, tr }: { label: string; sub: string; tr:
 }
 
 const Title = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[14px] font-semibold text-ink mb-3.5">{children}</div>
+  <div className="text-[14px] font-medium text-ink mb-3.5">{children}</div>
 );
 
 /** Honest state for endpoints whose backing tables aren't provisioned yet. */
@@ -251,129 +231,85 @@ function Unavailable({ tr }: { tr: Tr }) {
   );
 }
 
-const TAB_KEYS: TabKey[] = [
-  'profile',
-  'general',
-  'members',
-  'tokens',
-  'orgs',
-  'fields',
-  'integrations',
-  'notif',
-  'security',
-  'billing',
-  'danger',
-];
+/** Settings use the width of every other page. Two columns of cards rather than one
+ *  stretched card: a switch stays near the words it belongs to. */
+const TWO_COLUMNS = 'grid gap-4 items-start xl:grid-cols-2 [&>*]:!mb-0';
 
 export function SettingsScreen() {
+  const { t } = useI18n();
   const L = useUIStrings();
   const lang = useUIStore((s) => s.lang);
   const tr: Tr = (fr, en) => (lang === 'fr' ? fr : en);
-  // Members is a route of its own (/settings/members) because things link TO it
-  // — the onboarding CTA, the access-denied screen, /roles. A tab reachable only
-  // by query string is not a place you can send someone. Other tabs stay on
-  // ?tab= until they earn the same need.
+  // The address is the only state: the menu lives in the sidebar (SettingsNav).
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [params] = useSearchParams();
-  const paramTab = params.get('tab');
-  const routeTab: TabKey | null =
-    pathname === '/settings/members'
-      ? 'members'
-      : pathname === '/settings/profile'
-        ? 'profile'
-        : null;
-  const [tab, setTab] = useState<TabKey>(
-    routeTab ?? (TAB_KEYS.includes(paramTab as TabKey) ? (paramTab as TabKey) : 'general'),
-  );
-  useEffect(() => {
-    if (routeTab) {
-      setTab(routeTab);
-      return;
-    }
-    if (paramTab && TAB_KEYS.includes(paramTab as TabKey)) setTab(paramTab as TabKey);
-  }, [paramTab, routeTab]);
-  const selectTab = (k: TabKey) => {
-    setTab(k);
-    if (k === 'members' || k === 'profile') {
-      navigate(`/settings/${k}`);
-      return;
-    }
-    // Leaving a routed tab must leave its URL too, or the route would force the
-    // tab straight back on the next render.
-    const routed = pathname === '/settings/members' || pathname === '/settings/profile';
-    const base = routed ? '/settings' : pathname;
-    navigate(`${base}?tab=${k}`, { replace: !routed });
-  };
-
+  const { pathname, search } = useLocation();
   const selfHosted = useIsSelfHosted();
-  const shownTab = settingsTabShown(tab, selfHosted, 'general');
+  const admin = usePermissions().isAdmin();
+  const shownTab = settingsTabShown(settingsTabFrom(pathname, search), selfHosted, 'general');
 
-  const tabs: [TabKey, string, LucideIcon][] = [
-    // Your own profile first: it is the one tab every member can use (#719).
-    ['profile', tr('Mon profil', 'My profile'), UserRound],
-    ['general', L.s_general, SettingsIcon],
-    // Members owns invitations AND access. They are one job — "give this person
-    // the right access" — and splitting them across two screens is why "Invite a
-    // member" used to land on Roles & permissions.
-    ['members', L.s_members, Users],
-    ['tokens', tr('Jetons API', 'API Tokens'), KeyRound],
-    ['orgs', tr('Organisations', 'Organizations'), Building2],
-    ['fields', tr('Champs personnalisés', 'Custom fields'), SlidersHorizontal],
-    ['integrations', L.s_integrations, Plug],
-    ['notif', L.s_notif, Siren],
-    ['security', L.s_security, Shield],
-    ['billing', L.s_billing, CreditCard],
-    ['danger', L.s_danger, AlertTriangle],
-  ];
+  const groups = SETTINGS_GROUPS.map((g) => ({
+    key: g.key,
+    tabs: (g.tabs as readonly TabKey[]).filter(
+      (k) => settingsTabVisible(k, selfHosted) && (admin || !settingsTabAdminOnly(k)),
+    ),
+  })).filter((g) => g.tabs.length > 0);
+
+  if (settingsTabAdminOnly(shownTab) && !admin) {
+    return <AccessDenied permission="" adminOnly pathname={pathname} />;
+  }
 
   return (
     <PageFrame>
-      <PageHeader title={L.setTitle} />
-      <div className="flex gap-7 items-start flex-col md:flex-row">
-        <div className="w-full md:w-[210px] shrink-0 flex md:block gap-1 overflow-x-auto">
-          {tabs
-            .filter(([k]) => settingsTabVisible(k, selfHosted))
-            .map(([k, lbl, Icon]) => (
-              <button
-                key={k}
-                data-testid={`settings-tab-${k}`}
-                onClick={() => selectTab(k)}
-                className="w-full flex items-center gap-2.5 px-3 py-[9px] rounded-[9px] mb-0.5 text-[13px] text-left whitespace-nowrap transition-colors"
-                style={{
-                  background: shownTab === k ? 'var(--accent-soft)' : 'transparent',
-                  color: shownTab === k ? 'var(--fg-primary)' : 'var(--fg-secondary)',
-                  fontWeight: shownTab === k ? 600 : 500,
-                }}
-              >
-                <span
-                  style={{ color: shownTab === k ? 'var(--accent)' : 'var(--fg-muted)' }}
-                  className="flex"
-                >
-                  <Icon size={17} />
-                </span>
-                {lbl}
-              </button>
-            ))}
-        </div>
-        <div className="flex-1 min-w-0 w-full">
-          {shownTab === 'profile' && <ProfileTab tr={tr} />}
-          {shownTab === 'general' && <GeneralTab tr={tr} />}
-          {shownTab === 'general' && selfHosted && (
-            <div className="mt-6">
-              <TelemetryCard />
-            </div>
-          )}
-          {shownTab === 'members' && <MembersView />}
-          {shownTab === 'tokens' && <ApiTokensPanel tr={tr} lang={lang} />}
-          {shownTab === 'orgs' && <OrgsTab tr={tr} />}
-          {shownTab === 'fields' && <CustomFieldsTab tr={tr} />}
-          {shownTab === 'integrations' && <IntegrationsTab tr={tr} />}
-          {shownTab === 'notif' && <NotifTab tr={tr} />}
-          {shownTab === 'security' && <SecurityTab tr={tr} />}
-          {shownTab === 'billing' && <BillingTab tr={tr} />}
-          {shownTab === 'danger' && <DangerTab L={L} tr={tr} />}
-        </div>
+      <div>
+        {/* Below lg the menu is inside the closed drawer, so the page offers it too. */}
+        <Select
+          className="lg:hidden mb-5"
+          aria-label={t('settings.menu')}
+          value={shownTab}
+          onChange={(e) => isTabKey(e.target.value) && navigate(settingsTabPath(e.target.value))}
+        >
+          {groups.map((g) => (
+            <optgroup key={g.key} label={t(`settings.group.${g.key}`)}>
+              {g.tabs.map((k) => (
+                <option key={k} value={k}>
+                  {t(`settings.tab.${k}.label`)}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Select>
+        <PageHeader
+          eyebrow={L.setTitle}
+          title={t(`settings.tab.${shownTab}.label`)}
+          subtitle={t(`settings.tab.${shownTab}.about`)}
+        />
+        {shownTab === 'profile' && (
+          <>
+            <ProfileTab
+              tr={tr}
+              beside={
+                <Card style={{ padding: '20px 22px' }}>
+                  <PersonalizeCard />
+                </Card>
+              }
+            />
+          </>
+        )}
+        {shownTab === 'general' && <GeneralTab tr={tr} />}
+        {shownTab === 'general' && selfHosted && (
+          <div className="mt-6">
+            <TelemetryCard />
+          </div>
+        )}
+        {shownTab === 'members' && <MembersView />}
+        {shownTab === 'tokens' && <ApiTokensPanel tr={tr} lang={lang} />}
+        {shownTab === 'fields' && <CustomFieldsTab tr={tr} />}
+        {shownTab === 'integrations' && <IntegrationsTab tr={tr} />}
+        {shownTab === 'notif' && <NotifTab tr={tr} />}
+        {shownTab === 'security' && <SecurityTab />}
+        {shownTab === 'billing' && <BillingPanel />}
+        {shownTab === 'policies' && <PoliciesTab tr={tr} />}
+        {shownTab === 'danger' && <DangerZonePanel />}
       </div>
     </PageFrame>
   );
@@ -427,45 +363,10 @@ function CustomFieldsTab({ tr }: { tr: Tr }) {
                 </div>
               </div>
               {f.required && (
-                <span className="text-[11px] font-semibold" style={{ color: 'var(--high)' }}>
+                <span className="text-[11px] font-medium" style={{ color: 'var(--high)' }}>
                   {tr('requis', 'required')}
                 </span>
               )}
-            </div>
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function OrgsTab({ tr }: { tr: Tr }) {
-  const { tenants, isLoading, isError } = useTenants();
-  if (isError) return <Unavailable tr={tr} />;
-  return (
-    <Card style={{ padding: '8px 8px 0', overflow: 'hidden' }}>
-      {isLoading ? (
-        <SkeletonRows rows={3} />
-      ) : tenants.length === 0 ? (
-        <EmptyState icon={Building2} title={tr('Aucune organisation', 'No organizations')} />
-      ) : (
-        <div className="p-3 flex flex-col gap-2">
-          {tenants.map((t, i) => (
-            <div
-              key={t.id ?? i}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-[10px]"
-              style={{ border: '1px solid var(--border)' }}
-            >
-              <div
-                className="w-8 h-8 rounded-[9px] flex items-center justify-center text-[11px] font-bold"
-                style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
-              >
-                {(t.name ?? '?').slice(0, 2).toUpperCase()}
-              </div>
-              <div className="flex-1">
-                <div className="text-[13.5px] font-medium text-ink">{t.name}</div>
-                <div className="mono text-[11.5px] text-ink-muted">{t.slug ?? t.id}</div>
-              </div>
             </div>
           ))}
         </div>
@@ -515,11 +416,10 @@ function GeneralTab({ tr }: { tr: Tr }) {
   return (
     <>
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('Profil de l’organisation', 'Organization profile')}</Title>
         <div className="flex items-center gap-4 mb-5">
           <OrgLogo name={org.name || 'OR'} hasLogo={org.has_logo} size={56} radius={14} />
           <div className="min-w-0">
-            <div className="text-[16px] font-bold text-ink truncate">{org.name}</div>
+            <div className="text-[16px] font-medium text-ink truncate">{org.name}</div>
             <div className="mono text-[12px] text-ink-muted">{org.slug}</div>
           </div>
         </div>
@@ -565,80 +465,8 @@ function GeneralTab({ tr }: { tr: Tr }) {
           <p className="text-[12.5px] text-ink-soft leading-relaxed mb-2">{org.description}</p>
         )}
         {org.can_edit && <OrganizationLogoField org={org} tr={tr} />}
-        {org.can_edit && <OrganizationProfileForm org={org} tr={tr} />}
       </Card>
-
-      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('Membres', 'Members')}</Title>
-        <div
-          className="grid gap-3"
-          style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))' }}
-        >
-          <CountTile label={tr('Total', 'Total')} value={org.counts.total_members} />
-          <CountTile
-            label={tr('Actifs', 'Active')}
-            value={org.counts.active_members}
-            color="var(--low)"
-          />
-          <CountTile
-            label={tr('Administrateurs', 'Administrators')}
-            value={org.counts.admins}
-            color="var(--accent)"
-          />
-          <CountTile
-            label={tr('Désactivés', 'Deactivated')}
-            value={org.counts.deactivated_members}
-            color="var(--high)"
-          />
-          <CountTile
-            label={tr('Invitations', 'Invitations')}
-            value={org.counts.pending_invitations}
-            color="var(--info)"
-          />
-        </div>
-      </Card>
-
-      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('Apparence', 'Appearance')}</Title>
-        <PersonalizeCard />
-      </Card>
-      {/* These were switches until W0-05. Both described enforcement the server
-          really does, neither had a configuration column behind it, and turning
-          one off changed nothing — the guard went on refusing. Stated as policy
-          instead of offered as a choice the product cannot honour. */}
-      <Card style={{ padding: '20px 22px' }}>
-        <Title>{tr('Règles appliquées', 'Enforced policy')}</Title>
-        <div className="text-[12.5px] text-ink-soft mb-1 leading-relaxed">
-          {tr(
-            'Ces règles sont appliquées par le serveur pour toutes les organisations et ne sont pas configurables.',
-            'These rules are enforced by the server for every organisation and are not configurable.',
-          )}
-        </div>
-        <EnforcedPolicyRow
-          tr={tr}
-          label={tr('Preuve obligatoire', 'Evidence required')}
-          sub={tr(
-            'Un contrôle ne peut pas passer à « Implémenté » sans au moins une preuve attachée.',
-            'A control cannot be marked "Implemented" without at least one piece of evidence attached.',
-          )}
-        />
-        <EnforcedPolicyRow
-          tr={tr}
-          label={tr('Recalcul automatique des scores', 'Automatic score recalculation')}
-          sub={tr(
-            'Les scores sont recalculés à chaque changement de criticité d’actif et après chaque scan.',
-            'Scores are recalculated every time the criticality of an asset changes and after every scan.',
-          )}
-        />
-        <EnforcedPolicyRow
-          tr={tr}
-          label={tr('Règles du cycle de vie', 'Lifecycle rules')}
-          sub={tr(
-            'Un risque ne peut être « Atténué » que si toutes les sous-actions sont terminées, ni « Risque résiduel accepté » sans approbation.',
-            'A risk can only reach "Mitigated" once every sub-action is complete, and "Residual accepted" only with an approval.',
-          )}
-        />
-      </Card>
+      {org.can_edit && <OrganizationProfileForm org={org} tr={tr} />}
     </>
   );
 }
@@ -646,26 +474,10 @@ function GeneralTab({ tr }: { tr: Tr }) {
 function ReadOnly({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
     <div>
-      <dt className="text-[11.5px] font-semibold text-ink-muted uppercase tracking-wide mb-1">
-        {label}
-      </dt>
+      <dt className="text-[11.5px] font-medium text-ink-muted mb-1">{label}</dt>
       <dd className="text-[13.5px] text-ink" style={{ opacity: muted ? 0.6 : 1 }}>
         {value}
       </dd>
-    </div>
-  );
-}
-
-function CountTile({ label, value, color }: { label: string; value: number; color?: string }) {
-  return (
-    <div className="px-3.5 py-3 rounded-[11px]" style={{ border: '1px solid var(--border)' }}>
-      <div
-        className="text-[22px] font-bold leading-none"
-        style={{ color: color ?? 'var(--fg-primary)' }}
-      >
-        {value}
-      </div>
-      <div className="text-[11.5px] text-ink-muted mt-1.5">{label}</div>
     </div>
   );
 }
@@ -781,93 +593,75 @@ function IntegrationsTab({ tr }: { tr: Tr }) {
 
   return (
     <>
-      <div className="text-[13px] text-ink-soft mb-4 leading-relaxed">
-        {tr(
-          'L’état ci-dessous correspond à votre configuration actuelle. Chaque intégration se configure sur son propre écran.',
-          'The state below reflects your current configuration. Each integration is set up on its own screen.',
-        )}
-      </div>
-
       {loading ? (
         <Card style={{ padding: '20px 22px' }}>
           <SkeletonRows rows={4} />
         </Card>
       ) : (
-        <div
-          className="grid gap-4"
-          style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))' }}
-        >
-          {rows.map((r) => (
-            <Card key={r.key} style={{ padding: 18 }}>
-              <div className="flex items-center gap-3 mb-3">
-                <div
-                  className="w-10 h-10 rounded-[11px] flex items-center justify-center"
-                  style={{
-                    background: r.configured
-                      ? 'color-mix(in srgb,var(--low) 16%,transparent)'
-                      : 'var(--bg-hover)',
-                    color: r.configured ? 'var(--low)' : 'var(--fg-muted)',
-                  }}
-                >
-                  <Plug size={20} />
-                </div>
-                <div className="flex-1 text-[14px] font-semibold text-ink">{r.name}</div>
-                <IntegrationState row={r} tr={tr} />
-              </div>
-              <div className="text-[12.5px] text-ink-soft leading-snug mb-3.5">{r.desc}</div>
-              <button
-                onClick={() => navigate(r.where)}
-                className="w-full h-9 rounded-[10px] text-[12.5px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
-                style={{ border: '1px solid var(--border-strong)' }}
-              >
-                {r.configured ? tr('Gérer', 'Manage') : tr('Configurer', 'Configure')}
-              </button>
-            </Card>
-          ))}
-
-          {/* Scanner sources are a list, not a fixed set, so this card reports a
-              measured count and routes to the register that owns them. */}
-          <Card style={{ padding: 18 }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div
-                className="w-10 h-10 rounded-[11px] flex items-center justify-center"
-                style={{
-                  background:
-                    scannersConfigured > 0
-                      ? 'color-mix(in srgb,var(--low) 16%,transparent)'
-                      : 'var(--bg-hover)',
-                  color: scannersConfigured > 0 ? 'var(--low)' : 'var(--fg-muted)',
-                }}
-              >
-                <Plug size={20} />
-              </div>
-              <div className="flex-1 text-[14px] font-semibold text-ink">
-                {tr('Sources de vulnérabilités', 'Vulnerability sources')}
-              </div>
-            </div>
-            <div className="text-[12.5px] text-ink-soft leading-snug mb-3.5">
-              {scanners.isError
-                ? tr('État indisponible.', 'State unavailable.')
-                : scannersConfigured > 0
-                  ? `${t('common.sources', { count: scannersConfigured })} (Nessus, Qualys, Defender…).`
-                  : tr(
-                      'Aucune source connectée. Connectez un scanner pour importer des vulnérabilités.',
-                      'No source connected. Connect a scanner to start importing vulnerabilities.',
-                    )}
-            </div>
-            <button
-              onClick={() => navigate('/vulnerabilities')}
-              className="w-full h-9 rounded-[10px] text-[12.5px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
-              style={{ border: '1px solid var(--border-strong)' }}
-            >
-              {scannersConfigured > 0
-                ? tr('Gérer', 'Manage')
-                : tr('Connecter une source', 'Connect a source')}
-            </button>
-          </Card>
-        </div>
+        <Card className="overflow-hidden">
+          <ul className="list-none m-0 p-0 divide-y divide-border-subtle">
+            {rows.map((r) => (
+              <IntegrationRow
+                key={r.key}
+                name={r.name}
+                desc={r.desc}
+                state={<IntegrationState row={r} tr={tr} />}
+                action={r.configured ? tr('Gérer', 'Manage') : tr('Configurer', 'Configure')}
+                onOpen={() => navigate(r.where)}
+              />
+            ))}
+            {/* Scanner sources are a list, not a fixed set, so this row reports a
+                measured count and routes to the register that owns them. */}
+            <IntegrationRow
+              name={tr('Sources de vulnérabilités', 'Vulnerability sources')}
+              desc={
+                scanners.isError
+                  ? tr('État indisponible.', 'State unavailable.')
+                  : scannersConfigured > 0
+                    ? `${t('common.sources', { count: scannersConfigured })} (Nessus, Qualys, Defender…).`
+                    : tr(
+                        'Aucune source connectée. Connectez un scanner pour importer des vulnérabilités.',
+                        'No source connected. Connect a scanner to start importing vulnerabilities.',
+                      )
+              }
+              action={
+                scannersConfigured > 0
+                  ? tr('Gérer', 'Manage')
+                  : tr('Connecter une source', 'Connect a source')
+              }
+              onOpen={() => navigate('/vulnerabilities')}
+            />
+          </ul>
+        </Card>
       )}
     </>
+  );
+}
+
+function IntegrationRow({
+  name,
+  desc,
+  state,
+  action,
+  onOpen,
+}: {
+  name: string;
+  desc: string;
+  state?: React.ReactNode;
+  action: string;
+  onOpen: () => void;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+      <div className="flex-1 min-w-[180px]">
+        <div className="text-[13.5px] font-medium text-ink">{name}</div>
+        <div className="text-[12.5px] text-ink-soft">{desc}</div>
+      </div>
+      {state}
+      <Button variant="soft" size="sm" onClick={onOpen} aria-label={`${action} : ${name}`}>
+        {action}
+      </Button>
+    </li>
   );
 }
 
@@ -889,7 +683,7 @@ function IntegrationState({
   if (row.unknown) {
     return (
       <span
-        className="text-[11px] font-semibold px-2 py-1 rounded-full"
+        className="text-[11px] font-medium px-2 py-1 rounded-full"
         style={{
           color: 'var(--medium)',
           background: 'color-mix(in srgb,var(--medium) 14%,transparent)',
@@ -902,7 +696,7 @@ function IntegrationState({
   if (!row.configured) {
     return (
       <span
-        className="text-[11px] font-semibold px-2 py-1 rounded-full"
+        className="text-[11px] font-medium px-2 py-1 rounded-full"
         style={{ color: 'var(--fg-muted)', background: 'var(--bg-hover)' }}
       >
         {tr('Non connecté', 'Not connected')}
@@ -914,7 +708,7 @@ function IntegrationState({
   if (!row.enabled) {
     return (
       <span
-        className="text-[11px] font-semibold px-2 py-1 rounded-full"
+        className="text-[11px] font-medium px-2 py-1 rounded-full"
         style={{
           color: 'var(--medium)',
           background: 'color-mix(in srgb,var(--medium) 14%,transparent)',
@@ -926,7 +720,7 @@ function IntegrationState({
   }
   return (
     <span
-      className="text-[11px] font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1"
+      className="text-[11px] font-medium px-2 py-1 rounded-full inline-flex items-center gap-1"
       style={{ color: 'var(--low)', background: 'color-mix(in srgb,var(--low) 14%,transparent)' }}
     >
       <Check size={11} /> {tr('Actif', 'Active')}
@@ -981,22 +775,68 @@ function NotifTab({ tr }: { tr: Tr }) {
   const muted = prefs.disable_all_notifications;
 
   return (
-    <>
-      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('Tout couper', 'Mute everything')}</Title>
-        <ServerToggleRow
-          tr={tr}
-          label={tr('Suspendre toutes les notifications', 'Pause all notifications')}
-          sub={tr(
-            'Coupe la cloche et les e-mails, quels que soient les réglages ci-dessous.',
-            'Silences the bell and email, whatever the switches below say.',
-          )}
-          checked={muted}
-          busy={update.isPending}
-          onChange={(next) => set({ disable_all_notifications: next })}
-        />
-      </Card>
+    <div className={TWO_COLUMNS}>
+      <div className="grid gap-4 [&>*]:!mb-0">
+        <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+          <Title>{tr('Tout couper', 'Mute everything')}</Title>
+          <ServerToggleRow
+            tr={tr}
+            label={tr('Suspendre toutes les notifications', 'Pause all notifications')}
+            sub={tr(
+              'Coupe la cloche et les e-mails, quels que soient les réglages ci-dessous.',
+              'Silences the bell and email, whatever the switches below say.',
+            )}
+            checked={muted}
+            busy={update.isPending}
+            onChange={(next) => set({ disable_all_notifications: next })}
+          />
+        </Card>
 
+        <Card style={{ padding: '20px 22px' }}>
+          <Title>{tr('Dans l’application', 'In-app')}</Title>
+          {/* The stored row has per-event columns for e-mail, Slack and webhook,
+            but only a global switch for in-app. Offering per-event in-app rows
+            would mean showing switches the server cannot honour, so this says
+            what it actually controls. */}
+          <div className="text-[12.5px] text-ink-soft leading-relaxed">
+            {muted
+              ? tr(
+                  'La cloche est suspendue. Réactivez les notifications ci-dessus pour la recevoir à nouveau.',
+                  'The bell is paused. Turn notifications back on above to start receiving it again.',
+                )
+              : tr(
+                  'La cloche reçoit tous les événements de votre organisation qui vous concernent. Le filtrage par type d’événement n’est disponible que pour l’e-mail pour le moment.',
+                  'The bell receives every event in your organisation that concerns you. Filtering by event type is available for email only for now.',
+                )}
+          </div>
+          <div className="mt-3.5">
+            <ServerToggleRow
+              tr={tr}
+              label={tr('Sons de notification', 'Notification sounds')}
+              checked={prefs.enable_sound_notifications}
+              busy={update.isPending}
+              disabled={muted}
+              disabledReason={tr(
+                'Toutes les notifications sont suspendues.',
+                'All notifications are paused.',
+              )}
+              onChange={(next) => set({ enable_sound_notifications: next })}
+            />
+            <ServerToggleRow
+              tr={tr}
+              label={tr('Notifications du navigateur', 'Desktop notifications')}
+              checked={prefs.enable_desktop_notifications}
+              busy={update.isPending}
+              disabled={muted}
+              disabledReason={tr(
+                'Toutes les notifications sont suspendues.',
+                'All notifications are paused.',
+              )}
+              onChange={(next) => set({ enable_desktop_notifications: next })}
+            />
+          </div>
+        </Card>
+      </div>
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
         <Title>{tr('E-mail', 'Email')}</Title>
         <div className="text-[12.5px] text-ink-soft mb-1">
@@ -1049,102 +889,82 @@ function NotifTab({ tr }: { tr: Tr }) {
           />
         ))}
       </Card>
-
-      <Card style={{ padding: '20px 22px' }}>
-        <Title>{tr('Dans l’application', 'In-app')}</Title>
-        {/* The stored row has per-event columns for e-mail, Slack and webhook,
-            but only a global switch for in-app. Offering per-event in-app rows
-            would mean showing switches the server cannot honour, so this says
-            what it actually controls. */}
-        <div className="text-[12.5px] text-ink-soft leading-relaxed">
-          {muted
-            ? tr(
-                'La cloche est suspendue. Réactivez les notifications ci-dessus pour la recevoir à nouveau.',
-                'The bell is paused. Re-enable notifications above to start receiving it again.',
-              )
-            : tr(
-                'La cloche reçoit tous les événements de votre organisation qui vous concernent. Le filtrage par type d’événement n’est disponible que pour l’e-mail pour le moment.',
-                'The bell receives every event in your organisation that concerns you. Filtering by event type is available for email only for now.',
-              )}
-        </div>
-        <div className="mt-3.5">
-          <ServerToggleRow
-            tr={tr}
-            label={tr('Sons de notification', 'Notification sounds')}
-            checked={prefs.enable_sound_notifications}
-            busy={update.isPending}
-            disabled={muted}
-            disabledReason={tr(
-              'Toutes les notifications sont suspendues.',
-              'All notifications are paused.',
-            )}
-            onChange={(next) => set({ enable_sound_notifications: next })}
-          />
-          <ServerToggleRow
-            tr={tr}
-            label={tr('Notifications du navigateur', 'Desktop notifications')}
-            checked={prefs.enable_desktop_notifications}
-            busy={update.isPending}
-            disabled={muted}
-            disabledReason={tr(
-              'Toutes les notifications sont suspendues.',
-              'All notifications are paused.',
-            )}
-            onChange={(next) => set({ enable_desktop_notifications: next })}
-          />
-        </div>
-      </Card>
-      {/* #997 — the organization's grouping window for notice e-mails. */}
-      <NoticeEmailPolicyPanel tr={tr} />
-    </>
+    </div>
   );
 }
 
-function SecurityTab({ tr }: { tr: Tr }) {
+function SecurityTab() {
+  const { t } = useI18n();
   return (
-    <>
-      {/* OR26-03 — this card used to say organization-wide MFA policy was
-          "coming soon". Both halves are real now: your own enrolment state with
-          the button that turns it on, and the grace window an administrator
-          sets for privileged accounts. */}
-      <MFAAccountPanel />
-      <MFAPolicyPanel />
+    <div className={TWO_COLUMNS}>
+      <div className="grid gap-4 [&>*]:!mb-0">
+        <MFAAccountPanel />
+        {/* #720 — change the password without leaving the session. */}
+        <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+          <ChangePasswordCard />
+        </Card>
+        {/* #1916 — the account address is a credential: changing it lives with the password. */}
+        <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
+          <AccountEmailRow fallback={t('accountEmail.section')} />
+        </Card>
+      </div>
       {/* Real device list, backed by GET/DELETE /auth/sessions. This card used to
           show only the current device and a "multi-device history will arrive"
           note; the sessions API now exists, so it lists every signed-in device
           and can revoke them. */}
-      {/* #720 — change the password without leaving the session. */}
-      <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <ChangePasswordCard />
-      </Card>
       <Card style={{ padding: '20px 22px' }}>
         <SessionsPanel />
       </Card>
-    </>
+    </div>
   );
 }
 
-function BillingTab({ tr: _tr }: { tr: Tr }) {
-  return <BillingPanel />;
-}
-
-// The danger zone once shipped a "Delete organization" button wired to nothing.
-// It is now DangerZonePanel: export first, exact-name confirmation, MFA code for
-// enrolled admins, and a 30-day cancelable grace window. Nothing is destroyed
-// synchronously.
-function DangerTab({ L, tr: _tr }: { L: ReturnType<typeof useUIStrings>; tr: Tr }) {
+/** What the organisation imposes on everybody: the settings an administrator
+ *  chooses, then the rules the server applies to every organisation. */
+function PoliciesTab({ tr }: { tr: Tr }) {
   return (
-    <div>
-      <div className="text-[15px] font-semibold mb-1.5" style={{ color: 'var(--critical)' }}>
-        {L.s_danger}
-      </div>
-      <div className="text-[13px] text-ink-soft mb-[18px]">
-        {_tr(
-          'Ces actions sont irréversibles et suivent un délai de grâce de 30 jours.',
-          'These actions are irreversible and follow a 30-day grace period.',
-        )}
-      </div>
-      <DangerZonePanel />
+    <div className={TWO_COLUMNS}>
+      {/* OR26-03 — the grace window an administrator sets for privileged accounts. */}
+      <MFAPolicyPanel />
+      {/* #997 — the organization's grouping window for notice e-mails. */}
+      <NoticeEmailPolicyPanel tr={tr} />
+      {/* These were switches until W0-05. Both described enforcement the server
+          really does, neither had a configuration column behind it, and turning
+          one off changed nothing — the guard went on refusing. Stated as policy
+          instead of offered as a choice the product cannot honour. */}
+      <Card className="xl:col-span-2" style={{ padding: '20px 22px' }}>
+        <Title>{tr('Règles appliquées', 'Enforced policy')}</Title>
+        <div className="text-[12.5px] text-ink-soft mb-1 leading-relaxed">
+          {tr(
+            'Ces règles sont appliquées par le serveur pour toutes les organisations et ne sont pas configurables.',
+            'These rules are enforced by the server for every organisation and are not configurable.',
+          )}
+        </div>
+        <EnforcedPolicyRow
+          tr={tr}
+          label={tr('Preuve obligatoire', 'Evidence required')}
+          sub={tr(
+            'Un contrôle ne peut pas passer à « Implémenté » sans au moins une preuve attachée.',
+            'A control cannot be marked "Implemented" without at least one piece of evidence attached.',
+          )}
+        />
+        <EnforcedPolicyRow
+          tr={tr}
+          label={tr('Recalcul automatique des scores', 'Automatic score recalculation')}
+          sub={tr(
+            'Les scores sont recalculés à chaque changement de criticité d’actif et après chaque scan.',
+            'Scores are recalculated every time the criticality of an asset changes and after every scan.',
+          )}
+        />
+        <EnforcedPolicyRow
+          tr={tr}
+          label={tr('Règles du cycle de vie', 'Lifecycle rules')}
+          sub={tr(
+            'Un risque ne peut être « Atténué » que si toutes les sous-actions sont terminées, ni « Risque résiduel accepté » sans approbation.',
+            'A risk can only reach "Mitigated" once every sub-action is complete, and "Residual accepted" only with an approval.',
+          )}
+        />
+      </Card>
     </div>
   );
 }

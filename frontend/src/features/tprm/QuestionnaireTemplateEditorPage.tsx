@@ -258,7 +258,7 @@ export function QuestionnaireTemplateEditorPage() {
               </Field>
             </Card>
 
-            <h2 className="text-[15px] font-bold text-ink mt-6 mb-2">
+            <h2 className="text-[15px] font-medium text-ink mt-6 mb-2">
               {t('vendorTemplates.editor.questions')} ({draft.questions.length})
             </h2>
             {err('questions') && (
@@ -403,7 +403,7 @@ function QuestionEditor({
     <Card className="p-4">
       <fieldset className="flex flex-col gap-3 border-0 p-0 m-0" disabled={readOnly}>
         <legend className="w-full flex items-center justify-between gap-2 mb-1">
-          <span className="text-[13.5px] font-bold text-ink">
+          <span className="text-[13.5px] font-medium text-ink">
             {t('vendorTemplates.editor.questionLabel', { position })}
           </span>
           {!readOnly && (
@@ -499,7 +499,7 @@ function QuestionEditor({
 
         {q.answerType === 'choice' && (
           <fieldset className="border-0 p-0 m-0">
-            <legend className="text-[12.5px] font-semibold text-ink-soft mb-1.5">
+            <legend className="text-[12.5px] font-medium text-ink-soft mb-1.5">
               {t('vendorTemplates.editor.options')}
             </legend>
             <p className="text-[12px] text-ink-muted mb-2">

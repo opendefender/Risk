@@ -46,6 +46,9 @@ type ResetMailerLike interface {
 	SendMFABackupCodesPurged(ctx context.Context, to, fullName, locale string) error
 	SendMFABackupCodesRegenerated(ctx context.Context, to, fullName, locale string) error
 	SendDuplicateSignup(ctx context.Context, to, fullName, signInURL, resetURL, locale string) error
+	SendEmailChangeLink(ctx context.Context, to, fullName, link, locale string) error
+	SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error
+	SendEmailChanged(ctx context.Context, to, fullName, maskedNewEmail, locale string) error
 }
 
 // NewAsync wraps a mailer so every send returns immediately.
@@ -62,6 +65,30 @@ func (a *Async) SendResetLink(_ context.Context, to, fullName, link, locale stri
 // SendResetConfirmation queues the confirmation notice.
 func (a *Async) SendResetConfirmation(_ context.Context, to, fullName, locale string) error {
 	a.dispatch("SendResetConfirmation", to, func(ctx context.Context) error { return a.inner.SendResetConfirmation(ctx, to, fullName, locale) })
+	return nil
+}
+
+// SendEmailChangeLink queues the confirmation link for the new address (#1916).
+func (a *Async) SendEmailChangeLink(_ context.Context, to, fullName, link, locale string) error {
+	a.dispatch("SendEmailChangeLink", to, func(ctx context.Context) error {
+		return a.inner.SendEmailChangeLink(ctx, to, fullName, link, locale)
+	})
+	return nil
+}
+
+// SendEmailChangeRequested queues the notice to the current address (#1916).
+func (a *Async) SendEmailChangeRequested(_ context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error {
+	a.dispatch("SendEmailChangeRequested", to, func(ctx context.Context) error {
+		return a.inner.SendEmailChangeRequested(ctx, to, fullName, maskedNewEmail, resetURL, locale)
+	})
+	return nil
+}
+
+// SendEmailChanged queues the notice to the old address after the change (#1916).
+func (a *Async) SendEmailChanged(_ context.Context, to, fullName, maskedNewEmail, locale string) error {
+	a.dispatch("SendEmailChanged", to, func(ctx context.Context) error {
+		return a.inner.SendEmailChanged(ctx, to, fullName, maskedNewEmail, locale)
+	})
 	return nil
 }
 

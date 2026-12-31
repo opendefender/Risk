@@ -47,15 +47,22 @@ const DOMAINS = new Set([
 export function phraseKeys(e: TimelineEvent): { verb: string; noun: string | null } {
   // Governance objects name themselves ("Budget du PRA…"): no noun before them.
   const domain = e.domain && DOMAINS.has(e.domain) && e.domain !== 'governance' ? e.domain : null;
+  // A sentence never stops at its verb: with no name to follow, say what it was.
+  const item = !domain && !e.object;
   if (e.kind === 'update' && e.changes?.some((c) => c.field === 'status')) {
     return {
       verb: 'activity.verb.status',
-      noun: domain ? `activity.nounAfterDe.${domain}` : null,
+      noun: domain ? `activity.nounAfterDe.${domain}` : item ? 'activity.nounAfterDe.item' : null,
     };
   }
   return {
     verb: VERBS.has(e.kind) ? `activity.verb.${e.kind}` : 'activity.verb.fallback',
-    noun: domain ? `activity.noun.${domain}` : null,
+    // "a créé le risque" with no name to follow would point at nothing.
+    noun: domain
+      ? `activity.${e.object ? 'noun' : 'nounUnnamed'}.${domain}`
+      : item
+        ? 'activity.noun.item'
+        : null,
   };
 }
 
@@ -89,7 +96,7 @@ export function groupByDay(events: TimelineEvent[]): { day: string; events: Time
   return out;
 }
 
-/** "Fatou Ndiaye" → "FN"; "admin@opendefender.app" → "AD". */
+/** "Fatou Ndiaye" → "FN"; "admin@openrisk.test" → "AD". */
 export function initialsOf(label: string): string {
   const base = label.includes('@') ? label.split('@')[0] : label;
   const words = base.split(/[\s._-]+/).filter(Boolean);

@@ -20,13 +20,11 @@
  *
  * SIZES     sm 380 | md 480 (default) | lg 620 | xl 780
  *
- * MOTION    Slides in from its edge on --motion-panel (--dur-panel), and back
- *           out on the slower --dur-base/--ease-in — deliberately not the
- *           same pair reversed: a panel that has just travelled the width of
- *           the viewport reads as yanked off screen on the fast timing a
- *           small dialog exits on. Slide is the right verb here precisely
- *           because it says where the thing came from and where it will go
- *           back to — the continuity a modal's fade cannot express.
+ * MOTION    Slides from its edge on the damped spring of a dialog
+ *           (--ease-window over --dur-window) and back on --ease-window-back
+ *           over --dur-panel: it starts from rest both ways, so it reads as a
+ *           sheet being moved and not as one being thrown (#1948). A slide says
+ *           where the panel came from and where it goes back to.
  *
  *           Same mount/exit contract as Modal (#751 phase 5): `open` going
  *           false does not unmount the panel, it stays at
@@ -49,6 +47,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
 import { useDismissableLayer } from './useDismissableLayer';
+import { useExitGhost } from './useExitGhost';
 import { useExitTimer } from './useExitTimer';
 import { DRAWER_EXIT_MS } from './overlayMotion';
 import { Button } from './Button';
@@ -74,6 +73,8 @@ export interface DrawerProps {
   actions?: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
+  /** False while work is running: only the close button closes then. */
+  dismissable?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -88,14 +89,16 @@ export function Drawer({
   actions,
   footer,
   closeLabel = 'Close',
+  dismissable = true,
   className,
   children,
 }: DrawerProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const subtitleId = subtitle ? `${titleId}-sub` : undefined;
 
-  useDismissableLayer(panelRef, { open, onClose });
+  useDismissableLayer(panelRef, { open, onClose, closeOnEscape: dismissable });
 
   // Same contract as Modal: stays mounted through its exit, `data-state`
   // drives the CSS, closing is synchronous and opening is deferred a frame —
@@ -109,10 +112,13 @@ export function Drawer({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
+  useExitGhost(rootRef, open);
+
   if (!mounted) return null;
 
   return createPortal(
     <div
+      ref={rootRef}
       className={cn(
         'or-scrim fixed inset-0 z-drawer flex',
         side === 'right' ? 'justify-end' : 'justify-start',
@@ -120,11 +126,9 @@ export function Drawer({
       data-state={state}
       style={{
         background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
-        WebkitBackdropFilter: 'blur(var(--overlay-blur))',
       }}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (dismissable && event.target === event.currentTarget) onClose();
       }}
     >
       <div
@@ -144,9 +148,14 @@ export function Drawer({
           className,
         )}
       >
-        <header className="flex items-start gap-3 border-b border-subtle px-5 py-4">
+        <header
+          className={cn(
+            'flex gap-3 border-b border-subtle px-5 py-4',
+            subtitle ? 'items-start' : 'items-center',
+          )}
+        >
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-md font-semibold text-fg-primary">
+            <h2 id={titleId} className="disp truncate text-lg leading-7 font-title text-fg-primary">
               {title}
             </h2>
             {subtitle && (

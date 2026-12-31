@@ -116,7 +116,7 @@ export function FinancialDashboard() {
           </BlockEmpty>
           <Link
             to="/risks"
-            className="text-[12.5px] font-semibold text-accent-strong hover:underline"
+            className="text-[12.5px] font-medium text-accent-strong hover:underline"
           >
             {t('financial.unquantifiedCta')}
           </Link>
@@ -189,13 +189,11 @@ function KpiTiles({ data }: { data: FinancialSummary | undefined }) {
     <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 mb-4">
       {tiles.map((k) => (
         <Panel key={k.key} testId={`fin-kpi-${k.key}`} className="px-[18px] py-4">
-          <div className="text-[10.5px] tracking-[0.06em] uppercase font-semibold text-ink-muted">
-            {k.label}
-          </div>
+          <div className="text-[11px] font-medium text-ink-muted">{k.label}</div>
           {data ? (
             <>
               <div
-                className="mono text-[30px] font-semibold tracking-[-0.02em] mt-2 leading-tight"
+                className="tabular-nums text-[30px] font-medium tracking-[-0.02em] mt-2 leading-tight"
                 style={{ color: k.color }}
                 data-testid={`fin-kpi-${k.key}-value`}
               >
@@ -224,13 +222,11 @@ function ExposureTable({
   const { t, locale } = useI18n();
   const rows = (data?.top_risks ?? []).filter((r) => r.ale.xaf > 0);
   const m = (xaf: number) => millions(toDisplay(xaf, data?.fx_rate_xaf), locale);
-  const th = 'h-[34px] font-semibold border-b border-border-subtle';
+  const th = 'h-[34px] font-medium border-b border-border-subtle';
   return (
     <Panel testId="fin-exposure" className={`overflow-hidden ${className}`}>
       <div className="px-5 pt-4 pb-2.5">
-        <h2 className="m-0 text-[13.5px] font-semibold text-ink">
-          {t('financial.exposure.title')}
-        </h2>
+        <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('financial.exposure.title')}</h2>
       </div>
       {!data ? (
         <div className="px-5 pb-4">
@@ -243,7 +239,7 @@ function ExposureTable({
       ) : (
         <table className="w-full border-collapse text-[13px] table-fixed">
           <thead>
-            <tr className="text-left text-ink-muted text-[10.5px] tracking-[0.06em] uppercase">
+            <tr className="text-left text-ink-muted text-[11px]">
               <th className={`${th} px-5`}>{t('financial.exposure.risk')}</th>
               <th className={`${th} px-2 text-right w-[84px]`}>
                 {t('financial.exposure.inherent')}
@@ -278,12 +274,12 @@ function ExposureTable({
                     </Link>
                   </td>
                   <td
-                    className="px-2 text-right mono font-semibold"
+                    className="px-2 text-right tabular-nums font-medium"
                     style={{ color: critical ? 'var(--danger-text)' : 'var(--fg-primary)' }}
                   >
                     {m(r.ale.xaf)}
                   </td>
-                  <td className="px-2 text-right mono text-ink-soft">{m(after)}</td>
+                  <td className="px-2 text-right tabular-nums text-ink-soft">{m(after)}</td>
                   <td className="pl-3 pr-5">
                     <span className="flex items-center gap-2">
                       <span
@@ -295,7 +291,7 @@ function ExposureTable({
                           style={{ width: `${share * 100}%`, background: 'var(--chart-3)' }}
                         />
                       </span>
-                      <span className="mono text-[11.5px] text-ink-muted w-9 text-right">
+                      <span className="tabular-nums text-[11.5px] text-ink-muted w-9 text-right">
                         {share > 0 ? `−${Math.round(share * 100)}%` : '—'}
                       </span>
                     </span>
@@ -325,7 +321,7 @@ function PaybackList({
   return (
     <Panel testId="fin-payback" className={`overflow-hidden ${className}`}>
       <div className="px-5 pt-4 pb-2.5">
-        <h2 className="m-0 text-[13.5px] font-semibold text-ink">{t('financial.payback.title')}</h2>
+        <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('financial.payback.title')}</h2>
         <p className="m-0 mt-0.5 text-[12px] text-ink-muted">{t('financial.payback.sub')}</p>
       </div>
       {!data ? (
@@ -351,7 +347,10 @@ function PaybackList({
                 {t('financial.payback.row', { cost: m(r.cost.xaf), reduction: m(r.reduction.xaf) })}
               </span>
             </span>
-            <span className="mono font-semibold" style={{ color: paybackTone(r.payback_months) }}>
+            <span
+              className="tabular-nums font-medium"
+              style={{ color: paybackTone(r.payback_months) }}
+            >
               {t('financial.payback.months', {
                 n: formatNumber(locale, Math.round(r.payback_months)),
               })}

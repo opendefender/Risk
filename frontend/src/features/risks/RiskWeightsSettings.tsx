@@ -7,6 +7,7 @@
 // multifactor smart-risk model (spec §8). Weights are relative; the panel shows
 // the live-normalised effective share of each factor. Read-only for non-admins.
 
+import { useI18n } from '../../hooks/useI18n';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -49,7 +50,7 @@ const FACTOR_META: Record<FactorKey, { label: [string, string]; hint: [string, s
   },
   threat_intel: {
     label: ['Menaces actives (CTI)', 'Active threats (CTI)'],
-    hint: ['Corrélation Threat Intelligence temps réel', 'Real-time threat intel correlation'],
+    hint: ['Menaces actives connues', 'Known active threats'],
   },
 };
 
@@ -67,6 +68,7 @@ const DEFAULT_WEIGHTS: FactorWeightsInput = {
 
 export function RiskWeightsSettings() {
   const lang = useUIStore((s) => s.lang);
+  const { fmt } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
   const isAdmin = useAuthStore((s) => s.hasRole('admin'));
@@ -223,7 +225,7 @@ export function RiskWeightsSettings() {
               <div key={k}>
                 <div className="flex items-baseline justify-between mb-1.5">
                   <div>
-                    <span className="text-[13.5px] font-semibold text-ink">
+                    <span className="text-[13.5px] font-medium text-ink">
                       {meta.label[lang === 'fr' ? 0 : 1]}
                     </span>
                     <span className="text-[11.5px] text-ink-muted ml-2">
@@ -231,7 +233,7 @@ export function RiskWeightsSettings() {
                     </span>
                   </div>
                   <span className="mono text-[12.5px] text-ink-soft shrink-0">
-                    {(w[k] || 0).toFixed(2)}
+                    {fmt.fixed(w[k] || 0, 2)}
                     <span className="text-ink-muted"> · {Math.round(share * 100)}%</span>
                   </span>
                 </div>

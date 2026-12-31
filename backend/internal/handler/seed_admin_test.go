@@ -20,13 +20,18 @@ import (
 
 	"github.com/opendefender/openrisk/internal/auth"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/setuptoken"
 	"github.com/opendefender/openrisk/internal/testsupport/sqliteschema"
 	"github.com/opendefender/openrisk/internal/testsupport/testdb"
 )
 
-// Regression tests for #485: the first boot used to seed admin@opendefender.app
+// Regression tests for #485: the first boot used to seed an administrator under a fixed address
 // with "admin123" whenever INITIAL_ADMIN_PASSWORD was unset and APP_ENV was not
 // "production", which the Helm chart never set.
+
+// testAdminEmail is the address the tests configure through INITIAL_ADMIN_EMAIL.
+// .test is reserved (RFC 2606).
+const testAdminEmail = "admin@openrisk.test"
 
 func newSeedDB(t *testing.T) *gorm.DB {
 	t.Helper()
@@ -77,6 +82,7 @@ func TestSeedInitialAdmin_Success_GeneratesPasswordFile(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "secrets", "initial_admin_password")
 
 	seeded, err := seedInitialAdmin(db, hasher, envOf(map[string]string{
+		"INITIAL_ADMIN_EMAIL":         testAdminEmail,
 		"INITIAL_ADMIN_PASSWORD_FILE": file,
 	}))
 	require.NoError(t, err)
@@ -91,7 +97,7 @@ func TestSeedInitialAdmin_Success_GeneratesPasswordFile(t *testing.T) {
 	assert.Len(t, password, generatedPasswordLength)
 
 	var admin domain.User
-	require.NoError(t, db.Where("email = ?", InitialAdminEmail).First(&admin).Error)
+	require.NoError(t, db.Where("email = ?", testAdminEmail).First(&admin).Error)
 	assert.True(t, hasher.Verify(admin.Password, password), "the file must hold the password the account was created with")
 	assert.False(t, hasher.Verify(admin.Password, retiredDefaultAdminPassword))
 	assert.True(t, admin.IsActive)
@@ -114,6 +120,7 @@ func TestSeedInitialAdmin_UsesProvidedPassword(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "initial_admin_password")
 
 	seeded, err := seedInitialAdmin(db, hasher, envOf(map[string]string{
+		"INITIAL_ADMIN_EMAIL":         testAdminEmail,
 		"INITIAL_ADMIN_PASSWORD":      "Operator-Chose-This-9",
 		"INITIAL_ADMIN_PASSWORD_FILE": file,
 	}))
@@ -123,7 +130,7 @@ func TestSeedInitialAdmin_UsesProvidedPassword(t *testing.T) {
 	assert.NoFileExists(t, file, "a supplied password is never copied to disk")
 
 	var admin domain.User
-	require.NoError(t, db.Where("email = ?", InitialAdminEmail).First(&admin).Error)
+	require.NoError(t, db.Where("email = ?", testAdminEmail).First(&admin).Error)
 	assert.True(t, hasher.Verify(admin.Password, "Operator-Chose-This-9"))
 }
 
@@ -133,6 +140,7 @@ func TestSeedInitialAdmin_SkipsWhenUsersExist(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "initial_admin_password")
 
 	seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{
+		"INITIAL_ADMIN_EMAIL":         testAdminEmail,
 		"INITIAL_ADMIN_PASSWORD_FILE": file,
 	}))
 	require.NoError(t, err)
@@ -140,7 +148,7 @@ func TestSeedInitialAdmin_SkipsWhenUsersExist(t *testing.T) {
 	assert.NoFileExists(t, file)
 
 	var count int64
-	require.NoError(t, db.Model(&domain.User{}).Where("email = ?", InitialAdminEmail).Count(&count).Error)
+	require.NoError(t, db.Model(&domain.User{}).Where("email = ?", testAdminEmail).Count(&count).Error)
 	assert.Zero(t, count)
 }
 
@@ -151,6 +159,7 @@ func TestSeedInitialAdmin_RefusesWhenPasswordFileIsUnwritable(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, []byte("x"), 0o600))
 
 	seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{
+		"INITIAL_ADMIN_EMAIL":         testAdminEmail,
 		"INITIAL_ADMIN_PASSWORD_FILE": filepath.Join(blocker, "initial_admin_password"),
 	}))
 	require.Error(t, err)
@@ -171,6 +180,7 @@ func TestSeedInitialAdmin_RollsBackAndRemovesFileOnFailure(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "initial_admin_password")
 
 	seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{
+		"INITIAL_ADMIN_EMAIL":         testAdminEmail,
 		"INITIAL_ADMIN_PASSWORD_FILE": file,
 	}))
 	require.Error(t, err)
@@ -194,31 +204,33 @@ func TestAdminOnRetiredDefaultPassword(t *testing.T) {
 		require.NoError(t, db.Create(&domain.User{ID: uuid.New(), Email: email, Username: "admin", Password: hash}).Error)
 	}
 
-	t.Run("flags an administrator still on the old default", func(t *testing.T) {
+	t.Run("flags the configured administrator still on the old default", func(t *testing.T) {
 		db := newSeedDB(t)
-		seedAdmin(t, db, InitialAdminEmail, retiredDefaultAdminPassword)
-		email, exposed := adminOnRetiredDefaultPassword(db, hasher)
-		assert.True(t, exposed)
-		assert.Equal(t, InitialAdminEmail, email)
+		seedAdmin(t, db, testAdminEmail, retiredDefaultAdminPassword)
+		email, exposed := adminOnRetiredDefaultPassword(db, hasher, envOf(map[string]string{"INITIAL_ADMIN_EMAIL": " Admin@OpenRisk.test "}))
+		assert.True(t, exposed, "the configured address is checked too, normalised")
+		assert.Equal(t, testAdminEmail, email)
 	})
 
-	t.Run("flags an administrator seeded under the legacy address", func(t *testing.T) {
-		db := newSeedDB(t)
-		seedAdmin(t, db, legacyInitialAdminEmail, retiredDefaultAdminPassword)
-		email, exposed := adminOnRetiredDefaultPassword(db, hasher)
-		assert.True(t, exposed, "a database seeded before the domain move must still raise the warning")
-		assert.Equal(t, legacyInitialAdminEmail, email)
+	t.Run("flags an administrator seeded under the legacy addresses", func(t *testing.T) {
+		for _, legacy := range []string{legacyAdminEmailIO, legacyAdminEmailApp} {
+			db := newSeedDB(t)
+			seedAdmin(t, db, legacy, retiredDefaultAdminPassword)
+			email, exposed := adminOnRetiredDefaultPassword(db, hasher, envOf(nil))
+			assert.True(t, exposed, "a database seeded before #1917 must still raise the warning (%s)", legacy)
+			assert.Equal(t, legacy, email)
+		}
 	})
 
 	t.Run("stays quiet once the password was changed", func(t *testing.T) {
 		db := newSeedDB(t)
-		seedAdmin(t, db, InitialAdminEmail, "Something-Else-Entirely-4")
-		_, exposed := adminOnRetiredDefaultPassword(db, hasher)
+		seedAdmin(t, db, testAdminEmail, "Something-Else-Entirely-4")
+		_, exposed := adminOnRetiredDefaultPassword(db, hasher, envOf(map[string]string{"INITIAL_ADMIN_EMAIL": testAdminEmail}))
 		assert.False(t, exposed)
 	})
 
 	t.Run("stays quiet when there is no initial administrator", func(t *testing.T) {
-		_, exposed := adminOnRetiredDefaultPassword(newSeedDB(t), hasher)
+		_, exposed := adminOnRetiredDefaultPassword(newSeedDB(t), hasher, envOf(nil))
 		assert.False(t, exposed)
 	})
 }
@@ -251,4 +263,112 @@ func TestWriteSecretFile_TightensAStaleFile(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary file may be left next to the secret")
+}
+
+// --- #1917: no default administrator address ---------------------------------
+
+func TestSeedInitialAdmin_Success_UsesConfiguredIdentity(t *testing.T) {
+	db := newSeedDB(t)
+	seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{
+		"INITIAL_ADMIN_EMAIL":    "  Owner@Acme-Corp.TEST ",
+		"INITIAL_ADMIN_PASSWORD": "Operator-Chose-This-9",
+		"INITIAL_ADMIN_NAME":     "Awa Diop",
+		"INITIAL_ADMIN_ORG":      "Acme Corp",
+	}))
+	require.NoError(t, err)
+	require.NotNil(t, seeded)
+	assert.Equal(t, "owner@acme-corp.test", seeded.Email)
+
+	var admin domain.User
+	require.NoError(t, db.Where("email = ?", "owner@acme-corp.test").First(&admin).Error)
+	assert.Equal(t, "Awa Diop", admin.FullName)
+	require.NotNil(t, admin.DefaultOrgID)
+	var org domain.Organization
+	require.NoError(t, db.First(&org, "id = ?", *admin.DefaultOrgID).Error)
+	assert.Equal(t, "Acme Corp", org.Name)
+	assert.Equal(t, "acme-corp", org.Slug)
+}
+
+func TestSeedInitialAdmin_NoEmail_CreatesNoAccountAndWritesSetupToken(t *testing.T) {
+	db := newSeedDB(t)
+	tokenFile := filepath.Join(t.TempDir(), "secrets", "setup_token")
+	neverWritten := filepath.Join(t.TempDir(), "never")
+	env := envOf(map[string]string{
+		"SETUP_TOKEN_FILE":            tokenFile,
+		"INITIAL_ADMIN_PASSWORD":      "Operator-Chose-This-9",
+		"INITIAL_ADMIN_PASSWORD_FILE": neverWritten,
+	})
+
+	seeded, err := seedInitialAdmin(db, fastHasher(), env)
+	require.NoError(t, err)
+	require.NotNil(t, seeded)
+	assert.Equal(t, tokenFile, seeded.SetupTokenFile)
+	assert.False(t, seeded.SetupTokenReused)
+	assert.Equal(t, uuid.Nil, seeded.UserID)
+
+	var users int64
+	require.NoError(t, db.Model(&domain.User{}).Count(&users).Error)
+	assert.Zero(t, users, "no account may be created under an address the operator did not supply")
+	assert.NoFileExists(t, neverWritten)
+
+	info, err := os.Stat(tokenFile)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	first := readSecret(t, tokenFile)
+	assert.GreaterOrEqual(t, len(first), 43, "at least 256 bits, base64url")
+
+	// A restart (or a second replica on the same volume) keeps the token.
+	again, err := seedInitialAdmin(db, fastHasher(), env)
+	require.NoError(t, err)
+	require.NotNil(t, again)
+	assert.True(t, again.SetupTokenReused)
+	assert.Equal(t, first, readSecret(t, tokenFile))
+}
+
+func TestSeedInitialAdmin_NoEmail_RefusesWhenTokenFileIsUnwritable(t *testing.T) {
+	db := newSeedDB(t)
+	blocker := filepath.Join(t.TempDir(), "not-a-directory")
+	require.NoError(t, os.WriteFile(blocker, []byte("x"), 0o600))
+
+	seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{
+		"SETUP_TOKEN_FILE": filepath.Join(blocker, "setup_token"),
+	}))
+	require.Error(t, err)
+	assert.Nil(t, seeded)
+	var writeErr *setuptoken.WriteError
+	assert.ErrorAs(t, err, &writeErr, "this is the failure SeedAdminUser turns into a fatal boot error")
+	assert.Contains(t, err.Error(), "INITIAL_ADMIN_EMAIL")
+}
+
+func TestSeedInitialAdmin_InvalidEmailRefusesToBoot(t *testing.T) {
+	for _, bad := range []string{"not-an-address", "Awa <awa@acme.test>", "awa@localhost", "a b@acme.test"} {
+		db := newSeedDB(t)
+		pwFile := filepath.Join(t.TempDir(), "pw")
+		seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{
+			"INITIAL_ADMIN_EMAIL":         bad,
+			"INITIAL_ADMIN_PASSWORD_FILE": pwFile,
+		}))
+		require.Error(t, err, bad)
+		assert.Nil(t, seeded)
+		var refusal *bootRefusal
+		assert.ErrorAs(t, err, &refusal, bad)
+		assert.Contains(t, err.Error(), "INITIAL_ADMIN_EMAIL")
+		assert.NoFileExists(t, pwFile)
+		var users int64
+		require.NoError(t, db.Model(&domain.User{}).Count(&users).Error)
+		assert.Zero(t, users)
+	}
+}
+
+func TestSeedInitialAdmin_UsersExist_RemovesStaleSetupToken(t *testing.T) {
+	db := newSeedDB(t)
+	require.NoError(t, db.Create(&domain.User{ID: uuid.New(), Email: "someone@example.test", Username: "someone"}).Error)
+	tokenFile := filepath.Join(t.TempDir(), "setup_token")
+	_, err := setuptoken.New(tokenFile).Ensure()
+	require.NoError(t, err)
+
+	seeded, err := seedInitialAdmin(db, fastHasher(), envOf(map[string]string{"SETUP_TOKEN_FILE": tokenFile}))
+	require.NoError(t, err)
+	assert.Nil(t, seeded)
+	assert.NoFileExists(t, tokenFile, "a token for an install that is already set up must not linger")
 }
