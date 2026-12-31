@@ -41,11 +41,11 @@ const MARKS: CoachMark[] = [
     placement: 'right',
     fr: {
       title: 'Commencez ici',
-      body: "Ajoutez un risque : son score et son exposition financière sont calculés immédiatement. C'est le cœur d'OpenDefender Risk.",
+      body: 'Ajoutez un risque : son score et son exposition financière sont calculés immédiatement.',
     },
     en: {
       title: 'Start here',
-      body: 'Add a risk: its score and financial exposure are computed immediately. This is the heart of OpenDefender Risk.',
+      body: 'Add a risk: its score and financial exposure are computed immediately.',
     },
   },
   {
@@ -53,11 +53,11 @@ const MARKS: CoachMark[] = [
     placement: 'bottom',
     fr: {
       title: 'Tout retrouver',
-      body: 'Risques, actifs, vulnérabilités, contrôles, CVE — une seule recherche. Raccourci : ⌘K (ou « / »).',
+      body: 'Une seule recherche pour les risques, actifs, vulnérabilités, contrôles et CVE. Raccourci : ⌘K (ou « / »).',
     },
     en: {
       title: 'Find anything',
-      body: 'Risks, assets, vulnerabilities, controls, CVEs — one search. Shortcut: ⌘K (or “/”).',
+      body: 'One search for risks, assets, vulnerabilities, controls and CVEs. Shortcut: ⌘K (or "/").',
     },
   },
   {

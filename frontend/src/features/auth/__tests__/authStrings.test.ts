@@ -199,8 +199,8 @@ describe('quote attributions (#1868)', () => {
 
   it('attributes Linus’s law in English on the English screen', () => {
     const linus = QUOTES.find((q) => /Raymond/.test(q.author));
-    expect(linus?.author).toBe('Loi de Linus — Eric S. Raymond');
-    expect(linus?.authorEn).toBe('Linus’s law — Eric S. Raymond');
+    expect(linus?.author).toBe('Loi de Linus (Eric S. Raymond)');
+    expect(linus?.authorEn).toBe('Linus’s law (Eric S. Raymond)');
   });
 
   it('has distinct sign-up and sign-in busy labels in both languages', () => {

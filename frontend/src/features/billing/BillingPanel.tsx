@@ -43,7 +43,7 @@ const PLAN_HIGHLIGHTS: Record<PlanKey, string[]> = {
     '2 utilisateurs · 30 risques',
     '1 référentiel actif',
     '2 règles d’automatisation · 4 scans/mois',
-    'Score, tableau exécutif, ALE',
+    'Score, tableau exécutif, perte annuelle (ALE)',
     'Support communauté',
   ],
   pro: [
@@ -56,13 +56,13 @@ const PLAN_HIGHLIGHTS: Record<PlanKey, string[]> = {
   business: [
     '50 utilisateurs · risques illimités',
     '10 référentiels actifs',
-    'CTI · Fournisseurs (TPRM)',
+    'Veille des menaces (CTI) · Fournisseurs (TPRM)',
     'SLA 99,5 %',
     'Support prioritaire',
   ],
   enterprise: [
     'Utilisateurs illimités',
-    'Multi-organisation · On-premise',
+    'Plusieurs organisations · Sur vos serveurs',
     'SLA 99,9 %',
     'Support dédié',
   ],
@@ -125,7 +125,7 @@ export function BillingPanel() {
       // is configured, otherwise start the trial as a graceful fallback.
       if (!sub) {
         await startTrial.mutateAsync({ plan, region });
-        toast.success(`Essai ${PLAN_LABEL[plan]} de ${ent.trial_days} jours activé — sans carte.`);
+        toast.success(`Essai ${PLAN_LABEL[plan]} de ${ent.trial_days} jours activé, sans carte.`);
         return;
       }
       if (providers.length > 0) {
@@ -143,7 +143,7 @@ export function BillingPanel() {
       toast.error(
         plan === 'free' && status === 400
           ? 'Aucun abonnement à résilier.'
-          : 'Action impossible pour le moment.',
+          : 'Le changement de plan n’a pas abouti. Réessayez plus tard.',
       );
     } finally {
       setBusyPlan(null);
@@ -190,7 +190,7 @@ export function BillingPanel() {
                     await cancel.mutateAsync();
                     toast.success('Résiliation enregistrée.');
                   } catch {
-                    toast.error('Résiliation impossible.');
+                    toast.error('La résiliation n’a pas pu être enregistrée. Réessayez.');
                   }
                 }}
                 className="h-9 px-4 rounded-full text-[13px] font-medium"
@@ -202,8 +202,8 @@ export function BillingPanel() {
         </div>
         {providers.length === 0 && (
           <div className="mt-3 text-[12.5px] text-ink-soft">
-            Aucun moyen de paiement n'est configuré sur cette instance — les plans payants
-            s'activent en essai gratuit ou via l'équipe OpenDefender Risk.
+            Aucun moyen de paiement n'est configuré sur cette instance. Les plans payants s'activent
+            en essai gratuit ou via l'équipe OpenDefender Risk.
           </div>
         )}
       </div>

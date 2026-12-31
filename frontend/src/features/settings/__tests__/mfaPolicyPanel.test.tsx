@@ -89,7 +89,7 @@ describe('MFAPolicyPanel', () => {
     await screen.findByRole('spinbutton');
     // By the names people know, never the codes.
     expect(document.body.textContent).toMatch(/Admin\w*, (Owner|Propriétaire), (RSSI|CISO)/i);
-    expect(document.body.textContent).toMatch(/recommendation|recommandation/i);
+    expect(document.body.textContent).toMatch(/recommended|recommandé/i);
   });
 
   it('saves a new window', async () => {

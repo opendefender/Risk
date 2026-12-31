@@ -110,7 +110,7 @@ export function PreferencesSync() {
             toast.error(
               tRef.current(
                 'common.themeNotSaved',
-                'Theme not saved to your profile: it was restored.',
+                'Your theme could not be saved to your profile, so the previous one is back.',
               ),
             );
           },

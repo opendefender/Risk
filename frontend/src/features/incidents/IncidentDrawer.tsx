@@ -13,11 +13,11 @@ import { ClipboardList, Clock, Loader2, MessagesSquare, Save, Trash2 } from 'luc
 import { SkeletonRows } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
-import { useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
+import { useIncident, useIncidents, useIncidentTimeline, usePostMortem } from './useIncidents';
 import { PersonInput } from '../../shared/people/PersonInput';
-import { apiErrorMessage } from '../../lib/apiError';
 import { IncidentProvenance } from './IncidentProvenance';
 import { IncidentLinksSection } from './IncidentLinksSection';
+import { SeverityDowngradeSection } from './SeverityDowngradeSection';
 import {
   SEV,
   STATUS,
@@ -27,6 +27,9 @@ import {
   statusMeta,
   reporterLabel,
   timelineMessage,
+  severityRank,
+  incidentErrorMessage,
+  closureBlockMessage,
 } from './incidentMeta';
 import { useI18n } from '../../hooks/useI18n';
 import type {
@@ -61,7 +64,14 @@ export function IncidentDrawer({
   const openPostMortem = () => navigate(`/incidents/${incident.id}/post-mortem`);
   const [title, setTitle] = useState(incident.title);
   const [description, setDescription] = useState(incident.description ?? '');
-  const [severity, setSeverity] = useState<IncidentSeverity>(incident.severity);
+  // The row this sheet was opened from does not move when a downgrade is
+  // decided, so the severity is read from the detail (#1964).
+  const live = useIncident(incident.id).data ?? incident;
+  const [picked, setPicked] = useState<IncidentSeverity | null>(null);
+  const severity = picked ?? live.severity;
+  // An edit never lowers a severity: a lower pick opens a request instead.
+  const lowering = severityRank(severity) < severityRank(live.severity);
+  const shownSeverity = lowering ? live.severity : severity;
   const [status, setStatus] = useState<IncidentStatus>(incident.status);
   const [assignedTo, setAssignedTo] = useState(incident.assigned_to ?? '');
   const [resolution, setResolution] = useState(incident.resolution ?? '');
@@ -70,31 +80,40 @@ export function IncidentDrawer({
     () =>
       title !== incident.title ||
       description !== (incident.description ?? '') ||
-      severity !== incident.severity ||
+      shownSeverity !== live.severity ||
       status !== incident.status ||
       assignedTo !== (incident.assigned_to ?? '') ||
       resolution !== (incident.resolution ?? ''),
-    [title, description, severity, status, assignedTo, resolution, incident],
+    [title, description, shownSeverity, live, status, assignedTo, resolution, incident],
   );
 
   const save = () => {
     const input: UpdateIncidentInput = {};
     if (title !== incident.title) input.title = title;
     if (description !== (incident.description ?? '')) input.description = description;
-    if (severity !== incident.severity) input.severity = severity;
+    if (shownSeverity !== live.severity) input.severity = shownSeverity;
     if (status !== incident.status) input.status = status;
     if (assignedTo !== (incident.assigned_to ?? '')) input.assigned_to = assignedTo;
     if (resolution !== (incident.resolution ?? '')) input.resolution = resolution;
     updateIncident.mutate(
       { id: incident.id, input },
       {
-        onSuccess: () => toast.success(tr('Incident mis à jour', 'Incident updated')),
+        onSuccess: () => {
+          toast.success(tr('Incident mis à jour', 'Incident updated'));
+          if (!lowering) setPicked(null);
+        },
         // The server says why (a CRITICAL incident cannot close without a
         // published post-mortem); a bare "failed" hides the one actionable part.
         onError: (err) =>
-          toast.error(tr('Mise à jour échouée', 'Update failed'), {
-            description: apiErrorMessage(err) || undefined,
-          }),
+          toast.error(
+            tr(
+              'L’incident n’a pas pu être mis à jour. Réessayez.',
+              'The incident could not be updated. Try again.',
+            ),
+            {
+              description: incidentErrorMessage(err, t) || undefined,
+            },
+          ),
       },
     );
   };
@@ -175,15 +194,15 @@ export function IncidentDrawer({
             <span
               className="inline-flex items-center gap-1.5 text-[11px] font-medium px-[9px] py-[3px] rounded-full"
               style={{
-                color: sevMeta(severity).color,
-                background: `color-mix(in srgb,${sevMeta(severity).color} 15%,transparent)`,
+                color: sevMeta(shownSeverity).color,
+                background: `color-mix(in srgb,${sevMeta(shownSeverity).color} 15%,transparent)`,
               }}
             >
               <span
                 className="w-1.5 h-1.5 rounded-full"
-                style={{ background: sevMeta(severity).color }}
+                style={{ background: sevMeta(shownSeverity).color }}
               />
-              {tr(sevMeta(severity).fr, sevMeta(severity).en)}
+              {tr(sevMeta(shownSeverity).fr, sevMeta(shownSeverity).en)}
             </span>
             <span
               className="inline-flex items-center gap-1.5 text-[11px] font-medium px-[9px] py-[3px] rounded-full"
@@ -230,7 +249,7 @@ export function IncidentDrawer({
                       'Post-mortem publié. Ouvrir le compte rendu.',
                       'Post-mortem published. Open the record.',
                     )
-                  : (pmView.blocks_closure ?? tr('Post-mortem requis.', 'Post-mortem required.'))}
+                  : closureBlockMessage(pmView, t, lang)}
               </span>
             </button>
           )}
@@ -263,12 +282,17 @@ export function IncidentDrawer({
               <select
                 value={severity}
                 disabled={!canWrite}
-                onChange={(e) => setSeverity(e.target.value as IncidentSeverity)}
+                onChange={(e) => setPicked(e.target.value as IncidentSeverity)}
                 className={inputCls}
                 style={fieldStyle}
               >
                 {SEVERITIES.map((s) => (
-                  <option key={s} value={s}>
+                  <option
+                    key={s}
+                    value={s}
+                    // One request at a time: the pending one is decided first.
+                    disabled={!!live.downgrade_to && severityRank(s) < severityRank(live.severity)}
+                  >
                     {tr(SEV[s].fr, SEV[s].en)}
                   </option>
                 ))}
@@ -291,6 +315,13 @@ export function IncidentDrawer({
               </select>
             </label>
           </div>
+
+          <SeverityDowngradeSection
+            incident={live}
+            wanted={lowering ? severity : null}
+            canWrite={canWrite}
+            onSettled={() => setPicked(null)}
+          />
 
           <label className="flex flex-col gap-1.5">
             <span className={labelCls}>{tr('Assigné à', 'Assigned to')}</span>

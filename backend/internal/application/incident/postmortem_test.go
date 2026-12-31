@@ -538,3 +538,16 @@ func TestPostMortemConversionError_Validation(t *testing.T) {
 	res, _ := publishWithStoreError(t, domain.NewValidationError("secret-validation-detail"))
 	assertNoLeak(t, res, "secret-validation-detail", "refused as invalid")
 }
+
+// #1964: a downgrade does not lift the obligation, and the view says why.
+func TestPostMortem_RequiredByTheHighestSeverityReached(t *testing.T) {
+	svc, tenant, inc, _ := fixture(t, "medium")
+	inc.PeakSeverity = "critical"
+	view, err := svc.Get(context.Background(), tenant, inc.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !view.Required || !strings.Contains(view.BlocksClosure, "has been CRITICAL") {
+		t.Fatalf("required=%v blocks=%q", view.Required, view.BlocksClosure)
+	}
+}

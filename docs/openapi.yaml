@@ -3306,6 +3306,150 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /incidents/{id}/severity-downgrade:
+    post:
+      tags:
+        - Incidents
+      summary: Ask for a lower severity on an incident
+      description: >
+        `PUT /incidents/{id}` never lowers a severity. This records a request with
+        its reason; nothing changes until a second person approves it. The
+        highest severity the incident reached stays in `peak_severity`, and the
+        post-mortem obligation follows that one. Requires `incidents:update`.
+      operationId: requestIncidentDowngrade
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [severity, reason]
+              properties:
+                severity:
+                  type: string
+                  enum: [high, medium, low]
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      responses:
+        '200':
+          description: The incident, with `severity`, `peak_severity` and any pending downgrade
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: No reason, or a severity that is not lower than the current one
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Missing `incidents:update`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found in the caller's organisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A downgrade is already pending, or the incident changed meanwhile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /incidents/{id}/severity-downgrade/decision:
+    post:
+      tags:
+        - Incidents
+      summary: Approve, refuse or withdraw the pending downgrade
+      description: >
+        Approving lowers the severity and does not lift the post-mortem
+        obligation. The requester can never approve their own request; a `reject`
+        from the requester withdraws it. A refusal by somebody else needs a
+        comment. `severity` repeats the severity that was asked for, so a request
+        replaced in the meantime is not decided by mistake. Requires
+        `incidents:update`.
+      operationId: decideIncidentDowngrade
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, severity]
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, reject]
+                severity:
+                  type: string
+                  enum: [high, medium, low]
+                comment:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          description: The incident, with `severity`, `peak_severity` and any pending downgrade
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Nothing is pending, or a refusal without a comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Missing `incidents:update`, or approving your own request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found in the caller's organisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The pending request is not the one named, or it was just decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /risks/{id}/smart-score:
     get:
       tags:
@@ -3839,15 +3983,16 @@ paths:
   /compliance/frameworks/{frameworkId}/report:
     get:
       tags: [Compliance]
-      summary: Download an official compliance report (PDF) for a framework
+      summary: Download a compliance self-assessment report (PDF) for a framework
       description: >
-        Generates, in a single click, a print-ready PDF compliance report for the
+        Generates, in a single click, a print-ready PDF self-assessment for the
         framework: cover identity (organization, framework, date, requester), an
-        executive summary (compliance %, per-status breakdown) and a detailed,
+        executive summary (compliance %, per-status breakdown, implemented controls
+        with valid evidence) and a detailed,
         paginated controls table (reference, name, status, evidence count, source
-        citation). All data is strictly tenant-scoped — the framework is global
-        but only the requesting tenant's controls and evidence appear. Suitable
-        for COBAC/BCEAO/ISO one-click statements.
+        citation). All data is strictly tenant-scoped: the framework, its controls
+        and their evidence all belong to the requesting tenant. The report is based
+        on the organization's own declarations and is not a certification.
       operationId: generateComplianceReport
       security: [{ bearerAuth: [] }]
       parameters:
@@ -3862,7 +4007,7 @@ paths:
           schema: { type: string, enum: [fr, en], default: fr }
       responses:
         '200':
-          description: The compliance report as a PDF attachment.
+          description: The self-assessment report as a PDF attachment.
           content:
             application/pdf:
               schema: { type: string, format: binary }

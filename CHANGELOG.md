@@ -50,6 +50,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - `.env.example` names the mail variables the server reads: `SMTP_USERNAME`, `SMTP_PASSWORD`,
   `EMAIL_FROM` and `APP_BASE_URL`. `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL` were
   never read (#1869).
+- The risk drawer has five tabs instead of ten, all visible at once: Overview, Treatment,
+  Score, Context and History (#1967). Nothing was removed, and older links to a tab open
+  the section that now holds it. Assets, controls and incidents moved from Overview to
+  Context.
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).
@@ -80,6 +84,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
+- The compliance report no longer calls itself an official attestation (#1975). It is now a
+  self-assessment report, in French and in English, and says it is based on the organization's
+  own declarations and is not a certification. It also says how many of the controls declared
+  implemented have valid evidence, and what "valid" means: accepted in the register and not
+  expired, not independently checked. The report of the Reports module counted evidence on controls
+  that are not implemented; it no longer does. Reports already generated are not changed.
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
   For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT

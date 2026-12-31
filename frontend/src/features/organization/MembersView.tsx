@@ -238,7 +238,15 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
     setRole.mutate(input, {
       onSuccess: () => toast.success(tr('Rôle mis à jour', 'Role updated')),
       onError: (err) =>
-        toast.error(apiMessage(err, tr('La mise à jour a échoué.', 'The update failed.'))),
+        toast.error(
+          apiMessage(
+            err,
+            tr(
+              'Le rôle n’a pas pu être modifié. Réessayez.',
+              'The role could not be changed. Try again.',
+            ),
+          ),
+        ),
       onSettled: () => setBusyId(null),
     });
   };
@@ -263,7 +271,13 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
         onError: (err) =>
           toast.error(
             planCapErrorMessage(err, lang) ??
-              apiMessage(err, tr('Action impossible.', 'Action failed.')),
+              apiMessage(
+                err,
+                tr(
+                  'L’accès de ce membre n’a pas pu être modifié. Réessayez.',
+                  "This member's access could not be changed. Try again.",
+                ),
+              ),
           ),
         onSettled: () => setBusyId(null),
       },
@@ -276,8 +290,8 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
       <ErrorState
         title={tr('Impossible de charger les membres', 'Could not load members')}
         description={tr(
-          'Réessayez, ou contactez un administrateur si le problème persiste.',
-          'Retry, or contact an administrator if this persists.',
+          'Si le problème persiste, contactez un administrateur.',
+          'If it keeps happening, contact an administrator.',
         )}
         onRetry={() => void refetch()}
         retryLabel={tr('Réessayer', 'Retry')}
@@ -457,7 +471,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                               },
                               {
                                 value: '',
-                                label: tr('— Aucun rôle métier —', '— No business role —'),
+                                label: tr('Aucun rôle métier', 'No business role'),
                               },
                               ...(catalog?.business_roles ?? []).map((r) => ({
                                 value: r.key,
@@ -562,7 +576,7 @@ function MembersTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           confirm?.next === 'revoked'
             ? [
                 {
-                  label: tr('Désactiver — réversible', 'Deactivate — reversible'),
+                  label: tr('Désactiver (réversible)', 'Deactivate (reversible)'),
                   description: tr(
                     "L'accès est suspendu et peut être rétabli d'un clic.",
                     'Access is suspended and can be restored with one click.',
@@ -604,8 +618,8 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
       <ErrorState
         title={tr('Impossible de charger les invitations', 'Could not load invitations')}
         description={tr(
-          'Réessayez, ou contactez un administrateur si le problème persiste.',
-          'Retry, or contact an administrator if this persists.',
+          'Si le problème persiste, contactez un administrateur.',
+          'If it keeps happening, contact an administrator.',
         )}
         onRetry={() => void refetch()}
         retryLabel={tr('Réessayer', 'Retry')}
@@ -621,7 +635,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
         title={tr('Aucune invitation', 'No invitations')}
         description={tr(
           'Les invitations en attente apparaîtront ici, avec leur date d’expiration.',
-          'Outstanding invitations appear here, with their expiry.',
+          'Pending invitations appear here, with their expiry date.',
         )}
       />
     );
@@ -634,13 +648,19 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
       {
         onSuccess: (res) => {
           if (res.delivery === 'sent')
-            toast.success(tr('Invitation renvoyée', 'Invitation re-sent'));
+            toast.success(tr('Invitation renvoyée', 'Invitation resent'));
           else setRelink(res); // the link has to be relayed by hand — show it
         },
         onError: (err) =>
           toast.error(
             planCapErrorMessage(err, lang) ??
-              apiMessage(err, tr("L'envoi a échoué.", 'The send failed.')),
+              apiMessage(
+                err,
+                tr(
+                  "L'invitation n'a pas pu être renvoyée. Réessayez.",
+                  'The invitation could not be sent again. Try again.',
+                ),
+              ),
           ),
         onSettled: () => setBusyId(null),
       },
@@ -671,7 +691,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                   {tr('Expire le', 'Expires')}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  {tr('Envois', 'Sends')}
+                  {tr('Envois', 'Times sent')}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium text-right">
                   {tr('Actions', 'Actions')}
@@ -728,10 +748,10 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                             disabled={busy || !inv.can_resend}
                             title={
                               inv.can_resend
-                                ? tr("Renvoyer l'invitation", 'Re-send the invitation')
+                                ? tr("Renvoyer l'invitation", 'Resend the invitation')
                                 : tr(
-                                    'Renvoi trop fréquent — patientez un instant',
-                                    'Re-sending too often — wait a moment',
+                                    'Renvoi trop fréquent. Patientez un instant',
+                                    'Too many sends. Wait a moment',
                                   )
                             }
                             className="h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-45"
@@ -741,7 +761,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                             }}
                           >
                             <RefreshCw size={13} className={busy ? 'animate-spin' : ''} />
-                            {busy ? tr('Envoi…', 'Sending…') : tr('Renvoyer', 'Re-send')}
+                            {busy ? tr('Envoi…', 'Sending…') : tr('Renvoyer', 'Resend')}
                           </button>
                         )}
                         {canInvite && open && (
@@ -784,7 +804,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           revoking
             ? [
                 { label: tr('Rôle proposé', 'Offered role'), value: revoking.role },
-                { label: tr('Envois', 'Sends'), value: String(revoking.send_count) },
+                { label: tr('Envois', 'Times sent'), value: String(revoking.send_count) },
               ]
             : []
         }
@@ -797,7 +817,15 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
               setRevoking(null);
             },
             onError: (err) =>
-              toast.error(apiMessage(err, tr('La révocation a échoué.', 'Revocation failed.'))),
+              toast.error(
+                apiMessage(
+                  err,
+                  tr(
+                    'L’invitation n’a pas pu être révoquée : le lien peut encore fonctionner. Réessayez.',
+                    'The invitation could not be revoked, so the link may still work. Try again.',
+                  ),
+                ),
+              ),
           });
         }}
         busy={revoke.isPending}
@@ -820,8 +848,8 @@ function AccessHistory({ tr }: { tr: Tr; lang: LocaleCode }) {
       <ErrorState
         title={tr('Impossible de charger le journal', 'Could not load the history')}
         description={tr(
-          'Réessayez, ou contactez un administrateur si le problème persiste.',
-          'Retry, or contact an administrator if this persists.',
+          'Si le problème persiste, contactez un administrateur.',
+          'If it keeps happening, contact an administrator.',
         )}
         onRetry={() => void refetch()}
         retryLabel={tr('Réessayer', 'Retry')}
@@ -895,7 +923,10 @@ function inviteErrorMessage(
   tr: Tr,
   t: (key: string) => string,
 ): string {
-  const fallback = tr("L'invitation a échoué.", 'The invitation failed.');
+  const fallback = tr(
+    "L'invitation n'a pas pu être envoyée. Réessayez.",
+    'The invitation could not be sent. Try again.',
+  );
   if (apiErrorCodeSync(err) === 'EMAIL_NOT_CONFIRMED') {
     return t('verifyEmail.inviteRefused');
   }
@@ -1055,7 +1086,14 @@ function ManualLinkDialog({
     navigator.clipboard
       ?.writeText(result.accept_url)
       .then(() => toast.success(tr('Lien copié', 'Link copied')))
-      .catch(() => toast.error(tr('Copie impossible', 'Could not copy')));
+      .catch(() =>
+        toast.error(
+          tr(
+            'Le lien n’a pas pu être copié. Sélectionnez-le et copiez-le à la main.',
+            'Could not copy the link. Select it and copy it by hand.',
+          ),
+        ),
+      );
   };
 
   return (
@@ -1066,8 +1104,8 @@ function ManualLinkDialog({
         sent
           ? tr('Invitation envoyée', 'Invitation sent')
           : tr(
-              'Invitation créée — à transmettre vous-même',
-              'Invitation created — deliver it yourself',
+              'Invitation créée, à transmettre vous-même',
+              'Invitation created: deliver it yourself',
             )
       }
       subtitle={result.invitation.email}
@@ -1092,15 +1130,15 @@ function ManualLinkDialog({
                 "Le lien d'invitation a été envoyé par email. Il expire dans 7 jours et vous pouvez le révoquer à tout moment depuis l'onglet Invitations.",
                 'The invitation link was emailed. It expires in 7 days and you can revoke it at any time from the Invitations tab.',
               )
-            : tr('Le lien a été renvoyé par email.', 'The link was re-sent by email.')}
+            : tr('Le lien a été renvoyé par email.', 'The link was resent by email.')}
         </p>
       ) : (
         <>
           <p className="text-[13px] text-ink-soft leading-relaxed mb-3">
             {result.delivery_detail ||
               tr(
-                "L'email n'a pas pu partir. Transmettez ce lien à la personne concernée — il n'est affiché qu'une seule fois.",
-                'The email could not be sent. Pass this link to the person yourself — it is shown only once.',
+                "L'email n'a pas pu partir. Transmettez ce lien à la personne concernée. Il n'est affiché qu'une seule fois.",
+                'The email could not be sent. Pass this link to the person yourself. It is shown only once.',
               )}
           </p>
           {result.accept_url && (

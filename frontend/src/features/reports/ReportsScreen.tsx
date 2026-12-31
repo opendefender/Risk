@@ -56,7 +56,12 @@ export function ReportsScreen() {
       URL.revokeObjectURL(url);
       toast.success(tr('Registre exporté', 'Register exported'));
     } catch {
-      toast.error(tr('Export échoué', 'Export failed'));
+      toast.error(
+        tr(
+          'Le registre n’a pas pu être exporté. Réessayez.',
+          'The register could not be exported. Try again.',
+        ),
+      );
     }
   };
 
@@ -66,7 +71,12 @@ export function ReportsScreen() {
       const n = await exportIncidentsCsv();
       toast.success(tr(`${n} incident(s) exporté(s)`, `${n} incident(s) exported`));
     } catch {
-      toast.error(tr('Export échoué', 'Export failed'));
+      toast.error(
+        tr(
+          'Les incidents n’ont pas pu être exportés. Réessayez.',
+          'The incidents could not be exported. Try again.',
+        ),
+      );
     }
   };
 
@@ -195,8 +205,8 @@ export function ReportsScreen() {
             </div>
             <div className="text-[12.5px] text-ink-soft leading-relaxed">
               {tr(
-                'La livraison automatique par e-mail (hebdomadaire ou mensuelle) n’est pas encore disponible. En attendant, générez un rapport ci-dessus : il est produit à la demande et reste dans la bibliothèque, horodaté et signé.',
-                'Automatic delivery by e-mail (weekly or monthly) is not available yet. In the meantime, generate a report above: it is produced on demand and stays in the library, timestamped and hashed.',
+                'La livraison automatique par e-mail (hebdomadaire ou mensuelle) n’est pas encore disponible. En attendant, générez un rapport ci-dessus : il est produit à la demande et reste dans la bibliothèque, horodaté et accompagné de son empreinte.',
+                'Automatic delivery by email (weekly or monthly) is not available yet. In the meantime, generate a report above: it is produced on demand and stays in the library, timestamped and hashed.',
               )}
             </div>
             <button

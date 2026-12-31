@@ -165,7 +165,10 @@ export function EvidenceDrawer({
                         },
                         onError: () =>
                           toast.error(
-                            tr('Date refusée par le serveur', 'The server refused that date'),
+                            tr(
+                              'La validité n’a pas pu être mise à jour. Vérifiez la date, puis réessayez.',
+                              'The validity could not be updated. Check the date, then try again.',
+                            ),
                           ),
                       },
                     )

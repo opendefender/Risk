@@ -84,7 +84,16 @@ export function CreateAuditDialog({
           onCreated?.(a.id);
           onClose();
         },
-        onError: (err) => toast.error(errMsg(err, tr('Création échouée', 'Creation failed'))),
+        onError: (err) =>
+          toast.error(
+            errMsg(
+              err,
+              tr(
+                'L’audit n’a pas pu être planifié. Réessayez.',
+                'The audit could not be scheduled. Try again.',
+              ),
+            ),
+          ),
       },
     );
   };
@@ -218,7 +227,16 @@ export function CreateRemediationDialog({
           onCreated?.(p.id);
           onClose();
         },
-        onError: (err) => toast.error(errMsg(err, tr('Création échouée', 'Creation failed'))),
+        onError: (err) =>
+          toast.error(
+            errMsg(
+              err,
+              tr(
+                'Le plan n’a pas pu être créé. Réessayez.',
+                'The plan could not be created. Try again.',
+              ),
+            ),
+          ),
       },
     );
   };

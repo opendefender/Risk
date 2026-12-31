@@ -1190,6 +1190,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/incidents/{id}/severity-downgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a lower severity on an incident
+         * @description `PUT /incidents/{id}` never lowers a severity. This records a request with its reason; nothing changes until a second person approves it. The highest severity the incident reached stays in `peak_severity`, and the post-mortem obligation follows that one. Requires `incidents:update`.
+         */
+        post: operations["requestIncidentDowngrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}/severity-downgrade/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, refuse or withdraw the pending downgrade
+         * @description Approving lowers the severity and does not lift the post-mortem obligation. The requester can never approve their own request; a `reject` from the requester withdraws it. A refusal by somebody else needs a comment. `severity` repeats the severity that was asked for, so a request replaced in the meantime is not decided by mistake. Requires `incidents:update`.
+         */
+        post: operations["decideIncidentDowngrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/risks/{id}/smart-score": {
         parameters: {
             query?: never;
@@ -1453,8 +1493,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Download an official compliance report (PDF) for a framework
-         * @description Generates, in a single click, a print-ready PDF compliance report for the framework: cover identity (organization, framework, date, requester), an executive summary (compliance %, per-status breakdown) and a detailed, paginated controls table (reference, name, status, evidence count, source citation). All data is strictly tenant-scoped — the framework is global but only the requesting tenant's controls and evidence appear. Suitable for COBAC/BCEAO/ISO one-click statements.
+         * Download a compliance self-assessment report (PDF) for a framework
+         * @description Generates, in a single click, a print-ready PDF self-assessment for the framework: cover identity (organization, framework, date, requester), an executive summary (compliance %, per-status breakdown, implemented controls with valid evidence) and a detailed, paginated controls table (reference, name, status, evidence count, source citation). All data is strictly tenant-scoped: the framework, its controls and their evidence all belong to the requesting tenant. The report is based on the organization's own declarations and is not a certification.
          */
         get: operations["generateComplianceReport"];
         put?: never;
@@ -9786,6 +9826,158 @@ export interface operations {
             };
         };
     };
+    requestIncidentDowngrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    severity: "high" | "medium" | "low";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The incident, with `severity`, `peak_severity` and any pending downgrade */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description No reason, or a severity that is not lower than the current one */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing `incidents:update` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found in the caller's organisation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A downgrade is already pending, or the incident changed meanwhile */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decideIncidentDowngrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approve" | "reject";
+                    /** @enum {string} */
+                    severity: "high" | "medium" | "low";
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The incident, with `severity`, `peak_severity` and any pending downgrade */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Nothing is pending, or a refusal without a comment */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing `incidents:update`, or approving your own request */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found in the caller's organisation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The pending request is not the one named, or it was just decided */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getRiskSmartScore: {
         parameters: {
             query?: never;
@@ -10463,7 +10655,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The compliance report as a PDF attachment. */
+            /** @description The self-assessment report as a PDF attachment. */
             200: {
                 headers: {
                     [name: string]: unknown;

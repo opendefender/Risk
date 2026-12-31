@@ -859,7 +859,7 @@ function RegisterForm({
         return;
       }
 
-      toast.success(copy.registerTitle);
+      toast.success(copy.registerDone);
       navigate(landingForBusinessRole(useAuthStore.getState().user?.business_role));
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;

@@ -83,10 +83,10 @@ export function DetailPage({
       ) : error ? (
         <EmptyState
           variant="error"
-          title={tr('Chargement impossible', 'Could not load')}
+          title={tr('Cet élément n’a pas pu être chargé', 'This item could not be loaded')}
           description={tr(
-            'Réessayez, ou contactez un administrateur si le problème persiste.',
-            'Retry, or contact an administrator if the problem persists.',
+            'Si le problème persiste, contactez un administrateur.',
+            'If it keeps happening, contact an administrator.',
           )}
           primaryAction={
             <Btn label={tr('Réessayer', 'Retry')} onClick={() => window.location.reload()} />

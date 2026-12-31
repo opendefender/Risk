@@ -15,6 +15,7 @@ import { ErrorState, PermissionDenied, SkeletonRows, AuditEntry } from '../../..
 import { EmptyState } from '../../../shared/EmptyState';
 import { isEntityError } from '../entityService';
 import { formatDate, shortId } from './SummarySection';
+import { useUIStrings } from '../../../shared/uiStrings';
 import type { AuditRecord } from '../types';
 
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function AuditSection({ records, total, isLoading, error, onRetry }: Props) {
+  const L = useUIStrings();
   if (isLoading) return <SkeletonRows rows={5} />;
 
   if (error) {
@@ -39,8 +41,9 @@ export function AuditSection({ records, total, isLoading, error, onRetry }: Prop
     }
     return (
       <ErrorState
-        title="The audit trail could not be loaded"
-        description="The rest of this record is still readable."
+        title={L.ed_auditFailed}
+        description={L.ed_restReadable}
+        retryLabel={L.ed_retry}
         onRetry={onRetry}
       />
     );

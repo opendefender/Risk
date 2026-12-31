@@ -95,7 +95,15 @@ export function IncidentsScreen() {
     if (status === inc.status) return;
     updateIncident.mutate(
       { id: inc.id, input: { status } },
-      { onError: () => toast.error(tr('Mise à jour échouée', 'Update failed')) },
+      {
+        onError: () =>
+          toast.error(
+            tr(
+              'L’incident n’a pas pu être mis à jour. Réessayez.',
+              'The incident could not be updated. Try again.',
+            ),
+          ),
+      },
     );
   };
 
@@ -120,7 +128,12 @@ export function IncidentsScreen() {
       const n = await exportIncidentsCsv(statusFilter ? { status: statusFilter } : {});
       toast.success(tr(`${n} incident(s) exporté(s)`, `${n} incident(s) exported`));
     } catch {
-      toast.error(tr('Export échoué', 'Export failed'));
+      toast.error(
+        tr(
+          'Les incidents n’ont pas pu être exportés. Réessayez.',
+          'The incidents could not be exported. Try again.',
+        ),
+      );
     } finally {
       setExporting(false);
     }
@@ -466,8 +479,8 @@ export function IncidentsScreen() {
             icon={Siren}
             title={tr('Aucun incident', 'No incidents')}
             description={tr(
-              'Rien à signaler. Un incident peut être déclaré ici, ou ouvert automatiquement par une règle, un scan ou un flux de menaces — chacun porte alors un bandeau qui dit lequel.',
-              'Nothing to report. An incident can be declared here, or opened automatically by a rule, a scan or a threat feed — each one then carries a banner saying which.',
+              'Rien à signaler. Un incident peut être déclaré ici, ou ouvert automatiquement par une règle, un scan ou un flux de menaces. Chacun porte alors un bandeau qui dit lequel.',
+              'Nothing to report. An incident can be declared here, or opened automatically by a rule, a scan or a threat feed. Each one then carries a banner saying which.',
             )}
             primaryAction={
               canCreate ? (

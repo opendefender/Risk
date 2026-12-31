@@ -50,7 +50,7 @@ const FACTOR_META: Record<FactorKey, { label: [string, string]; hint: [string, s
   },
   threat_intel: {
     label: ['Menaces actives (CTI)', 'Active threats (CTI)'],
-    hint: ['Corrélation Threat Intelligence temps réel', 'Real-time threat-intel correlation'],
+    hint: ['Menaces actives connues', 'Known active threats'],
   },
 };
 
@@ -114,8 +114,12 @@ export function RiskWeightsSettings() {
       <PageFrame>
         <PageHeader title={tr('Pondération des risques', 'Risk weighting')} />
         <ErrorState
-          title={tr('Chargement impossible', 'Failed to load')}
+          title={tr(
+            'Les pondérations n’ont pas pu être chargées',
+            'The weights could not be loaded',
+          )}
           onRetry={() => refetch()}
+          retryLabel={tr('Réessayer', 'Retry')}
         />
       </PageFrame>
     );
@@ -126,7 +130,12 @@ export function RiskWeightsSettings() {
 
   const save = async () => {
     if (total <= 0) {
-      toast.error(tr('Au moins un facteur doit être > 0.', 'At least one factor must be > 0.'));
+      toast.error(
+        tr(
+          'Donnez à au moins un facteur une valeur supérieure à 0.',
+          'Set at least one factor above 0.',
+        ),
+      );
       return;
     }
     try {
@@ -135,7 +144,12 @@ export function RiskWeightsSettings() {
       setEdits(null);
       toast.success(tr('Pondérations enregistrées.', 'Weights saved.'));
     } catch {
-      toast.error(tr('Échec de l’enregistrement.', 'Failed to save.'));
+      toast.error(
+        tr(
+          'Les pondérations n’ont pas pu être enregistrées. Vos réglages restent à l’écran. Réessayez.',
+          'The weights could not be saved. Your settings are still on screen. Try again.',
+        ),
+      );
     }
   };
 
@@ -157,7 +171,7 @@ export function RiskWeightsSettings() {
             />
             {isAdmin && (
               <Btn
-                label={tr('Défauts', 'Defaults')}
+                label={tr('Par défaut', 'Defaults')}
                 icon={RotateCcw}
                 onClick={() => setEdits({ ...DEFAULT_WEIGHTS })}
               />
@@ -188,7 +202,7 @@ export function RiskWeightsSettings() {
           <p className="text-[12.5px] text-ink-soft leading-snug">
             {tr(
               'Ajustez l’importance relative de chaque facteur de la priorité (SmartScore, sur 100). Les valeurs sont relatives : le moteur les normalise, la « part effective » ci-dessous montre le poids réel appliqué. Le score P×I×C (Probabilité × Impact × Criticité, sur 30) reste inchangé.',
-              'Adjust the relative importance of each priority (SmartScore, out of 100) factor. Values are relative: the engine normalises them, the “effective share” below shows the real applied weight. The P×I×C score (Probability × Impact × Criticality, out of 30) is unchanged.',
+              'Adjust the relative importance of each factor in the priority score (SmartScore, out of 100). Values are relative: the engine normalises them, the "effective share" below shows the real applied weight. The P×I×C score (Probability × Impact × Criticality, out of 30) is unchanged.',
             )}
           </p>
         </div>
@@ -198,8 +212,8 @@ export function RiskWeightsSettings() {
         {!isAdmin && (
           <div className="mb-4 text-[12.5px] text-ink-muted">
             {tr(
-              'Lecture seule — rôle administrateur requis pour modifier.',
-              'Read-only — the administrator role is required to edit.',
+              'Lecture seule : rôle administrateur requis pour modifier.',
+              'Read-only: the administrator role is required to edit.',
             )}
           </div>
         )}
