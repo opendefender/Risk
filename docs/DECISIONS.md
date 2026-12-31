@@ -70,6 +70,7 @@ Details, decided (agent, 2026-12-31):
   the profile wins over a pick made on the sign-in page.
 - Signing out puts the device back on the browser's language. Nobody inherits the one the
   previous person used.
+  The theme stays: it belongs to the device, and a profile that names one replaces it.
 - "Follow this browser" replaces "Follow the organization" in the profile.
 - Onboarding preselects the country from the browser's time zone. No geolocation is asked,
   the region of the language is not used, and the field stays editable.
