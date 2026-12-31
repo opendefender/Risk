@@ -7,6 +7,7 @@ package domain
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -388,8 +389,8 @@ func (r *Risk) BeforeSave(tx *gorm.DB) error {
 	}
 
 	// Name and Title hold one text (#1972). Title is the one people edit, so it
-	// wins whenever the two differ; Name only fills a missing Title.
-	if r.Title != "" {
+	// wins whenever the two differ; Name only fills a missing or blank Title.
+	if strings.TrimSpace(r.Title) != "" {
 		r.Name = r.Title
 	} else {
 		r.Title = r.Name

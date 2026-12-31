@@ -18,7 +18,7 @@ import { useI18n } from '../../../hooks/useI18n';
 import { useRiskTagLabels } from '../useRiskTagLabels';
 
 const riskSchema = z.object({
-  title: z.string().min(5).max(100),
+  title: z.string().trim().min(5).max(100),
   description: z.string().min(10),
   // THE SCORE ENGINE SCALES, not 1-5. Score = Probability (0.0-1.0) x Impact
   // (0.0-10.0) x AssetCriticality. This form used to declare 1-5 for both, which

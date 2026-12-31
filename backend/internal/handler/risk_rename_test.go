@@ -80,3 +80,44 @@ func TestRenameRisk_Unauthorized(t *testing.T) {
 	assert.Equal(t, "Old title", name)
 	assert.Equal(t, "Old title", title)
 }
+
+func TestRiskTitle_BlankIsRefused(t *testing.T) {
+	h := newTenantRiskApp(t)
+	h.as(uuid.New())
+	id := h.createRisk(t, "Old title")
+
+	code, _ := h.do(t, http.MethodPatch, "/api/v1/risks/"+id, map[string]any{"title": "   "})
+	assert.Equal(t, http.StatusBadRequest, code)
+	code, _ = h.do(t, http.MethodPost, "/api/v1/risks", map[string]any{"title": "   ", "impact": 5, "probability": 0.4})
+	assert.Equal(t, http.StatusBadRequest, code)
+
+	name, title := h.storedNames(t, id)
+	assert.Equal(t, "Old title", name)
+	assert.Equal(t, "Old title", title)
+}
+
+func TestRenameRisk_TrimsTheTitle(t *testing.T) {
+	h := newTenantRiskApp(t)
+	h.as(uuid.New())
+	id := h.createRisk(t, "Old title")
+
+	code, body := h.do(t, http.MethodPatch, "/api/v1/risks/"+id, map[string]any{"title": "  New title "})
+	require.Equal(t, http.StatusOK, code, "%v", body)
+	assert.Equal(t, "New title", body["title"])
+	assert.Equal(t, "New title", body["name"])
+}
+
+// A blank title stored before the check must not wipe a usable name.
+func TestUpdateRisk_BlankStoredTitleTakesTheName(t *testing.T) {
+	h := newTenantRiskApp(t)
+	h.as(uuid.New())
+	id := h.createRisk(t, "Old title")
+	require.NoError(t, h.db.Exec(`UPDATE risks SET title = '  ' WHERE id = ?`, id).Error)
+
+	code, body := h.do(t, http.MethodPatch, "/api/v1/risks/"+id, map[string]any{"description": "changed"})
+	require.Equal(t, http.StatusOK, code, "%v", body)
+
+	name, title := h.storedNames(t, id)
+	assert.Equal(t, "Old title", name)
+	assert.Equal(t, "Old title", title)
+}
