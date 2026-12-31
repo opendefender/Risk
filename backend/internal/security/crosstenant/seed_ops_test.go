@@ -120,6 +120,39 @@ func opsSeeders() map[Kind]seeder {
 			id := h.create(p, "/api/v1/incidents/"+i[KindIncident]+"/actions", jb(map[string]any{"title": c, "description": c}))
 			return with(one(KindIncidentAction, id), KindIncident, i[KindIncident])
 		},
+		KindClosableRisk: func(h *harness, p *principal) map[Kind]string {
+			if h.cisoFor(p) == nil {
+				return nil
+			}
+			return h.closableRisk(p)
+		},
+		KindClosureRequest: func(h *harness, p *principal) map[Kind]string {
+			ciso := h.cisoFor(p)
+			if ciso == nil {
+				return nil
+			}
+			r := h.closableRisk(p)
+			if r == nil {
+				return nil
+			}
+			path := "/api/v1/risks/" + r[KindClosableRisk] + "/closure"
+			if st, b := h.do(ciso, "POST", path, jb(map[string]any{"reason": h.canary(p, KindClosureRequest)})); st < 200 || st > 299 {
+				h.t.Logf("seed: closure request as the CISO of %s answered %d %.200s", p.name, st, b)
+				return nil
+			}
+			_, b := h.do(p, "GET", path, "")
+			var view struct {
+				Request *struct {
+					ID string `json:"id"`
+				} `json:"request"`
+			}
+			if err := json.Unmarshal([]byte(b), &view); err != nil || view.Request == nil {
+				h.t.Logf("seed: no closure request to read for %s: %.200s", p.name, b)
+				return nil
+			}
+			p.learn(view.Request.ID)
+			return with(r, KindClosureRequest, view.Request.ID)
+		},
 		KindAcceptedRisk: func(h *harness, p *principal) map[Kind]string {
 			return h.acceptedRisk(p)
 		},
@@ -171,6 +204,52 @@ func (h *harness) approverFor(p *principal) *principal {
 	approvers[p] = a
 	approverMu.Unlock()
 	return a
+}
+
+var cisos = map[*principal]*principal{}
+
+// cisoFor is a member of p's tenant with the CISO profile, created and logged in
+// through the production routes: closing an untreated risk takes the owner and
+// the CISO, two people (#1965).
+func (h *harness) cisoFor(p *principal) *principal {
+	approverMu.Lock()
+	defer approverMu.Unlock()
+	if c, ok := cisos[p]; ok {
+		return c
+	}
+	n := randHex(4)
+	email := "xt-" + h.run + "-" + p.name + "-ci" + n + "@xt.example.com"
+	status, body := h.do(p, "POST", "/api/v1/users", jb(map[string]any{
+		"email": email, "username": "xtci" + n + p.name, "full_name": h.canary(p, KindClosableRisk),
+		"password": testPassword, "business_role": "rssi",
+	}))
+	if status != 201 {
+		h.t.Logf("seed: POST users (CISO) as %s answered %d %.200s", p.name, status, body)
+		return nil
+	}
+	c := &principal{name: p.name, email: email, tenantID: p.tenantID, memo: map[Kind]map[Kind]string{}, ids: map[string]struct{}{}}
+	c.userID = h.idOf(p, body)
+	h.login(c)
+	cisos[p] = c
+	return c
+}
+
+// closableRisk is a fresh identified risk owned by p.
+func (h *harness) closableRisk(p *principal) map[Kind]string {
+	r := h.seedFresh(p, KindRisk)
+	if r == nil {
+		return nil
+	}
+	id := r[KindRisk]
+	if st, b := h.do(p, "POST", "/api/v1/risks/"+id+"/transfer-owner", jb(map[string]any{"new_owner_id": p.userID})); st != 200 {
+		h.t.Logf("seed: transfer-owner as %s answered %d %.200s", p.name, st, b)
+		return nil
+	}
+	if st, b := h.do(p, "POST", "/api/v1/risks/"+id+"/transition", `{"to":"identified"}`); st != 200 {
+		h.t.Logf("seed: transition to identified as %s answered %d %.200s", p.name, st, b)
+		return nil
+	}
+	return map[Kind]string{KindClosableRisk: id, KindRisk: id}
 }
 
 // acceptedRisk walks a risk through the production lifecycle to residual_accepted
