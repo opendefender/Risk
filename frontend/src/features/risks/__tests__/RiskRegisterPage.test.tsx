@@ -1385,6 +1385,37 @@ describe('editing one risk in place (#1966)', () => {
     await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { owner_id: 'u2' }));
   });
 
+  it('goes back to what the server holds when two changes in a row are refused', async () => {
+    const refuse: (() => void)[] = [];
+    patch.mockImplementation(
+      () => new Promise((_, reject) => refuse.push(() => reject(new Error('offline')))),
+    );
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    await userEvent.click(cell);
+    await userEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    await userEvent.click(cell);
+    await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    act(() => refuse[0]());
+    await waitFor(() => expect(refuse).toHaveLength(2));
+    expect(cell).toHaveTextContent('Atténué');
+    act(() => refuse[1]());
+    await waitFor(() => expect(cell).toHaveTextContent('Ouvert'));
+  });
+
+  it('undoes to what the server held when only the first of two was refused', async () => {
+    patch.mockRejectedValueOnce(new Error('offline'));
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    fireEvent.click(cell);
+    fireEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    fireEvent.click(cell);
+    fireEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { status: 'open' }));
+  });
+
   it('undoes an owner changed from the ownership tab, and says why one was refused', async () => {
     renderPage('/risks?focus=r1&tab=ownership');
     const drawer = await screen.findByTestId('risk-drawer');

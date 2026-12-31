@@ -41,8 +41,8 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   panel. These changes offer "Undo", except a change out of accepted or closed. The open risk
   and its tab are in the address, so reload and Back keep your place. Probability and impact
   are five levels in every form.
-- Search in ⌘K, the risk register, the vulnerability list and the control search ignores
-  accents. In ⌘K and the risk register, a search that finds nothing offers to create the risk
+- Search in ⌘K, the risk register and the vulnerability list ignores accents. In ⌘K and the
+  risk register, a search that finds nothing offers to create the risk
   under that title (#1966).
 - `PATCH /risks/:id` stores `0` for probability and impact and an empty description, where it
   used to ignore them, and accepts `next_review_at`. A client that sent these values to mean

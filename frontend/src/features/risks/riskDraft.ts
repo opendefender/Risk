@@ -7,7 +7,8 @@
 //
 // Drafts belong to one person in one organization, in this browser only. They hold
 // the organization's data, so their prefix is listed in lib/sessionScope: signing out
-// or changing organization erases them.
+// or changing organization erases them. When a session
+// expires they stay until the next sign-in, which erases them too.
 
 import { z } from 'zod';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -65,8 +66,12 @@ export function loadRiskDrafts(): RiskDraft[] {
   try {
     const raw = localStorage.getItem(key());
     if (!raw) return [];
-    const parsed = z.array(draftSchema).safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : [];
+    const stored: unknown = JSON.parse(raw);
+    // One at a time: an unreadable draft must not take the others with it.
+    return (Array.isArray(stored) ? stored : []).flatMap((d) => {
+      const parsed = draftSchema.safeParse(d);
+      return parsed.success ? [parsed.data] : [];
+    });
   } catch {
     return []; // storage blocked or unreadable: there is no draft to offer
   }
