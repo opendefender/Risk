@@ -401,6 +401,24 @@ describe('members — the product never claims a delivery it did not make', () =
     expect(alert).not.toHaveTextContent(/requires a role/i);
   });
 
+  it('asks to confirm the address instead of blaming the role (#1869)', async () => {
+    vi.spyOn(organizationService, 'invite').mockRejectedValue(
+      Object.assign(new Error('403'), {
+        isAxiosError: true,
+        response: { status: 403, data: { code: 'EMAIL_NOT_CONFIRMED' } },
+      }),
+    );
+    renderMembers();
+    fireEvent.click(await screen.findByTestId('invite-member'));
+    fireEvent.change(screen.getByLabelText(/adresse email|email address/i), {
+      target: { value: 'new@acme.io' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /envoyer l'invitation|send invitation/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/confirmez d'abord|confirm your email/i);
+    expect(alert).not.toHaveTextContent(/pas le droit/i);
+  });
+
   it('shows a refused invitation in the interface language, not the server’s English', async () => {
     vi.spyOn(organizationService, 'invite').mockRejectedValue({
       response: {

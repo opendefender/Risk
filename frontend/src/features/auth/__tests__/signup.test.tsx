@@ -86,6 +86,23 @@ describe('signing up', () => {
     });
   });
 
+  it('asks for a full address when the server refuses this one (#1869)', async () => {
+    const config = { headers: new AxiosHeaders() };
+    post.mockRejectedValue(
+      new AxiosError('400', 'ERR_BAD_REQUEST', config, null, {
+        status: 400,
+        statusText: '',
+        headers: {},
+        config,
+        data: { code: 'INVALID_EMAIL', error: 'invalid email address' },
+      } as AxiosResponse),
+    );
+    renderSignup();
+    await fillAndSubmit();
+    expect(await screen.findByText(authCopy('fr').registerEmailInvalid)).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('says the account is being created, not that it is signing in (#1868)', async () => {
     post.mockReturnValue(new Promise(() => {}));
     renderSignup();

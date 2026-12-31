@@ -283,8 +283,8 @@ func confirmUserEmail(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	if err := spendVerificationTokens(tx, userID, now); err != nil {
 		return err
 	}
-	// tenant: touches only the request the sweep made for this account.
-	return tx.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
+	db := tenantguard.CrossTenant(tx, "withdraws the deletion the unconfirmed-account sweep requested for this user, by id")
+	return db.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
 		WHERE requested_by = ? AND status = ? AND reason = ? AND locked_at IS NULL`,
 		domain.DeletionCanceled, now, userID, domain.DeletionPending, domain.OrgDeletionReasonEmailUnconfirmed).Error
 }

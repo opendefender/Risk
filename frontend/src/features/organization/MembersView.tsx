@@ -38,6 +38,7 @@ import { useUIStore } from '../../store/uiStore';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useRbacCatalog } from '../rbac/useRbac';
+import { apiErrorCodeSync } from '../../lib/apiError';
 import type { LocaleCode } from '../../i18n/locales';
 import {
   useMembers,
@@ -890,6 +891,12 @@ const DEFAULT_INVITE_ROLE = 'viewer';
  */
 function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
   const fallback = tr("L'invitation a échoué.", 'The invitation failed.');
+  if (apiErrorCodeSync(err) === 'EMAIL_NOT_CONFIRMED') {
+    return tr(
+      "Confirmez d'abord votre adresse e-mail pour inviter des membres.",
+      'Confirm your email address first to invite members.',
+    );
+  }
   if (lang !== 'fr') return apiMessage(err, fallback);
   const status = (err as { response?: { status?: number } })?.response?.status;
   switch (status) {

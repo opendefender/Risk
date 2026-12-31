@@ -6,7 +6,7 @@
 import axios from 'axios';
 import { CSRF_HEADER, getAccessToken, getCsrfToken, setAccessToken } from './session';
 import { markApiFailure, markApiSuccess } from './connection';
-import { isEmailNotConfirmed } from './emailRefusal';
+import { apiErrorCode } from './apiError';
 import { hidePermissionCode } from './permissionMessage';
 import { useUIStore } from '../store/uiStore';
 
@@ -258,7 +258,7 @@ api.interceptors.response.use(
     }
     // #1869 — invitations, exports and API tokens wait for a confirmed address.
     // Screens word their own failure ("export failed"); this says why.
-    if (await isEmailNotConfirmed(error.response)) {
+    if (status === 403 && (await apiErrorCode(error)) === 'EMAIL_NOT_CONFIRMED') {
       emailNotConfirmedListeners.forEach((fn) => fn());
     }
     return Promise.reject(error);

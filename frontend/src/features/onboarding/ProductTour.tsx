@@ -163,7 +163,13 @@ export function ProductTour() {
     measure();
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
+    // A banner that arrives late (an address to confirm, #1869) pushes the
+    // header down and takes the height from <main>.
+    const main = document.querySelector('main');
+    const observer = main && 'ResizeObserver' in window ? new ResizeObserver(measure) : null;
+    if (main) observer?.observe(main);
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
