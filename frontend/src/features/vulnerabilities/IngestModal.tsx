@@ -49,11 +49,16 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
       const parsed = JSON.parse(raw);
       findings = Array.isArray(parsed) ? parsed : [parsed];
     } catch {
-      toast.error(tr('JSON invalide', 'Invalid JSON'));
+      toast.error(
+        tr(
+          'Ce texte n’est pas du JSON valide. Collez le tableau exporté par l’outil.',
+          'This is not valid JSON. Paste the array exported by the tool.',
+        ),
+      );
       return;
     }
     if (findings.length === 0) {
-      toast.error(tr('Aucun finding', 'No findings'));
+      toast.error(tr('Le tableau ne contient aucun constat.', 'The array holds no findings.'));
       return;
     }
     try {
@@ -67,7 +72,12 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
       setRaw('');
       onClose();
     } catch {
-      toast.error(tr('Échec de l’import', 'Import failed'));
+      toast.error(
+        tr(
+          'Les constats n’ont pas pu être importés. Votre texte est conservé. Réessayez.',
+          'The findings could not be imported. Your text is still here. Try again.',
+        ),
+      );
     }
   };
 
@@ -75,7 +85,7 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
     <Modal
       open
       onClose={onClose}
-      title={tr('Importer des findings', 'Import findings')}
+      title={tr('Importer des constats', 'Import findings')}
       closeLabel={tr('Fermer', 'Close')}
       footer={
         <>
@@ -119,7 +129,7 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <div className="text-[11px] font-medium text-ink-muted">
-              {tr('Findings (JSON du tableau exporté)', 'Findings (exported array JSON)')}
+              {tr('Constats (tableau JSON exporté)', 'Findings (exported JSON array)')}
             </div>
             {FORMAT_EXAMPLES[source] && (
               <button
@@ -142,8 +152,8 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
           />
           <div className="text-[11px] text-ink-muted mt-1.5">
             {tr(
-              'Collez le tableau de findings exporté par l’outil — la normalisation et la priorisation sont automatiques.',
-              'Paste the array of findings exported by the tool — normalisation and prioritisation are automatic.',
+              'Collez le tableau des constats exporté par l’outil. La normalisation et la priorisation sont automatiques.',
+              'Paste the array of findings exported by the tool. Normalisation and prioritisation are automatic.',
             )}
           </div>
         </div>

@@ -255,7 +255,14 @@ function EntityLoadError({
       );
     }
   }
-  return <ErrorState title={L.ed_loadFailed} description={L.ed_retryDesc} onRetry={onRetry} />;
+  return (
+    <ErrorState
+      title={L.ed_loadFailed}
+      description={L.ed_retryDesc}
+      retryLabel={L.ed_retry}
+      onRetry={onRetry}
+    />
+  );
 }
 
 /**

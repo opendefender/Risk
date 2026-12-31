@@ -1,4 +1,4 @@
-// #997 — Settings › Notifications › "E-mails d'avis".
+// #997 — Settings › Notifications › "E-mails de notification".
 //
 // The role gate is the real useAuthStore.hasRole, fed a signed-in user: a
 // stubbed gate is how a panel ships that nobody can use (#867). Only the HTTP

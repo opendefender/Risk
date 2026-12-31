@@ -29,6 +29,7 @@ import {
   timelineMessage,
   severityRank,
   incidentErrorMessage,
+  closureBlockMessage,
 } from './incidentMeta';
 import { useI18n } from '../../hooks/useI18n';
 import type {
@@ -104,9 +105,15 @@ export function IncidentDrawer({
         // The server says why (a CRITICAL incident cannot close without a
         // published post-mortem); a bare "failed" hides the one actionable part.
         onError: (err) =>
-          toast.error(tr('Mise à jour échouée', 'Update failed'), {
-            description: incidentErrorMessage(err, t) || undefined,
-          }),
+          toast.error(
+            tr(
+              'L’incident n’a pas pu être mis à jour. Réessayez.',
+              'The incident could not be updated. Try again.',
+            ),
+            {
+              description: incidentErrorMessage(err, t) || undefined,
+            },
+          ),
       },
     );
   };
@@ -242,7 +249,7 @@ export function IncidentDrawer({
                       'Post-mortem publié. Ouvrir le compte rendu.',
                       'Post-mortem published. Open the record.',
                     )
-                  : (pmView.blocks_closure ?? tr('Post-mortem requis.', 'Post-mortem required.'))}
+                  : closureBlockMessage(pmView, t, lang)}
               </span>
             </button>
           )}

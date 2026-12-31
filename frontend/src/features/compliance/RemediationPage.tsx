@@ -94,7 +94,8 @@ export function RemediationPage() {
       message: tr(`Plan « ${p.title} » supprimé`, `Plan "${p.title}" removed`),
       undoLabel: tr('Annuler', 'Undo'),
       onCommit: () => deleteRemediation.mutate(p.id),
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+      onError: () =>
+        toast.error(tr('Le plan n’a pas pu être supprimé.', 'The plan could not be deleted.')),
     });
 
   return (
@@ -126,7 +127,10 @@ export function RemediationPage() {
       ) : error ? (
         <Card>
           <ErrorState
-            title={tr('Chargement impossible', 'Failed to load')}
+            title={tr(
+              'Les plans de remédiation n’ont pas pu être chargés',
+              'Remediation plans could not be loaded',
+            )}
             onRetry={() => refetch()}
             retryLabel={tr('Réessayer', 'Retry')}
           />

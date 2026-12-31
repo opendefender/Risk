@@ -48,9 +48,12 @@ export function SeverityDowngradeSection({
   if (!pending && !wanted && !wasHigher) return null;
 
   const failed = (err: unknown) =>
-    toast.error(t('incidents.downgrade.failed', 'La demande n’a pas abouti'), {
-      description: incidentErrorMessage(err, t) || undefined,
-    });
+    toast.error(
+      t('incidents.downgrade.failed', 'Votre action n’a pas pu être enregistrée. Réessayez.'),
+      {
+        description: incidentErrorMessage(err, t) || undefined,
+      },
+    );
 
   const send = () => {
     if (!wanted) return;

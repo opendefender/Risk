@@ -103,7 +103,12 @@ export function MFAEnrollmentDialog({
       toast.success(tr('Clé copiée', 'Key copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error(tr('Copie impossible', 'Could not copy'));
+      toast.error(
+        tr(
+          'La clé n’a pas pu être copiée. Sélectionnez-la et copiez-la à la main.',
+          'Could not copy the key. Select it and copy it by hand.',
+        ),
+      );
     }
   };
 
@@ -134,15 +139,15 @@ export function MFAEnrollmentDialog({
         {phase === 'loading' && (
           <div className="flex items-center gap-2 text-[13px] text-ink-soft" role="status">
             <Loader2 size={16} className="animate-spin" />
-            {tr('Préparation de votre authentificateur…', 'Preparing your authenticator…')}
+            {tr('Préparation de l’activation…', 'Preparing the setup…')}
           </div>
         )}
 
         {phase === 'error' && (
           <div className="text-[13px]" style={{ color: 'var(--critical)' }} role="alert">
             {tr(
-              "Impossible de démarrer l'activation. Réessayez, ou contactez un administrateur si le problème persiste.",
-              'Could not start enrollment. Try again, or contact an administrator if this persists.',
+              "L'activation du MFA n'a pas pu démarrer. Réessayez, ou contactez un administrateur si le problème persiste.",
+              'Could not start MFA setup. Try again, or contact an administrator if this persists.',
             )}
           </div>
         )}

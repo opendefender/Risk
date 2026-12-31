@@ -135,7 +135,7 @@ describe('severity downgrade (#1964)', () => {
       expect(sent).toHaveBeenCalledWith('put', '/incidents/7', { status: 'closed' }),
     );
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Mise à jour échouée', {
+      expect(toastError).toHaveBeenCalledWith('L’incident n’a pas pu être mis à jour. Réessayez.', {
         description: expect.stringContaining('publiez son post-mortem') as string,
       }),
     );
@@ -206,6 +206,6 @@ describe('severity downgrade (#1964)', () => {
     const t = ((key: string) => key) as Parameters<typeof timelineMessage>[1];
     expect(
       timelineMessage('Severity downgrade refused from critical to low: data: leaked', t),
-    ).toBe('incidents.timeline.downgrade.refused — data: leaked');
+    ).toBe('incidents.timeline.downgrade.refused (data: leaked)');
   });
 });
