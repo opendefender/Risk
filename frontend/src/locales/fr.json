@@ -52,7 +52,7 @@
   },
   "risks": {
     "title": "Registre des Risques",
-    "description": "Gérez tous vos risques, mitigations et traitements",
+    "description": "Gérez tous vos risques et leurs plans de traitement",
     "createNew": "Créer un risque",
     "createRisk": "Créer un nouveau risque",
     "editRisk": "Modifier le risque",
@@ -93,13 +93,13 @@
     "impact": "Impact",
     "assetCriticality": "Criticité de l'asset",
     "formula": "Formule",
-    "mitigations": "Plans d'atténuation",
+    "mitigations": "Plans de traitement",
     "timeline": "Chronologie",
     "history": "Historique",
     "cti": "Informations de menace",
     "aiAdvice": "Conseils IA",
     "financial": "Analyse financière",
-    "addMitigation": "Ajouter un plan d'atténuation",
+    "addMitigation": "Ajouter un plan de traitement",
     "editMitigation": "Modifier le plan",
     "deleteMitigation": "Supprimer le plan",
     "acceptRisk": "Accepter le risque",
@@ -174,8 +174,8 @@
       "assetsHint": "La criticité des actifs liés entre dans le calcul du score.",
       "more": "Plus d’options",
       "mappingsFailed": {
-        "one": "Risque créé, mais {count} rattachement n’a pas pu être enregistré : {names}. Rattachez-le depuis « Risques non mappés ».",
-        "other": "Risque créé, mais {count} rattachements n’ont pas pu être enregistrés : {names}. Rattachez-les depuis « Risques non mappés »."
+        "one": "Risque créé, mais {count} contrôle n’a pas pu être rattaché : {names}. Ouvrez le risque et cliquez sur « Rattacher un contrôle ».",
+        "other": "Risque créé, mais {count} contrôles n’ont pas pu être rattachés : {names}. Ouvrez le risque et cliquez sur « Rattacher un contrôle »."
       },
       "errors": {
         "titleShort": "L’intitulé doit comporter au moins 4 caractères.",
@@ -186,7 +186,21 @@
       "liveScoreError": "Aperçu indisponible : le score sera calculé à l’enregistrement.",
       "liveScoreRetry": "Réessayer"
     },
-    "scoreName": "Score P×I×C"
+    "scoreName": "Score P×I×C",
+    "scoreMoved": "Score {from} → {to}",
+    "scoreMovedWhy": "Score {from} → {to} : {why}",
+    "scoreWhy": {
+      "criticalAssetLinked": "actif critique lié",
+      "assetLinked": "actif lié",
+      "assetUnlinked": "actif détaché",
+      "probabilityUp": "probabilité relevée",
+      "probabilityDown": "probabilité abaissée",
+      "impactUp": "impact relevé",
+      "impactDown": "impact abaissé"
+    },
+    "frameworksEmpty": "Aucun référentiel importé. Importez-en un depuis Conformité.",
+    "frameworksError": "Impossible de charger vos référentiels.",
+    "frameworkNotImported": "{name}, non importé"
   },
   "statuses": {
     "open": "Ouvert",
@@ -250,9 +264,9 @@
     "riskDeletedSuccess": "Risque supprimé avec succès",
     "riskAcceptedSuccess": "Risque accepté avec succès",
     "riskDuplicatedSuccess": "Risque dupliqué avec succès",
-    "mitigationAddedSuccess": "Plan d'atténuation ajouté avec succès",
-    "mitigationUpdatedSuccess": "Plan d'atténuation mis à jour avec succès",
-    "mitigationDeletedSuccess": "Plan d'atténuation supprimé avec succès",
+    "mitigationAddedSuccess": "Plan de traitement ajouté",
+    "mitigationUpdatedSuccess": "Plan de traitement mis à jour",
+    "mitigationDeletedSuccess": "Plan de traitement supprimé",
     "exportCompleted": "Export terminé"
   },
   "filters": {
@@ -277,10 +291,10 @@
     "byStatus": "Par statut"
   },
   "mitigations": {
-    "title": "Plans d'atténuation",
-    "description": "Gérez et suivez vos plans d'atténuation des risques",
+    "title": "Plans de traitement",
+    "description": "Gérez et suivez vos plans de traitement des risques",
     "createNew": "Nouveau plan",
-    "noMitigations": "Aucun plan d'atténuation",
+    "noMitigations": "Aucun plan de traitement",
     "noMitigationsDescription": "Créez votre premier plan pour commencer à gérer vos risques",
     "columns": {
       "todo": "À faire",
@@ -318,17 +332,18 @@
     "save": "Sauvegarder",
     "dragHint": "Glissez des plans ici",
     "reviewPending": "en retard",
-    "createTitle": "Créer une mitigation",
-    "createSubtitle": "Créez un plan pour atténuer un risque",
+    "createTitle": "Créer un plan de traitement",
+    "createSubtitle": "Ce que vous allez faire pour réduire un risque",
     "fieldTitle": "Titre",
     "fieldDescription": "Description",
     "fieldDeadline": "Échéance",
     "fieldPriority": "Priorité",
     "fieldRisk": "Risque à traiter",
-    "riskRequired": "Choisissez le risque que cette mitigation traite.",
-    "created": "Mitigation créée",
-    "createFailed": "La mitigation n’a pas pu être créée",
-    "risksFailed": "Les risques n’ont pas pu être chargés."
+    "riskRequired": "Choisissez le risque que ce plan traite.",
+    "created": "Plan de traitement créé",
+    "createFailed": "Le plan de traitement n’a pas pu être créé",
+    "risksFailed": "Les risques n’ont pas pu être chargés.",
+    "autoCompleted": "Une étape d’un plan de traitement a été terminée par le scanner"
   },
   "compliance": {
     "title": "Conformité",
@@ -516,7 +531,27 @@
       "criticality": "Criticité",
       "owner": "Propriétaire",
       "requiredAttribute": "Champ obligatoire",
-      "missingAttributes": "Renseignez les champs obligatoires signalés ci-dessous."
+      "missingAttributes": "Corrigez les champs signalés en rouge.",
+      "details": "Ajouter les détails (facultatif)",
+      "detailsHint": "Le nom, le type et la criticité suffisent. Le reste se complète plus tard depuis la fiche de l’actif.",
+      "noAttributes": "Cette catégorie ne déclare aucun attribut.",
+      "generalGroup": "Général",
+      "fingerprint": "Sert d’empreinte pour rattacher les vulnérabilités à cet actif",
+      "nameTooShort": "Donnez un nom d’au moins 2 caractères.",
+      "listPlaceholder": "valeur1, valeur2",
+      "invalid": {
+        "value": "Valeur non valide",
+        "email": "Adresse e-mail non valide",
+        "url": "URL non valide, par exemple https://exemple.com",
+        "ip": "Adresse IP non valide, par exemple 10.0.0.12",
+        "cidr": "Plage réseau non valide, par exemple 10.0.0.0/24",
+        "hostname": "Nom d’hôte non valide, par exemple srv-app-01",
+        "date": "Date non valide",
+        "number": "Nombre non valide",
+        "min": "Au moins {min}",
+        "max": "Au plus {max}",
+        "between": "Entre {min} et {max}"
+      }
     },
     "criticality": {
       "LOW": "Faible",
@@ -562,7 +597,7 @@
     "emptyPageTitle": "Rien sur cette page",
     "emptyPageDescription": "Ce numéro de page dépasse la fin de votre liste. Revenez à la page précédente pour voir vos éléments en attente.",
     "types": {
-      "overdue_mitigation": "Mitigation en retard",
+      "overdue_mitigation": "Plan de traitement en retard",
       "critical_risk": "Risque critique",
       "pending_approval": "Approbation en attente",
       "open_incident": "Incident ouvert",
@@ -571,7 +606,7 @@
       "unknown": "Action requise",
       "vulnerability_sla": "Échéance de vulnérabilité",
       "vendor_followup": "Relance fournisseur",
-      "mitigation_review": "Mitigation à valider",
+      "mitigation_review": "Plan de traitement à valider",
       "expired_acceptance": "Acceptation de risque expirée"
     },
     "summary": {
@@ -599,8 +634,8 @@
       "none": "Sans échéance"
     },
     "kind": {
-      "overdue_mitigation": "Mitigation",
-      "mitigation_review": "Mitigation",
+      "overdue_mitigation": "Plan de traitement",
+      "mitigation_review": "Plan de traitement",
       "critical_risk": "Risque",
       "pending_approval": "Approbation",
       "open_incident": "Incident",
@@ -629,7 +664,8 @@
       "slaDue": "SLA en cours",
       "overdue": "échéance dépassée",
       "inReview": "attend votre validation",
-      "noPlan": "aucune mitigation active",
+      "noPlan": "aucun plan de traitement en cours",
+      "planActive": "plan de traitement en cours",
       "expired": "expirée",
       "expiring": "expire bientôt",
       "unanswered": {
@@ -1432,7 +1468,7 @@
       },
       "openRisks": "Risques ouverts",
       "openRisksSub": "hors risques clos",
-      "withoutMitigation": "Sans mitigation",
+      "withoutMitigation": "Sans plan de traitement",
       "withoutMitigationSub": "à planifier",
       "inTreatment": "En traitement",
       "inTreatmentSub": "plans actifs",
@@ -1485,7 +1521,7 @@
       "audit": "Contrôles et preuves à traiter",
       "exec": "Décisions et risques à suivre",
       "link": "Centre d'actions",
-      "empty": "Rien d'urgent. Les actions apparaissent ici dès qu'une échéance approche.",
+      "empty": "Aucune action en attente pour vous. Un risque critique, une échéance ou une demande d'approbation apparaîtra ici.",
       "overdue": {
         "one": "En retard de {count} j",
         "other": "En retard de {count} j"
@@ -1667,8 +1703,8 @@
       "empty": "Aucun risque chiffré. Renseignez la perte unitaire et la fréquence d'un risque pour le voir ici."
     },
     "payback": {
-      "title": "Rentabilité des mitigations",
-      "sub": "Triées par délai de retour sur investissement",
+      "title": "Rentabilité des plans de traitement",
+      "sub": "Triés par délai de retour sur investissement",
       "row": "coût {cost} · −{reduction}/an",
       "months": "{n} mois",
       "empty": "Aucun plan de traitement chiffré. Renseignez le coût et l'efficacité attendue du traitement d'un risque pour calculer son retour."
@@ -1726,7 +1762,7 @@
       "risk": "Risques",
       "incident": "Incidents",
       "vulnerability": "Vulnérabilités",
-      "mitigation": "Mitigations",
+      "mitigation": "Traitements",
       "evidence": "Preuves",
       "compliance": "Conformité",
       "report": "Rapports"
@@ -1745,13 +1781,15 @@
       "cancel": "a annulé",
       "simulate": "a simulé",
       "status": "a changé le statut",
-      "fallback": "a agi sur"
+      "fallback": "a agi sur",
+      "link_control": "a rattaché",
+      "unlink_control": "a détaché"
     },
     "noun": {
       "risk": "le risque",
       "incident": "l'incident",
       "vulnerability": "la vulnérabilité",
-      "mitigation": "la mitigation",
+      "mitigation": "le plan de traitement",
       "evidence": "la preuve",
       "compliance": "l'élément de conformité",
       "report": "le rapport",
@@ -1762,7 +1800,7 @@
       "risk": "du risque",
       "incident": "de l'incident",
       "vulnerability": "de la vulnérabilité",
-      "mitigation": "de la mitigation",
+      "mitigation": "du plan de traitement",
       "evidence": "de la preuve",
       "compliance": "de l'élément de conformité",
       "report": "du rapport",
@@ -1781,11 +1819,19 @@
       "risk": "un risque",
       "incident": "un incident",
       "vulnerability": "une vulnérabilité",
-      "mitigation": "une mitigation",
+      "mitigation": "un plan de traitement",
       "evidence": "une preuve",
       "compliance": "un élément de conformité",
       "report": "un rapport",
       "asset": "un actif"
+    },
+    "link": {
+      "control": "le contrôle",
+      "controlUnnamed": "un contrôle",
+      "to": "au risque",
+      "from": "du risque",
+      "toUnnamed": "à un risque",
+      "fromUnnamed": "d’un risque"
     }
   },
   "inventory": {
@@ -2668,7 +2714,7 @@
       "category": "Catégorie",
       "source": "Origine",
       "unmapped": "Contrôles",
-      "unmappedOption": "Non mappés à un contrôle"
+      "unmappedOption": "Sans contrôle"
     },
     "col": {
       "id": "ID",
@@ -2730,14 +2776,14 @@
     "row": {
       "view": "Voir",
       "edit": "Modifier",
-      "mitigate": "Créer une mitigation",
+      "mitigate": "Créer un plan de traitement",
       "export": "Exporter en CSV",
       "delete": "Supprimer"
     },
     "delete": {
       "title": "Supprimer ce risque ?",
       "body": "Action irréversible. Voici ce qui sera supprimé :",
-      "impactMiti": "Plans de mitigation liés",
+      "impactMiti": "Plans de traitement liés",
       "impactHistory": "Historique et scores du risque",
       "lost": "perdus",
       "exportFirst": "Exporter le risque (CSV) avant de supprimer",
@@ -2747,7 +2793,7 @@
       "failed": "Suppression échouée"
     },
     "miti": {
-      "linked": "Plan de mitigation lié au risque"
+      "linked": "Plan de traitement lié au risque"
     },
     "bulk": {
       "status": "Changer le statut…",
@@ -2804,7 +2850,7 @@
       "export": "Exporter en CSV",
       "tab": {
         "overview": "Aperçu",
-        "miti": "Mitigations",
+        "miti": "Traitement",
         "history": "Historique",
         "ownership": "Responsabilités et contrôles",
         "lifecycle": "Cycle de vie",
@@ -2843,9 +2889,9 @@
       "transitionNone": "Cette action n’est pas disponible à l’étape actuelle du risque.",
       "transitionBlocked": "Cette action est bloquée à l’étape actuelle du risque.",
       "miti": {
-        "empty": "Aucune mitigation planifiée pour ce risque.",
-        "add": "Planifier une mitigation",
-        "done": "Terminée",
+        "empty": "Aucun plan de traitement pour ce risque.",
+        "add": "Créer un plan de traitement",
+        "done": "Terminé",
         "inProgress": "En cours",
         "planned": "À planifier"
       },
@@ -3425,5 +3471,45 @@
     "consequences": "Conséquences",
     "alternatives": "Autres possibilités",
     "none": "Rien d’autre n’est lié à cet élément."
+  },
+  "controlLink": {
+    "attach": "Rattacher un contrôle",
+    "close": "Fermer",
+    "detach": "Détacher {label}",
+    "search": "Chercher un contrôle par code ou par nom",
+    "suggested": "Proches de ce risque",
+    "all": "Contrôles",
+    "frameworks": "Tout un référentiel, si le contrôle n’est pas encore choisi",
+    "wholeFramework": "Référentiel entier",
+    "results": {
+      "one": "{count} résultat",
+      "other": "{count} résultats"
+    },
+    "more": "{shown} affichés sur {total}. Précisez la recherche.",
+    "noResult": "Aucun contrôle ne correspond à « {query} ».",
+    "already": "déjà rattaché",
+    "linked": "{label} rattaché",
+    "unlinked": "{label} détaché",
+    "undo": "Annuler",
+    "linkFailed": "{label} n’a pas pu être rattaché",
+    "unlinkFailed": "{label} n’a pas pu être détaché",
+    "loadError": "Impossible de charger les contrôles.",
+    "retry": "Réessayer",
+    "noFramework": "Aucun référentiel importé",
+    "noFrameworkBody": "Importez un référentiel pour rattacher ce risque à un de ses contrôles.",
+    "import": "Importer un référentiel",
+    "importAnother": "Importer un autre référentiel",
+    "optional": "Facultatif. Vous pourrez le faire plus tard depuis la fiche du risque."
+  },
+  "withoutControl": {
+    "title": "Risques sans contrôle",
+    "link": "Risques sans contrôle",
+    "intro": "Aucun contrôle de conformité ne couvre encore ces risques. Les plus exposés sont en premier.",
+    "back": "Registre des risques",
+    "loadError": "Impossible de charger la liste.",
+    "retry": "Réessayer",
+    "emptyTitle": "Chaque risque ouvert a un contrôle",
+    "emptyBody": "Un nouveau risque sans contrôle apparaîtra ici.",
+    "open": "Ouvrir {title}"
   }
 }

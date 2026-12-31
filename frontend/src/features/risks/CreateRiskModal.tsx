@@ -509,6 +509,7 @@ export const CreateRiskModal = ({
                   {t('risks.riskFramework')}
                 </span>
                 <ComplianceMappingField
+                  about={`${title ?? ''} ${description ?? ''}`}
                   value={mappings}
                   onChange={setMappings}
                   disabled={isSubmitting}

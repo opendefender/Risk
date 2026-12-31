@@ -16,6 +16,8 @@ import { useAssetStore } from '../../../hooks/useAssetStore';
 import { Button, Field, Input, TagInput, Modal } from '../../../shared/ds';
 import { useI18n } from '../../../hooks/useI18n';
 import { useRiskTagLabels } from '../useRiskTagLabels';
+import { scoreChangeText } from '../scoreChange';
+import { useImportedFrameworks } from '../useTaxonomy';
 
 const riskSchema = z.object({
   title: z.string().trim().min(5).max(100),
@@ -46,7 +48,7 @@ export type EditableRisk = Pick<
   Risk,
   'id' | 'title' | 'description' | 'impact' | 'probability' | 'tags'
 > &
-  Partial<Pick<Risk, 'assets' | 'frameworks'>>;
+  Partial<Pick<Risk, 'assets' | 'frameworks' | 'score'>>;
 
 interface EditRiskModalProps {
   isOpen: boolean;
@@ -60,7 +62,8 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
   const { assets, fetchAssets } = useAssetStore();
 
   const formId = useId();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const imported = useImportedFrameworks();
   const tagLabels = useRiskTagLabels();
 
   const {
@@ -113,7 +116,15 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     else setValue('asset_ids', [...current, assetId], { shouldValidate: true });
   };
 
-  const frameworksList = ['ISO27001', 'CIS', 'NIST', 'OWASP'];
+  // The organization's own frameworks (#1976). A reference saved earlier that is
+  // not one of them stays listed, so it can be seen and removed.
+  const importedNames = (imported.data ?? []).map((f) => f.name);
+  const frameworksList = [
+    ...importedNames,
+    ...[...new Set([...(risk?.frameworks ?? []), ...selectedFrameworks])].filter(
+      (f) => !importedNames.includes(f),
+    ),
+  ];
   const toggleFramework = (f: string) => {
     const current = selectedFrameworks;
     if (current.includes(f))
@@ -132,8 +143,10 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
         ...data,
         tags: data.tags,
       };
-      await updateRisk(risk.id, payload);
-      toast.success(t('risks.updated'));
+      const saved = await updateRisk(risk.id, payload);
+      toast.success(t('risks.updated'), {
+        description: scoreChangeText(risk, saved, t, locale) ?? undefined,
+      });
       onClose();
       onSuccess?.();
     } catch (err) {
@@ -274,9 +287,27 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                 aria-pressed={selectedFrameworks.includes(f)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedFrameworks.includes(f) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
               >
-                {f}
+                {imported.isSuccess && !importedNames.includes(f)
+                  ? t('risks.frameworkNotImported', { name: f })
+                  : f}
               </button>
             ))}
+            {imported.isLoading ? (
+              <span className="or-skeleton h-8 w-40 rounded-md" aria-busy="true" />
+            ) : imported.isError ? (
+              <span className="text-xs text-fg-muted">
+                {t('risks.frameworksError')}{' '}
+                <button
+                  type="button"
+                  onClick={() => void imported.refetch()}
+                  className="font-medium text-accent-strong hover:underline"
+                >
+                  {t('controlLink.retry')}
+                </button>
+              </span>
+            ) : frameworksList.length === 0 ? (
+              <span className="text-xs text-fg-muted">{t('risks.frameworksEmpty')}</span>
+            ) : null}
           </div>
         </div>
       </form>

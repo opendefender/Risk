@@ -21,7 +21,7 @@
 // the filters, `view=matrix` the layout (kept for the dashboard's matrix link).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -164,6 +164,9 @@ export function RiskRegisterPage() {
   const reload = useCallback(() => {
     void fetchRisks(params).catch(() => {});
     void qc.invalidateQueries({ queryKey: RISK_SUMMARY_KEY });
+    // The exposure, the dashboard and the actions are computed from the risks.
+    for (const key of ['score', 'dashboard', 'action-center'])
+      void qc.invalidateQueries({ queryKey: [key] });
   }, [fetchRisks, params, qc]);
   // The list refetches whenever the query changes. An effect is right here: it
   // synchronises with the server, it does not derive state.
@@ -654,6 +657,13 @@ export function RiskRegisterPage() {
           {t('riskRegister.counts.retry')}
         </button>
       )}
+      <Link
+        to="/risks/unmapped"
+        data-testid="risk-without-control"
+        className="shrink-0 text-[12.5px] font-medium text-accent-strong hover:underline"
+      >
+        {t('withoutControl.link')}
+      </Link>
     </>
   );
   const exportButton = (

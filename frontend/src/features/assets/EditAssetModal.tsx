@@ -23,6 +23,7 @@ import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
 import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
 import { CATEGORY_FOR_TYPE } from './categoryForType';
+import { hasAttributes, missingAttributeErrors, serverAttributeErrors } from './createAssetErrors';
 import { LinkedIncidents } from '../incidents/LinkedIncidents';
 import { assetTypeLabel } from '../../shared/labels';
 
@@ -55,6 +56,12 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
   const { defsFor } = useAssetSchemas();
   const [category, setCategory] = useState<AssetCategory | ''>('');
   const [attributes, setAttributes] = useState<AttributeBag>({});
+  const [formError, setFormError] = useState('');
+  const [attributeErrors, setAttributeErrors] = useState<Record<string, string>>({});
+  const clearErrors = () => {
+    setFormError('');
+    setAttributeErrors({});
+  };
   const defs = defsFor(category);
   const linkedRisks = asset?.risks?.length ?? 0;
 
@@ -85,29 +92,57 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
   const [syncedFrom, setSyncedFrom] = useState<Asset | undefined>(undefined);
   if (asset !== syncedFrom) {
     setSyncedFrom(asset);
-    setCategory((asset?.category as AssetCategory | undefined) ?? '');
+    // An asset created with a name, a type and a criticality has no category yet:
+    // its type gives the details to fill in (#1976).
+    setCategory(
+      (asset?.category as AssetCategory | undefined) ||
+        (asset?.type && CATEGORY_FOR_TYPE[asset.type]) ||
+        '',
+    );
     setAttributes((asset?.attributes as AttributeBag | undefined) ?? {});
+    clearErrors();
   }
+
+  // Filling a field clears its own mark and leaves the others.
+  const changeAttributes = (next: AttributeBag) => {
+    setAttributeErrors((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([k]) => next[k] === attributes[k])),
+    );
+    setAttributes(next);
+  };
 
   const handleClose = () => {
     reset();
+    clearErrors();
     setConfirmingDelete(false);
     onClose();
   };
 
   const onSubmit = async (values: FormValues) => {
     if (!asset?.id) return;
+    clearErrors();
+    // Sent when the asset already has details or some were just filled in. An
+    // asset that never had any stays saveable without them.
+    const detailed = category !== '' && (!!asset.category || hasAttributes(attributes));
+    const missing = detailed ? missingAttributeErrors(defs, attributes, t) : {};
+    if (Object.keys(missing).length > 0) {
+      setAttributeErrors(missing);
+      setFormError(t('assets.form.missingAttributes'));
+      return;
+    }
     try {
       await updateAsset.mutateAsync({
         id: asset.id,
-        payload: { ...values, ...(category ? { category, attributes } : {}) },
+        payload: { ...values, ...(detailed ? { category, attributes } : {}) },
       });
       toast.success(t('assets.updateSuccess'));
       handleClose();
     } catch (err) {
-      // Show the server's named validation failure, not a generic one — it is
-      // the only part that tells the user which attribute to fix.
-      toast.error(apiErrorMessage(err) || t('errors.failedToUpdateAsset'));
+      const found = serverAttributeErrors(err, defs, t);
+      if (Object.keys(found).length > 0) {
+        setAttributeErrors(found);
+        setFormError(t('assets.form.missingAttributes'));
+      } else setFormError(apiErrorMessage(err) || t('errors.failedToUpdateAsset'));
     }
   };
 
@@ -163,9 +198,18 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
         }
       >
         <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          {formError ? (
+            <div
+              role="alert"
+              data-testid="edit-asset-error"
+              className="rounded-2xl bg-danger-surface px-4 py-3 text-sm text-danger-text"
+            >
+              {formError}
+            </div>
+          ) : null}
           <Field
             label={t('assets.form.name')}
-            message={errors.name?.message}
+            message={errors.name ? t('assets.form.nameTooShort') : undefined}
             status={errors.name?.message ? 'invalid' : 'default'}
           >
             <Input {...register('name')} disabled={isSubmitting} autoFocus />
@@ -186,6 +230,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                       CATEGORY_FOR_TYPE[e.target.value as (typeof ASSET_TYPES)[number]] ?? '';
                     if (next !== category) setAttributes({});
                     setCategory(next);
+                    clearErrors();
                   },
                 })}
                 disabled={isSubmitting}
@@ -233,8 +278,9 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
               <AttributeForm
                 defs={defs}
                 values={attributes}
-                onChange={setAttributes}
+                onChange={changeAttributes}
                 disabled={isSubmitting}
+                errors={attributeErrors}
               />
             </div>
           ) : null}

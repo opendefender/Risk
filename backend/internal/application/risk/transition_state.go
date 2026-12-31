@@ -509,7 +509,7 @@ func (uc *TransitionRiskStateUseCase) evaluate(ctx context.Context, tenantID uui
 				if en {
 					return guard, "This risk has no active mitigation. Create one before starting treatment.", nil
 				}
-				return guard, "Ce risque n'a aucune mitigation active. Créez-en une avant de démarrer le traitement.", nil
+				return guard, "Ce risque n'a aucun plan de traitement en cours. Créez-en un avant de démarrer le traitement.", nil
 			}
 
 		case domain.GuardSubActionsComplete:
@@ -524,7 +524,7 @@ func (uc *TransitionRiskStateUseCase) evaluate(ctx context.Context, tenantID uui
 				if en {
 					return guard, "This risk has no active mitigation, so there is nothing to complete.", nil
 				}
-				return guard, "Ce risque n'a aucune mitigation active : il n'y a rien à terminer.", nil
+				return guard, "Ce risque n'a aucun plan de traitement en cours : il n'y a rien à terminer.", nil
 			}
 			if reason := incompleteReason(plans, en); reason != "" {
 				return guard, reason, nil
@@ -575,7 +575,7 @@ func countActive(plans []MitigationSnapshot) int {
 }
 
 // incompleteReason names the FIRST plan with work left, quoting its reference and
-// the exact count — "2 sous-actions restantes sur la mitigation MIT-14" — because
+// the exact count — "2 sous-actions restantes sur le plan de traitement MIT-14" — because
 // "not all sub-actions are complete" tells a user nothing they can act on.
 func incompleteReason(plans []MitigationSnapshot, en bool) string {
 	for _, p := range plans {
@@ -590,7 +590,7 @@ func incompleteReason(plans []MitigationSnapshot, en bool) string {
 			if en {
 				return fmt.Sprintf("%d sub-action(s) remaining on mitigation %s", remaining, ref)
 			}
-			return fmt.Sprintf("%d sous-action(s) restante(s) sur la mitigation %s", remaining, ref)
+			return fmt.Sprintf("%d sous-action(s) restante(s) sur le plan de traitement %s", remaining, ref)
 		}
 	}
 	return ""

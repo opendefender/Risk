@@ -15,7 +15,7 @@
 // "Demander l'acceptation" and "Clore le risque" go through the lifecycle
 // transitions endpoint, so they are enabled only when the server offers them.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -25,6 +25,7 @@ import { useAuthStore } from '../../hooks/useAuthStore';
 import { useRiskStore } from '../../hooks/useRiskStore';
 import { formatDate } from '../../i18n/format';
 import {
+  Collapse,
   Badge,
   Button,
   Listbox,
@@ -57,6 +58,8 @@ import {
 } from './RiskDrawerSections';
 import { LinkedIncidents } from '../incidents/LinkedIncidents';
 import { DRAWER_TABS, type DrawerTab } from './riskDrawerTarget';
+import { LinkControl } from './LinkControl';
+import { scoreChangeText } from './scoreChange';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import {
   LEVELS,
@@ -423,8 +426,10 @@ function Overview({
   ) => {
     setSaving(field);
     try {
-      await updateRisk(r.id, patch);
-      toast.success(okMessage);
+      const saved = await updateRisk(r.id, patch);
+      toast.success(okMessage, {
+        description: scoreChangeText(r.raw, saved, t, locale) ?? undefined,
+      });
       // The PATCH answer carries neither the trend nor the ALE: re-read the page.
       onChanged();
     } catch {
@@ -607,7 +612,7 @@ function Overview({
       </div>
 
       <div className={`${sectionLabel} mb-2`}>{t('riskRegister.drawer.controls')}</div>
-      <Controls riskId={r.id} />
+      <Controls riskId={r.id} about={`${r.name} ${r.desc}`} canUpdate={canUpdate} />
 
       {/* #1933: the incidents in which this risk materialised. */}
       <div className={`${sectionLabel} mb-2`}>{t('incidents.linked.title', 'Incidents')}</div>
@@ -623,8 +628,18 @@ function Overview({
   );
 }
 
-function Controls({ riskId }: { riskId: string }) {
+function Controls({
+  riskId,
+  about,
+  canUpdate,
+}: {
+  riskId: string;
+  about: string;
+  canUpdate: boolean;
+}) {
   const { t } = useI18n();
+  const [linking, setLinking] = useState(false);
+  const panelId = useId();
   const { data, isLoading, isError, refetch } = useRiskMappings(riskId);
 
   if (isLoading) {
@@ -651,20 +666,39 @@ function Controls({ riskId }: { riskId: string }) {
   }
   const mappings = data ?? [];
   return (
-    <div className="flex gap-1.5 flex-wrap mb-[18px]">
-      {mappings.length === 0 ? (
-        <span className="text-[12.5px] text-ink-muted">{t('riskRegister.drawer.noControls')}</span>
-      ) : (
-        mappings.map((m) => (
-          <Link
-            key={m.id}
-            to={mappingHref(m)}
-            className="mono inline-flex items-center h-[26px] px-2.5 rounded-lg bg-surface-3 text-[12px] text-ink-soft hover:text-ink"
+    <div className="mb-[18px]">
+      <div className="flex gap-1.5 flex-wrap items-center">
+        {mappings.length === 0 ? (
+          <span className="text-[12.5px] text-ink-muted">
+            {t('riskRegister.drawer.noControls')}
+          </span>
+        ) : (
+          mappings.map((m) => (
+            <Link
+              key={m.id}
+              to={mappingHref(m)}
+              className="mono inline-flex items-center h-[26px] px-2.5 rounded-lg bg-surface-3 text-[12px] text-ink-soft hover:text-ink"
+            >
+              {mappingLabel(m)}
+            </Link>
+          ))
+        )}
+        {canUpdate ? (
+          <button
+            type="button"
+            aria-expanded={linking}
+            aria-controls={panelId}
+            onClick={() => setLinking((v) => !v)}
+            className="inline-flex h-[26px] items-center gap-1 px-1.5 text-[12.5px] font-medium text-accent-strong hover:underline"
           >
-            {mappingLabel(m)}
-          </Link>
-        ))
-      )}
+            {linking ? null : <Plus size={13} aria-hidden="true" />}
+            {linking ? t('controlLink.close') : t('controlLink.attach')}
+          </button>
+        ) : null}
+      </div>
+      <Collapse id={panelId} open={linking} className="pt-2.5">
+        <LinkControl riskId={riskId} about={about} autoFocus />
+      </Collapse>
     </div>
   );
 }

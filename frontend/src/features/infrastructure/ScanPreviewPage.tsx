@@ -169,7 +169,7 @@ export function ScanPreviewPage() {
     { key: 'findings', label: tr('Vulnérabilités', 'Findings'), icon: Bug, n: findings.length },
     {
       key: 'mitigations',
-      label: tr('Mitigations auto', 'Auto-mitigations'),
+      label: tr('Traitements détectés', 'Auto-mitigations'),
       icon: Wrench,
       n: mitigations.length,
     },
@@ -396,7 +396,7 @@ export function ScanPreviewPage() {
             (mitigations.length === 0 ? (
               <EmptyState
                 icon={Wrench}
-                title={tr('Aucune mitigation détectée', 'No auto-mitigations')}
+                title={tr('Aucun traitement détecté', 'No auto-mitigations')}
                 description={tr(
                   'Comparé au scan précédent de cette config.',
                   'Compared against the previous scan of this config.',

@@ -40,8 +40,8 @@ import { useRiskSmartScore } from './useSmartScore';
 import { SmartRiskRadar } from './components/SmartRiskRadar';
 import { useAIStatus, useTreatmentPlan } from '../ai/useAi';
 import { LifecycleStepper } from './LifecycleStepper';
-import { useRiskMappings, useCreateMapping, useDeleteMapping } from './useTaxonomy';
-import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
+import { useRiskMappings, useDeleteMapping } from './useTaxonomy';
+import { LinkControl } from './LinkControl';
 import { OwnershipFields } from '../../shared/UserPicker';
 import { ownershipPatch, type OwnershipRole } from '../../services/ownershipService';
 import { mappingHref, mappingLabel } from '../../services/taxonomyService';
@@ -462,8 +462,6 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
   const updateRisk = useRiskStore((s) => s.updateRisk);
   const { data: mappings } = useRiskMappings(r.id);
   const deleteMapping = useDeleteMapping(r.id);
-  const createMapping = useCreateMapping(r.id);
-  const [mappingDrafts, setMappingDrafts] = useState<MappingDraft[]>([]);
   const [savingOwner, setSavingOwner] = useState(false);
   const mitiCount = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
 
@@ -491,20 +489,6 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
     } finally {
       setSavingOwner(false);
     }
-  };
-
-  const addMappings = async () => {
-    for (const d of mappingDrafts) {
-      try {
-        await createMapping.mutateAsync({
-          framework_id: d.framework_id,
-          control_id: d.control_id ?? null,
-        });
-      } catch {
-        toast.error(tr(`Impossible de rattacher ${d.label}`, `Could not map ${d.label}`));
-      }
-    }
-    setMappingDrafts([]);
   };
 
   return (
@@ -573,33 +557,11 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
             ))}
           </div>
         )}
-        {canUpdate ? (
-          <>
-            <ComplianceMappingField
-              value={mappingDrafts}
-              onChange={setMappingDrafts}
-              onImportFramework={() => navigate('/compliance')}
-              disabled={createMapping.isPending}
-            />
-            {mappingDrafts.length > 0 ? (
-              <button
-                type="button"
-                onClick={addMappings}
-                className="mt-2 rounded-full px-3 py-1.5 text-[12px] font-medium"
-                style={{
-                  background: 'var(--accent-solid)',
-                  color: 'var(--fg-on-solid)',
-                }}
-              >
-                {tr('Rattacher', 'Map')}
-              </button>
-            ) : null}
-          </>
-        ) : null}
+        {canUpdate ? <LinkControl riskId={r.id} about={`${r.name} ${r.desc}`} /> : null}
       </div>
 
       {/* §6: the button is DERIVED from what exists, not from what the user did
-          a moment ago. Once a plan exists, "Créer une mitigation" is the wrong
+          a moment ago. Once a plan exists, "Créer un plan de traitement" is the wrong
           offer — the useful one is to go and look at it. */}
       {mitiCount > 0 ? (
         <button
@@ -612,7 +574,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
           }}
         >
           <ShieldCheck size={16} />{' '}
-          {tr(`Voir les mitigations (${mitiCount})`, `View mitigations (${mitiCount})`)}
+          {tr(`Voir les plans de traitement (${mitiCount})`, `View mitigations (${mitiCount})`)}
         </button>
       ) : (
         <button
@@ -729,7 +691,7 @@ export function DrawerLifecycle({
     <div className="px-[22px] py-5">
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Le cycle de vie et le plan de mitigation sont un seul flux : une étape se débloque quand le travail correspondant est fait, pas quand on coche une case.',
+          'Le cycle de vie et le plan de traitement sont un seul flux : une étape se débloque quand le travail correspondant est fait, pas quand on coche une case.',
           'The lifecycle and the mitigation plan are one flow: a step unlocks when the work behind it is done, not when someone ticks a box.',
         )}
       </div>

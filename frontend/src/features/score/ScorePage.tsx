@@ -97,14 +97,17 @@ export function ScorePage() {
               />
               <Metric
                 label={tr('Risque résiduel', 'Residual risk')}
-                hint={tr('Après mitigations appliquées', 'After applied mitigations')}
+                hint={tr('Une fois les plans de traitement appliqués', 'After applied mitigations')}
                 value={score.residual}
                 band={score.residual_band}
                 lang={lang}
               />
               <div className="or-card p-4 sm:col-span-2">
                 <div className="text-[12px] text-ink-muted">
-                  {tr('Réduction obtenue par les mitigations', 'Reduction achieved by mitigations')}
+                  {tr(
+                    'Réduction obtenue par les plans de traitement',
+                    'Reduction achieved by mitigations',
+                  )}
                 </div>
                 <div className="tabular-nums text-[20px] font-medium text-ink mt-0.5">
                   {Math.round(score.mitigation_effectiveness * 100)}%

@@ -27,7 +27,15 @@ function titleOf(e: TimelineEvent, tr: Tr): string {
     case 'create':
       return tr('Risque créé', 'Risk created');
     case 'mitigate':
-      return tr('Mitigation appliquée', 'Mitigation applied');
+      return tr('Plan de traitement appliqué', 'Mitigation applied');
+    case 'link_control':
+      return e.related
+        ? tr(`Contrôle rattaché : ${e.related}`, `Control linked: ${e.related}`)
+        : tr('Contrôle rattaché', 'Control linked');
+    case 'unlink_control':
+      return e.related
+        ? tr(`Contrôle détaché : ${e.related}`, `Control unlinked: ${e.related}`)
+        : tr('Contrôle détaché', 'Control unlinked');
     case 'delete':
       return tr('Risque supprimé', 'Risk deleted');
     case 'update':

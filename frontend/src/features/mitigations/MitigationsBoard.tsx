@@ -137,9 +137,9 @@ export function MitigationsBoard() {
       {!isLoading && items.length === 0 ? (
         <EmptyState
           icon={Wrench}
-          title={tr('Aucune mitigation', 'No mitigations yet')}
+          title={tr('Aucun plan de traitement', 'No mitigations yet')}
           description={tr(
-            'Une mitigation réduit un risque. Elle a un responsable, une échéance et des étapes.',
+            'Un plan de traitement réduit un risque. Il a un responsable, une échéance et des étapes.',
             'A mitigation reduces a risk. It has an owner, a due date and steps.',
           )}
           primaryAction={
@@ -502,7 +502,7 @@ function TableView({
   return (
     <DataTable
       id="mitigations"
-      ariaLabel={lang === 'fr' ? 'Plans de mitigation' : 'Mitigation plans'}
+      ariaLabel={lang === 'fr' ? 'Plans de traitement' : 'Mitigation plans'}
       rows={items}
       columns={columns}
       rowKey={(m) => m.id}
@@ -522,7 +522,7 @@ function TableView({
         <EmptyState
           variant="first-use"
           icon={Wrench}
-          title={tr('Aucun plan de mitigation', 'No mitigation plan yet')}
+          title={tr('Aucun plan de traitement', 'No mitigation plan yet')}
           description={tr(
             'Créez un plan depuis un risque pour organiser son traitement.',
             'Create a plan from a risk to organise its treatment.',
