@@ -210,8 +210,8 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 	}
 	if req.FrameworkID == uuid.Nil {
 		return c, domain.NewValidationError(Localise(l,
-			"choisissez un référentiel : un rapport de conformité porte sur un référentiel",
-			"pick a framework: a compliance report is about one framework"))
+			"choisissez un référentiel : un rapport d'auto-évaluation porte sur un référentiel",
+			"pick a framework: a self-assessment report is about one framework"))
 	}
 
 	progress(20, "loading framework")
@@ -242,10 +242,15 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 	// The figures are what the organisation declared. Meta is the block every
 	// format prints, so the limit travels with the PDF, DOCX and XLSX (#1975).
 	c.Meta = append(c.Meta, KeyValue{
-		Label: Localise(l, "Portée", "Scope"),
+		Label: Localise(l, "Nature du document", "Nature of document"),
 		Value: Localise(l,
 			"Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
 			"Based on the organization's own declarations. This is not a certification."),
+	}, KeyValue{
+		Label: Localise(l, "Preuve valide", "Valid evidence"),
+		Value: Localise(l,
+			"Version en vigueur, au statut « acceptée » dans le registre de l'organisation (statut par défaut à l'enregistrement) et non expirée. Ce rapport n'en évalue ni le contenu ni la suffisance.",
+			"Current version, with the status \"accepted\" in the organization's register (the default status when recorded) and not expired. This report does not assess its content or sufficiency."),
 	})
 
 	// evidenced counts implemented controls only: evidence on a control that is
@@ -286,9 +291,9 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 
 	c.Summary = []KeyValue{
 		{Label: Localise(l, "Contrôles", "Controls"), Value: fmt.Sprintf("%d", len(controls))},
-		{Label: Localise(l, "Conformité", "Compliance"), Value: Percent(coverage),
+		{Label: Localise(l, "Conformité déclarée", "Declared compliance"), Value: Percent(coverage),
 			Status: coverageStatus(coverage)},
-		{Label: Localise(l, "Déclarés implémentés avec preuve valide", "Declared implemented with valid evidence"),
+		{Label: Localise(l, "Déclarés mis en œuvre avec preuve valide", "Declared implemented with valid evidence"),
 			Value: fmt.Sprintf("%d / %d", evidenced, implemented)},
 	}
 
@@ -298,7 +303,7 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 	body := []string{}
 	if implemented > evidenced {
 		body = append(body, Localise(l,
-			fmt.Sprintf("%d contrôle(s) déclarés implémentés ne sont pas justifiés par une preuve valide à ce jour.",
+			fmt.Sprintf("%d contrôle(s) déclarés mis en œuvre ne sont pas justifiés par une preuve valide à ce jour.",
 				implemented-evidenced),
 			fmt.Sprintf("%d control(s) declared implemented are not substantiated by valid evidence today.",
 				implemented-evidenced)))
@@ -309,7 +314,7 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 			Heading: Localise(l, "Répartition", "Breakdown"),
 			Body: append(body,
 				Localise(l,
-					fmt.Sprintf("Implémentés : %d · En cours : %d · Non implémentés : %d · Non applicables : %d",
+					fmt.Sprintf("Mis en œuvre : %d · En cours : %d · Non mis en œuvre : %d · Non applicables : %d",
 						implemented, inProgress, notImplemented, notApplicable),
 					fmt.Sprintf("Implemented: %d · In progress: %d · Not implemented: %d · Not applicable: %d",
 						implemented, inProgress, notImplemented, notApplicable))),

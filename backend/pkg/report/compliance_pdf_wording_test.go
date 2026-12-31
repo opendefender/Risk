@@ -51,11 +51,13 @@ func TestRenderCompliancePDF_SaysItIsASelfAssessment(t *testing.T) {
 		{LocaleFR, []string{
 			"RAPPORT D'AUTO-ÉVALUATION",
 			"Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
+			"Preuve valide : version en vigueur, au statut",
 			"Contrôles déclarés mis en œuvre avec une preuve valide : 0 sur 1",
 		}},
 		{LocaleEN, []string{
 			"SELF-ASSESSMENT REPORT",
 			"Based on the organization's own declarations. This is not a certification.",
+			"Valid evidence: current version, with the status",
 			"Controls declared implemented with valid evidence: 0 of 1",
 		}},
 	} {

@@ -3752,9 +3752,9 @@ paths:
         executive summary (compliance %, per-status breakdown, implemented controls
         with valid evidence) and a detailed,
         paginated controls table (reference, name, status, evidence count, source
-        citation). All data is strictly tenant-scoped — the framework is global
-        but only the requesting tenant's controls and evidence appear. The report
-        is based on the organization's own declarations and is not a certification.
+        citation). All data is strictly tenant-scoped: the framework, its controls
+        and their evidence all belong to the requesting tenant. The report is based
+        on the organization's own declarations and is not a certification.
       operationId: generateComplianceReport
       security: [{ bearerAuth: [] }]
       parameters:

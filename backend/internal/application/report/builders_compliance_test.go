@@ -89,15 +89,17 @@ func unzipText(t *testing.T, doc []byte) string {
 
 func TestBuildCompliance_Success(t *testing.T) {
 	for _, tc := range []struct {
-		locale                      domain.ReportLocale
-		title, notice, figure, body string
+		locale                                domain.ReportLocale
+		title, notice, evidence, figure, body string
 	}{
 		{domain.ReportLocaleFR, "Rapport d'auto-évaluation — ISO/IEC 27001",
 			"Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
-			"Déclarés implémentés avec preuve valide",
-			"1 contrôle(s) déclarés implémentés ne sont pas justifiés"},
+			"Ce rapport n'en évalue ni le contenu ni la suffisance.",
+			"Déclarés mis en œuvre avec preuve valide",
+			"1 contrôle(s) déclarés mis en œuvre ne sont pas justifiés"},
 		{domain.ReportLocaleEN, "Self-assessment Report — ISO/IEC 27001",
 			"Based on the organization's own declarations. This is not a certification.",
+			"This report does not assess its content or sufficiency.",
 			"Declared implemented with valid evidence",
 			"1 control(s) declared implemented are not substantiated"},
 	} {
@@ -116,6 +118,7 @@ func TestBuildCompliance_Success(t *testing.T) {
 				printed = append(printed, kv.Value)
 			}
 			assert.Contains(t, printed, tc.notice, "Meta is what the PDF prints")
+			assert.Contains(t, strings.Join(printed, "\n"), tc.evidence)
 
 			for _, f := range []domain.ReportFormat{domain.ReportFormatDOCX, domain.ReportFormatXLSX} {
 				doc, err := c.Render(f, false)
@@ -123,6 +126,9 @@ func TestBuildCompliance_Success(t *testing.T) {
 				text := unzipText(t, doc)
 				assert.Contains(t, text, tc.title, f)
 				assert.Contains(t, text, tc.notice, f)
+				assert.Contains(t, text, tc.evidence, f)
+				assert.Contains(t, text, tc.figure, f)
+				assert.Contains(t, text, "0 / 1", f)
 			}
 			pdf, err := c.Render(domain.ReportFormatPDF, false)
 			require.NoError(t, err)
