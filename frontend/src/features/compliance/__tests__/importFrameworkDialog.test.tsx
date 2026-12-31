@@ -3,6 +3,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useUIStore } from '../../../store/uiStore';
@@ -97,6 +98,31 @@ describe('ImportFrameworkDialog', () => {
   it('shows what a catalogue leaves out before the import (#1892)', () => {
     render(<ImportFrameworkDialog onClose={vi.fn()} />);
     expect(screen.getByTestId('catalog-cobac')).toHaveTextContent('Texte COBAC');
+  });
+
+  it('has no serious accessibility violation, list and error state (#1892)', async () => {
+    const blocking = async () => {
+      // The dialog is portalled: the render container would be empty.
+      const { violations } = await axe.run(screen.getByRole('dialog'), {
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      return violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => v.id);
+    };
+    const { unmount } = render(<ImportFrameworkDialog onClose={vi.fn()} />);
+    expect(screen.getByTestId('catalog-cobac')).toBeInTheDocument();
+    expect(await blocking()).toEqual([]);
+    unmount();
+    catalogs.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error(),
+      refetch: vi.fn(),
+    });
+    render(<ImportFrameworkDialog onClose={vi.fn()} />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(await blocking()).toEqual([]);
   });
 
   it('says what is already imported, and shows an error with a retry', () => {
