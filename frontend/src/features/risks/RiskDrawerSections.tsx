@@ -641,16 +641,25 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useRiskSmartScore(r.id);
 
+  // The headline carries the title once the score is there.
+  const title = (
+    <h3 className="m-0 mb-2.5 text-[14px] font-medium text-ink">
+      {t('riskRegister.drawer.section.smart')}
+    </h3>
+  );
+
   if (isLoading) {
     return (
       <div>
+        {title}
         <SkeletonRows rows={5} />
       </div>
     );
   }
   if (isError || !data) {
     return (
-      <div className="py-4 text-[13px] text-ink-soft">
+      <div className="text-[13px] text-ink-soft">
+        {title}
         {tr(
           'Impossible de calculer la priorité (SmartScore).',
           'Could not compute the priority (SmartScore).',

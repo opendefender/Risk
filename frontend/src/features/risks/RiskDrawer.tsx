@@ -300,10 +300,7 @@ export function RiskDrawer({
                   'lifecycle',
                   <DrawerLifecycle r={r} onOpenMitigations={goToMitigations} />,
                 )}
-                {section(
-                  'miti',
-                  <Mitigations r={r} onCreateMiti={onCreateMiti} canUpdate={canUpdate} />,
-                )}
+                {section('miti', <Mitigations r={r} onCreateMiti={onCreateMiti} />)}
                 {section('ai', <DrawerAI r={r} />, true)}
               </>
             )}
@@ -676,16 +673,10 @@ function Assets({ r }: { r: UiRisk }) {
 
 /* ------------------------------------------------------------- mitigations */
 
-function Mitigations({
-  r,
-  onCreateMiti,
-  canUpdate,
-}: {
-  r: UiRisk;
-  onCreateMiti: () => void;
-  canUpdate: boolean;
-}) {
+function Mitigations({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void }) {
   const { t } = useI18n();
+  // The permission the server route asks for, not the one to edit the risk.
+  const canCreate = useAuthStore((s) => s.hasPermission('mitigations:create'));
   const linked = r.raw.mitigations ?? [];
 
   const statusLabel = (status: string): string => {
@@ -739,7 +730,7 @@ function Mitigations({
           </Link>
         ))
       )}
-      {canUpdate && (
+      {canCreate && (
         <Button variant="secondary" icon={Plus} onClick={onCreateMiti} data-testid="risk-add-miti">
           {t('riskRegister.drawer.miti.add')}
         </Button>

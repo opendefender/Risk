@@ -59,24 +59,34 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
   const canVerify = useAuthStore((s) => s.hasPermission(AUDIT_READ));
   const { data, isLoading, error, refetch, isFetching } = useScoreWorking(riskId, storedScore);
 
+  const title = (
+    <h3 id="score-working-title" className="text-[13px] font-medium text-ink mb-2">
+      {tr('Le calcul du score P×I×C', 'The P×I×C score working')}
+    </h3>
+  );
+
   if (isLoading) {
     return (
       <div data-testid="score-working-loading">
+        {title}
         <SkeletonRows rows={4} />
       </div>
     );
   }
   if (error || !data) {
     return (
-      <ErrorState
-        title={tr(
-          'Impossible d’afficher le détail du calcul.',
-          'Could not load the score working.',
-        )}
-        onRetry={() => void refetch()}
-        retrying={isFetching}
-        retryLabel={tr('Réessayer', 'Retry')}
-      />
+      <>
+        {title}
+        <ErrorState
+          title={tr(
+            'Impossible d’afficher le détail du calcul.',
+            'Could not load the score working.',
+          )}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+          retryLabel={tr('Réessayer', 'Retry')}
+        />
+      </>
     );
   }
 
@@ -214,9 +224,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
 
   return (
     <section aria-labelledby="score-working-title" data-testid="score-working">
-      <h3 id="score-working-title" className="text-[13px] font-medium text-ink mb-2">
-        {tr('Le calcul du score P×I×C', 'The P×I×C score working')}
-      </h3>
+      {title}
 
       <div
         className="text-center p-[18px] rounded-[14px] mono text-[15px] text-ink-soft"

@@ -19,7 +19,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { useRiskStore, type Risk } from '../../../hooks/useRiskStore';
 import type { RiskSummary } from '../riskRegisterService';
 
-const perms = { update: true, delete: true, create: true };
+const perms = { update: true, delete: true, create: true, createMiti: true };
 vi.mock('../../../hooks/useAuthStore', () => ({
   useAuthStore: (selector: (s: { hasPermission: (p: string) => boolean }) => unknown) =>
     selector({
@@ -30,7 +30,9 @@ vi.mock('../../../hooks/useAuthStore', () => ({
             ? perms.delete
             : p === 'risks:create'
               ? perms.create
-              : true,
+              : p === 'mitigations:create'
+                ? perms.createMiti
+                : true,
     }),
 }));
 
@@ -993,6 +995,22 @@ describe('the drawer', () => {
     expect(within(list).getByTestId('risk-add-miti')).toBeInTheDocument();
   });
 
+  it.each([
+    { update: false, createMiti: true },
+    { update: true, createMiti: false },
+  ])('offers to plan a mitigation on mitigations:create alone (%o)', async (granted) => {
+    Object.assign(perms, granted);
+    try {
+      renderPage('/risks?focus=r1&tab=miti');
+      const list = await screen.findByTestId('risk-mitigations');
+      expect(within(list).queryAllByTestId('risk-add-miti')).toHaveLength(
+        granted.createMiti ? 1 : 0,
+      );
+    } finally {
+      Object.assign(perms, { update: true, createMiti: true });
+    }
+  });
+
   it('shows five tabs, and an older deep link lands on the tab and section that hold it', async () => {
     renderPage('/risks?focus=r1&tab=cti');
     const drawer = await screen.findByTestId('risk-drawer');
@@ -1074,10 +1092,25 @@ describe('the drawer', () => {
     };
     const drawer = await openDrawer();
     await userEvent.click(within(drawer).getByTestId('risk-tab-treatment'));
-    await userEvent.click(
-      await within(drawer).findByRole('button', { name: /Ouvrir le plan de mitigation/ }),
-    );
-    expect(within(drawer).getByTestId('risk-section-miti')).toHaveFocus();
+    const wayOut = await within(drawer).findByRole('button', {
+      name: /Ouvrir le plan de mitigation/,
+    });
+    const scrollTo = vi.fn();
+    const orig = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo as typeof orig;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return { top: this.id.endsWith('section-miti') ? 340 : 40, width: 0 } as DOMRect;
+      });
+    try {
+      await userEvent.click(wayOut);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 300, behavior: 'instant' });
+      expect(within(drawer).getByTestId('risk-section-miti')).toHaveFocus();
+    } finally {
+      rect.mockRestore();
+      HTMLElement.prototype.scrollTo = orig;
+    }
   });
 
   it('says a section cannot be displayed without taking its neighbours down', async () => {

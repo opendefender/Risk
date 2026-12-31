@@ -32,7 +32,7 @@ export function DrawerSectionBlock({
       aria-label={label}
       // Focusable by script only: "Open the mitigation plan" moves here.
       tabIndex={-1}
-      className="px-5 py-[18px] outline-none border-t border-border-subtle first:border-t-0"
+      className="px-5 py-[18px] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent border-t border-border-subtle first:border-t-0"
     >
       {!ownHeading && <h3 className="m-0 mb-2.5 text-[14px] font-medium text-ink">{label}</h3>}
       <QuietBoundary
