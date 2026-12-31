@@ -135,7 +135,7 @@ func TestTransition_InTreatment_RequiresAnActiveMitigation(t *testing.T) {
 	if repo.updated != nil {
 		t.Fatal("a refused transition must not have written anything")
 	}
-	if !strings.Contains(strings.ToLower(err.Error()), "mitigation") {
+	if !strings.Contains(err.Error(), "plan de traitement") {
 		t.Fatalf("the reason must name the blocker, got %q", err)
 	}
 

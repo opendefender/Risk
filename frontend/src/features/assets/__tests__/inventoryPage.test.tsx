@@ -80,11 +80,11 @@ function Where() {
   return <div data-testid="where">{`${l.pathname}${l.search}`}</div>;
 }
 
-function renderPage() {
+function renderPage(at = '/assets') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/assets']}>
+      <MemoryRouter initialEntries={[at]}>
         <Routes>
           <Route path="*" element={<InventoryPage />} />
         </Routes>
@@ -243,5 +243,20 @@ describe('#906 — inventory', () => {
     assets = [];
     renderPage();
     expect(await screen.findByText('Aucun actif inventorié')).toBeInTheDocument();
+  });
+
+  // #1976: the checklist's "add an asset" step opened the list, not the form.
+  it('opens the form on ?action=create, and forgets it once closed', async () => {
+    renderPage('/assets?action=create');
+    const dialog = await screen.findByRole('dialog', { name: 'Ajouter un actif' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/assets$/));
+  });
+
+  it('opens nothing for a member who may not create an asset', async () => {
+    signIn(['assets:read']);
+    renderPage('/assets?action=create');
+    await screen.findByText('Système cœur bancaire');
+    expect(screen.queryByRole('dialog', { name: 'Ajouter un actif' })).not.toBeInTheDocument();
   });
 });

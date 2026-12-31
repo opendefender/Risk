@@ -11,7 +11,8 @@
 
 import { X } from 'lucide-react';
 import { useI18n } from '../../hooks/useI18n';
-import { ControlPicker, mappingKey, type MappingDraft } from './ControlPicker';
+import { ControlPicker } from './ControlPicker';
+import { mappingKey, type MappingDraft } from './controlSearch';
 
 export type { MappingDraft };
 

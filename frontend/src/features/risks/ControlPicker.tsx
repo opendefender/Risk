@@ -13,18 +13,15 @@ import { BookOpen, Check, Plus, Search } from 'lucide-react';
 import { Button } from '../../shared/ds';
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useI18n } from '../../hooks/useI18n';
-import { fold, searchControls, suggestControls, type ControlOption } from './controlSearch';
+import {
+  fold,
+  mappingKey,
+  searchControls,
+  suggestControls,
+  type ControlOption,
+  type MappingDraft,
+} from './controlSearch';
 import { useImportedControls } from './useTaxonomy';
-
-export interface MappingDraft {
-  framework_id: string;
-  control_id?: string | null;
-  /** Display only: what the chip shows before the server echoes it back. */
-  label: string;
-}
-
-export const mappingKey = (m: { framework_id: string; control_id?: string | null }) =>
-  `${m.framework_id}:${m.control_id ?? ''}`;
 
 const MAX_ROWS = 30;
 const FIRST_ROWS = 6;

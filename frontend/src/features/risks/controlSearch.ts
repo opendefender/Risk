@@ -11,6 +11,16 @@ export interface ControlOption {
   control: FrameworkControl;
 }
 
+export interface MappingDraft {
+  framework_id: string;
+  control_id?: string | null;
+  /** Display only: what the chip shows before the server echoes it back. */
+  label: string;
+}
+
+export const mappingKey = (m: { framework_id: string; control_id?: string | null }) =>
+  `${m.framework_id}:${m.control_id ?? ''}`;
+
 /** Lower case, without accents: "regl" finds "Règlement". */
 export function fold(text: string): string {
   return text
