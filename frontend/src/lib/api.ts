@@ -67,6 +67,10 @@ api.interceptors.request.use((config) => {
     }
   }
 
+  // The language the user chose in the interface, not the browser's: the server
+  // words its messages in it (#1980).
+  config.headers['Accept-Language'] = useUIStore.getState().lang;
+
   // A FormData body must not carry the instance's JSON content type: axios
   // would then serialise the form to JSON, where a File becomes `{}` and its
   // bytes are lost (#1924). Without the header the browser writes
@@ -161,7 +165,13 @@ export function refreshSessionOutcome(): Promise<RefreshOutcome> {
       .post(
         `${baseURL}/auth/refresh`,
         {},
-        { withCredentials: true, headers: csrf ? { [CSRF_HEADER]: csrf } : {} },
+        {
+          withCredentials: true,
+          headers: {
+            'Accept-Language': useUIStore.getState().lang,
+            ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+          },
+        },
       )
       .then((res): RefreshOutcome => {
         const token = res.data?.token_pair?.access_token as string | undefined;

@@ -5,14 +5,17 @@
 
 import { isAxiosError } from 'axios';
 
+/** `snake_case` values the server uses as codes in its `error` field. */
+const MACHINE_CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/;
+
 /**
  * The server's own message for a failed request, or '' when it did not send one.
  *
  * This exists because generic client-side copy ("failed to create asset") throws
- * away the only part of a validation failure worth reading. The server names the
- * offending field ("Nom d'hôte is required", "port must be at most 65535");
- * callers should show that and fall back to their generic string only when there
- * is genuinely nothing to show.
+ * away the only part of a validation failure worth reading. The server says what
+ * is wrong, in the interface language; callers should show that and fall back to
+ * their generic string only when there is nothing to show. A machine code such
+ * as `validation_failed` is not a message and is never returned.
  */
 export function apiErrorMessage(err: unknown): string {
   if (!isAxiosError(err)) return '';
@@ -20,7 +23,7 @@ export function apiErrorMessage(err: unknown): string {
     { error?: unknown; message?: unknown; details?: unknown } | undefined;
   if (!data) return '';
   for (const candidate of [data.message, data.error, data.details]) {
-    if (typeof candidate === 'string' && candidate.trim() !== '') {
+    if (typeof candidate === 'string' && candidate.trim() !== '' && !MACHINE_CODE.test(candidate)) {
       return candidate;
     }
   }

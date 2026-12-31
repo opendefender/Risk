@@ -23,6 +23,7 @@ import { FeatureGate } from '../../shared/FeatureGate';
 import { AlertDialog, Button, Checkbox, Field, Input, Select, Textarea } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
+import { apiErrorMessage } from '../../lib/apiError';
 import {
   useQuestionnaireTemplate,
   useQuestionnaireTemplateMutations,
@@ -42,12 +43,13 @@ import {
   type TemplateDraft,
 } from './questionnaireTemplateForm';
 
-function serverMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const data = err.response?.data as { error?: string; message?: string } | undefined;
-    return data?.error ?? data?.message ?? err.message;
-  }
-  return err instanceof Error ? err.message : '';
+/**
+ * What to show after a failed save: the server's own sentence, else what we know.
+ * Axios's raw message ("Network Error") is English and names no next step.
+ */
+function serverMessage(err: unknown, t: (key: string) => string): string {
+  const noAnswer = axios.isAxiosError(err) && !err.response;
+  return apiErrorMessage(err) || t(noAnswer ? 'errors.networkError' : 'errors.serverError');
 }
 
 function statusOf(err: unknown): number | undefined {
@@ -121,7 +123,7 @@ export function QuestionnaireTemplateEditorPage() {
           navigate(`/vendors/questionnaires/${created.id}`, { replace: true });
         },
         onError: (e2) =>
-          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2) })),
+          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2, t) })),
       });
       return;
     }
@@ -133,7 +135,7 @@ export function QuestionnaireTemplateEditorPage() {
           toast.success(t('vendorTemplates.editor.saved', { version: saved.version }));
         },
         onError: (e2) =>
-          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2) })),
+          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2, t) })),
       },
     );
   };
