@@ -10,6 +10,9 @@ info:
     
     **Base URL**: `/api/v1`
     
+    **Language**: send `Accept-Language` (`fr` or `en`) to choose the language of
+    messages. A client that sends no `Accept-Language` gets French.
+    
     **Request bodies are never compressed**: any request whose `Content-Encoding` is
     not absent or `identity` is refused with 415 before it reaches a route (see
     `#/components/responses/UnsupportedContentEncoding`). This applies to every

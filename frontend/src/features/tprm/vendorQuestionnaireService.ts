@@ -29,8 +29,16 @@ export const publicQuestionnaireApi: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+// The language the public page is shown in: it follows the questionnaire, not
+// the app's store, so the page tells the client (#1980).
+let pageLanguage = 'fr';
+
+export function setPageLanguage(lang: string): void {
+  pageLanguage = lang;
+}
+
 function withToken(token: string) {
-  return { headers: { [VENDOR_TOKEN_HEADER]: token } };
+  return { headers: { [VENDOR_TOKEN_HEADER]: token, 'Accept-Language': pageLanguage } };
 }
 
 export const vendorQuestionnaireService = {

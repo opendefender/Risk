@@ -44,6 +44,7 @@ import {
   type VendorAnswerInput,
   type VendorQuestionnaireItem,
   type VendorQuestionnaireView,
+  setPageLanguage,
 } from './vendorQuestionnaireService';
 import { tokenFromHash } from './questionnaireToken';
 
@@ -150,6 +151,9 @@ export function VendorQuestionnairePage() {
       : isQuestionnaireLanguage(fallbackLang)
         ? fallbackLang
         : 'fr');
+
+  // Before the effect that loads, so the first request carries it too.
+  useEffect(() => setPageLanguage(lang), [lang]);
 
   // The page follows the questionnaire's language, not the store's, so it
   // fetches that catalogue itself: only the default language is in the entry

@@ -67,6 +67,10 @@ interface UIState {
    * (criterion 1). Different surfaces, opposite rules.
    */
   checklistHidden: boolean;
+  /** The language last picked on this tab with a language switch (not
+   *  persisted). Loading and syncing go through setLang and leave it alone, so
+   *  it says what the person chose and should be saved to their profile. */
+  pickedLang?: { lang: Lang };
   /** ⌘K command palette open state (not persisted). */
   cmdkOpen: boolean;
 
@@ -213,6 +217,7 @@ export const useUIStore = create<UIState>()(
         const offered = ENABLED_LOCALES;
         const next = offered[(offered.indexOf(get().lang) + 1) % offered.length];
         get().setLang(next);
+        set({ pickedLang: { lang: next } });
       },
       setDensity: (density) => {
         applyDensity(density);

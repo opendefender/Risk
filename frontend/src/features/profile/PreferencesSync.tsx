@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // Keeps the signed-in person's server-side preferences and the interface in step
-// (#719, #1853).
+// (#719, #1853, #1980).
 //
 // Server → interface. Theme and language are applied when the SERVER value
 // changes — at sign-in, and right after they are edited in the profile — not on
@@ -13,7 +13,9 @@
 // Interface → server. A theme chosen anywhere in the app (the header switch,
 // the `t` shortcut, the command palette) is saved to the profile, so the next
 // sign-in — or another device — does not bring back an older theme. Without
-// this, a theme saved once on the profile page won over every later toggle.
+// this, a theme saved once on the profile page won over every later toggle. A
+// language picked with a language switch is saved the same way, so e-mails and
+// notifications follow it; loading and syncing never save.
 //
 // Renders nothing; mounted once inside the authenticated layout.
 
@@ -50,6 +52,8 @@ export function PreferencesSync() {
    * save restores it.
    */
   const confirmedTheme = useRef<ThemeMode>(useUIStore.getState().themeMode);
+  /** The same for the language. */
+  const confirmedLang = useRef(useUIStore.getState().lang);
 
   useEffect(() => {
     if (!data) return;
@@ -73,6 +77,7 @@ export function PreferencesSync() {
       isLocaleCode(locale) &&
       ENABLED_LOCALES.includes(locale)
     ) {
+      confirmedLang.current = locale;
       setLang(locale);
     }
     applied.current.locale = locale;
@@ -111,6 +116,38 @@ export function PreferencesSync() {
               tRef.current(
                 'common.themeNotSaved',
                 'Your theme could not be saved to your profile, so the previous one is back.',
+              ),
+            );
+          },
+        );
+      }, THEME_SAVE_DELAY_MS);
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [updateProfile]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = useUIStore.subscribe((state, prev) => {
+      const picked = state.pickedLang;
+      if (!picked || picked === prev.pickedLang) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const { lang } = picked;
+        const previous = confirmedLang.current;
+        if (lang === previous) return;
+        updateProfile({ locale: lang }).then(
+          () => {
+            confirmedLang.current = lang;
+          },
+          () => {
+            if (useUIStore.getState().lang === lang) useUIStore.getState().setLang(previous);
+            toast.error(
+              tRef.current(
+                'common.languageNotSaved',
+                'Your language could not be saved to your profile, so the previous one is back.',
               ),
             );
           },

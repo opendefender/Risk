@@ -191,3 +191,44 @@ describe('PreferencesSync — saving the theme chosen in the app (#1853)', () =>
     await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ theme_mode: 'light' }), SAVE_WAIT);
   });
 });
+
+describe('PreferencesSync: saving the language picked in the app (#1980)', () => {
+  it('TestSaveLanguage_Success: saves the language picked with the switch', async () => {
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+
+    useUIStore.getState().toggleLang();
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }), SAVE_WAIT);
+    expect(updateMe).toHaveBeenCalledTimes(1);
+  });
+
+  it('TestSaveLanguage_NotFound: never saves on load or on sync', async () => {
+    getMe.mockResolvedValue(profile({ effective: { locale: 'en' } }));
+    mount();
+    await waitFor(() => expect(useUIStore.getState().lang).toBe('en'));
+
+    const stored = JSON.parse(localStorage.getItem('openrisk-ui') ?? '{"state":{},"version":0}');
+    stored.state.lang = 'fr';
+    localStorage.setItem('openrisk-ui', JSON.stringify(stored));
+    await syncFromStorage();
+    expect(useUIStore.getState().lang).toBe('fr');
+
+    await new Promise((r) => setTimeout(r, 900));
+    expect(updateMe).not.toHaveBeenCalled();
+  });
+
+  it('TestSaveLanguage_Unauthorized: a refused save restores the language and says so', async () => {
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockRejectedValue(new Error('403'));
+    mount();
+    await waitFor(() => expect(getMe).toHaveBeenCalled());
+
+    useUIStore.getState().toggleLang();
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled(), SAVE_WAIT);
+    await waitFor(() => expect(useUIStore.getState().lang).toBe('fr'));
+  });
+});

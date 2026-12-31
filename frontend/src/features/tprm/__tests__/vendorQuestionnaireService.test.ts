@@ -11,6 +11,7 @@ import {
   VENDOR_TOKEN_HEADER,
   classifyQuestionnaireError,
   publicQuestionnaireApi,
+  setPageLanguage,
   vendorQuestionnaireService,
 } from '../vendorQuestionnaireService';
 import { setAccessToken } from '../../../lib/session';
@@ -84,5 +85,16 @@ describe('vendorQuestionnaireService', () => {
       'unavailable',
     );
     expect(classifyQuestionnaireError(new Error('boom'))).toBe('unavailable');
+  });
+});
+
+describe('vendorQuestionnaireService language (#1980)', () => {
+  it('asks for the language the page is shown in', async () => {
+    const seen = captureRequests();
+    setPageLanguage('en');
+    await vendorQuestionnaireService.get('tok');
+    setPageLanguage('fr');
+    await vendorQuestionnaireService.submit('tok');
+    expect(seen.map((c) => c.headers.get('Accept-Language'))).toEqual(['en', 'fr']);
   });
 });
