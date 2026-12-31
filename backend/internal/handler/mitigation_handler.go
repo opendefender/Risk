@@ -365,7 +365,9 @@ func DeleteMitigation(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid plan ID"})
 	}
 
-	repo := repository.NewGormMitigationRepository(database.DB)
+	// The request context carries the caller to the audit trail: without it the
+	// deletion is journaled twice, once unattributed (#1968).
+	repo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	if err := repo.Delete(ctx.OrganizationID.String(), uuid.MustParse(planID)); err != nil {
 		return mitigationError(c, err)
 	}

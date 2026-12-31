@@ -58,6 +58,8 @@ Tenant-scoped register. `:id` is the numeric incident id.
 | GET | `/api/v1/incidents/stats` | | Totals: total/open/resolved/critical + resolution_rate |
 | GET | `/api/v1/incidents/:id` | | |
 | PUT | `/api/v1/incidents/:id` | writer | Update (title/description/status/severity/assigned_to/resolution) |
+| POST | `/api/v1/incidents/:id/severity-downgrade` | writer | Ask for a lower severity, with a reason. `PUT` never lowers one |
+| POST | `/api/v1/incidents/:id/severity-downgrade/decision` | writer | A second person approves or refuses; the requester may withdraw. The post-mortem obligation follows the highest severity reached |
 | DELETE | `/api/v1/incidents/:id` | writer | |
 | GET | `/api/v1/incidents/:id/timeline` | | Timeline events |
 | POST/GET/PUT | `/api/v1/incidents/:id/actions[...]` | writer | Mitigation actions |

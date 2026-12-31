@@ -300,22 +300,22 @@ describe('PostMortemPage (#1941)', () => {
     [
       'fr',
       ['summary', 'root_cause'],
-      'Incident critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : Résumé · Cause racine.',
+      'Cet incident est ou a été critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : Résumé · Cause racine.',
     ],
     [
       'en',
       ['summary', 'root_cause'],
-      'Critical incident: it can only be closed once its post-mortem is published. Still to fill in: Summary · Root cause.',
+      'This incident is or has been critical: it can only be closed once its post-mortem is published. Still to fill in: Summary · Root cause.',
     ],
     [
       'fr',
       [],
-      'Incident critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident.',
+      'Cet incident est ou a été critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident.',
     ],
     [
       'en',
       [],
-      'Critical incident: the post-mortem is complete, publish it to be able to close the incident.',
+      'This incident is or has been critical: the post-mortem is complete, publish it to be able to close the incident.',
     ],
   ] as const)(
     'TestPostMortemPage_BannerLanguage — the banner reads in %s, missing %j (#1962)',
@@ -337,7 +337,7 @@ describe('PostMortemPage (#1941)', () => {
       pmView = { ...view(status), required };
       renderPage();
       await screen.findByRole('heading', { name: /INC-42/ });
-      expect(screen.queryByText(/Incident critique/)).toBeNull();
+      expect(screen.queryByText(/est ou a été critique/)).toBeNull();
     },
   );
 
