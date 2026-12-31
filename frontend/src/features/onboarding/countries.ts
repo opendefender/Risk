@@ -41,23 +41,13 @@ export const COUNTRIES = [
 ];
 
 /**
- * The country to preselect, from what the browser already tells every site: its
- * time zone first, then the region of its languages. No geolocation is asked
- * (#1923). '' when neither names a country of the list.
- *
- * The time zone comes first because a laptop set to French (France) is common in
- * Douala, while its clock is set to Douala.
+ * The country to preselect: the one whose time zone the browser runs on, which it
+ * already tells every site (#1923). '' when none matches. The region of the
+ * browser's language is not used: a laptop set to French (France) is common in
+ * Douala, and a wrong country brings a wrong currency and wrong frameworks.
  */
 export function guessCountry(
   timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  languages: readonly string[] = navigator.languages ?? [],
 ): string {
-  const byZone = COUNTRIES.find((c) => c.timezone === timeZone);
-  if (byZone) return byZone.code;
-  for (const tag of languages) {
-    const region = tag.split('-').find((part, i) => i > 0 && /^[A-Za-z]{2}$/.test(part));
-    const known = region && COUNTRIES.find((c) => c.code === region.toUpperCase());
-    if (known) return known.code;
-  }
-  return '';
+  return COUNTRIES.find((c) => c.timezone === timeZone)?.code ?? '';
 }

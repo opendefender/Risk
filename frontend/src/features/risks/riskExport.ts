@@ -70,7 +70,7 @@ export function riskCsvColumns({ locale, money, label }: RiskCsvContext): Column
     csvColumn('review', label('riskRegister.col.review'), (r) =>
       r.nextReviewAt ? r.nextReviewAt.slice(0, 10) : '',
     ),
-    csvColumn('assets', label('riskRegister.drawer.assets'), (r) =>
+    csvColumn('assets', label('riskRegister.drawer.section.assets'), (r) =>
       r.assetRefs.map((a) => a.name).join(' | '),
     ),
   );

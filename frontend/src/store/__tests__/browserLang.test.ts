@@ -64,6 +64,54 @@ describe('language on a first visit', () => {
   });
 });
 
+describe('what counts as a choice', () => {
+  // Older versions wrote the organization's language under `locale`.
+  it('ignores the language an older version stored', async () => {
+    localStorage.setItem('locale', 'fr');
+    browserSpeaks('en-US');
+    expect((await openApp()).getState().lang).toBe('en');
+  });
+
+  it('follows the browser list as it changes, until someone picks', async () => {
+    browserSpeaks('fr-FR');
+    const store = await openApp();
+    browserSpeaks('en-US');
+    window.dispatchEvent(new Event('languagechange'));
+    expect(store.getState().lang).toBe('en');
+
+    store.getState().setLang('fr');
+    window.dispatchEvent(new Event('languagechange'));
+    expect(store.getState().lang).toBe('fr');
+  });
+
+  it('drops the copy of a profile at sign-out, and keeps a pick of the device', async () => {
+    const store = await openApp();
+    const { forgetProfileLang, langChoice } = await import('../uiStore');
+    store.getState().setLang('en');
+    forgetProfileLang();
+    expect(langChoice()).toEqual({ source: 'switch', lang: 'en' });
+    store.getState().setProfileLang('en');
+    forgetProfileLang();
+    expect(langChoice()).toBeNull();
+  });
+});
+
+describe('another tab', () => {
+  it('shows the language picked there, and goes back to the browser with it', async () => {
+    browserSpeaks('fr-FR');
+    const store = await openApp();
+    const { syncFromStorage } = await import('../uiStore');
+    localStorage.setItem('openrisk-lang', 'switch:en');
+    await syncFromStorage();
+    expect(store.getState().lang).toBe('en');
+
+    localStorage.removeItem('openrisk-lang');
+    await syncFromStorage();
+    expect(store.getState().lang).toBe('fr');
+    expect(localStorage.getItem('openrisk-lang')).toBeNull();
+  });
+});
+
 describe('theme on a first visit', () => {
   it.each([
     [true, 'dark'],

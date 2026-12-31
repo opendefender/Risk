@@ -61,14 +61,41 @@ does. The organization's language no longer changes the screen.
 
 Details, decided (agent, 2026-12-31):
 
-- A language counts as picked only when someone used the switch or the profile. The one
-  stored with the other preferences was a default, so existing browsers follow this too.
+- A language counts as picked only when someone used the switch or the profile. Older
+  versions stored the organization's language in the same place as a real pick, so what
+  they stored is ignored: someone who had used the switch without saving a language in
+  their profile picks it once more.
+- A language picked with the switch is saved to the profile, like the theme, so it follows
+  the person and can be cleared there. If the profile already holds one when they sign in,
+  the profile wins over a pick made on the sign-in page.
+- The copy of a profile's language leaves the device when that person signs out.
 - "Follow this browser" replaces "Follow the organization" in the profile.
-- Onboarding preselects the country from the time zone, then from the region of the
-  browser's languages. No geolocation is asked, and the field stays editable.
+- Onboarding preselects the country from the browser's time zone. No geolocation is asked,
+  the region of the language is not used, and the field stays editable.
 
 **Reason.** A customer reads the product in the language they already read everything in.
 The cost is known: a French customer on an English laptop opens it in English once.
+
+### D-177 — Lowering an incident's severity takes a reason and a second person, and never lifts the post-mortem (#1964) · decided 2026-12-31
+**Decided (agent, 2026-12-31)** — from the owner's fix for UX audit BUG-004: record the highest severity
+reached, hold the obligation to it, and ask a reason and a second person for a downgrade.
+
+**Question** — What the owner's text left open: which downgrades, who the second person is, where the
+request lives, and what an approval changes.
+
+**Options** — (a) only downgrades from critical, or every downgrade; (b) a new approver right, or anyone
+else with `incidents:update`; (c) the governance approval engine, or a request on the incident itself.
+
+**Choice** — Every downgrade. Anyone else with `incidents:update`; the requester can withdraw, never
+approve, administrator or not. The pending request sits on the incident, one at a time, and its history is
+in the incident timeline. An approval changes the severity and leaves the post-mortem mandatory.
+
+**Reason** — A rule that starts at critical invites a wrong first severity. The governance engine only
+routes a request when the tenant has configured a workflow for it, so the control would be off by default.
+A new right would leave existing organisations with nobody able to approve.
+
+**Consequence** — An organisation with one member cannot lower a severity. It can still close the incident,
+with the post-mortem when it applies.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

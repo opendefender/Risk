@@ -48,8 +48,8 @@ export function DemoBanner() {
 
   const message =
     lang === 'fr'
-      ? 'Données de démonstration — ce tenant ne contient pas vos données réelles'
-      : 'Demonstration data — this tenant does not contain your real data';
+      ? 'Données de démonstration. Cet espace ne contient pas vos données réelles'
+      : 'Demonstration data. This workspace does not contain your real data';
 
   return (
     <div

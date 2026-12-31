@@ -68,7 +68,108 @@ func PrepareForAutoMigrate(db *gorm.DB) error {
 	if err := prepareEvidenceVersions(db); err != nil {
 		return fmt.Errorf("evidences: %w", err)
 	}
+	if err := prepareIncidentPeakSeverity(db); err != nil {
+		return fmt.Errorf("incidents: %w", err)
+	}
+	if err := alignRiskNames(db); err != nil {
+		return fmt.Errorf("risks: %w", err)
+	}
 	return nil
+}
+
+// prepareIncidentPeakSeverity mirrors migrations/0097_incident_peak_severity
+// (#1964): without the backfill, an incident lowered before the upgrade would
+// keep escaping the post-mortem obligation. Idempotent; a no-op outside Postgres
+// and on a fresh database.
+func prepareIncidentPeakSeverity(db *gorm.DB) error {
+	db = tenantguard.CrossTenant(db, "boot schema preparation maintains every tenant before any session exists")
+	if db.Dialector.Name() != "postgres" || !db.Migrator().HasTable("incidents") {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`ALTER TABLE incidents ADD COLUMN IF NOT EXISTS peak_severity VARCHAR(16)`).Error; err != nil {
+			return err
+		}
+		if tx.Migrator().HasTable("incident_timelines") {
+			if err := tx.Exec(peakSeverityFromTimeline).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Exec(`UPDATE incidents SET peak_severity = severity WHERE COALESCE(peak_severity, '') = ''`).Error
+	})
+}
+
+// peakSeverityFromTimeline mirrors migrations/0097_incident_peak_severity.
+const peakSeverityFromTimeline = `UPDATE incidents i
+   SET peak_severity = (ARRAY['low','medium','high','critical'])[GREATEST(
+         array_position(ARRAY['low','medium','high','critical'], lower(i.severity)), h.reached)]
+  FROM (SELECT incident_id, MAX(GREATEST(
+                 array_position(ARRAY['low','medium','high','critical'], lower(split_part(message, ' ', 4))),
+                 array_position(ARRAY['low','medium','high','critical'], lower(split_part(message, ' ', 6))))) AS reached
+          FROM incident_timelines
+         WHERE event_type = 'severity_change'
+         GROUP BY incident_id) h
+ WHERE h.incident_id = i.id AND h.reached IS NOT NULL
+   AND COALESCE(i.peak_severity, '') = ''`
+
+// alignRiskNames repairs the risks a rename left with two different texts
+// (#1972): the update wrote title and forgot name, which is what the register
+// shows. title wins, because it is what the user typed last. The replaced name
+// is first kept in risk_name_backups, with its tenant, so organisation deletion
+// erases it too, and it goes with its risk. Soft-deleted risks are repaired as
+// well: they can be restored.
+//
+// It has no SQL migration on purpose. This runs on every boot, with or without
+// the SQL layer, and it has to run again after a rolling upgrade, when an older
+// instance can still write a title alone. Idempotent; a no-op outside Postgres
+// and on a fresh database.
+func alignRiskNames(db *gorm.DB) error {
+	// Boot schema preparation maintains every tenant's rows before any session exists.
+	db = tenantguard.CrossTenant(db, "boot schema preparation maintains every tenant before any session exists")
+	if db.Dialector.Name() != "postgres" || !db.Migrator().HasTable("risks") {
+		return nil
+	}
+	for _, col := range []string{"tenant_id", "name", "title"} {
+		if !db.Migrator().HasColumn("risks", col) {
+			return nil
+		}
+	}
+	const differs = `title ~ '[^[:space:]]' AND name IS DISTINCT FROM title`
+	return db.Transaction(func(tx *gorm.DB) error {
+		var found bool
+		if err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM risks WHERE ` + differs + `)`).Scan(&found).Error; err != nil {
+			return err
+		}
+		if !found {
+			return nil
+		}
+		for _, stmt := range []string{
+			// Two instances booting together would race on the CREATE TABLE.
+			`SELECT pg_advisory_xact_lock(hashtext('risk_name_backups'))`,
+			`CREATE TABLE IF NOT EXISTS risk_name_backups (
+				id           bigserial PRIMARY KEY,
+				risk_id      uuid NOT NULL REFERENCES risks (id) ON DELETE CASCADE,
+				tenant_id    uuid,
+				name         text,
+				backed_up_at timestamptz NOT NULL DEFAULT now()
+			)`,
+			// Deleting a risk looks its backups up through the foreign key.
+			`CREATE INDEX IF NOT EXISTS idx_risk_name_backups_risk_id ON risk_name_backups (risk_id)`,
+			// One statement: a name is never replaced without being kept.
+			`WITH differing AS (
+				SELECT id, tenant_id, name, title FROM risks WHERE ` + differs + ` FOR UPDATE
+			), kept AS (
+				INSERT INTO risk_name_backups (risk_id, tenant_id, name)
+				SELECT id, tenant_id, name FROM differing
+			)
+			UPDATE risks r SET name = d.title FROM differing d WHERE r.id = d.id`,
+		} {
+			if err := tx.Exec(stmt).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // prepareEvidenceVersions mirrors migrations/0092_evidence_versions (#1626): the

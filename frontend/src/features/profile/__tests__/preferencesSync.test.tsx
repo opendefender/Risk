@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PreferencesSync } from '../PreferencesSync';
 import { usePreferenceStore } from '../../../shared/preferences/preferenceStore';
-import { syncFromStorage, useUIStore } from '../../../store/uiStore';
+import { langChoice, syncFromStorage, useUIStore } from '../../../store/uiStore';
 import type { MyProfile } from '../profileService';
 
 const getMe = vi.fn();
@@ -55,7 +55,8 @@ beforeEach(() => {
   updateMe.mockReset();
   toastError.mockReset();
   usePreferenceStore.getState().clear();
-  useUIStore.getState().setLang('fr');
+  localStorage.removeItem('openrisk-lang');
+  useUIStore.getState().followBrowserLang();
   useUIStore.getState().setThemeMode('light');
 });
 
@@ -198,5 +199,49 @@ describe('PreferencesSync — saving the theme chosen in the app (#1853)', () =>
     useUIStore.getState().setThemeMode('light');
 
     await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ theme_mode: 'light' }), SAVE_WAIT);
+  });
+});
+
+describe('PreferencesSync — the language (#1923)', () => {
+  it('saves a language picked with the switch, once', async () => {
+    getMe.mockResolvedValue(profile({ locale: 'fr' }));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(langChoice()?.source).toBe('profile'));
+
+    useUIStore.getState().setLang('en');
+
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }), SAVE_WAIT);
+    await waitFor(() => expect(langChoice()).toEqual({ source: 'profile', lang: 'en' }));
+    expect(updateMe).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a language picked before signing in to a profile that has none', async () => {
+    useUIStore.getState().setLang('en');
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
+    mount();
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }), SAVE_WAIT);
+    expect(useUIStore.getState().lang).toBe('en');
+  });
+
+  it('goes back to the browser when the profile no longer names a language', async () => {
+    // Cleared on another device, or left by the person who signed in before.
+    useUIStore.getState().setProfileLang('en');
+    getMe.mockResolvedValue(profile({}));
+    mount();
+    await waitFor(() => expect(useUIStore.getState().lang).toBe('fr'));
+    expect(langChoice()).toBeNull();
+    expect(updateMe).not.toHaveBeenCalled();
+  });
+
+  it('a refused save puts the profile language back and says so', async () => {
+    getMe.mockResolvedValue(profile({ locale: 'fr' }));
+    updateMe.mockRejectedValue(new Error('403'));
+    mount();
+    await waitFor(() => expect(langChoice()?.source).toBe('profile'));
+    useUIStore.getState().setLang('en');
+    await waitFor(() => expect(toastError).toHaveBeenCalled(), SAVE_WAIT);
+    await waitFor(() => expect(useUIStore.getState().lang).toBe('fr'));
   });
 });

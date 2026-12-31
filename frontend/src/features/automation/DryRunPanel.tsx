@@ -216,7 +216,12 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
         toast.info(tr('Test annulé', 'Test cancelled'));
         return;
       }
-      toast.error(tr('Le test n’a pas pu s’exécuter', 'The test could not run'));
+      toast.error(
+        tr(
+          'Le test n’a pas pu s’exécuter. Aucune action n’a été exécutée. Réessayez.',
+          'The test could not run. No action was executed. Try again.',
+        ),
+      );
     } finally {
       abortRef.current = null;
     }
@@ -235,7 +240,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
       open
       onClose={onClose}
       size="xl"
-      title={`${tr('Tester', 'Test')} — ${rule.name}`}
+      title={`${tr('Tester :', 'Test:')} ${rule.name}`}
       subtitle={tr(
         'Simulation sur vos données réelles. Aucune action n’est exécutée.',
         'Simulated against your real data. No action is executed.',
@@ -390,7 +395,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                     <p className="text-[13px] font-medium" style={{ color: 'var(--critical)' }}>
                       {tr('Point d’échec : étape ', 'Failure point: step ')}
                       {(report.failed_at_index ?? 0) + 1}
-                      {report.failed_action ? ` — ${report.failed_action}` : ''}
+                      {report.failed_action ? ` (${report.failed_action})` : ''}
                     </p>
                     <p className="text-[12.5px] mt-1" style={{ color: 'var(--fg-primary)' }}>
                       {report.failure_reason}

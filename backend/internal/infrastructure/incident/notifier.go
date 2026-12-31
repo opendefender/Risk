@@ -70,13 +70,33 @@ func (n *Notifier) NotifySeverityChanged(ctx context.Context, inc *domain.Incide
 		return
 	}
 	direction := "raised to"
-	if severityRank(to) < severityRank(from) {
+	if domain.IncidentSeverityRank(to) < domain.IncidentSeverityRank(from) {
 		direction = "lowered to"
 	}
 	subject := fmt.Sprintf("[%s] Incident severity %s %s: %s",
 		strings.ToUpper(to), direction, strings.ToUpper(to), inc.Title)
 	body := fmt.Sprintf("Incident INC-%d changed from %s to %s.\n\n%s",
 		inc.ID, strings.ToUpper(from), strings.ToUpper(to), inc.Description)
+	if domain.RequiresPostMortem(inc.HighestSeverity()) {
+		// A lower severity must not read as "no review needed any more" (#1964).
+		body += "\n\nThis incident is or has been CRITICAL: it cannot be closed until a post-mortem is published."
+	}
+	n.send(ctx, tenantID, inc, subject, body)
+}
+
+// NotifyDowngradeRequested tells the incident's audience that a lower severity
+// waits for a second person (#1964): an approval nobody hears about stalls.
+func (n *Notifier) NotifyDowngradeRequested(ctx context.Context, inc *domain.Incident) {
+	if n == nil || n.dispatch == nil || inc == nil {
+		return
+	}
+	tenantID, err := uuid.Parse(inc.TenantID)
+	if err != nil {
+		return
+	}
+	subject := fmt.Sprintf("[%s] Severity downgrade to approve: %s", strings.ToUpper(inc.Severity), inc.Title)
+	body := fmt.Sprintf("Lowering incident INC-%d from %s to %s was requested. Someone other than the requester must approve or refuse it on the incident sheet.\n\nReason: %s",
+		inc.ID, strings.ToUpper(inc.Severity), strings.ToUpper(inc.DowngradeTo), inc.DowngradeReason)
 	n.send(ctx, tenantID, inc, subject, body)
 }
 
@@ -162,7 +182,7 @@ func (n *Notifier) declaredBody(inc *domain.Incident) string {
 		}
 		b.WriteString(".\n")
 	}
-	if domain.RequiresPostMortem(inc.Severity) {
+	if domain.RequiresPostMortem(inc.HighestSeverity()) {
 		b.WriteString("This incident is CRITICAL: it cannot be closed until a post-mortem is published.\n")
 	}
 	return b.String()
@@ -183,20 +203,6 @@ func incidentFacts(inc *domain.Incident) []appauto.Fact {
 		facts = append(facts, appauto.Fact{Label: "Linked risks", Value: fmt.Sprintf("%d", n)})
 	}
 	return facts
-}
-
-func severityRank(s string) int {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "critical":
-		return 4
-	case "high":
-		return 3
-	case "medium":
-		return 2
-	case "low":
-		return 1
-	}
-	return 0
 }
 
 // =============================================================================

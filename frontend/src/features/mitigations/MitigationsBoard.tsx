@@ -278,7 +278,13 @@ function InlineMitiStatus({
       qc.invalidateQueries({ queryKey: ['mitigations'] });
       toast.success(tr('Statut mis à jour', 'Status updated'));
     },
-    onError: () => toast.error(tr('Échec', 'Failed')),
+    onError: () =>
+      toast.error(
+        tr(
+          'Le statut n’a pas pu être mis à jour. Réessayez.',
+          'The status could not be updated. Try again.',
+        ),
+      ),
   });
   const cols: Column[] = ['todo', 'progress', 'review', 'done'];
   const pill = (col: Column) => (

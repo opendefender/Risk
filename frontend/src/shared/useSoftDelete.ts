@@ -60,8 +60,8 @@ export function useSoftDelete<T>(opts: SoftDeleteOptions<T>) {
               failureMessage
                 ? failureMessage(lang)
                 : lang === 'fr'
-                  ? 'Suppression échouée'
-                  : 'Delete failed',
+                  ? 'L’élément n’a pas pu être supprimé. Il est de retour dans la liste.'
+                  : 'The item could not be deleted. It is back in the list.',
             );
             unhide(id);
           });

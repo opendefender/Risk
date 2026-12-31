@@ -78,14 +78,10 @@ describe('OrganizationStep country', () => {
 });
 
 describe('guessCountry (#1923)', () => {
-  it('trusts the time zone before the language', () => {
-    expect(guessCountry('Africa/Douala', ['fr-FR', 'fr'])).toBe('CM');
-  });
-  it('falls back to the region of the languages', () => {
-    expect(guessCountry('America/Vancouver', ['en', 'fr-CA'])).toBe('CA');
-    expect(guessCountry('Etc/UTC', ['zh-Hant-US'])).toBe('US');
+  it('suggests the country of the time zone', () => {
+    expect(guessCountry('Africa/Douala')).toBe('CM');
   });
   it('suggests nothing it does not know', () => {
-    expect(guessCountry('Asia/Tokyo', ['ja-JP', 'fr'])).toBe('');
+    expect(guessCountry('Asia/Tokyo')).toBe('');
   });
 });

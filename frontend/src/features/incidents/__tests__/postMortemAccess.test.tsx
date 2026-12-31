@@ -134,6 +134,10 @@ beforeEach(() => {
   useUIStore.setState({ lang: 'fr' });
 });
 
+// What the API sends: English, with raw field keys. No screen may print it.
+const SERVER_TEXT =
+  'This incident is CRITICAL, so it cannot be closed until its post-mortem is published. Remaining: summary, root_cause';
+
 describe('IncidentDrawer — post-mortem entry points (#1937, #1941)', () => {
   it('TestPostMortemDrawer_Success — the footer button opens the post-mortem page', async () => {
     const onClose = vi.fn();
@@ -150,11 +154,43 @@ describe('IncidentDrawer — post-mortem entry points (#1937, #1941)', () => {
     renderDrawer(vi.fn());
     // The banner only exists once the review is known to be required.
     await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: /Post-mortem/ }).length).toBeGreaterThan(1),
+      expect(screen.getAllByRole('button', { name: /post-mortem/i }).length).toBeGreaterThan(1),
     );
-    fireEvent.click(screen.getAllByRole('button', { name: /Post-mortem/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /post-mortem/i })[0]);
     expect(await screen.findByText('page post-mortem')).toBeInTheDocument();
   });
+
+  it.each([
+    [
+      'fr',
+      ['summary', 'root_cause'],
+      'Cet incident est ou a été critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : Résumé · Cause racine.',
+    ],
+    [
+      'en',
+      ['summary', 'root_cause'],
+      'This incident is or has been critical: it can only be closed once its post-mortem is published. Still to fill in: Summary · Root cause.',
+    ],
+    [
+      'fr',
+      [],
+      'Cet incident est ou a été critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident.',
+    ],
+    [
+      'en',
+      [],
+      'This incident is or has been critical: the post-mortem is complete, publish it to be able to close the incident.',
+    ],
+  ] as const)(
+    'TestPostMortemDrawer_BannerLanguage — the banner reads in %s, missing %j (#1962)',
+    async (lang, missing, text) => {
+      useUIStore.setState({ lang });
+      pmView = { ...view('draft', []), missing: [...missing], blocks_closure: SERVER_TEXT };
+      renderDrawer(vi.fn());
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByText(/This incident is CRITICAL|root_cause/)).toBeNull();
+    },
+  );
 
   it('TestIncidentDrawerSave_Unauthorized — a refused save shows the server reason', async () => {
     putIncidentRefusal = 'a CRITICAL incident cannot be closed without a published post-mortem';
@@ -163,7 +199,7 @@ describe('IncidentDrawer — post-mortem entry points (#1937, #1941)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Mise à jour échouée', {
+      expect(toastError).toHaveBeenCalledWith('L’incident n’a pas pu être mis à jour. Réessayez.', {
         description: putIncidentRefusal,
       }),
     );
@@ -220,7 +256,7 @@ describe('WarRoom — closing a critical incident (#1937)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Clore$/ }));
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Clôture échouée', {
+      expect(toastError).toHaveBeenCalledWith('L’incident n’a pas pu être clos. Réessayez.', {
         description: putIncidentRefusal,
       }),
     );

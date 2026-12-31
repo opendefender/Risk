@@ -35,6 +35,7 @@
 
 import type { QueryClient } from '@tanstack/react-query';
 
+import { forgetProfileLang } from '../store/uiStore';
 import { realtime } from './realtime';
 
 /**
@@ -77,7 +78,8 @@ export function registerTenantStore(
  * localStorage keys scoped to one signed-in person.
  *
  * NOT listed here, deliberately: `openrisk-ui` (theme, accent, language),
- * `openrisk_tour_seen_v1` and `locale`. Those are device preferences, not tenant
+ * `openrisk_tour_seen_v1` and `openrisk-lang` (dropped below when it copies the
+ * person's profile). Those are device preferences, not tenant
  * data — wiping them would relight the product tour and flip the theme for
  * whoever signs in next, which is a worse experience with no security gain.
  */
@@ -159,6 +161,8 @@ export function clearSessionScope(): void {
         localStorage.removeItem(key);
       }
     }
+
+    forgetProfileLang();
 
     // Session storage is tab-scoped, and the tab outlives the session.
     sessionStorage.clear();
