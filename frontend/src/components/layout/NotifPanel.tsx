@@ -195,7 +195,7 @@ export function NotifPanel({ open, onClose }: { open: boolean; onClose: () => vo
               )}
               primaryAction={
                 <Btn
-                  label={tr('Régler mes alertes', 'Tune my alerts')}
+                  label={tr('Régler mes alertes', 'Set up my alerts')}
                   onClick={() => {
                     onClose();
                     navigate('/settings');

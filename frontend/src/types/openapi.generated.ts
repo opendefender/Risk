@@ -1457,8 +1457,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Download an official compliance report (PDF) for a framework
-         * @description Generates, in a single click, a print-ready PDF compliance report for the framework: cover identity (organization, framework, date, requester), an executive summary (compliance %, per-status breakdown) and a detailed, paginated controls table (reference, name, status, evidence count, source citation). All data is strictly tenant-scoped — the framework is global but only the requesting tenant's controls and evidence appear. Suitable for COBAC/BCEAO/ISO one-click statements.
+         * Download a compliance self-assessment report (PDF) for a framework
+         * @description Generates, in a single click, a print-ready PDF self-assessment for the framework: cover identity (organization, framework, date, requester), an executive summary (compliance %, per-status breakdown, implemented controls with valid evidence) and a detailed, paginated controls table (reference, name, status, evidence count, source citation). All data is strictly tenant-scoped: the framework, its controls and their evidence all belong to the requesting tenant. The report is based on the organization's own declarations and is not a certification.
          */
         get: operations["generateComplianceReport"];
         put?: never;
@@ -10563,7 +10563,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The compliance report as a PDF attachment. */
+            /** @description The self-assessment report as a PDF attachment. */
             200: {
                 headers: {
                     [name: string]: unknown;

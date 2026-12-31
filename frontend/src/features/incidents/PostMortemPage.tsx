@@ -18,7 +18,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { useFormat } from '../../hooks/useI18n';
+import { useFormat, useI18n } from '../../hooks/useI18n';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -43,7 +43,7 @@ import {
   usePostMortemMutations,
   type AutosaveState,
 } from './useIncidents';
-import { postMortemFieldLabel } from './incidentMeta';
+import { closureBlockMessage, postMortemFieldLabel } from './incidentMeta';
 import type { PostMortemInput, PostMortemTimelineEntry } from './incidentService';
 import {
   firstPostMortemError,
@@ -162,7 +162,7 @@ function AutosaveStatus({
       <>
         <CloudOff size={12} />
         {tr('Échec de l’enregistrement', 'Save failed')}
-        {state.message ? ` — ${state.message}` : ''}
+        {state.message ? tr(` : ${state.message}`, `: ${state.message}`) : ''}
         <button
           type="button"
           onClick={onRetry}
@@ -205,6 +205,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
   const parsed = Number(id);
   const incidentId = Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const fmt = useFormat();
   // Saving and publishing need incidents:update server-side; without it the
   // review is shown read-only rather than as a form that can only fail.
@@ -238,6 +239,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
   // actions became — and never sent again.
   const shown = published && view ? toPostMortemInput(view.post_mortem) : form;
   const missing = view?.missing ?? [];
+  const closureBlock = view ? closureBlockMessage(view, t, lang) : null;
 
   const validate = useCallback(
     (f: PostMortemInput) => firstPostMortemError(f, tr, riskIds),
@@ -331,12 +333,15 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
     <DetailPage
       title={
         incident
-          ? `${tr('Post-mortem', 'Post-mortem')} — INC-${incident.id} · ${incident.title}`
+          ? `${tr('Post-mortem', 'Post-mortem')} INC-${incident.id} · ${incident.title}`
           : null
       }
       subtitle={
         published
-          ? tr('Publié — le compte rendu est figé.', 'Published — the record is frozen.')
+          ? tr(
+              'Publié. Le compte rendu ne peut plus être modifié.',
+              'Published. The record can no longer be edited.',
+            )
           : tr(
               'Brouillon enregistré automatiquement. Publier fige le compte rendu et crée les plans de mitigation.',
               'Draft, saved automatically. Publishing freezes the record and creates the mitigation plans.',
@@ -355,7 +360,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
       {shown && view && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-4 min-w-0">
-            {view.blocks_closure && (
+            {closureBlock && (
               <div
                 className="rounded-[10px] p-3 flex items-start gap-2.5 text-[12.5px]"
                 style={{
@@ -369,7 +374,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                   style={{ color: 'var(--critical)' }}
                   className="shrink-0 mt-0.5"
                 />
-                <span>{view.blocks_closure}</span>
+                <span>{closureBlock}</span>
               </div>
             )}
 
@@ -416,16 +421,16 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'root_cause',
               tr('Cause racine', 'Root cause'),
               tr(
-                'Pourquoi c’est arrivé — pas ce qui est arrivé. Descendez jusqu’à la décision ou l’absence de décision.',
-                'Why it happened — not what happened. Go down to the decision, or the missing one.',
+                'Expliquez pourquoi c’est arrivé. Remontez jusqu’à la décision en cause, ou à celle que personne n’a prise.',
+                'Explain why it happened. Go back to the decision behind it, or the one nobody made.',
               ),
             )}
             {text(
               'contributing_factors',
               tr('Facteurs aggravants', 'Contributing factors'),
               tr(
-                'Les conditions qui ont permis à la cause racine de mordre.',
-                'The conditions that let the root cause bite.',
+                'Les conditions sans lesquelles la cause racine n’aurait pas provoqué cet incident.',
+                'The conditions without which the root cause would not have led to this incident.',
               ),
               2,
             )}
@@ -442,8 +447,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'detection',
               tr('Détection', 'Detection'),
               tr(
-                'Comment on l’a su. Y compris « un client nous l’a dit » — c’est le constat qui change les feuilles de route.',
-                'How we found out. Including "a customer told us" — that is the finding that changes roadmaps.',
+                'Comment vous l’avez appris, même si c’est un client qui vous a prévenus.',
+                'How you found out, even if a customer told you.',
               ),
               2,
             )}
@@ -451,8 +456,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'what_went_well',
               tr('Ce qui a bien fonctionné', 'What went well'),
               tr(
-                'Une revue qui ne liste que des échecs apprend aux gens à cacher les incidents.',
-                'A review that lists only failures teaches people to hide incidents.',
+                'Notez aussi ce que l’équipe a bien fait pendant l’incident.',
+                'Also note what the team did well during the incident.',
               ),
               2,
             )}
@@ -633,8 +638,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                               {a.risk_id && !riskIds.includes(a.risk_id) && (
                                 <option value={a.risk_id}>
                                   {tr(
-                                    `${a.risk_id.slice(0, 8)} — n’est plus lié à l’incident`,
-                                    `${a.risk_id.slice(0, 8)} — no longer linked to the incident`,
+                                    `${a.risk_id.slice(0, 8)} n’est plus lié à l’incident`,
+                                    `${a.risk_id.slice(0, 8)} is no longer linked to the incident`,
                                   )}
                                 </option>
                               )}
@@ -648,7 +653,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                           >
                             <CheckCircle2 size={12} />
                             {tr('Suivi comme plan de mitigation', 'Tracked as a mitigation plan')}
-                            {a.risk_id && <> — {riskLabel(a.risk_id)}</>}
+                            {a.risk_id && <> · {riskLabel(a.risk_id)}</>}
                             <a
                               href={`/mitigations?focus=${a.mitigation_id}`}
                               className="inline-flex items-center gap-0.5 font-medium"
@@ -682,8 +687,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                 {actions.length === 0 && (
                   <p className="text-[12px]" style={{ color: 'var(--medium)' }}>
                     {tr(
-                      'Une revue sans action corrective est un récit, pas une revue.',
-                      'A review with no corrective action is a story, not a review.',
+                      'Ajoutez ce qu’il faut changer pour que cet incident ne se reproduise pas.',
+                      'Add what has to change so that this incident does not happen again.',
                     )}
                   </p>
                 )}

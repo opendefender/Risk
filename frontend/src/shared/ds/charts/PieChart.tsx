@@ -132,7 +132,7 @@ export function PieChart({
             <svg width="10" height="10" aria-hidden="true">
               <rect width="10" height="10" rx="2" fill={colourFor(s, i)} />
             </svg>
-            {s.label} — {formatValue(s.value)}
+            {s.label}: {formatValue(s.value)}
             {total > 0 && ` (${Math.round((s.value / total) * 100)}%)`}
           </li>
         ))}

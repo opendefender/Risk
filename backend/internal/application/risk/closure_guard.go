@@ -109,8 +109,8 @@ func (uc *TransitionRiskStateUseCase) isTreated(ctx context.Context, tenantID uu
 
 func closureNeededMessage(en bool) string {
 	return pick(en,
-		"Ce risque n'est pas traité. Sa clôture demande un motif et l'accord du propriétaire du risque et du RSSI, depuis l'onglet « Cycle de vie ».",
-		"This risk is not treated. Closing it takes a reason and the agreement of the risk owner and the CISO, from the Lifecycle tab.")
+		"Ce risque n'est pas traité. Sa clôture demande un motif et l'accord du responsable du risque et du RSSI, depuis la section « Cycle de vie » de l'onglet « Traitement ».",
+		"This risk is not treated. Closing it takes a reason and the agreement of the risk owner and the CISO, from the Lifecycle section of the Treatment tab.")
 }
 
 // CheckStatusWrite applies the guards of "mitigated" and "closed" to the paths

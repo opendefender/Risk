@@ -56,7 +56,12 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
           setRelation('equivalent');
         },
         onError: () =>
-          toast.error(tr('Ajout impossible (doublon ?)', 'Could not add (duplicate?)')),
+          toast.error(
+            tr(
+              'La correspondance n’a pas pu être ajoutée. Elle existe peut-être déjà.',
+              'The mapping could not be added. It may already exist.',
+            ),
+          ),
       },
     );
   };
@@ -65,7 +70,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
     <div>
       <div className="flex items-center justify-between mt-6 mb-2.5">
         <div className="text-[11px] font-medium text-ink-muted">
-          {tr('Correspondances', 'Cross-mappings')} · {visibleMappings.length}
+          {tr('Correspondances', 'Mappings')} · {visibleMappings.length}
         </div>
         {canEdit && !adding && (
           <button
@@ -123,7 +128,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
               <option value="">{tr('Choisir un contrôle…', 'Choose a control…')}</option>
               {targetControls.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.reference_code} — {c.name}
+                  {c.reference_code} · {c.name}
                 </option>
               ))}
             </select>
@@ -162,7 +167,7 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
         <div className="text-center py-6 text-[12.5px] text-ink-muted">
           {tr(
             'Aucune correspondance. Reliez ce contrôle à un référentiel équivalent.',
-            'No cross-mappings yet. Link this control to an equivalent framework.',
+            'No mappings yet. Link this control to an equivalent framework.',
           )}
         </div>
       ) : (
@@ -201,7 +206,12 @@ export function ControlMappingsSection({ control }: { control: ComplianceControl
                         undoLabel: tr('Annuler', 'Undo'),
                         onCommit: () => remove.mutate(m.id),
                         onError: () =>
-                          toast.error(tr('Suppression impossible', 'Could not remove')),
+                          toast.error(
+                            tr(
+                              'La correspondance n’a pas pu être supprimée',
+                              'The mapping could not be removed',
+                            ),
+                          ),
                       })
                     }
                     className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"

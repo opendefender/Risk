@@ -37,7 +37,7 @@ const view = (over: Partial<TransitionsView> = {}): TransitionsView => ({
       is_forward: true,
       conditions: [
         { label: 'Traitement terminé', met: false },
-        { label: 'Propriétaire désigné', met: true },
+        { label: 'Responsable désigné', met: true },
       ],
     },
   ],
@@ -144,7 +144,7 @@ describe('closing an untreated risk', () => {
   it('tells a third member who can ask', async () => {
     state = closure({ can_request: false });
     mount();
-    expect(await screen.findByText(/Seuls le propriétaire du risque et le RSSI/)).toBeVisible();
+    expect(await screen.findByText(/Seuls le responsable du risque et le RSSI/)).toBeVisible();
   });
 
   it('shows the requester who they wait for, with no approval button', async () => {

@@ -94,11 +94,11 @@ func closureBlockerMessage(b domain.ClosureBlocker, en bool) string {
 	switch b {
 	case domain.ClosureNoOwner:
 		return pick(en,
-			"Ce risque n'a pas de propriétaire. Nommez-en un avant de demander la clôture.",
+			"Ce risque n'a pas de responsable. Nommez-en un avant de demander la clôture.",
 			"This risk has no owner. Name one before asking for the closure.")
 	case domain.ClosureOwnerCannotAct:
 		return pick(en,
-			"Le propriétaire de ce risque n'est plus un membre actif ou ne peut pas modifier les risques. Nommez un autre propriétaire.",
+			"Le responsable de ce risque n'est plus un membre actif ou ne peut pas modifier les risques. Nommez un autre responsable.",
 			"The owner of this risk is no longer an active member or may not change risks. Name another owner.")
 	case domain.ClosureNoCISO:
 		return pick(en,
@@ -146,18 +146,18 @@ func (uc *TransitionRiskStateUseCase) RequestClosure(ctx context.Context, tenant
 	}
 	if !parties.CanRequest(in.Actor) {
 		return nil, forbidden(pick(en,
-			"Seuls le propriétaire du risque et le RSSI peuvent demander sa clôture.",
+			"Seuls le responsable du risque et le RSSI peuvent demander sa clôture.",
 			"Only the risk owner and the CISO can ask to close it."))
 	}
 	if !parties.NeedsSecondApprover() {
 		if in.SecondApproverID != nil {
 			return nil, domain.NewValidationError(pick(en,
-				"Un second approbateur ne se désigne que si le propriétaire est aussi le seul RSSI.",
+				"Un second approbateur ne se désigne que si le responsable est aussi le seul RSSI.",
 				"A second approver is only named when the owner is also the only CISO."))
 		}
 	} else if len(parties.Approvers(in.Actor, in.SecondApproverID)) == 0 {
 		return nil, domain.NewValidationError(pick(en,
-			"Le propriétaire de ce risque est aussi le RSSI. Désignez une autre personne, active et autorisée à modifier les risques, pour approuver la clôture.",
+			"Le responsable de ce risque est aussi le RSSI. Désignez une autre personne, active et autorisée à modifier les risques, pour approuver la clôture.",
 			"The owner of this risk is also the CISO. Name another active member who may change risks to approve the closure."))
 	}
 

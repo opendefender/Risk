@@ -51,8 +51,8 @@ export const EVIDENCE_STATUS_META: Record<
     fr: 'Rejetée',
     en: 'Rejected',
     hint: {
-      fr: 'Écartée par un relecteur, quelle que soit sa fraîcheur.',
-      en: 'Thrown out by a reviewer, however fresh it is.',
+      fr: 'Rejetée par un relecteur, même si elle est récente.',
+      en: 'Rejected by a reviewer, even if it is recent.',
     },
   },
   pending: {

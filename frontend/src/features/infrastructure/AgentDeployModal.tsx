@@ -137,8 +137,8 @@ export function AgentDeployModal({ config, onClose }: { config: ScanConfig; onCl
         {err && (
           <div className="text-[12.5px]" style={{ color: 'var(--critical)' }}>
             {tr(
-              "Impossible de générer le jeton d'enrôlement.",
-              'Could not generate the enrolment token.',
+              "Le jeton d'enrôlement n'a pas pu être créé. Fermez cette fenêtre, puis rouvrez-la.",
+              'The registration token could not be created. Close this window and open it again.',
             )}
           </div>
         )}

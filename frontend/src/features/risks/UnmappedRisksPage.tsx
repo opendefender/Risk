@@ -45,8 +45,8 @@ export function UnmappedRisksPage() {
       />
       <p className="mb-4 max-w-[72ch] text-[13px] text-ink-muted">
         {tr(
-          "Ces risques ne sont rattachés à aucun contrôle de conformité. Le mapping reste facultatif à la création — c'est ici qu'on rattrape le retard.",
-          'These risks are not linked to any compliance control. Mapping stays optional at creation — this is where the backlog gets caught up.',
+          'Ces risques ne sont rattachés à aucun contrôle de conformité. Ce rattachement est facultatif à la création : vous pouvez le faire ici.',
+          'These risks are not linked to any compliance control. Linking is optional when a risk is created: you can do it here.',
         )}
       </p>
 
@@ -69,8 +69,8 @@ export function UnmappedRisksPage() {
             icon={CircleCheck}
             title={tr('Tous les risques sont mappés', 'Every risk is mapped')}
             description={tr(
-              'Chaque risque ouvert est rattaché à au moins un contrôle. Rien à rattraper.',
-              'Every open risk is linked to at least one control. Nothing to catch up on.',
+              'Chaque risque ouvert est rattaché à au moins un contrôle.',
+              'Every open risk is linked to at least one control.',
             )}
           />
         </Card>
@@ -78,8 +78,8 @@ export function UnmappedRisksPage() {
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div className="border-b border-border px-4 py-2.5 text-[12px] text-ink-muted">
             {tr(
-              `${sorted.length} risque(s) sans référentiel — les plus exposés d'abord.`,
-              `${sorted.length} risk(s) without a framework — most exposed first.`,
+              `${sorted.length} risque(s) sans référentiel, les plus exposés d'abord.`,
+              `${sorted.length} risk(s) without a framework, most exposed first.`,
             )}
           </div>
           <ul className="divide-y divide-border">
@@ -160,7 +160,12 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
       }
     }
     if (failed.length) {
-      toast.error(tr(`Échec pour : ${failed.join(', ')}`, `Failed for: ${failed.join(', ')}`));
+      toast.error(
+        tr(
+          `Rattachement impossible pour : ${failed.join(', ')}`,
+          `Could not map: ${failed.join(', ')}`,
+        ),
+      );
       return;
     }
     toast.success(tr('Risque rattaché', 'Risk mapped'));
@@ -191,7 +196,7 @@ function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }
           ) : (
             <BookOpen size={13} />
           )}
-          {tr('Enregistrer le mapping', 'Save the mapping')}
+          {tr('Enregistrer le rattachement', 'Save the mapping')}
         </button>
         <button
           type="button"

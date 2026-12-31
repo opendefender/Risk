@@ -61,7 +61,13 @@ export function MitigationDetailPage() {
       qc.invalidateQueries({ queryKey: ['mitigations'] });
       toast.success(tr('Statut mis à jour', 'Status updated'));
     },
-    onError: () => toast.error(tr('Échec de la mise à jour', 'Update failed')),
+    onError: () =>
+      toast.error(
+        tr(
+          'Le statut n’a pas pu être mis à jour. Réessayez.',
+          'The status could not be updated. Try again.',
+        ),
+      ),
   });
 
   const current = miti && !miti.cancelled ? (STATUS_TO_COL[miti.rawStatus] ?? miti.column) : null;

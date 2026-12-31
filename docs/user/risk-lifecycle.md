@@ -118,14 +118,14 @@ Un risque traité (`MITIGATED` ou `RESIDUAL_ACCEPTED`, sans mitigation en suspen
 clôture directement. Tout autre risque peut être clôturé plus tôt, parce que c'est un
 doublon ou qu'il est sans objet, à ces conditions :
 
-1. Le propriétaire du risque ou le RSSI demande la clôture et donne le motif.
+1. Le responsable du risque ou le RSSI demande la clôture et donne le motif.
 2. L'autre approuve. **Le risque reste ouvert en attendant.**
-3. Ce sont toujours deux personnes différentes. Si le propriétaire est aussi le seul
+3. Ce sont toujours deux personnes différentes. Si le responsable est aussi le seul
    RSSI, la demande désigne un second approbateur.
-4. Sans propriétaire ou sans RSSI, la demande est refusée et le message dit qui nommer.
+4. Sans responsable ou sans RSSI, la demande est refusée et le message dit qui nommer.
 
-Le propriétaire et les rôles sont relus au moment de l'accord. Si le risque a changé
-d'étape ou de propriétaire, la demande n'est plus valable et il faut en refaire une.
+Le responsable et les rôles sont relus au moment de l'accord. Si le risque a changé
+d'étape ou de responsable, la demande n'est plus valable et il faut en refaire une.
 
 Le motif, les deux personnes, les dates et le score à la clôture restent affichés sur
 le risque clôturé et sont inscrits dans la piste d'audit.
@@ -167,14 +167,14 @@ Réponses :
   la demande en cours, ce que l'appelant peut faire. Sur un risque clôturé : la demande
   qui l'a clôturé.
 - `POST /api/v1/risks/:id/closure` : `{ "reason": "Doublon", "second_approver_id": "…" }`.
-  `second_approver_id` ne sert que si le propriétaire est aussi le seul RSSI.
+  `second_approver_id` ne sert que si le responsable est aussi le seul RSSI.
 - `POST /api/v1/risks/:id/closure/decide` :
   `{ "request_id": "…", "decision": "approve" | "reject" | "withdraw", "comment": "…" }`.
 
 | Code | Quand |
 |---|---|
 | `400` | Motif absent, personne à nommer d'abord, ou risque qui n'a pas besoin de demande |
-| `403` | L'appelant n'est ni propriétaire ni RSSI, ou approuve sa propre demande |
+| `403` | L'appelant n'est ni responsable ni RSSI, ou approuve sa propre demande |
 | `404` | Risque ou demande inconnus, ou d'un autre tenant |
 | `409` | Demande déjà en cours (`closure_pending`), plus valable (`closure_stale`), ou risque modifié (`risk_changed`) |
 

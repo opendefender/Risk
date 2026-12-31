@@ -41,7 +41,12 @@ export function ReportJobPage() {
     try {
       await reportJobService.download(job);
     } catch {
-      toast.error(tr('Téléchargement échoué', 'Download failed'));
+      toast.error(
+        tr(
+          'Le rapport n’a pas pu être téléchargé. Réessayez.',
+          'The report could not be downloaded. Try again.',
+        ),
+      );
     }
   };
 
@@ -111,7 +116,7 @@ export function ReportJobPage() {
                     <div className="text-[12.5px] text-ink-soft">
                       {tr(
                         'Ce document est figé à la date de génération : le retélécharger renvoie exactement le même fichier.',
-                        'This document is frozen at generation time: re-downloading returns exactly the same file.',
+                        'This document is frozen at generation time: downloading it again returns exactly the same file.',
                       )}
                     </div>
                   </>
@@ -119,7 +124,7 @@ export function ReportJobPage() {
                 {failed && (
                   <>
                     <div className="text-[14px] font-medium text-ink mb-1">
-                      {tr('Génération échouée', 'Generation failed')}
+                      {tr('Le rapport n’a pas pu être généré', 'The report could not be generated')}
                     </div>
                     <div className="text-[12.5px] text-ink-soft">
                       {job.error || tr('Raison inconnue.', 'Unknown reason.')}

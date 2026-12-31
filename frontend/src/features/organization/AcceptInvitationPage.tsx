@@ -156,7 +156,7 @@ export function AcceptInvitationPage() {
         try {
           await login(preview.email, password);
         } catch {
-          toast.info(tr('Compte créé — connectez-vous.', 'Account created — please sign in.'));
+          toast.info(tr('Compte créé. Connectez-vous.', 'Account created. Please sign in.'));
         }
       }
       setDone({
@@ -179,7 +179,10 @@ export function AcceptInvitationPage() {
         setSubmitError(
           apiMessage(
             err,
-            tr("L'acceptation a échoué. Réessayez.", 'Accepting failed. Please try again.'),
+            tr(
+              "L'invitation n'a pas pu être acceptée. Réessayez.",
+              'The invitation could not be accepted. Please try again.',
+            ),
           ),
         );
       }
