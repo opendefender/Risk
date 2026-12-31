@@ -23,7 +23,9 @@ export interface Amount {
   currency: string; // tenant display currency (ISO code)
 }
 
-/** Supported tenant display currencies (spec §3). */
+/** The display currencies a tenant may pick, here and in onboarding (spec §3).
+ *  Same list as `SupportedCurrencies` in backend/pkg/crq/currency.go: a test
+ *  there compares the two. */
 export const SUPPORTED_CURRENCIES = [
   'XAF',
   'XOF',
@@ -31,6 +33,9 @@ export const SUPPORTED_CURRENCIES = [
   'USD',
   'NGN',
   'MAD',
+  'TND',
+  'DZD',
+  'CAD',
   'GHS',
   'ZAR',
 ] as const;

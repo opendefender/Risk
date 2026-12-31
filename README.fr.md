@@ -38,7 +38,7 @@ Un risque ne vit jamais seul. Il touche un actif, il dépend d'un contrôle, il 
 - **La conformité.** Dix-huit référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
 - **Les preuves et les audits.** Chaque fichier est haché au dépôt et revérifié à chaque téléchargement, et la piste d'audit détecte les altérations.
 - **Actifs, vulnérabilités, incidents, fournisseurs.** Un registre pour chacun, à côté des risques, avec des approbations et des automatisations pour la suite (fournisseurs en Beta).
-- **Le risque en argent.** Une perte annuelle pour chaque risque dont vous avez saisi le montant de perte et la fréquence annuelle, conservée en XAF et affichée en huit devises (Beta).
+- **Le risque en argent.** Une perte annuelle pour chaque risque dont vous avez saisi le montant de perte et la fréquence annuelle, conservée en XAF et affichée en onze devises (Beta).
 
 ---
 
@@ -77,7 +77,7 @@ Chaque ligne ci-dessous vient de notre [claim matrix](docs/MARKETING_CLAIM_MATRI
 | Voir un SmartScore (0–100, huit facteurs pondérés) à côté du score de risque | **GA** | Il ne remplace jamais le score de risque. Dépend du plan sur l'offre hébergée. | C-015 |
 | Classer les risques dans vos propres catégories et choisir les poids du SmartScore | Beta | Vos propres catégories se créent par l'API seulement. Les poids ne changent que le SmartScore. Les tests en base des catégories n'ont pas été lancés lors de la dernière revue. | C-077 |
 | Planifier le traitement : plans avec sous-actions et avancement | **GA** | Les sous-actions passent par l'API seulement ; aucun écran pour l'instant. | C-016 |
-| Donner un coût annuel à un risque (type FAIR), calculé en XAF et affiché en huit devises | Beta | Montant par risque sur tous les plans hébergés ; tableau de bord du portefeuille et Monte-Carlo à partir de Pro. Aucun passage réel sur une pile reproductible n'est consigné, et le graphique de projection tronque les libellés de son axe ([#655](https://github.com/opendefender/Risk/issues/655)). | C-004 |
+| Donner un coût annuel à un risque (type FAIR), calculé en XAF et affiché en onze devises | Beta | Montant par risque sur tous les plans hébergés ; tableau de bord du portefeuille et Monte-Carlo à partir de Pro. Aucun passage réel sur une pile reproductible n'est consigné, et le graphique de projection tronque les libellés de son axe ([#655](https://github.com/opendefender/Risk/issues/655)). | C-004 |
 | Changer le statut ou le responsable de plusieurs risques à la fois, les exporter ou les supprimer | Beta | Testé sur le moteur et le handler ; aucun passage en navigateur n'est consigné. | C-079 |
 | Définir vos propres champs, sans migration de schéma | Beta | Définitions seulement, par l'API : ces champs ne peuvent pas encore être remplis ni affichés sur un risque. | C-078 |
 

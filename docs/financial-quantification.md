@@ -43,6 +43,21 @@ quantification page, and in the board and executive reports. Today the source is
 built into the product; an operator can override its USD rate with `XAF_USD_RATE`, which is
 then cited as the administrator's, dated from the start of the server. It is not a live feed.
 
+Eleven currencies can be chosen, at onboarding or on the quantification page: XAF, XOF, EUR,
+USD, NGN, MAD, TND, DZD, CAD, GHS and ZAR. The table is dated 1 August 2026:
+
+| Currency | XAF for one unit | Where the rate comes from |
+|---|---|---|
+| XOF | 1 | Same fixed parity with the euro as XAF |
+| EUR | 655.957 | Fixed parity |
+| CAD | 406.946 | InforEuro, August 2026: 1 EUR = 1.6119 CAD |
+| TND | 193.583 | InforEuro, August 2026: 1 EUR = 3.3885 TND |
+| DZD | 4.301 | InforEuro, August 2026: 1 EUR = 152.518 DZD |
+| USD, NGN, MAD, GHS, ZAR | 600, 0.40, 60, 40, 33 | Rounded approximations |
+
+InforEuro is the European Commission's monthly accounting rate. Its August 2026 rates are
+[published here](https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2026&month=8).
+
 The rate is applied when an amount is read. If the table changes, an amount typed in euros
 is shown at the new rate. A board report keeps the amount and the rate of the day it was
 generated.

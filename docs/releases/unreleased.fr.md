@@ -1,5 +1,13 @@
 <!-- Notes en français de la prochaine version. À renommer <version>.fr.md lors de la coupe. -->
 
+## Ajouté
+
+- **Montants en dinars tunisiens, dinars algériens et dollars canadiens (#1821).** L'onboarding
+  proposait déjà ces trois devises, mais le calcul ne les connaissait pas et affichait des
+  FCFA. Une organisation qui avait choisi l'une d'elles est restée en FCFA : un administrateur
+  doit choisir de nouveau la devise sur la page de quantification (plan Pro), ou par l'API
+  (`PUT /analytics/financial/currency`) sur tous les plans.
+
 ## Modifié
 
 - **Un montant n'apparaît que si vous l'avez saisi (#1880).** Un risque a une perte annuelle dès
