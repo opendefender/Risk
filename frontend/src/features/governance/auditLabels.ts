@@ -132,7 +132,7 @@ const ENTITY_LABEL: Record<string, Pair> = {
   role: ['Rôle', 'Role'],
   scanner_config: ['Configuration de scan', 'Scan configuration'],
   security_exception: ['Exception de sécurité', 'Security exception'],
-  setup: ['Installation', 'Setup'],
+  setup: ['Configuration', 'Setup'],
   subscription: ['Abonnement', 'Subscription'],
   user: ['Utilisateur', 'User'],
   vendor: ['Fournisseur', 'Vendor'],
@@ -189,13 +189,20 @@ const ENTITY_LABEL: Record<string, Pair> = {
   weight: ['Pondération du score', 'Score weights'],
 };
 
+/** What a DELETE removes when it is not the record itself. */
+const REMOVED: Record<string, Pair> = {
+  permissions: ['Retrait de droits', 'Permission removed'],
+  dismissal: ["Mise à l'écart annulée", 'Dismissal lifted'],
+};
+
 /**
  * Routes that name an operation where a record type is expected ("create
  * switch_org"). Their label says it all, so the action is left out.
  */
 const OPERATION: Record<string, Pair> = {
   add_tag: ["Ajout groupé d'étiquettes", 'Tags added in bulk'],
-  apply: ["Purge de la piste d'audit", 'Audit trail purged'],
+  // Says nothing of a purge: with no entry old enough, none happens.
+  apply: ["Durée de conservation de l'audit appliquée", 'Audit retention applied'],
   auto_complete: ['Clôture automatique des mitigations', 'Mitigations completed automatically'],
   bulk: ['Modification groupée', 'Bulk change'],
   bulk_operation: ['Modification groupée', 'Bulk change'],
@@ -560,6 +567,8 @@ export function auditSentence(row: AuditSentenceInput, locale: LocaleCode): stri
   if (raw && type && !/\s/.test(name ?? '') && (verb || type === row.entityType)) {
     const entity = auditEntityLabel(type, locale);
     const action = auditActionLabel(row.action, locale);
+    const removed = row.action === 'delete' ? pick(REMOVED[raw[1]], locale) : undefined;
+    if (removed) return named(`${removed} · ${entity}`);
     // A removal stays a removal, whatever the route is called.
     if (verb && row.action !== 'delete') return named(`${verb} · ${entity}`);
     const detail = verb?.toLowerCase() ?? (locale === 'en' ? raw[1].replace(/[-_]/g, ' ') : '');

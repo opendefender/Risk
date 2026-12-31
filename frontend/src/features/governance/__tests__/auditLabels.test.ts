@@ -85,9 +85,13 @@ describe('auditSentence', () => {
     expect(auditSentence({ summary: 'reset schema database', action: 'create' }, 'fr')).toBe(
       "Réinitialisation · Attributs d'un type d'actif : database",
     );
-    expect(
-      auditSentence({ summary: 'dismissal threat CVE-2026-1', action: 'delete' }, 'en'),
-    ).toMatch(/^Deleted · Threat \(dismissed\)/);
+    // A DELETE that removes a right or a dismissal, not the record.
+    const removal = (summary: string, locale: 'fr' | 'en') =>
+      auditSentence({ summary, action: 'delete' }, locale);
+    expect(removal('dismissal threat CVE-2026-1', 'en')).toMatch(/^Dismissal lifted · Threat/);
+    expect(removal(`permissions role ${ID}`, 'en')).toBe('Permission removed · Role');
+    expect(removal(`permissions role ${ID}`, 'fr')).toBe('Retrait de droits · Rôle');
+    expect(removal('delete other', 'en')).toBe('Other sessions signed out');
   });
 
   it('translates the membership and bulk sentences', () => {
@@ -177,17 +181,20 @@ describe('sentences written by the server', () => {
  * What the trail calls the record and the operation of every write route, by
  * the rules of resourceFromRoute (internal/middleware/audit_mutations.go).
  */
-function routeNames(): { types: Set<string>; verbs: Set<string> } {
+function routeNames(): { types: Set<string>; verbs: Set<string>; removals: Set<string> } {
   const source = readFileSync(join(process.cwd(), '../backend/cmd/server/main.go'), 'utf8');
   const prefixes = new Map([['protected', '']]);
   for (const m of source.matchAll(/(\w+)\s*:?=\s*protected\.Group\("([^"]*)"/g)) {
     prefixes.set(m[1], m[2]);
   }
   // The two routes outside the group that carry the audit middleware.
-  const paths = ['/auth/mfa/setup', '/auth/mfa/verify'];
-  for (const m of source.matchAll(/\b(\w+)\.(?:Post|Put|Patch|Delete)\(\s*"([^"]*)"/g)) {
+  const routes = [
+    ['Post', '/auth/mfa/setup'],
+    ['Post', '/auth/mfa/verify'],
+  ];
+  for (const m of source.matchAll(/\b(\w+)\.(Post|Put|Patch|Delete)\(\s*"([^"]*)"/g)) {
     const prefix = prefixes.get(m[1]);
-    if (prefix !== undefined) paths.push(prefix + m[2]);
+    if (prefix !== undefined) routes.push([m[2], prefix + m[3]]);
   }
 
   const singular = (segment: string) => {
@@ -199,7 +206,8 @@ function routeNames(): { types: Set<string>; verbs: Set<string> } {
   const shared = /^(rule|workflow|channel|execution|template|config|action|event|member)$/;
   const types = new Set<string>();
   const verbs = new Set<string>();
-  for (const path of paths) {
+  const removals = new Set<string>();
+  for (const [method, path] of routes) {
     const names: string[] = [];
     let record = '';
     let verb = '';
@@ -224,12 +232,13 @@ function routeNames(): { types: Set<string>; verbs: Set<string> } {
     }
     types.add(type);
     if (verb) verbs.add(verb);
+    if (verb && method === 'Delete') removals.add(verb);
   }
-  return { types, verbs };
+  return { types, verbs, removals };
 }
 
 describe('names the trail takes from the routes', () => {
-  const { types, verbs } = routeNames();
+  const { types, verbs, removals } = routeNames();
 
   it('finds them', () => {
     expect(types.size).toBeGreaterThan(70);
@@ -255,5 +264,15 @@ describe('names the trail takes from the routes', () => {
         ) === 'Action · Risque',
     );
     expect(unnamed).toEqual([]);
+  });
+
+  it('says what a DELETE under a record removes', () => {
+    expect([...removals].sort()).toEqual(expect.arrayContaining(['dismissal', 'permissions']));
+    const asDeletion = [...removals].filter((verb) =>
+      auditSentence({ summary: `${verb} risk ${ID}`, action: 'delete' }, 'fr').startsWith(
+        'Suppression',
+      ),
+    );
+    expect(asDeletion).toEqual([]);
   });
 });
