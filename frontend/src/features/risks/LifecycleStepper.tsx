@@ -318,7 +318,10 @@ function TransitionRow({
           data-testid={`conditions-${opt.to}`}
         >
           {opt.conditions.map((c, i) => (
-            <li key={`${i}-${c.label}`} className="flex items-start gap-1.5 text-[12px] text-ink-soft">
+            <li
+              key={`${i}-${c.label}`}
+              className="flex items-start gap-1.5 text-[12px] text-ink-soft"
+            >
               {c.met ? (
                 <Check
                   size={14}
