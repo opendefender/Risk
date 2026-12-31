@@ -127,7 +127,10 @@ function ThreatIntelScreen() {
     [String(stats?.total ?? 0), tr('CVE actives', 'Active CVEs')],
     [String(stats?.critical ?? 0), tr('Critiques', 'Critical')],
     [String(stats?.cisa_known ?? 0), tr('CISA KEV (exploitées)', 'CISA KEV (exploited)')],
-    [String(stats?.cti_risks ?? 0), tr('Risques créés automatiquement', 'Risks created automatically')],
+    [
+      String(stats?.cti_risks ?? 0),
+      tr('Risques créés automatiquement', 'Risks created automatically'),
+    ],
   ];
 
   const list: CTIVulnerability[] = vulns ?? [];
