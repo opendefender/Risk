@@ -384,6 +384,23 @@ func seederTable() map[Kind]seeder {
 			i[KindIncidentPM] = i[KindIncident]
 			return i
 		},
+		KindIncidentDowngrade: func(h *harness, p *principal) map[Kind]string {
+			// The requester may not approve their own downgrade, so a second user
+			// of the tenant asks and the root user answers in the control.
+			peer := h.peer(p)
+			i := h.seedFresh(p, KindIncident)
+			if peer == nil || i == nil {
+				return nil
+			}
+			if st, resp := h.do(peer, "POST", "/api/v1/incidents/"+i[KindIncident]+"/severity-downgrade", jb(map[string]any{
+				"severity": "low", "reason": h.canary(p, KindIncidentDowngrade),
+			})); st != 200 {
+				h.t.Logf("seed: downgrade by %s's second user answered %d %.200s", p.name, st, resp)
+				return nil
+			}
+			i[KindIncidentDowngrade] = i[KindIncident]
+			return i
+		},
 		KindVulnerability: func(h *harness, p *principal) map[Kind]string {
 			// A finding imported the way a scanner export arrives, attached to a
 			// fresh asset of the same tenant, which is also the in-tenant target

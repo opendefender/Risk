@@ -340,7 +340,8 @@ func (p *IncidentPostMortem) CanPublish() bool { return len(p.MissingForPublicat
 // RequiresPostMortem reports whether an incident of this severity may not be
 // closed without a published review. Critical only: making every incident
 // require a full review would produce reviews nobody writes and a rule everyone
-// works around.
+// works around. Callers pass Incident.HighestSeverity, not the current severity:
+// a downgrade does not lift the obligation (#1964).
 func RequiresPostMortem(severity string) bool {
 	return strings.EqualFold(strings.TrimSpace(severity), "critical")
 }

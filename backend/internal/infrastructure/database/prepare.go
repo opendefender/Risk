@@ -68,8 +68,46 @@ func PrepareForAutoMigrate(db *gorm.DB) error {
 	if err := prepareEvidenceVersions(db); err != nil {
 		return fmt.Errorf("evidences: %w", err)
 	}
+	if err := prepareIncidentPeakSeverity(db); err != nil {
+		return fmt.Errorf("incidents: %w", err)
+	}
 	return nil
 }
+
+// prepareIncidentPeakSeverity mirrors migrations/0097_incident_peak_severity
+// (#1964): without the backfill, an incident lowered before the upgrade would
+// keep escaping the post-mortem obligation. Idempotent; a no-op outside Postgres
+// and on a fresh database.
+func prepareIncidentPeakSeverity(db *gorm.DB) error {
+	db = tenantguard.CrossTenant(db, "boot schema preparation maintains every tenant before any session exists")
+	if db.Dialector.Name() != "postgres" || !db.Migrator().HasTable("incidents") {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`ALTER TABLE incidents ADD COLUMN IF NOT EXISTS peak_severity VARCHAR(16)`).Error; err != nil {
+			return err
+		}
+		if tx.Migrator().HasTable("incident_timelines") {
+			if err := tx.Exec(peakSeverityFromTimeline).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Exec(`UPDATE incidents SET peak_severity = severity WHERE COALESCE(peak_severity, '') = ''`).Error
+	})
+}
+
+// peakSeverityFromTimeline mirrors migrations/0097_incident_peak_severity.
+const peakSeverityFromTimeline = `UPDATE incidents i
+   SET peak_severity = (ARRAY['low','medium','high','critical'])[GREATEST(
+         array_position(ARRAY['low','medium','high','critical'], lower(i.severity)), h.reached)]
+  FROM (SELECT incident_id, MAX(GREATEST(
+                 array_position(ARRAY['low','medium','high','critical'], lower(split_part(message, ' ', 4))),
+                 array_position(ARRAY['low','medium','high','critical'], lower(split_part(message, ' ', 6))))) AS reached
+          FROM incident_timelines
+         WHERE event_type = 'severity_change'
+         GROUP BY incident_id) h
+ WHERE h.incident_id = i.id AND h.reached IS NOT NULL
+   AND COALESCE(i.peak_severity, '') = ''`
 
 // prepareEvidenceVersions mirrors migrations/0092_evidence_versions (#1626): the
 // two nullable version-chain columns and their indexes. There is no backfill, so

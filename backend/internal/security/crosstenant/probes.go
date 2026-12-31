@@ -107,6 +107,9 @@ const (
 	KindMitigationInReview Kind = "mitigationreview" // status REVIEW, for validate
 	KindSubActionDone      Kind = "subactiondone"    // completed, for revert
 	KindIncidentPM         Kind = "incidentpm"       // has a post-mortem, for publish
+	// KindIncidentDowngrade is an incident whose severity downgrade was asked by
+	// a second user, so the root user may decide it (#1964).
+	KindIncidentDowngrade Kind = "incidentdowngrade"
 
 	// Artefacts (#1531): objects that exist only once a file, a rendered
 	// document or a second principal does. KindEvidenceFile is an evidence
@@ -209,6 +212,7 @@ var Kinds = map[Kind]KindSpec{
 	KindMitigationInReview: {ReadPath: "/api/v1/mitigations/{mitigationreview}"},
 	KindSubActionDone:      {ReadPath: "/api/v1/mitigations/{mitigation}"},
 	KindIncidentPM:         {ReadPath: "/api/v1/incidents/{incidentpm}", IntID: true},
+	KindIncidentDowngrade:  {ReadPath: "/api/v1/incidents/{incidentdowngrade}", IntID: true},
 
 	KindEvidenceFile:   {ReadPath: "/api/v1/evidence/{evidencefile}"},
 	KindAvatar:         {ReadPath: "/api/v1/users/{avatar}/avatar"},

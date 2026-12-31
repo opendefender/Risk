@@ -43,8 +43,8 @@ import {
   postMortemFieldLabel,
   reporterLabel,
   timelineMessage,
+  incidentErrorMessage,
 } from './incidentMeta';
-import { apiErrorMessage } from '../../lib/apiError';
 import { useI18n } from '../../hooks/useI18n';
 
 function elapsedParts(fromISO?: string, toMs?: number): string {
@@ -133,7 +133,7 @@ export function WarRoom() {
         onError: (err) => {
           // The server's reason is the actionable part; never drop it.
           toast.error(tr('Clôture échouée', 'Close failed'), {
-            description: apiErrorMessage(err) || undefined,
+            description: incidentErrorMessage(err, t) || undefined,
           });
           setConfirmClose(false);
         },
@@ -520,8 +520,8 @@ export function WarRoom() {
                 <>
                   <p>
                     {tr(
-                      'Un incident critique ne peut être clos qu’une fois son post-mortem publié.',
-                      'A critical incident can only be closed once its post-mortem is published.',
+                      'Un incident qui est ou a été critique ne peut être clos qu’une fois son post-mortem publié.',
+                      'An incident that is or has been critical can only be closed once its post-mortem is published.',
                     )}
                   </p>
                   <p className="mt-2" data-testid="warroom-review-missing">

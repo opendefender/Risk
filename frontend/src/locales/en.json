@@ -3166,6 +3166,13 @@
         "risk": "Unlinked risk: {name}",
         "asset": "Unlinked asset: {name}",
         "control": "Unlinked control: {name}"
+      },
+      "downgrade": {
+        "requested": "Downgrade requested from {from} to {to}",
+        "approved": "Downgrade approved from {from} to {to}",
+        "refused": "Downgrade refused from {from} to {to}",
+        "withdrawn": "Downgrade request withdrawn, from {from} to {to}",
+        "cancelled": "Downgrade request cancelled: the severity was raised"
       }
     },
     "type": {
@@ -3218,6 +3225,40 @@
       "error": "The incidents could not be loaded.",
       "empty": "No linked incident.",
       "open": "Open incident {ref}"
+    },
+    "severity": {
+      "critical": "critical",
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "downgrade": {
+      "askTitle": "Lower from {from} to {to}",
+      "pendingTitle": "Downgrade pending: from {from} to {to}",
+      "peak": "Highest severity reached: {severity}",
+      "rule": "Lowering the severity takes a reason and another person’s approval.",
+      "obligation": "The post-mortem stays mandatory before closing, even after a downgrade.",
+      "reason": "Reason for the downgrade",
+      "reasonRequired": "Say why, even in one sentence.",
+      "send": "Request the downgrade",
+      "cancel": "Cancel",
+      "sent": "Downgrade request sent",
+      "failed": "The request did not go through",
+      "waiting": "Another person has to approve or refuse this request.",
+      "withdraw": "Withdraw the request",
+      "withdrawn": "Request withdrawn",
+      "comment": "Comment (required to refuse)",
+      "approve": "Approve",
+      "approved": "Downgrade approved",
+      "refuse": "Refuse",
+      "refused": "Downgrade refused"
+    },
+    "refusal": {
+      "incident_downgrade_needs_approval": "Lowering the severity takes a reason and another person’s approval.",
+      "incident_downgrade_self_approval": "You requested this downgrade: another person has to approve it.",
+      "incident_downgrade_pending": "A downgrade of this incident is already waiting for a decision.",
+      "incident_post_mortem_required": "This incident is or has been critical: publish its post-mortem before closing it.",
+      "incident_changed": "The incident changed in the meantime. Reload it and try again."
     }
   },
   "setup": {

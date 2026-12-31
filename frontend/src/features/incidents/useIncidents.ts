@@ -18,6 +18,8 @@ import {
   type PostMortemView,
   type CreateIncidentActionInput,
   type IncidentActionStatus,
+  type DowngradeRequestInput,
+  type DowngradeDecisionInput,
 } from './incidentService';
 
 const INCIDENTS_KEY = ['incidents'];
@@ -71,6 +73,24 @@ export function useUpdateIncidentLinks(id: number) {
       void qc.invalidateQueries({ queryKey: INCIDENTS_KEY });
     },
   });
+}
+
+/**
+ * Asks for, and decides, a severity downgrade (#1964). Not optimistic: an
+ * approval that shows and then vanishes would be read as given.
+ */
+export function useSeverityDowngrade(id: number) {
+  const qc = useQueryClient();
+  const onSettled = () => qc.invalidateQueries({ queryKey: INCIDENTS_KEY });
+  const request = useMutation({
+    mutationFn: (input: DowngradeRequestInput) => incidentService.requestDowngrade(id, input),
+    onSettled,
+  });
+  const decide = useMutation({
+    mutationFn: (input: DowngradeDecisionInput) => incidentService.decideDowngrade(id, input),
+    onSettled,
+  });
+  return { request, decide };
 }
 
 export function useIncidentTimeline(id: number | undefined) {
