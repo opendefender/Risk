@@ -250,7 +250,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           <h3 id="api-token-reveal-title" className="text-[13.5px] font-medium text-ink">
             {tr(
               `Copiez le jeton « ${revealed.name} » maintenant`,
-              `Copy the “${revealed.name}” token now`,
+              `Copy the "${revealed.name}" token now`,
             )}
           </h3>
           <p className="mt-1 text-[12.5px] text-ink-soft">

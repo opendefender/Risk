@@ -202,7 +202,7 @@ export function RiskWeightsSettings() {
           <p className="text-[12.5px] text-ink-soft leading-snug">
             {tr(
               'Ajustez l’importance relative de chaque facteur de la priorité (SmartScore, sur 100). Les valeurs sont relatives : le moteur les normalise, la « part effective » ci-dessous montre le poids réel appliqué. Le score P×I×C (Probabilité × Impact × Criticité, sur 30) reste inchangé.',
-              'Adjust the relative importance of each priority (SmartScore, out of 100) factor. Values are relative: the engine normalises them, the “effective share” below shows the real applied weight. The P×I×C score (Probability × Impact × Criticality, out of 30) is unchanged.',
+              'Adjust the relative importance of each factor in the priority score (SmartScore, out of 100). Values are relative: the engine normalises them, the "effective share" below shows the real applied weight. The P×I×C score (Probability × Impact × Criticality, out of 30) is unchanged.',
             )}
           </p>
         </div>

@@ -288,7 +288,7 @@ function RulesView({
         planCapErrorMessage(err, lang) ??
           tr(
             'La règle n’a pas pu être activée. Réessayez.',
-            'The rule could not be switched on. Try again.',
+            'The rule could not be enabled. Try again.',
           ),
       );
     }
@@ -647,7 +647,7 @@ function SLAView() {
             title={tr('Aucun SLA en cours', 'No live SLA')}
             description={tr(
               'Les compteurs SLA démarrent quand une règle déclenche l’action « Démarrer un SLA ».',
-              'SLA countdowns start when a rule fires the “Start SLA” action.',
+              'SLA countdowns start when a rule fires the "Start SLA" action.',
             )}
           />
         ) : (

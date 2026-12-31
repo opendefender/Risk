@@ -57,7 +57,7 @@ const MARKS: CoachMark[] = [
     },
     en: {
       title: 'Find anything',
-      body: 'One search for risks, assets, vulnerabilities, controls and CVEs. Shortcut: ⌘K (or “/”).',
+      body: 'One search for risks, assets, vulnerabilities, controls and CVEs. Shortcut: ⌘K (or "/").',
     },
   },
   {
