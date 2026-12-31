@@ -67,7 +67,12 @@ vi.mock('../../../hooks/useScore', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }),
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    info: vi.fn(),
+  }),
 }));
 
 import { CreateRiskModal } from '../CreateRiskModal';
@@ -193,26 +198,21 @@ describe('CreateRiskModal', () => {
     expect(screen.queryByText('Assets impactés')).not.toBeInTheDocument();
   });
 
-  it('uses the same 0-1 / 0-10 sliders as the edit form and sends the engine scale', async () => {
+  it('picks probability and impact by level and sends the engine scale (#1966)', async () => {
     renderModal();
-    const p = screen.getByLabelText(/probabilité|probability/i, {
-      selector: 'input',
-    }) as HTMLInputElement;
-    const i = screen.getByLabelText(/impact/i, { selector: 'input' }) as HTMLInputElement;
-    expect([p.type, p.min, p.max, p.step]).toEqual(['range', '0', '1', '0.05']);
-    expect([i.type, i.min, i.max, i.step]).toEqual(['range', '0', '10', '0.5']);
-    expect(p.value).toBe('0.5');
-    expect(i.value).toBe('5');
+    expect(document.querySelector('input[type="range"]')).toBeNull();
+    // Mid-range to start with, as before: P 0.5 and I 5 are level 3.
+    expect(screen.getByTestId('create-risk-probability-3')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('create-risk-impact-3')).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.change(p, { target: { value: '0.7' } });
-    fireEvent.change(i, { target: { value: '9' } });
-
+    fireEvent.click(screen.getByTestId('create-risk-probability-4'));
+    fireEvent.click(screen.getByTestId('create-risk-impact-5'));
     fireEvent.change(titleInput(), { target: { value: 'Fuite de données API' } });
     fireEvent.click(submit());
     await waitFor(() => expect(createRiskMock).toHaveBeenCalled());
     expect(createRiskMock.mock.calls[0][0]).toMatchObject({
       title: 'Fuite de données API',
-      probability: 0.7,
+      probability: expect.closeTo(0.7, 10),
       impact: 9,
       source: 'manual',
     });

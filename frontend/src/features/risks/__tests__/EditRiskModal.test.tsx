@@ -53,7 +53,7 @@ describe('EditRiskModal', () => {
     };
     render(<EditRiskModal isOpen={true} onClose={onClose} risk={risk} />);
 
-    const title = screen.getByLabelText(/Titre/i);
+    const title = screen.getByLabelText('Intitulé');
     fireEvent.change(title, { target: { value: 'Updated Title' } });
 
     const submit = screen.getByRole('button', { name: /Enregistrer/i });

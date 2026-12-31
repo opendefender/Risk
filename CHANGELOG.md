@@ -35,6 +35,13 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **Handling a risk without losing your place** (#1966). Closing "New risk" keeps what you
+  typed as a draft, offered at the next opening. In the register, status, owner and next review
+  are changed in the cell; the title and the scenario are changed in the panel. Each of these
+  changes offers "Undo". The open risk and its tab are in the address, so reload and Back keep
+  your place. Probability and impact are five levels everywhere they are entered.
+- Search in ⌘K and in the lists ignores accents, and a search that finds nothing offers to
+  create the risk under that title (#1966).
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).
@@ -59,12 +66,16 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   install needs `INITIAL_ADMIN_EMAIL` or the `/setup` page. Scripts that signed in as
   `admin@opendefender.app` on a fresh install must use their own address.
 
+### Removed
+- The three-step guided tour. Help on hover stays (#1966).
+
 ### Security
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).
 
 ### Fixed
+- Renaming a risk changed its title but not the name the register shows (#1966).
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
   For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT

@@ -53,7 +53,11 @@ import { useUIStore } from '../../store/uiStore';
 import { useInvalidateActivation, useOnboardingSuggestions } from '../onboarding/useActivation';
 import type { RiskSuggestion } from '../../services/activationService';
 import type { LocaleCode } from '../../i18n/locales';
-import { ScoreRangeFields } from './ScoreRangeFields';
+import { ScoreLevelFields } from './ScoreLevelFields';
+import { riskScenarioSchema, riskTitleSchema } from './riskText';
+import { clearRiskDraft, loadRiskDraft, saveRiskDraft, type RiskDraftValues } from './riskDraft';
+import { apiErrorMessage } from '../../lib/apiError';
+import { formatDate } from '../../i18n/format';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import { useRegisterMembers } from './useRiskRegisterData';
 import { memberName } from './riskMembers';
@@ -61,16 +65,7 @@ import { UserAvatar } from '../../shared/UserAvatar';
 
 const NONE = 'none';
 
-interface CreateRiskForm {
-  title: string;
-  description: string;
-  category_id: string;
-  owner_id: string;
-  probability: number;
-  impact: number;
-  asset_ids: string[];
-  tags: string[];
-}
+type CreateRiskForm = RiskDraftValues;
 
 interface CreateRiskModalProps {
   isOpen: boolean;
@@ -82,7 +77,12 @@ interface CreateRiskModalProps {
   initialTitle?: string;
 }
 
-export const CreateRiskModal = ({
+// The form lives as long as the window is open, so every opening starts clean
+// and looks for a draft.
+export const CreateRiskModal = (props: CreateRiskModalProps) =>
+  props.isOpen ? <CreateRiskDialog {...props} /> : null;
+
+const CreateRiskDialog = ({
   isOpen,
   onClose,
   onCreated,
@@ -106,12 +106,8 @@ export const CreateRiskModal = ({
   const schema = useMemo(
     () =>
       z.object({
-        title: z
-          .string()
-          .trim()
-          .min(4, t('risks.new.errors.titleShort'))
-          .max(100, t('risks.new.errors.titleLong')),
-        description: z.string().max(5000, t('risks.new.errors.descriptionLong')),
+        title: riskTitleSchema(t),
+        description: riskScenarioSchema(t),
         category_id: z.string(),
         owner_id: z.string(),
         probability: z.number().min(0).max(1),
@@ -121,6 +117,19 @@ export const CreateRiskModal = ({
       }),
     [t],
   );
+
+  // What the form opens with. Only a difference from it is worth keeping.
+  const [initial] = useState<CreateRiskForm>(() => ({
+    title: initialTitle ?? '',
+    description: '',
+    category_id: '',
+    owner_id: '',
+    // Same scales as the edit form (engine: P 0-1, I 0-10), starting mid-range.
+    probability: 0.5,
+    impact: 5,
+    asset_ids: initialAssetIds ?? [],
+    tags: [],
+  }));
 
   const {
     register,
@@ -132,30 +141,48 @@ export const CreateRiskModal = ({
     reset,
   } = useForm<CreateRiskForm>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      title: initialTitle ?? '',
-      description: '',
-      category_id: '',
-      owner_id: '',
-      // Same scales as the edit form (engine: P 0-1, I 0-10), starting mid-range.
-      probability: 0.5,
-      impact: 5,
-      asset_ids: initialAssetIds ?? [],
-      tags: [],
-    },
+    defaultValues: initial,
   });
 
-  const probability = watch('probability');
-  const impact = watch('impact');
-  const title = watch('title');
-  const description = watch('description');
-  const assetIds = watch('asset_ids');
+  const values = watch();
+  const { probability, impact, title, description, asset_ids: assetIds } = values;
 
   // Mappings are written after the risk exists (they reference its id), and the
   // import drawer must open over the form without unmounting it.
   const [mappings, setMappings] = useState<MappingDraft[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+
+  /* ----------------------------------------------------------------- draft */
+  // The draft found at opening, offered until it is resumed or deleted.
+  const [offered, setOffered] = useState(loadRiskDraft);
+  const snapshot = JSON.stringify({ values, mappings });
+  const dirty = snapshot !== JSON.stringify({ values: initial, mappings: [] });
+  const keepDraft = () => saveRiskDraft({ savedAt: new Date().toISOString(), values, mappings });
+  /** Nothing of this form is worth keeping: back to the draft that was there. */
+  const forgetThisForm = () => {
+    if (offered) saveRiskDraft(offered);
+    else clearRiskDraft();
+  };
+  // Written at every change, so that a reload loses nothing either.
+  useEffect(() => {
+    if (dirty) keepDraft();
+    else forgetThisForm();
+    // The snapshot holds everything the draft is made of.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, dirty]);
+
+  const resumeDraft = () => {
+    if (!offered) return;
+    reset(offered.values);
+    setMappings(offered.mappings);
+    setMoreOpen(offered.values.tags.length > 0 || offered.mappings.length > 0);
+    setOffered(null);
+  };
+  const deleteDraft = () => {
+    if (!dirty) clearRiskDraft();
+    setOffered(null);
+  };
   // The assets the risk can be linked to are read when the modal opens.
   useEffect(() => {
     if (isOpen) void fetchAssets();
@@ -170,9 +197,10 @@ export const CreateRiskModal = ({
   const previewStale = previewQuery.isPlaceholderData || previewQuery.isFetching;
 
   const handleClose = () => {
-    reset();
-    setMappings([]);
-    setMoreOpen(false);
+    if (dirty) {
+      if (keepDraft()) toast.info(t('risks.new.draft.kept'));
+      else toast.error(t('risks.new.draft.notKept'));
+    }
     onClose();
   };
 
@@ -211,11 +239,14 @@ export const CreateRiskModal = ({
       // whether this is a milestone. No client-side celebration.
       refreshActivation();
       toast.success(t('messages.riskCreatedSuccess'));
+      forgetThisForm();
       onCreated?.(created);
-      handleClose();
+      onClose();
     } catch (err) {
       console.error(err);
-      toast.error(t('errors.failedToCreateRisk'), { description: t('errors.serverError') });
+      toast.error(t('errors.failedToCreateRisk'), {
+        description: apiErrorMessage(err) || t('errors.serverError'),
+      });
     }
   };
 
@@ -276,6 +307,54 @@ export const CreateRiskModal = ({
           noValidate
           className="grid gap-4"
         >
+          {offered && (
+            <div
+              role="region"
+              aria-label={t('risks.new.draft.label')}
+              className="grid gap-2.5 rounded-[10px] border border-border-default bg-surface-1 px-3.5 py-3"
+              data-testid="risk-draft"
+            >
+              <p className="m-0 text-[12.5px] text-ink">
+                <span className="font-medium break-words">
+                  {offered.values.title.trim()
+                    ? t('risks.new.draft.named', { title: offered.values.title.trim() })
+                    : t('risks.new.draft.unnamed')}
+                </span>{' '}
+                <span className="text-ink-muted">
+                  {t('risks.new.draft.savedAt', {
+                    date: formatDate(locale, offered.savedAt, {
+                      day: 'numeric',
+                      month: 'long',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })}
+                </span>
+                <span className="block text-ink-muted">{t('risks.new.draft.hint')}</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={resumeDraft}
+                  data-testid="risk-draft-resume"
+                >
+                  {t('risks.new.draft.resume')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={deleteDraft}
+                  data-testid="risk-draft-delete"
+                >
+                  {t('risks.new.draft.delete')}
+                </Button>
+              </div>
+            </div>
+          )}
+
           <Field
             label={t('risks.new.titleLabel')}
             message={errors.title?.message}
@@ -327,16 +406,12 @@ export const CreateRiskModal = ({
             </label>
           </div>
 
-          <ScoreRangeFields
+          <ScoreLevelFields
             idPrefix="create-risk"
             probability={probability}
             impact={impact}
-            probabilityProps={register('probability', { valueAsNumber: true })}
-            impactProps={register('impact', { valueAsNumber: true })}
-            probabilityLabel={t('risks.probability')}
-            impactLabel={t('risks.impact')}
-            probabilityError={errors.probability?.message}
-            impactError={errors.impact?.message}
+            onProbability={(v) => setValue('probability', v, { shouldDirty: true })}
+            onImpact={(v) => setValue('impact', v, { shouldDirty: true })}
             probabilityHelp={<FieldHelp field="probability" lang={lang} sector={sector} />}
             impactHelp={<FieldHelp field="impact" lang={lang} sector={sector} />}
             disabled={isSubmitting}

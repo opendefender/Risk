@@ -128,6 +128,8 @@ export interface UpdateRiskInput {
   remediation_cost_xaf?: number | null;
   mitigation_effectiveness?: number | null;
   review_interval_days?: number;
+  /** null clears the date. */
+  next_review_at?: string | null;
 }
 
 /**
