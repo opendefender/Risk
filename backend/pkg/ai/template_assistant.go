@@ -221,7 +221,7 @@ func (a *TemplateAssistant) Answer(_ context.Context, in AssistantQuery) (Assist
 		"Based on your GRC knowledge base, here are the relevant items:\n"))
 	var sources []string
 	for _, s := range in.Snippets {
-		b.WriteString(fmt.Sprintf("• [%s] %s — %s: %s\n", s.Kind, s.Ref, s.Title, s.Detail))
+		b.WriteString(fmt.Sprintf("• [%s] %s · %s: %s\n", s.Kind, s.Ref, s.Title, s.Detail))
 		ref := s.Ref
 		if ref == "" {
 			ref = s.Title
@@ -229,8 +229,8 @@ func (a *TemplateAssistant) Answer(_ context.Context, in AssistantQuery) (Assist
 		sources = append(sources, ref)
 	}
 	b.WriteString(tr(in.Locale,
-		"\n(Réponse générée sans LLM — configurez ANTHROPIC_API_KEY pour une synthèse en langage naturel.)",
-		"\n(Answer generated without an LLM — set ANTHROPIC_API_KEY for a natural-language synthesis.)"))
+		"\n(Réponse générée sans LLM. Configurez ANTHROPIC_API_KEY pour une synthèse en langage naturel.)",
+		"\n(Answer generated without an LLM. Set ANTHROPIC_API_KEY for a natural-language synthesis.)"))
 
 	return AssistantAnswer{Answer: b.String(), Sources: sources}, nil
 }
@@ -258,7 +258,7 @@ func (a *TemplateAssistant) SummarizeAudit(_ context.Context, in AuditContext) (
 	} else {
 		findings.WriteString(tr(in.Locale, "Écarts notables relevés :\n", "Notable gaps identified:\n"))
 		for _, g := range in.TopGaps {
-			findings.WriteString(fmt.Sprintf("• %s — %s (%s)\n", g.Code, g.Name, g.Status))
+			findings.WriteString(fmt.Sprintf("• %s · %s (%s)\n", g.Code, g.Name, g.Status))
 		}
 	}
 
@@ -319,10 +319,10 @@ func (a *TemplateAssistant) AnalyzeEvidence(_ context.Context, in EvidenceContex
 	rationale := tr(in.Locale,
 		fmt.Sprintf("Analyse heuristique de la preuve « %s » face au contrôle %s. %d terme(s) du contrôle retrouvé(s) dans la preuve%s.",
 			in.EvidenceFilename, in.ControlCode, overlap,
-			ternary(hasContent, "", tr(in.Locale, " (contenu non extrait — confiance abaissée)", " (no content extracted — confidence lowered)"))),
+			ternary(hasContent, "", tr(in.Locale, " (contenu non extrait, confiance abaissée)", " (no content extracted, confidence lowered)"))),
 		fmt.Sprintf("Heuristic analysis of evidence \"%s\" against control %s. %d control term(s) found in the evidence%s.",
 			in.EvidenceFilename, in.ControlCode, overlap,
-			ternary(hasContent, "", " (no content extracted — confidence lowered)")))
+			ternary(hasContent, "", " (no content extracted, confidence lowered)")))
 
 	var gaps, suggestions []string
 	if verdict != "satisfies" {

@@ -281,7 +281,7 @@ func (s *Service) Transition(ctx context.Context, tenantID, id uuid.UUID, in Tra
 	if (next == domain.ReportLifecycleApproved || next == domain.ReportLifecyclePublished) &&
 		rep.RunState != domain.ReportRunSucceeded {
 		return nil, domain.NewValidationError(
-			"this report has no document yet — it cannot be approved or published")
+			"this report has no document yet, so it cannot be approved or published")
 	}
 	// Sending something back is a judgement, and the person who has to act on it
 	// needs to know why.
@@ -347,7 +347,7 @@ func (s *Service) Delete(ctx context.Context, tenantID, id uuid.UUID) error {
 	}
 	if !rep.Lifecycle.Editable() {
 		return domain.NewValidationError(
-			"a published report cannot be deleted — people already hold it; withdraw it by publishing a new version")
+			"a published report cannot be deleted because people already hold it: withdraw it by publishing a new version")
 	}
 	return s.repo.Delete(ctx, tenantID, id)
 }

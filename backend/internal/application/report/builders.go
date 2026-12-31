@@ -193,7 +193,7 @@ func periodLabel(l domain.ReportLocale, from, to time.Time) string {
 	case to.IsZero():
 		return Localise(l, "Depuis le ", "Since ") + FormatDate(l, from)
 	default:
-		return fmt.Sprintf("%s — %s", FormatDate(l, from), FormatDate(l, to))
+		return fmt.Sprintf("%s – %s", FormatDate(l, from), FormatDate(l, to))
 	}
 }
 
@@ -236,7 +236,7 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 		return c, err
 	}
 
-	c.Title = fmt.Sprintf("%s — %s", req.Template.Title(l), fw.Name)
+	c.Title = fmt.Sprintf("%s · %s", req.Template.Title(l), fw.Name)
 	c.Subtitle = strings.TrimSpace(fw.Name + " " + fw.Version)
 
 	// The figures are what the organisation declared. Meta is the block every

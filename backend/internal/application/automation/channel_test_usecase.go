@@ -230,7 +230,7 @@ func (t *ChannelTester) Test(ctx context.Context, tenantID, userID uuid.UUID, ch
 			ToField:     cfg.SMSToField,
 			TextField:   cfg.SMSTextField,
 			SenderField: cfg.SMSSenderField,
-		}, recipients, msg.Title+" — "+msg.Text, t.http)
+		}, recipients, msg.Title+": "+msg.Text, t.http)
 		if err != nil {
 			if netguard.IsDenied(err) {
 				return nil, domain.NewOutboundDeniedError("sms_gateway_url", err)

@@ -92,12 +92,12 @@ func TestBuildCompliance_Success(t *testing.T) {
 		locale                                domain.ReportLocale
 		title, notice, evidence, figure, body string
 	}{
-		{domain.ReportLocaleFR, "Rapport d'auto-évaluation — ISO/IEC 27001",
+		{domain.ReportLocaleFR, "Rapport d'auto-évaluation · ISO/IEC 27001",
 			"Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
 			"Ce rapport n'en évalue ni le contenu ni la suffisance.",
 			"Déclarés mis en œuvre avec preuve valide",
 			"1 contrôle(s) déclarés mis en œuvre ne sont pas justifiés"},
-		{domain.ReportLocaleEN, "Self-assessment Report — ISO/IEC 27001",
+		{domain.ReportLocaleEN, "Self-assessment Report · ISO/IEC 27001",
 			"Based on the organization's own declarations. This is not a certification.",
 			"This report does not assess its content or sufficiency.",
 			"Declared implemented with valid evidence",

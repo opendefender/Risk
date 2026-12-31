@@ -33,7 +33,7 @@ import (
 // validation, same lifecycle entry, same owner fallback, same initial score.
 //
 // The scales are the product's: probability in [0,1], impact in [0,10]. The
-// template this page used to hand out was on a 1–5 scale for both, and reading
+// template this page used to hand out was on a 1 to 5 scale for both, and reading
 // such a file as-is would produce plausible-looking but wrong scores. A file
 // that looks like that scale is refused with a message saying so, never
 // converted behind the user's back.
@@ -520,7 +520,7 @@ func parseImportCSV(data []byte, importedBy uuid.UUID) ([]importRow, []ImportRow
 	if legacy && dataRows > 0 {
 		// Reported alone: the per-row range errors it also triggers would only
 		// repeat the same cause once per line.
-		return nil, []ImportRowError{{Line: 0, Column: importColProbability, Code: "legacy_scale", Message: "this file uses the old 1–5 scale for probability and impact; " +
+		return nil, []ImportRowError{{Line: 0, Column: importColProbability, Code: "legacy_scale", Message: "this file uses the old 1 to 5 scale for probability and impact; " +
 			"OpenDefender Risk expects probability between 0 and 1 and impact between 0 and 10. " +
 			"Download the current template and convert the values (for example probability 3/5 → 0.6, impact 4/5 → 8)"}}
 	}

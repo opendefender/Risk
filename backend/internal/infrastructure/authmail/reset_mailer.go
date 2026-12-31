@@ -216,7 +216,7 @@ func resetLinkCopy(locale, name, link string) copyBlock {
 			},
 			ctaLabel: "Choose a new password",
 			ctaURL:   link,
-			footnote: "If you didn't ask for this, you can ignore this email — your password stays as it is. Nothing changes until the link is used.",
+			footnote: "If you didn't ask for this, you can ignore this email. Your password stays as it is. Nothing changes until the link is used.",
 		}
 	}
 	return copyBlock{
@@ -567,7 +567,7 @@ func (m *Mailer) render(c copyBlock) string {
 	if len(c.facts) > 0 {
 		b.WriteString(`<div style="margin:18px 0;padding:14px 16px;background:#f5f6f8;border-radius:10px;font-size:14px">`)
 		for _, f := range c.facts {
-			b.WriteString(`<div style="margin:4px 0"><span style="color:#61656e">` + html.EscapeString(f[0]) + `</span> — <strong>` + html.EscapeString(f[1]) + `</strong></div>`)
+			b.WriteString(`<div style="margin:4px 0"><span style="color:#61656e">` + html.EscapeString(f[0]) + `</span> · <strong>` + html.EscapeString(f[1]) + `</strong></div>`)
 		}
 		b.WriteString(`</div>`)
 	}

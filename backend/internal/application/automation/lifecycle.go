@@ -57,7 +57,7 @@ func (s *RuleService) Enable(ctx context.Context, tenantID, id, actorID uuid.UUI
 func (s *RuleService) Suspend(ctx context.Context, tenantID, id, actorID uuid.UUID, reason string) (*domain.AutomationRule, error) {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
-		return nil, domain.NewValidationError("a reason is required to suspend a rule — the next person needs to know why before re-enabling it")
+		return nil, domain.NewValidationError("a reason is required to suspend a rule: the next person needs to know why before re-enabling it")
 	}
 	if err := s.repo.SetEnabled(ctx, id, tenantID, false, actorID, reason, time.Now().UTC()); err != nil {
 		return nil, err
@@ -85,7 +85,7 @@ func (s *RuleService) CreateFromTemplate(ctx context.Context, tenantID, createdB
 		// against production the second it is clicked is exactly the surprise this
 		// module is meant to remove. Dry-run it, then enable it.
 		Enabled:         false,
-		SuspendedReason: "created from a template — dry-run it, then enable it",
+		SuspendedReason: "created from a template: test it with a dry run, then enable it",
 		Trigger:         tpl.Trigger,
 		Conditions:      tpl.Conditions,
 		Actions:         tpl.Actions,
@@ -188,7 +188,7 @@ func ruleHealth(r *domain.AutomationRule) (string, string) {
 	if !r.Enabled {
 		detail := "paused"
 		if r.SuspendedReason != "" {
-			detail = "paused — " + r.SuspendedReason
+			detail = "paused: " + r.SuspendedReason
 		}
 		return RuleHealthSuspended, detail
 	}

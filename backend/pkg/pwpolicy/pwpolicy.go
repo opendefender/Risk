@@ -158,7 +158,7 @@ func (p *Policy) Assess(ctx context.Context, password string, userInputs []strin
 		a.Blocking = append(a.Blocking, Reason{
 			Code: "too_short",
 			FR:   fmt.Sprintf("Ajoutez %s : il en faut %d au minimum.", pluralCharsFR(missing), MinLength),
-			EN:   fmt.Sprintf("Add %s — %d is the minimum.", pluralCharsEN(missing), MinLength),
+			EN:   fmt.Sprintf("Add %s: %d is the minimum.", pluralCharsEN(missing), MinLength),
 		})
 	}
 
@@ -166,8 +166,8 @@ func (p *Policy) Assess(ctx context.Context, password string, userInputs []strin
 	if missing := missingClasses(password); len(missing) > 0 && countClasses(password) < requiredClasses {
 		a.Blocking = append(a.Blocking, Reason{
 			Code: "needs_more_classes",
-			FR:   "Mélangez au moins trois types de caractères — il vous manque : " + joinFR(missing, "fr") + ".",
-			EN:   "Mix at least three character types — still missing: " + joinFR(missing, "en") + ".",
+			FR:   "Mélangez au moins trois types de caractères. Il vous manque : " + joinFR(missing, "fr") + ".",
+			EN:   "Mix at least three character types. Still missing: " + joinFR(missing, "en") + ".",
 		})
 	}
 
@@ -261,8 +261,8 @@ func strengthReason(sequence []*match.Match, password string) Reason {
 	default:
 		return Reason{
 			Code: "weak_score",
-			FR:   "Trop facile à deviner. Ajoutez un mot supplémentaire — quatre mots sans rapport valent mieux que des symboles à la place des lettres.",
-			EN:   "Too easy to guess. Add another word — four unrelated words beat letter-for-symbol substitutions.",
+			FR:   "Trop facile à deviner. Ajoutez un mot supplémentaire : quatre mots sans rapport valent mieux que des symboles à la place des lettres.",
+			EN:   "Too easy to guess. Add another word: four unrelated words beat letter-for-symbol substitutions.",
 		}
 	}
 }

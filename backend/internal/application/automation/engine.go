@@ -588,7 +588,7 @@ func defaultAlertMessage(tc *TriggerContext) string {
 	}
 	b.WriteString(".")
 	if tc.KEV {
-		b.WriteString(" This vulnerability is on the CISA Known-Exploited list — remediate now.")
+		b.WriteString(" This vulnerability is on the CISA Known-Exploited list. Fix it now.")
 	}
 	return b.String()
 }

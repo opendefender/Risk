@@ -96,7 +96,7 @@ func (uc *CreateAssetUseCase) Execute(ctx context.Context, tenantID uuid.UUID, i
 			return nil, err
 		}
 	} else if len(input.Attributes) > 0 {
-		return nil, domain.NewValidationError("attributes require an asset category — pick one so the values can be validated against its schema")
+		return nil, domain.NewValidationError("attributes require an asset category: pick one so the values can be validated against its schema")
 	}
 
 	source := input.Source

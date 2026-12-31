@@ -104,7 +104,7 @@ func (uc *DecideApprovalUseCase) Execute(ctx context.Context, tenantID, id uuid.
 	// system: the requester learns only that they failed, and re-submits the same
 	// thing. Refusing to record it is cheaper than explaining it later.
 	if decision == "reject" && comment == "" {
-		return nil, domain.NewValidationError("a comment is required when refusing a request — say what would have to change")
+		return nil, domain.NewValidationError("a comment is required when refusing a request: say what would have to change")
 	}
 
 	req, err := uc.requests.GetRequestByID(ctx, id, tenantID)

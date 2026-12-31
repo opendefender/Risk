@@ -203,7 +203,7 @@ func (a *ClaudeAssistant) Answer(ctx context.Context, in AssistantQuery) (Assist
 		b.WriteString("(aucun élément pertinent trouvé)\n")
 	}
 	for _, s := range in.Snippets {
-		b.WriteString(fmt.Sprintf("- [%s] %s — %s: %s\n", s.Kind, s.Ref, s.Title, s.Detail))
+		b.WriteString(fmt.Sprintf("- [%s] %s · %s: %s\n", s.Kind, s.Ref, s.Title, s.Detail))
 	}
 	if len(in.History) > 0 {
 		b.WriteString("\n=== Historique de conversation ===\n")

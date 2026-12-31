@@ -187,7 +187,7 @@ func TestImportRisks_LegacyScaleIsRefusedNotConverted(t *testing.T) {
 			_, err := importCSV(t, tx, csv)
 			errs := rejectedErrors(t, err)
 			require.Len(t, errs, 1)
-			assert.Contains(t, errs[0].Message, "1–5 scale")
+			assert.Contains(t, errs[0].Message, "1 to 5 scale")
 			assert.Empty(t, tx.committed)
 		})
 	}

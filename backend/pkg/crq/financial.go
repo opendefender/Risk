@@ -358,9 +358,9 @@ func (q *Quantifier) lossBand(in FinancialInputs, sleXAF float64) (best, worst f
 func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Presenter, sleBasis Basis) *Methodology {
 	inputs := []MethodologyInput{
 		{Key: "lef", Label: "Loss Event Frequency", Value: round2(sim.LEF), Unit: "events/year", Source: aroSource(in)},
-		{Key: "lm_min", Label: "Loss Magnitude — min", Value: round2(sim.LM.Min), Unit: "XAF", Source: "derived"},
-		{Key: "lm_mode", Label: "Loss Magnitude — most likely", Value: round2(sim.LM.Mode), Unit: "XAF", Source: sleSource(sleBasis)},
-		{Key: "lm_max", Label: "Loss Magnitude — max", Value: round2(sim.LM.Max), Unit: "XAF", Source: "derived"},
+		{Key: "lm_min", Label: "Loss Magnitude (min)", Value: round2(sim.LM.Min), Unit: "XAF", Source: "derived"},
+		{Key: "lm_mode", Label: "Loss Magnitude (most likely)", Value: round2(sim.LM.Mode), Unit: "XAF", Source: sleSource(sleBasis)},
+		{Key: "lm_max", Label: "Loss Magnitude (max)", Value: round2(sim.LM.Max), Unit: "XAF", Source: "derived"},
 	}
 	// Surface the specific loss drivers that were actually provided.
 	if v := val(in.DowntimeHours); v > 0 {
@@ -381,7 +381,7 @@ func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Pres
 		"Loss magnitude sampled by Monte Carlo; percentiles are P10 / P50 (median) / P90.",
 	}
 	if sleBasis == BasisReference {
-		assumptions = append(assumptions, "No explicit loss inputs on this risk — the reference band for its criticality was used.")
+		assumptions = append(assumptions, "No explicit loss inputs on this risk, so the reference range for its criticality was used.")
 	}
 	if in.SLEBestXAF == nil || in.SLEWorstXAF == nil {
 		assumptions = append(assumptions, "Loss band derived from the point estimate (best = ×0.5, worst = ×2.0).")

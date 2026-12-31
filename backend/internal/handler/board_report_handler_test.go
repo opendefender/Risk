@@ -245,8 +245,8 @@ func TestBoardReportPDF_DraftSaysSoOnEveryPage(t *testing.T) {
 	for _, tc := range []struct {
 		locale, period, want string
 	}{
-		{"fr", "décembre 2026", "BROUILLON — revue interne, non diffusable · décembre 2026 · Généré le 28/12/2026"},
-		{"en", "December 2026", "DRAFT — for internal review, not for distribution · December 2026 · Generated on Dec 28, 2026"},
+		{"fr", "décembre 2026", "BROUILLON : revue interne, non diffusable · décembre 2026 · Généré le 28/12/2026"},
+		{"en", "December 2026", "DRAFT: for internal review, not for distribution · December 2026 · Generated on Dec 28, 2026"},
 	} {
 		t.Run(tc.locale, func(t *testing.T) {
 			f := newBoardFixture(t)

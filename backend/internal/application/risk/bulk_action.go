@@ -320,7 +320,7 @@ func (uc *BulkActionUseCase) journalMutations(
 
 	fullSummary := summary
 	if input.Justification != "" {
-		fullSummary = fmt.Sprintf("%s — %s", summary, input.Justification)
+		fullSummary = fmt.Sprintf("%s · %s", summary, input.Justification)
 	}
 
 	written := 0

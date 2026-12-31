@@ -246,8 +246,8 @@ func TestDryRun_SaysWhenTheSubjectIsSynthetic(t *testing.T) {
 	if rep.RealSubject {
 		t.Fatal("without a resolver the subject cannot be real")
 	}
-	if !strings.Contains(rep.SubjectSource, "synthetic") {
-		t.Fatalf("the report must say the subject is synthetic, got %q", rep.SubjectSource)
+	if !strings.Contains(rep.SubjectSource, "example subject") {
+		t.Fatalf("the report must say the subject is an example, got %q", rep.SubjectSource)
 	}
 
 	e2, _, _ := dryRunFixture(t, rule)

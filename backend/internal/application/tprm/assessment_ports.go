@@ -196,7 +196,7 @@ func (d AssessmentDeps) deliver(ctx context.Context, a *domain.VendorAssessment,
 
 	if d.Mailer == nil {
 		out.Delivery = DeliveryUnavailable
-		out.DeliveryDetail = "No email transport is configured on this deployment — share the link below with the vendor yourself."
+		out.DeliveryDetail = "No email transport is configured on this server. Copy the link below and send it to the vendor yourself."
 		out.QuestionnaireURL = url
 		return out
 	}
@@ -212,7 +212,7 @@ func (d AssessmentDeps) deliver(ctx context.Context, a *domain.VendorAssessment,
 	}
 	if err := d.Mailer.SendQuestionnaire(ctx, mail); err != nil {
 		out.Delivery = DeliveryFailed
-		out.DeliveryDetail = "The questionnaire was created but the email could not be sent — share the link below with the vendor yourself."
+		out.DeliveryDetail = "The questionnaire was created but the email could not be sent. Copy the link below and send it to the vendor yourself."
 		out.QuestionnaireURL = url
 		return out
 	}
@@ -260,7 +260,7 @@ func (d AssessmentDeps) resolveToken(ctx context.Context, presented string, writ
 	}
 	// A superseded link was held legitimately: tell its holder what to do.
 	if tok.SupersededAt != nil {
-		return nil, domain.NewGoneError("a newer link to this questionnaire was sent to the same address — use the most recent email")
+		return nil, domain.NewGoneError("a newer link to this questionnaire was sent to the same address: use the most recent email")
 	}
 
 	a, err := d.Assessments.GetAssessment(ctx, tok.AssessmentID, tok.TenantID)
@@ -288,7 +288,7 @@ func (d AssessmentDeps) resolveToken(ctx context.Context, presented string, writ
 		return nil, domain.NewGoneError("this questionnaire was withdrawn by the organisation that sent it")
 	}
 	if now.After(a.GraceEndsAt()) {
-		return nil, domain.NewGoneError("this questionnaire has expired — ask the organisation that sent it for a new link")
+		return nil, domain.NewGoneError("this questionnaire has expired: ask the organisation that sent it for a new link")
 	}
 	if write && !a.AcceptsAnswers(now) {
 		return nil, conflict("this questionnaire was already submitted and can no longer be changed")

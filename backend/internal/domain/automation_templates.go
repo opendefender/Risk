@@ -255,7 +255,7 @@ type AutomationTemplate struct {
 	RequiresTicketing bool `json:"requires_ticketing"`
 }
 
-// AutomationTemplates returns the five ready-made playbooks.
+// AutomationTemplates returns the five playbooks.
 func AutomationTemplates() []AutomationTemplate {
 	return []AutomationTemplate{
 		{
@@ -263,8 +263,8 @@ func AutomationTemplates() []AutomationTemplate {
 			Name:        "Réponse aux vulnérabilités critiques",
 			NameEN:      "Critical vulnerability response",
 			Description: "Ouvre un risque, l'assigne, alerte l'équipe et démarre un SLA de 24 h dès qu'une vulnérabilité critique est détectée.",
-			UseCase:     "Le point de départ de la plupart des équipes : ne plus découvrir une vulnérabilité critique une semaine trop tard.",
-			UseCaseEN:   "Where most teams start: stop finding out about a critical vulnerability a week late.",
+			UseCase:     "Pour être prévenu d'une vulnérabilité critique le jour où elle est détectée.",
+			UseCaseEN:   "To hear about a critical vulnerability the day it is detected.",
 			Trigger:     TriggerVulnerabilityDetected,
 			Conditions:  AutomationConditions{MinSeverity: "critical"},
 			Actions: AutomationActionList{
@@ -286,8 +286,8 @@ func AutomationTemplates() []AutomationTemplate {
 			Name:        "Urgence CISA KEV",
 			NameEN:      "CISA KEV emergency",
 			Description: "Pour une vulnérabilité activement exploitée : risque + ticket ITSM + alerte multi-canal + SLA de 4 h.",
-			UseCase:     "Une vulnérabilité sur la liste KEV est exploitée en ce moment, pas en théorie — elle mérite un chemin plus court que le reste.",
-			UseCaseEN:   "A KEV vulnerability is being exploited right now, not in theory — it deserves a shorter path than everything else.",
+			UseCase:     "Une vulnérabilité de la liste KEV est exploitée en ce moment. Elle se traite avec des délais plus courts.",
+			UseCaseEN:   "A vulnerability on the KEV list is being exploited now. It gets shorter deadlines.",
 			Trigger:     TriggerVulnerabilityDetected,
 			Conditions:  AutomationConditions{KEVOnly: true},
 			Actions: AutomationActionList{
@@ -310,8 +310,8 @@ func AutomationTemplates() []AutomationTemplate {
 			Name:        "Surveillance des actifs exposés",
 			NameEN:      "Internet-facing asset watch",
 			Description: "Relance un scan ciblé et alerte dès qu'une vulnérabilité de criticité élevée touche un actif exposé sur Internet.",
-			UseCase:     "Un actif exposé transforme une vulnérabilité moyenne en porte d'entrée : cette règle traite l'exposition comme un multiplicateur.",
-			UseCaseEN:   "Exposure turns a medium vulnerability into a front door: this rule treats reachability as the multiplier it is.",
+			UseCase:     "Sur un actif exposé à Internet, une vulnérabilité est plus facile à exploiter. Cette règle la signale aussitôt.",
+			UseCaseEN:   "A vulnerability on an asset exposed to the internet is easier to exploit. This rule reports it straight away.",
 			Trigger:     TriggerVulnerabilityDetected,
 			Conditions:  AutomationConditions{MinSeverity: "high", AssetTags: []string{"internet-facing"}},
 			Actions: AutomationActionList{
@@ -348,8 +348,8 @@ func AutomationTemplates() []AutomationTemplate {
 			Name:        "Hausse de score de risque",
 			NameEN:      "Risk score spike",
 			Description: "Réassigne et alerte quand le score d'un risque franchit le seuil critique après recalcul.",
-			UseCase:     "Un risque devient critique sans que personne ne l'ait touché — parce que le contexte a changé. Cette règle le fait remonter.",
-			UseCaseEN:   "A risk turns critical without anyone touching it, because the context changed. This rule surfaces that.",
+			UseCase:     "Le contexte peut rendre un risque critique sans modification de sa fiche. Cette règle vous en avertit.",
+			UseCaseEN:   "A change of context can make a risk critical without any edit to it. This rule alerts you.",
 			Trigger:     TriggerRiskScoreUpdated,
 			Conditions:  AutomationConditions{MinSeverity: "critical"},
 			Actions: AutomationActionList{

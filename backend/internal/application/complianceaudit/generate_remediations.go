@@ -52,7 +52,7 @@ func (uc *GenerateRemediationsFromAuditUseCase) Execute(ctx context.Context, ten
 		return nil, domain.NewNotFoundError("audit", auditID)
 	}
 	if audit.FrameworkID == nil {
-		return nil, domain.NewValidationError("this audit is program-wide (no framework) — scope it to a framework to generate remediation plans")
+		return nil, domain.NewValidationError("this audit is program-wide (no framework): attach it to a framework to generate remediation plans")
 	}
 	frameworkID := *audit.FrameworkID
 
@@ -88,7 +88,7 @@ func (uc *GenerateRemediationsFromAuditUseCase) Execute(ctx context.Context, ten
 		controlID := c.ID
 		plan := &domain.RemediationPlan{
 			TenantID:    tenantID,
-			Title:       fmt.Sprintf("%s — %s", c.ReferenceCode, c.Name),
+			Title:       fmt.Sprintf("%s · %s", c.ReferenceCode, c.Name),
 			Description: fmt.Sprintf("Auto-généré depuis l'audit « %s ». Remédier l'écart sur le contrôle %s.", audit.Title, c.ReferenceCode),
 			ControlID:   &controlID,
 			FrameworkID: &frameworkID,

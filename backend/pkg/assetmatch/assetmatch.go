@@ -337,7 +337,7 @@ func reasonFor(methods []Method, c Candidate) string {
 			parts = append(parts, "CPE en commun")
 		}
 	}
-	return label + " — " + strings.Join(parts, ", ")
+	return label + " : " + strings.Join(parts, ", ")
 }
 
 // shortHost strips the DNS domain: "web-01.corp.local" → "web-01".

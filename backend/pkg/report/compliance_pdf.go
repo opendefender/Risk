@@ -159,7 +159,7 @@ func labelsFor(l Locale) labels {
 		colEvidence:  "Preuves",
 		colSource:    "Source",
 		noControls:   "Aucun contrôle n'a encore été importé dans ce référentiel.",
-		confidential: "Confidentiel — généré par OpenDefender Risk",
+		confidential: "Confidentiel · généré par OpenDefender Risk",
 		page:         "Page",
 		dateLayout:   "02/01/2006 15:04 MST",
 		statusNames: map[ControlStatus]string{

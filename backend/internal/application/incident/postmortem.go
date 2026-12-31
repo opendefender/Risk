@@ -175,7 +175,7 @@ func (s *PostMortemService) Save(ctx context.Context, tenantID uuid.UUID, incide
 		}
 	}
 	if pm.Status == domain.PostMortemPublished {
-		return nil, domain.NewValidationError("this post-mortem is published and can no longer be edited — it is the record of what was concluded")
+		return nil, domain.NewValidationError("this post-mortem is published and can no longer be edited: it is the record of what was concluded")
 	}
 
 	pm.Summary = strings.TrimSpace(in.Summary)
@@ -228,7 +228,7 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 		return nil, err
 	}
 	if pm == nil {
-		return nil, domain.NewValidationError("there is no post-mortem to publish — write one first")
+		return nil, domain.NewValidationError("there is no post-mortem to publish: write one first")
 	}
 	if pm.Status == domain.PostMortemPublished {
 		return nil, domain.NewValidationError("this post-mortem is already published")
@@ -251,7 +251,7 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 		if a.RiskID != "" {
 			if !incidentHasRisk(inc, a.RiskID) {
 				result.NotConverted = append(result.NotConverted,
-					a.Title+": the chosen risk is no longer linked to this incident — pick another one and publish again, or create the plan by hand")
+					a.Title+": the chosen risk is no longer linked to this incident: pick another one and publish again, or create the plan by hand")
 				continue
 			}
 			riskID = uuid.MustParse(strings.TrimSpace(a.RiskID))
@@ -263,7 +263,7 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 		}
 		if riskID == uuid.Nil {
 			result.NotConverted = append(result.NotConverted,
-				a.Title+": this incident is not linked to a risk, so there is nothing to attach the plan to — link a risk and publish again, or create the plan by hand")
+				a.Title+": this incident is not linked to a risk, so there is nothing to attach the plan to: link a risk and publish again, or create the plan by hand")
 			continue
 		}
 		id, err := s.mitigations.CreateFromCorrectiveAction(ctx, CorrectiveActionPlan{
@@ -316,13 +316,13 @@ func (s *PostMortemService) Publish(ctx context.Context, tenantID uuid.UUID, inc
 func conversionFailure(err error) string {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
-		return "the risk or the owner this action names no longer exists — create the plan by hand from the risk, in the risk register"
+		return "the risk or the owner this action names no longer exists: create the plan by hand from the risk, in the risk register"
 	case errors.Is(err, domain.ErrForbidden):
-		return "you are not allowed to create a mitigation plan on this risk — ask someone who can to create it from the risk, in the risk register"
+		return "you are not allowed to create a mitigation plan on this risk: ask someone who can to create it from the risk, in the risk register"
 	case errors.Is(err, domain.ErrValidation):
-		return "the mitigation plan was refused as invalid — check the action's title, owner and due date, and create the plan by hand from the risk, in the risk register"
+		return "the mitigation plan was refused as invalid: check the action's title, owner and due date, and create the plan by hand from the risk, in the risk register"
 	default:
-		return "the mitigation plan could not be created because of an internal error — create it by hand from the risk, in the risk register"
+		return "the mitigation plan could not be created because of an internal error: create it by hand from the risk, in the risk register"
 	}
 }
 
@@ -427,7 +427,7 @@ func (s *PostMortemService) view(pm *domain.IncidentPostMortem, inc *domain.Inci
 		v.BlocksClosure = "This incident " + state + ", so it cannot be closed until its post-mortem is published. " +
 			"Remaining: " + strings.Join(v.Missing, ", ")
 		if len(v.Missing) == 0 {
-			v.BlocksClosure = "This incident " + state + ". The post-mortem is complete — publish it to allow closure."
+			v.BlocksClosure = "This incident " + state + ". The post-mortem is complete. Publish it to allow closure."
 		}
 	}
 	return v

@@ -178,7 +178,7 @@ func (n *Notifier) declaredBody(inc *domain.Incident) string {
 			b.WriteString(" by rule \"" + inc.OriginRuleName + "\"")
 		}
 		if inc.OriginDetail != "" {
-			b.WriteString(" — " + inc.OriginDetail)
+			b.WriteString(": " + inc.OriginDetail)
 		}
 		b.WriteString(".\n")
 	}

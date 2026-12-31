@@ -215,7 +215,7 @@ func CheckRoleChange(c RoleChange) error {
 	// Demoting the last remaining administrator would lock the tenant out of its
 	// own administration, which no support path can undo from inside the product.
 	if c.NewRole != RoleAdmin && isAdminRole(c.TargetRole) && c.TargetStatus.GrantsAccess() && c.ActiveAdminCount <= 1 {
-		return NewValidationError("this is the last active administrator — promote another member first")
+		return NewValidationError("this is the last active administrator: promote another member first")
 	}
 	return nil
 }
@@ -254,7 +254,7 @@ func CheckStatusChange(c StatusChange) error {
 		return NewValidationError("cannot move a " + string(c.CurrentStatus) + " membership to " + string(c.NewStatus))
 	}
 	if !c.NewStatus.GrantsAccess() && isAdminRole(c.TargetRole) && c.CurrentStatus.GrantsAccess() && c.ActiveAdminCount <= 1 {
-		return NewValidationError("this is the last active administrator — promote another member first")
+		return NewValidationError("this is the last active administrator: promote another member first")
 	}
 	return nil
 }

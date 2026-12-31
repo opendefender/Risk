@@ -101,7 +101,7 @@ func (r *SubjectResolver) vulnerability(ctx context.Context, tenantID uuid.UUID,
 	}
 	label := v.Title
 	if v.CVEID != "" {
-		label = v.CVEID + " — " + v.Title
+		label = v.CVEID + " · " + v.Title
 	}
 	return tc, "live vulnerability: " + label, nil
 }

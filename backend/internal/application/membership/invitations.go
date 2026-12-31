@@ -103,7 +103,7 @@ func (s *Service) Invite(ctx context.Context, tenantID uuid.UUID, in InviteInput
 			// unclear which one restored their access.
 			return nil, &domain.AppError{
 				Err:     domain.ErrConflict,
-				Message: "this person is already a member here, currently deactivated — reactivate them instead",
+				Message: "this person is already a member here, currently deactivated: reactivate them instead",
 				Code:    http.StatusConflict,
 			}
 		default:
@@ -353,7 +353,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, in AcceptInput) (*Accept
 			// hold — the address is in the invitation they are presenting.
 			return nil, &domain.AppError{
 				Err:     domain.ErrForbidden,
-				Message: "this invitation was issued to " + inv.Email + " — sign in as that address to accept it",
+				Message: "this invitation was issued to " + inv.Email + ". Sign in as that address to accept it",
 				Code:    http.StatusForbidden,
 			}
 		}
@@ -468,7 +468,7 @@ func (s *Service) reinstate(ctx context.Context, inv *domain.Invitation, m *doma
 			// something an old link performs.
 			return nil, &domain.AppError{
 				Err:     domain.ErrForbidden,
-				Message: "access to this organization was revoked — ask an administrator to invite you again",
+				Message: "access to this organization was revoked: ask an administrator to invite you again",
 				Code:    http.StatusForbidden,
 			}
 		}
@@ -547,7 +547,7 @@ func (s *Service) resolveUsableToken(ctx context.Context, token string) (*domain
 	case domain.InvitationRevoked:
 		return nil, domain.NewGoneError("this invitation was revoked")
 	default:
-		return nil, domain.NewGoneError("this invitation has expired — ask for a new one")
+		return nil, domain.NewGoneError("this invitation has expired: ask for a new one")
 	}
 }
 
@@ -589,7 +589,7 @@ func (s *Service) deliver(ctx context.Context, tenantID, actorID uuid.UUID, inv 
 
 	if s.mailer == nil {
 		out.Delivery = DeliveryUnavailable
-		out.DeliveryDetail = "No email transport is configured on this deployment — share the link below yourself."
+		out.DeliveryDetail = "No email transport is configured on this server. Copy the link below and send it yourself."
 		out.AcceptURL = acceptURL
 		return out
 	}
@@ -617,7 +617,7 @@ func (s *Service) deliver(ctx context.Context, tenantID, actorID uuid.UUID, inv 
 		// A failed send is reported as failed and the link is handed back, so the
 		// administrator is never told an email went out that did not.
 		out.Delivery = DeliveryFailed
-		out.DeliveryDetail = "The invitation was created but the email could not be sent — share the link below yourself."
+		out.DeliveryDetail = "The invitation was created but the email could not be sent. Copy the link below and send it yourself."
 		out.AcceptURL = acceptURL
 		return out
 	}

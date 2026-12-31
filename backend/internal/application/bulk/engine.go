@@ -382,7 +382,7 @@ func (e *Engine) journalAll(
 		}
 	}
 	if change.Justification != "" {
-		summary = fmt.Sprintf("%s — %s", summary, change.Justification)
+		summary = fmt.Sprintf("%s · %s", summary, change.Justification)
 	}
 
 	written := 0
