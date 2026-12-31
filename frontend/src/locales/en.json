@@ -1451,6 +1451,7 @@
       "reductionSub": "M {currency} / yr",
       "planCost": "Plan cost",
       "planCostSub": "M {currency}, committed",
+      "planCostNone": "no cost entered",
       "appetite": "Risk appetite",
       "appetiteSub": "M {currency}, set by the board",
       "appetiteUnset": "to set in quantification",
@@ -1613,11 +1614,19 @@
     "subtitle": "Annualised amounts in millions of {currency} · ",
     "method": "simplified FAIR method, {iterations} draws",
     "currencyLabel": "Display currency",
+    "notQuantified": "Not quantified",
+    "coverage": {
+      "one": "{count, number} of {total, number} risks quantified",
+      "other": "{count, number} of {total, number} risks quantified"
+    },
+    "minimum": "the others are left out, so the total is a minimum",
+    "rate": "1 {currency} = {rate} FCFA on {date}, source: {source}",
+    "rateStatic": "built-in reference table",
     "loadError": "Could not load the financial posture.",
     "emptyRegister": "No risk to quantify. Add risks and fill in their losses (SLE, ARO, downtime cost) to see your exposure in money.",
     "unquantified": {
-      "one": "Insufficient data: no risk in your register has its own loss figures yet, so any amount here would come from the reference model alone. Quantify at least {count} risk (single loss and yearly frequency) to see your exposure in money.",
-      "other": "Insufficient data: no risk in your register has its own loss figures yet, so any amount here would come from the reference model alone. Quantify at least {count} risks (single loss and yearly frequency) to see your exposure in money."
+      "one": "Not quantified: no risk in your register has a loss amount and an annual frequency yet, so there is no amount to show. Quantify at least {count} risk (single loss and yearly frequency) to see your exposure in money.",
+      "other": "Not quantified: no risk in your register has a loss amount and an annual frequency yet, so there is no amount to show. Quantify at least {count} risks (single loss and yearly frequency) to see your exposure in money."
     },
     "unquantifiedCta": "Open the risk register",
     "kpi": {
@@ -1689,12 +1698,12 @@
       "unitRisks": "risks",
       "src": {
         "input": "input",
-        "derived": "derived",
-        "reference": "reference"
+        "derived": "derived"
       },
       "a1": "Total exposure = one Monte Carlo run summing each risk's loss per iteration (diversification accounted for).",
       "a2": "Each risk: ALE = LEF × LM; LM follows a 3-point PERT distribution (min / most likely / max).",
-      "a3": "The \"after plan\" curve applies each risk's expected treatment effectiveness, on the same draws."
+      "a3": "The \"after plan\" curve applies each risk's expected treatment effectiveness, on the same draws.",
+      "a4": "Only risks with a loss amount and an annual frequency entered are in the total. No value is assumed for the others."
     },
     "sim": {
       "title": "Investment simulator",
@@ -2570,6 +2579,11 @@
     "forbidden": "Your role does not allow creating risks."
   },
   "riskRegister": {
+    "smart": {
+      "unmeasured": "Not measured",
+      "unmeasuredHint": "No data: this factor's weight is spread over the others.",
+      "previous": "{score}, against {previous} before the calculation method changed."
+    },
     "fromModel": "Start from a model",
     "title": "Risk register",
     "newRisk": "New risk",
@@ -2578,8 +2592,8 @@
     "cancel": "Cancel",
     "subtitle": {
       "withAle": {
-        "one": "{count, number} active risk · {ale} M {currency} of annualised exposure",
-        "other": "{count, number} active risks · {ale} M {currency} of annualised exposure"
+        "one": "{count, number} active risk · {ale} M {currency} of annualised exposure · {coverage}",
+        "other": "{count, number} active risks · {ale} M {currency} of annualised exposure · {coverage}"
       },
       "noAle": {
         "one": "{count, number} active risk",
@@ -2675,9 +2689,7 @@
       "tags": "Tags",
       "updated": "Updated",
       "category": "Category",
-      "aleUnit": "ALE (M {currency})",
-      "aleReference": "ref.",
-      "aleReferenceHint": "Reference value for the criticality: this risk has no quantification of its own yet (loss per event × frequency)."
+      "aleUnit": "ALE (M {currency})"
     },
     "trend": {
       "up": "Rising",
@@ -2840,7 +2852,14 @@
       },
       "loadFailedTitle": "Risk unavailable",
       "loadFailedBody": "This risk could not be loaded. It may have been deleted.",
-      "financialInputUnit": "Entered in {unit} (storage unit).",
+      "financialMissing": {
+        "both": "Enter a loss amount and an annual frequency to quantify this risk.",
+        "amount": "A loss amount is missing to quantify this risk.",
+        "frequency": "The annual frequency is missing to quantify this risk."
+      },
+      "financialInvalid": "Enter positive numbers.",
+      "financialNoRate": "The exchange rate could not be loaded, so amounts cannot be entered for now.",
+      "financialPrecedence": "The loss per occurrence you enter comes first. Without it, it is built from downtime, fines, data loss and other costs. With no amount or no frequency, the risk stays not quantified.",
       "financialErrorTitle": "Figures unavailable",
       "financialErrorBody": "This risk’s financial assessment could not be loaded.",
       "financialRetry": "Retry",
@@ -2976,6 +2995,16 @@
     }
   },
   "boardReport": {
+    "exposure": {
+      "label": "Annual exposure",
+      "none": "Not quantified",
+      "toQuantify": {
+        "one": "{count, number} risk to quantify",
+        "other": "{count, number} risks to quantify"
+      },
+      "oldMethod": "Previous method",
+      "oldMethodDetail": "This report was generated with reference values per criticality, which are no longer shown. Generate a new report to see the exposure computed from the amounts entered."
+    },
     "generate": {
       "period": "Report period",
       "placeholderFr": "Period, in French (e.g. Juillet 2026)",

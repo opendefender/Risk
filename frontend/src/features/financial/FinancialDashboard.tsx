@@ -69,8 +69,7 @@ export function FinancialDashboard() {
   const loading = summary.isLoading || fin.loading;
   const failed = !loading && (summary.isError || !data);
   const empty = !!data && data.total_risks === 0;
-  // Risks exist but none has its own loss figures: the amounts would be the
-  // reference model's alone, so they are withheld rather than shown (#756).
+  // Risks exist but none is quantified: there is no amount to show (ADR 0019).
   const unquantified = !!data && !empty && data.data_status === 'insufficient_data';
 
   return (
@@ -123,6 +122,12 @@ export function FinancialDashboard() {
         </Panel>
       ) : (
         <>
+          {data && (
+            <p className="m-0 mb-3 text-[12.5px] text-ink-soft" data-testid="fin-coverage">
+              {t('financial.coverage', { count: data.quantified_risks, total: data.total_risks })}
+              {data.quantified_risks < data.total_risks && ` · ${t('financial.minimum')}`}
+            </p>
+          )}
           <KpiTiles data={data} />
           {data ? (
             <LossExceedanceCard data={data} />
@@ -158,7 +163,9 @@ function KpiTiles({ data }: { data: FinancialSummary | undefined }) {
       key: 'inherent',
       label: t('financial.kpi.inherent'),
       value: data ? m(data.total_ale.xaf) : '',
-      sub: data ? t('financial.kpi.inherentSub', { currency: cur, count: data.total_risks }) : '',
+      sub: data
+        ? t('financial.kpi.inherentSub', { currency: cur, count: data.quantified_risks })
+        : '',
       color: 'var(--fg-primary)',
     },
     {

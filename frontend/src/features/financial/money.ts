@@ -5,8 +5,9 @@
 // screens (#901): amounts read in millions of the tenant's display currency,
 // one decimal, in the reader's number conventions ("117,2 M FCFA").
 
-import { formatNumber } from '../../i18n/format';
+import { formatDate, formatNumber } from '../../i18n/format';
 import type { LocaleCode } from '../../i18n/locales';
+import type { FXReference } from './financialService';
 
 /** The label a currency code is shown with. The CFA franc reads as FCFA. */
 export function currencyLabel(code: string | undefined): string {
@@ -20,20 +21,32 @@ export function toDisplay(xaf: number, fxRateXaf: number | undefined): number {
   return xaf / rate;
 }
 
-/** "117,2" for 117 200 000 — the figure the design prints before "M FCFA". */
+/**
+ * "117,2" for 117 200 000 — the figure the design prints before "M FCFA".
+ * Below 0,1 M the figure keeps two significant digits ("0,015"): one decimal
+ * would print an entered amount as "0,0", which reads as no exposure.
+ */
 export function millions(value: number, locale: LocaleCode, digits = 1): string {
+  if (value !== 0 && Math.abs(value) < 1e5) {
+    return formatNumber(locale, value / 1e6, { maximumSignificantDigits: 2 });
+  }
   return formatNumber(locale, value / 1e6, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
-/** The XAF-per-unit rate one assessment's `display` block was presented at.
- *  The backend presents every figure of an assessment at the same dated rate,
- *  so any non-zero pair gives it; all-zero figures need no rate (#1111). */
-export function displayRate(
-  amounts: ReadonlyArray<{ xaf: number; value: number }>,
-): number | undefined {
-  const a = amounts.find((x) => x.value > 0 && x.xaf > 0);
-  return a ? a.xaf / a.value : undefined;
+/** "1 EUR = 655,957 FCFA au 01/01/2026, source : …" — said wherever converted
+ *  amounts need their rate. */
+export function rateLine(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  locale: LocaleCode,
+  fx: FXReference,
+): string {
+  return t('financial.rate', {
+    currency: fx.currency,
+    rate: formatNumber(locale, fx.rate_xaf, { maximumFractionDigits: 3 }),
+    date: fx.as_of ? formatDate(locale, fx.as_of) : '—',
+    source: fx.source === 'static-reference' ? t('financial.rateStatic') : fx.source || '—',
+  });
 }

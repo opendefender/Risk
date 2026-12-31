@@ -151,8 +151,8 @@ function KpiStrip() {
     : undefined;
   const locked = !fin.loading && !fin.enabled;
   const f = !locked ? finance.data : undefined;
-  // With no quantified risk the exposure would be the reference model's alone:
-  // no figure, and the line under it says why (#756).
+  // With no quantified risk there is no exposure to show, and the line under it
+  // says why (ADR 0019).
   const thin = f?.data_status === 'insufficient_data';
   const ale = f && !thin ? toDisplay(f.total_ale.xaf, f.fx_rate_xaf) : undefined;
   const baseAle = f && base?.ale_xaf != null ? toDisplay(base.ale_xaf, f.fx_rate_xaf) : undefined;
@@ -178,7 +178,16 @@ function KpiStrip() {
     };
   };
 
-  const tiles = [
+  const tiles: {
+    key: string;
+    label: string;
+    value: string;
+    unit: string;
+    color: string;
+    delta: Delta;
+    note?: string;
+    loading: boolean;
+  }[] = [
     {
       key: 'score',
       label: t('common.orgExposure.name'),
@@ -204,6 +213,11 @@ function KpiStrip() {
         : thin
           ? { text: t('dashboard.counters.unquantified'), color: 'var(--fg-muted)' }
           : delta(ale, baseAle, true, (d) => `${millions(Math.abs(d), locale)} M`),
+      // Beside every total: how many risks it adds up.
+      note:
+        f && !thin
+          ? t('financial.coverage', { count: f.quantified_risks, total: f.total_risks })
+          : undefined,
       loading: !locked && (finance.isLoading || fin.loading),
     },
     {
@@ -258,6 +272,14 @@ function KpiStrip() {
           <div className="text-[12px] mt-2 font-medium" style={{ color: k.delta.color }}>
             {k.delta.text}
           </div>
+          {k.note && (
+            <div
+              className="text-[12px] mt-0.5 text-ink-muted"
+              data-testid={`exec-kpi-${k.key}-note`}
+            >
+              {k.note}
+            </div>
+          )}
         </div>
       ))}
     </div>

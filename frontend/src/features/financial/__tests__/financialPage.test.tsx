@@ -188,13 +188,22 @@ describe('#904 — financial page', () => {
     current = summary({ quantified_risks: 0, data_status: 'insufficient_data' });
     renderPage();
     const block = await screen.findByTestId('fin-unquantified');
-    expect(block).toHaveTextContent('Données insuffisantes');
+    expect(block).toHaveTextContent('Non quantifié');
     expect(block).toHaveTextContent('Quantifiez au moins 1 risque');
     expect(
       within(block).getByRole('link', { name: 'Ouvrir le registre des risques' }),
     ).toHaveAttribute('href', '/risks');
     expect(screen.queryByTestId('fin-kpi-inherent-value')).not.toBeInTheDocument();
     expect(screen.queryByTestId('fin-lec')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('fin-coverage')).not.toBeInTheDocument();
+  });
+
+  it('says beside the totals how many risks they add up (ADR 0019)', async () => {
+    current = summary({ quantified_risks: 3, total_risks: 12 });
+    renderPage();
+    expect(await screen.findByTestId('fin-coverage')).toHaveTextContent(
+      '3 risques sur 12 chiffrés · les autres sont exclus, le total est donc un minimum',
+    );
   });
 
   it('a failed load offers a retry', async () => {

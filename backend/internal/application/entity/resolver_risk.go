@@ -233,13 +233,3 @@ func (r *RiskResolver) Actions(ctx context.Context, c Caller, id string) []Actio
 	}
 	return out
 }
-
-// deref reads an optional numeric column. A nil pointer means the user never
-// supplied the figure, which is not the same as supplying zero — and the caller
-// above only renders a money field when the figure exists.
-func deref(v *float64) float64 {
-	if v == nil {
-		return 0
-	}
-	return *v
-}

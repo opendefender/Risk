@@ -46,7 +46,10 @@ const FACTOR_META: Record<FactorKey, { label: [string, string]; hint: [string, s
   },
   financial_value: {
     label: ['Valeur financière', 'Financial value'],
-    hint: ['Coût estimé en cas de perte C/I/D', 'Estimated cost of a C/I/A loss'],
+    hint: [
+      'Montants de perte saisis ; non mesuré sans montant',
+      'Loss amounts entered; not measured without one',
+    ],
   },
   threat_intel: {
     label: ['Menaces actives (CTI)', 'Active threats (CTI)'],

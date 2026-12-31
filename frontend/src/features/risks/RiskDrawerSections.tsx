@@ -12,6 +12,7 @@ import { useFormat, useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { toast } from 'sonner';
 import {
   Bug,
@@ -48,7 +49,7 @@ import { mappingHref, mappingLabel } from '../../services/taxonomyService';
 import { ctiService } from '../cti/ctiService';
 import { upgradeRequiredOf, useFeature } from '../billing/useEntitlements';
 import type { LocaleCode } from '../../i18n/locales';
-import { currencyLabel, displayRate, toDisplay } from '../financial/money';
+import { currencyLabel, rateLine, toDisplay } from '../financial/money';
 import type { Amount, Methodology } from '../financial/financialService';
 import { MethodologyModal } from '../financial/MethodologyModal';
 import { FeatureGate } from '../../shared/FeatureGate';
@@ -743,6 +744,27 @@ export function DrawerLifecycle({
 }
 
 /* ---------------- financial (CRQ) ---------------- */
+const FINANCIAL_FIELDS = [
+  'sle_xaf',
+  'aro',
+  'downtime_hours',
+  'hourly_downtime_cost_xaf',
+  'data_loss_cost_xaf',
+  'fines_xaf',
+  'other_direct_cost_xaf',
+  'remediation_cost_xaf',
+] as const;
+type FinancialField = (typeof FINANCIAL_FIELDS)[number];
+/** Stored in XAF, typed and shown in the organisation's currency. */
+const MONEY_FIELDS: ReadonlySet<FinancialField> = new Set(
+  FINANCIAL_FIELDS.filter((k) => k.endsWith('_xaf')),
+);
+/** A cleared field is sent as 0, which the API reads as "no amount". */
+const financialEditsSchema = z.partialRecord(
+  z.enum(FINANCIAL_FIELDS),
+  z.string().transform(Number).pipe(z.number().min(0)),
+);
+
 export function DrawerFinancial({ r }: { r: UiRisk }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
@@ -758,74 +780,81 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
   const refused = upgradeRequiredOf(finQ.error);
   const [methodology, setMethodology] = useState<Methodology | null>(null);
 
-  const s = (v: number | null | undefined) => (v == null ? '' : String(v));
-  const [sle, setSle] = useState(s(raw.sle_xaf));
-  const [aro, setAro] = useState(s(raw.aro));
-  const [dh, setDh] = useState(s(raw.downtime_hours));
-  const [hc, setHc] = useState(s(raw.hourly_downtime_cost_xaf));
-  const [dl, setDl] = useState(s(raw.data_loss_cost_xaf));
-  const [fn, setFn] = useState(s(raw.fines_xaf));
-  const [oc, setOc] = useState(s(raw.other_direct_cost_xaf));
-  const [rc, setRc] = useState(s(raw.remediation_cost_xaf));
-  const [eff, setEff] = useState(
-    raw.mitigation_effectiveness != null ? Number(raw.mitigation_effectiveness) : 0,
-  );
+  // The organisation's currency and its dated rate come with the assessment;
+  // the register's summary carries the same ones, for a plan the assessment
+  // refuses.
+  const register = useRegisterMoney();
+  const rate = fin?.fx?.rate_xaf ?? register.rate;
+  const code = fin?.fx?.currency ?? register.code;
+  const currency = currencyLabel(code);
+  const quantified = fin ? fin.quantified : raw.ale_xaf != null;
+
+  // What the user has typed, in the display currency. A field left alone shows
+  // the stored value and is not sent, so a rate change never rewrites it.
+  const [edits, setEdits] = useState<Partial<Record<FinancialField, string>>>({});
+  const [effEdit, setEffEdit] = useState<number | null>(null);
+  const eff = effEdit ?? Number(raw.mitigation_effectiveness ?? 0);
+  const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   const fmt = useFormat();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
-  // Money goes through `Intl` in the reader's locale: XAF prints "FCFA" with no
-  // minor unit and USD prints "$" with cents suppressed, in both languages.
-  // Figures are shown in the tenant's display currency (converted from the
-  // canonical XAF); the INPUTS below stay XAF, the unit they are stored in.
-  // The backend's `display` block (#613) carries the closed-form figures in the
-  // organisation's currency at every depth, basic included. The summary's rate
-  // (Pro and above) is the fallback for an older backend without it (#1111).
-  const register = useRegisterMoney();
-  const display = fin?.display;
-  const money = display
-    ? (() => {
-        const rate = displayRate(Object.values(display));
-        return {
-          code: display.ale.currency,
-          currency: currencyLabel(display.ale.currency),
-          // No rate when every presented figure is zero: a non-zero XAF figure
-          // then has no honest conversion and prints "—", not raw XAF.
-          toDisplay: (xaf: number) =>
-            rate !== undefined ? toDisplay(xaf, rate) : xaf === 0 ? 0 : Number.NaN,
-        };
-      })()
-    : register;
-  const unit = currencyLabel('XAF');
-  const fmtXAF = (v?: number) =>
-    v == null
+  const stored = (k: FinancialField): string => {
+    const v = raw[k];
+    // A stored zero is not a loss figure: it is how a cleared field is kept.
+    if (v == null || v === 0) return '';
+    if (!MONEY_FIELDS.has(k)) return String(v);
+    return rate ? String(Math.round(toDisplay(v, rate) * 100) / 100) : '';
+  };
+  const has = (k: FinancialField) => (raw[k] ?? 0) > 0;
+  const hasAmount =
+    has('sle_xaf') ||
+    has('fines_xaf') ||
+    has('data_loss_cost_xaf') ||
+    has('other_direct_cost_xaf') ||
+    (has('downtime_hours') && has('hourly_downtime_cost_xaf'));
+  const missing = hasAmount ? 'frequency' : has('aro') ? 'amount' : 'both';
+
+  // Money goes through `Intl` in the reader's locale ("15 245 €", "FCFA").
+  const fmtXAF = (v: number | null | undefined) =>
+    v == null || !rate
       ? '—'
-      : fmt.currency(Math.round(money.toDisplay(v)), { currency: money.code, fractionDigits: 0 });
+      : fmt.currency(Math.round(toDisplay(v, rate)), { currency: code, fractionDigits: 0 });
   // A presented amount, in the currency the backend presented it in.
-  const fmtAmount = (a: Amount | undefined, xafFallback?: number) =>
+  const fmtAmount = (a: Amount | undefined, xafFallback?: number | null) =>
     a
       ? fmt.currency(Math.round(a.value), { currency: a.currency, fractionDigits: 0 })
       : fmtXAF(xafFallback);
-  const fmtUSD = (v?: number) =>
+  const display = fin?.display;
+  const fmtUSD = (v: number | null | undefined) =>
     v == null ? '—' : fmt.currency(v, { currency: 'USD', fractionDigits: 0 });
   const fmtPct = (ratio: number) => `${ratio >= 0 ? '+' : ''}${Math.round(ratio * 100)}%`;
-  const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
   const save = async () => {
+    const parsed = financialEditsSchema.safeParse(edits);
+    setInvalid(!parsed.success);
+    if (!parsed.success) return;
+    const payload: Partial<Record<FinancialField | 'mitigation_effectiveness', number>> = {};
+    for (const k of FINANCIAL_FIELDS) {
+      const v = parsed.data[k];
+      if (v === undefined || edits[k] === stored(k)) continue;
+      if (MONEY_FIELDS.has(k)) {
+        if (!rate) return;
+        payload[k] = v * rate;
+      } else payload[k] = v;
+    }
+    if (effEdit !== null) payload.mitigation_effectiveness = effEdit;
+    if (Object.keys(payload).length === 0) return;
     setBusy(true);
     try {
-      await updateRisk(r.id, {
-        sle_xaf: num(sle),
-        aro: num(aro),
-        downtime_hours: num(dh),
-        hourly_downtime_cost_xaf: num(hc),
-        data_loss_cost_xaf: num(dl),
-        fines_xaf: num(fn),
-        other_direct_cost_xaf: num(oc),
-        remediation_cost_xaf: num(rc),
-        mitigation_effectiveness: eff,
-      });
-      await qc.invalidateQueries({ queryKey: ['financial'] });
+      await updateRisk(r.id, payload);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['financial'] }),
+        qc.invalidateQueries({ queryKey: ['risks'] }),
+        qc.invalidateQueries({ queryKey: ['smart-score', 'risk', r.id] }),
+      ]);
+      setEdits({});
+      setEffEdit(null);
       toast.success(tr('Exposition recalculée', 'Exposure recalculated'));
     } catch {
       toast.error(tr('Échec du recalcul', 'Recalculation failed'));
@@ -845,16 +874,18 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
       </div>
     </div>
   );
-  const field = (label: string, val: string, set: (v: string) => void, step?: string) => (
+  const field = (label: string, k: FinancialField, step?: string) => (
     <label className="block">
       <span className="text-xs font-medium text-ink-muted">{label}</span>
       <input
-        value={val}
-        onChange={(e) => set(e.target.value)}
+        value={edits[k] ?? stored(k)}
+        onChange={(e) => setEdits((d) => ({ ...d, [k]: e.target.value }))}
         type="number"
-        step={step}
+        step={step ?? 'any'}
         min={0}
-        className="mt-1.5 w-full rounded-[10px] px-3 py-2 text-[13px] text-ink outline-none"
+        disabled={MONEY_FIELDS.has(k) && !rate}
+        data-testid={`fin-input-${k}`}
+        className="mt-1.5 w-full rounded-[10px] px-3 py-2 text-[13px] text-ink outline-none disabled:opacity-60"
         style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}
       />
     </label>
@@ -869,33 +900,48 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
         )}
       </div>
 
-      {/* Headline ALE (XAF + USD) */}
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        <div
-          className="rounded-[12px] p-4"
-          style={{
-            border: '1px solid color-mix(in srgb,var(--accent) 30%,transparent)',
-            background: 'color-mix(in srgb,var(--accent) 6%,transparent)',
-          }}
-        >
-          <div className="text-xs text-ink-muted">ALE ({money.currency})</div>
+      {/* Headline ALE, or what is missing to have one */}
+      {quantified ? (
+        <div className="grid grid-cols-2 gap-3 mb-3">
           <div
-            className="tabular-nums text-[20px] font-medium text-ink mt-1"
-            data-testid="fin-drawer-ale"
+            className="rounded-[12px] p-4"
+            style={{
+              border: '1px solid color-mix(in srgb,var(--accent) 30%,transparent)',
+              background: 'color-mix(in srgb,var(--accent) 6%,transparent)',
+            }}
           >
-            {fmtAmount(display?.ale, fin?.ale.xaf ?? raw.ale_xaf)}
+            <div className="text-xs text-ink-muted">ALE ({currency})</div>
+            <div
+              className="tabular-nums text-[20px] font-medium text-ink mt-1"
+              data-testid="fin-drawer-ale"
+            >
+              {fmtAmount(display?.ale, fin?.ale.xaf ?? raw.ale_xaf)}
+            </div>
           </div>
+          {code !== 'USD' && (
+            <div
+              className="rounded-[12px] p-4"
+              style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
+            >
+              <div className="text-xs text-ink-muted">ALE (USD)</div>
+              <div className="tabular-nums text-[20px] font-medium text-ink mt-1">
+                {fmtUSD(fin?.ale.usd ?? raw.ale_usd)}
+              </div>
+            </div>
+          )}
         </div>
+      ) : finQ.isLoading ? null : (
         <div
-          className="rounded-[12px] p-4"
-          style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
+          className="rounded-[12px] p-4 mb-3"
+          style={{ border: '1px dashed var(--border)', background: 'var(--bg-hover)' }}
+          data-testid="fin-drawer-unquantified"
         >
-          <div className="text-xs text-ink-muted">ALE (USD)</div>
-          <div className="tabular-nums text-[20px] font-medium text-ink mt-1">
-            {fmtUSD(fin?.ale.usd ?? raw.ale_usd)}
-          </div>
+          <div className="text-[15px] font-medium text-ink">{t('financial.notQuantified')}</div>
+          <p className="m-0 mt-1 text-[12.5px] text-ink-soft">
+            {t(`riskRegister.drawer.financialMissing.${missing}`)}
+          </p>
         </div>
-      </div>
+      )}
 
       {/* Full assessment breakdown */}
       {finQ.isLoading ? (
@@ -917,7 +963,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
             retryLabel={t('riskRegister.drawer.financialRetry')}
           />
         </div>
-      ) : fin ? (
+      ) : fin?.quantified ? (
         <>
           <div className="grid grid-cols-3 gap-2 mb-3">
             {stat('SLE', fmtAmount(display?.sle, fin.sle.xaf))}
@@ -985,17 +1031,24 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           )}
         </>
       ) : null}
-      <div className="text-[11.5px] text-ink-muted mb-4">
-        {tr('Base SLE : ', 'SLE basis: ')}
-        {fin?.sle_basis === 'explicit'
-          ? tr('saisie explicite', 'explicit input')
-          : fin?.sle_basis === 'composed'
-            ? tr(
-                'composé (interruptions + amendes + perte de données)',
-                'composed (downtime + fines + data loss)',
-              )
-            : tr('valeur de référence par criticité', 'reference value by criticality')}
-      </div>
+      {quantified && (
+        <div className="text-[11.5px] text-ink-muted mb-4 grid gap-1">
+          {fin && fin.sle_basis !== 'none' && (
+            <span>
+              {tr('Base SLE : ', 'SLE basis: ')}
+              {fin.sle_basis === 'explicit'
+                ? tr('saisie explicite', 'explicit input')
+                : tr(
+                    'composé (interruptions + amendes + perte de données)',
+                    'composed (downtime + fines + data loss)',
+                  )}
+            </span>
+          )}
+          {fin?.fx && currency !== 'FCFA' && (
+            <span data-testid="fin-drawer-rate">{rateLine(t, locale, fin.fx)}</span>
+          )}
+        </div>
+      )}
 
       {canUpdate && (
         <div
@@ -1003,27 +1056,37 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
         >
           <div className="text-xs font-medium text-ink-muted mb-2">{tr('Pertes', 'Losses')}</div>
-          {/* The cards above show the display currency; what is typed here is stored
-              in XAF. Said once, only when the two differ. */}
-          {money.code !== 'XAF' && (
-            <p className="m-0 mb-2 text-[11.5px] text-ink-muted" data-testid="financial-input-unit">
-              {t('riskRegister.drawer.financialInputUnit', { unit })}
+          {!rate && !finQ.isLoading && (
+            <p className="m-0 mb-2 text-[11.5px] text-warning-text">
+              {t('riskRegister.drawer.financialNoRate')}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3 mb-3">
-            {field(tr(`SLE explicite (${unit})`, `Explicit SLE (${unit})`), sle, setSle)}
-            {field(tr('ARO — Fréquence / an', 'ARO — Frequency / yr'), aro, setAro, '0.1')}
-            {field(tr('Heures d’interruption', 'Downtime hours'), dh, setDh, '0.5')}
-            {field(tr(`Coût horaire (${unit})`, `Hourly cost (${unit})`), hc, setHc)}
-            {field(tr(`Perte de données (${unit})`, `Data loss (${unit})`), dl, setDl)}
-            {field(tr(`Amendes (${unit})`, `Fines (${unit})`), fn, setFn)}
-            {field(tr(`Autre coût direct (${unit})`, `Other direct cost (${unit})`), oc, setOc)}
+            {field(tr(`SLE explicite (${currency})`, `Explicit SLE (${currency})`), 'sle_xaf')}
+            {field(tr('ARO — Fréquence / an', 'ARO — Frequency / yr'), 'aro')}
+            {field(tr('Heures d’interruption', 'Downtime hours'), 'downtime_hours')}
+            {field(
+              tr(`Coût horaire (${currency})`, `Hourly cost (${currency})`),
+              'hourly_downtime_cost_xaf',
+            )}
+            {field(
+              tr(`Perte de données (${currency})`, `Data loss (${currency})`),
+              'data_loss_cost_xaf',
+            )}
+            {field(tr(`Amendes (${currency})`, `Fines (${currency})`), 'fines_xaf')}
+            {field(
+              tr(`Autre coût direct (${currency})`, `Other direct cost (${currency})`),
+              'other_direct_cost_xaf',
+            )}
           </div>
           <div className="text-xs font-medium text-ink-muted mb-2">
             {tr('Remédiation (ROSI)', 'Remediation (ROSI)')}
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3 items-end">
-            {field(tr(`Coût de remédiation (${unit})`, `Remediation cost (${unit})`), rc, setRc)}
+            {field(
+              tr(`Coût de remédiation (${currency})`, `Remediation cost (${currency})`),
+              'remediation_cost_xaf',
+            )}
             <label className="block">
               <span className="flex items-center justify-between text-xs font-medium text-ink-muted">
                 {tr('Efficacité', 'Effectiveness')}
@@ -1031,7 +1094,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
               </span>
               <input
                 value={eff}
-                onChange={(e) => setEff(Number(e.target.value))}
+                onChange={(e) => setEffEdit(Number(e.target.value))}
                 type="range"
                 min={0}
                 max={1}
@@ -1040,6 +1103,11 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
               />
             </label>
           </div>
+          {invalid && (
+            <p role="alert" className="m-0 mb-2 text-[12px] text-danger-text">
+              {t('riskRegister.drawer.financialInvalid')}
+            </p>
+          )}
           <button
             disabled={busy}
             onClick={save}
@@ -1049,10 +1117,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
             <Calculator size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}
           </button>
           <div className="text-[11px] text-ink-muted mt-2">
-            {tr(
-              'SLE explicite prioritaire ; sinon composé depuis interruptions + amendes + perte de données ; sinon référence par criticité.',
-              'Explicit SLE wins; else composed from downtime + fines + data loss; else reference by criticality.',
-            )}
+            {t('riskRegister.drawer.financialPrecedence')}
           </div>
         </div>
       )}

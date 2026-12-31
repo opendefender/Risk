@@ -69,6 +69,10 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 
 	summary := &domain.RiskSummary{Views: views, ByCriticality: bands}
 
+	// The display currency is a setting of the organisation, not a paid feature:
+	// the form that takes the amounts needs it on every plan.
+	fx := uc.presenters.For(ctx, tenantID).FX()
+
 	if uc.canQuantify(ctx, tenantID) {
 		inputs, err := uc.repo.ActiveExposureInputs(ctx, tenantID)
 		if err != nil {
@@ -88,7 +92,7 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 			Count:           int64(len(inputs)),
 			QuantifiedRisks: &quantified,
 			DataStatus:      FinancialDataOK,
-			FX:              uc.presenters.For(ctx, tenantID).FX(),
+			FX:              fx,
 		}
 		if quantified < MinQuantifiedRisks {
 			active.DataStatus = FinancialDataInsufficient
@@ -104,7 +108,7 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 	if err != nil {
 		return nil, domain.NewInternalError("failed to count active risks")
 	}
-	summary.Active = domain.RiskActiveSummary{Count: n}
+	summary.Active = domain.RiskActiveSummary{Count: n, FX: fx}
 	return summary, nil
 }
 

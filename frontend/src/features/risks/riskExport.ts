@@ -59,7 +59,9 @@ export function riskCsvColumns({ locale, money, label }: RiskCsvContext): Column
   if (money.entitled) {
     cols.push(
       csvColumn('ale', label('riskRegister.col.aleUnit', { currency: money.currency }), (r) =>
-        r.ale ? millions(money.toDisplay(r.ale), locale) : '',
+        r.ale !== null
+          ? millions(money.toDisplay(r.ale), locale)
+          : label('financial.notQuantified'),
       ),
     );
   }

@@ -73,7 +73,7 @@ export function ExposureCard({ className = '' }: { className?: string }) {
         </div>
       ) : summary.isError || !data ? (
         <BlockError onRetry={() => void summary.refetch()} />
-      ) : data.quantified_risks === 0 ? (
+      ) : data.data_status === 'insufficient_data' ? (
         <BlockEmpty>{t('dashboard.exposure.empty')}</BlockEmpty>
       ) : (
         <>
@@ -87,6 +87,10 @@ export function ExposureCard({ className = '' }: { className?: string }) {
             <span className="text-[14px] font-medium text-ink-muted">
               {t('dashboard.exposure.unit', { currency })}
             </span>
+          </div>
+
+          <div className="mt-1.5 text-[12px] text-ink-muted" data-testid="dash-ale-coverage">
+            {t('financial.coverage', { count: data.quantified_risks, total: data.total_risks })}
           </div>
 
           <ExposureBands

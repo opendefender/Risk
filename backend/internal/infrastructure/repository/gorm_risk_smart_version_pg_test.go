@@ -71,7 +71,7 @@ func TestSmartScoreVersioning_Postgres(t *testing.T) {
 		assert.Equal(t, "v2", after.SmartFormulaVersion)
 		require.NotNil(t, after.SmartPreviousScore)
 		assert.Equal(t, 75.0, *after.SmartPreviousScore)
-		assert.Equal(t, "critical", after.SmartPreviousLevel)
+		assert.Equal(t, domain.CriticalityLevel("critical"), after.SmartPreviousLevel)
 		assert.True(t, before.UpdatedAt.Equal(after.UpdatedAt), "a recomputation is not an edit of the risk")
 
 		ids, err = repo.ListOutdatedSmartScores(ctx, tenant, "v2", uuid.Nil, 10)

@@ -22,6 +22,7 @@ export function portfolioMethodology(d: FinancialSummary, t: (key: string) => st
     currency: d.currency || 'XAF',
     fx_as_of: d.fx_as_of,
     fx_rate_xaf: d.fx_rate_xaf,
+    fx_source: d.fx_source,
     inputs: [
       {
         key: 'risks',
@@ -42,6 +43,7 @@ export function portfolioMethodology(d: FinancialSummary, t: (key: string) => st
       t('financial.methodology.a1'),
       t('financial.methodology.a2'),
       t('financial.methodology.a3'),
+      t('financial.methodology.a4'),
     ],
   };
 }

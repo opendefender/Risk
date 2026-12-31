@@ -7,8 +7,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ownershipService, type Assignee } from '../../services/ownershipService';
-import { useFeature, useFeatureAtLeast } from '../billing/useEntitlements';
-import { useFinancialSummary } from '../financial/useFinancial';
+import { useFeature } from '../billing/useEntitlements';
 import { currencyLabel, toDisplay } from '../financial/money';
 import { riskRegisterService, type RiskSummaryQuery } from './riskRegisterService';
 
@@ -23,6 +22,8 @@ export function useRiskSummary(query: RiskSummaryQuery) {
     staleTime: 15_000,
   });
 }
+
+const WHOLE_REGISTER: RiskSummaryQuery = { view: 'all', q: '' };
 
 const NO_MEMBERS: Assignee[] = [];
 
@@ -45,23 +46,25 @@ export interface RegisterMoney {
   code: string;
   /** XAF (canonical) → display currency. */
   toDisplay: (xaf: number) => number;
+  /** XAF per one unit of the currency; undefined until it is known. */
+  rate: number | undefined;
 }
 
 /**
- * The tenant's display currency and rate come from the financial summary, which
- * opens at Pro. Below that the figures are the canonical XAF ones and are
- * labelled as such — an honest label, not an assumed currency.
+ * The organisation's display currency and its rate come with the register's own
+ * summary, on every plan, so this screen and its export never fall back to FCFA
+ * for an organisation that uses another currency.
  */
 export function useRegisterMoney(): RegisterMoney {
   const feature = useFeature('financial_quantification');
-  const deep = useFeatureAtLeast('financial_quantification', 'on', 'pro');
-  const summary = useFinancialSummary(!deep.loading && deep.enabled);
-  const data = deep.enabled ? summary.data : undefined;
-  const rate = data?.fx_rate_xaf;
+  const fx = useRiskSummary(WHOLE_REGISTER).data?.active?.fx;
+  const rate = fx?.rate_xaf;
   return {
     entitled: !feature.loading && feature.enabled,
-    currency: currencyLabel(data?.currency),
-    code: data?.currency || 'XAF',
-    toDisplay: (xaf) => toDisplay(xaf, rate),
+    currency: fx ? currencyLabel(fx.currency) : '—',
+    code: fx?.currency || 'XAF',
+    // Without the rate there is no honest amount: NaN prints "—", never FCFA.
+    toDisplay: (xaf) => (rate ? toDisplay(xaf, rate) : Number.NaN),
+    rate,
   };
 }

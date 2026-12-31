@@ -39,17 +39,20 @@ function smartColor(criticality: SmartRiskScore['criticality']): string {
 }
 
 export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: LocaleCode }) {
-  const { fmt: nf } = useI18n();
+  const { fmt: nf, t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   // Radar plots each factor's normalised risk contribution (0–100%).
-  const radarData = data.factors.map((f) => ({
+  // A factor without data has no place on it: 0 % would read as "no risk".
+  const measured = data.factors.filter((f) => f.measured);
+  const unmeasured = data.factors.filter((f) => !f.measured);
+  const radarData = measured.map((f) => ({
     factor: factorLabel(f.key, lang),
     value: Math.round(f.value * 100),
   }));
   const accent = smartColor(data.criticality);
   // Ranked breakdown (biggest contributor first).
-  const ranked = [...data.factors].sort((a, b) => b.contribution - a.contribution);
-  const maxContribution = Math.max(...data.factors.map((f) => f.contribution), 1);
+  const ranked = [...measured].sort((a, b) => b.contribution - a.contribution);
+  const maxContribution = Math.max(...measured.map((f) => f.contribution), 1);
 
   return (
     <div>
@@ -75,6 +78,14 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
             {data.criticality}
           </div>
           <div className="text-[11.5px] text-ink-soft mt-0.5 leading-snug">{data.explanation}</div>
+          {data.previous && Math.round(data.previous.score) !== Math.round(data.score) && (
+            <div className="text-[11.5px] text-ink-muted mt-1" data-testid="smart-previous">
+              {t('riskRegister.smart.previous', {
+                score: nf.fixed(data.score, 0),
+                previous: nf.fixed(data.previous.score, 0),
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -131,6 +142,17 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
               />
             </div>
             {f.detail && <div className="text-[11px] text-ink-muted mt-0.5">{f.detail}</div>}
+          </div>
+        ))}
+        {unmeasured.map((f) => (
+          <div key={f.key} data-testid={`smart-unmeasured-${f.key}`}>
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="text-ink-soft">{factorLabel(f.key, lang)}</span>
+              <span className="text-ink-muted">{t('riskRegister.smart.unmeasured')}</span>
+            </div>
+            <div className="text-[11px] text-ink-muted mt-0.5">
+              {t('riskRegister.smart.unmeasuredHint')}
+            </div>
           </div>
         ))}
       </div>

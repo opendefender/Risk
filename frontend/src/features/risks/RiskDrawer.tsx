@@ -458,15 +458,16 @@ function Overview({
         : 'text-ink';
 
   // The figure big, its unit small beside it: a long unit never truncates the number.
-  const ale =
-    money.entitled && r.ale ? (
-      <>
-        {millions(money.toDisplay(r.ale), locale)}
-        <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
-      </>
-    ) : (
-      '—'
-    );
+  const ale = !money.entitled ? (
+    '—'
+  ) : r.ale !== null ? (
+    <>
+      {millions(money.toDisplay(r.ale), locale)}
+      <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
+    </>
+  ) : (
+    <span className="text-[14px] text-ink-muted">{t('financial.notQuantified')}</span>
+  );
 
   const figure = (label: string, value: ReactNode, tone?: string, hint?: string) => (
     <div className="px-3.5 py-3 min-w-0" title={hint}>

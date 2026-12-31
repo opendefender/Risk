@@ -15,20 +15,48 @@ import {
   ScrollText,
 } from 'lucide-react';
 import { AlertDialog, Button, cn } from '../../shared/ds';
-import { useI18n } from '../../hooks/useI18n';
+import { useFormat, useI18n } from '../../hooks/useI18n';
 import { ProgressState } from '../../shared/ProgressState';
 import { PageFrame, PageHeader } from '../../shared/ui';
+import { currencyLabel, rateLine } from '../financial/money';
 import { useBoardReports, useBoardReport } from './useBoardReports';
-import type { BoardReport, BoardLocale } from '../../types/board';
+import type { BoardReport, BoardLocale, Exposure } from '../../types/board';
 
-// formatFCFA groups thousands with a thin space and appends the currency, matching
-// the backend's FormatFCFA so the on-screen figure equals the one in the PDF.
-function formatFCFA(n: number): string {
-  const sign = n < 0 ? '-' : '';
-  const grouped = Math.abs(Math.trunc(n))
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${sign}${grouped} FCFA`;
+/** The exposure a report carries, worded as in its PDF: the amount and how many
+ *  risks it adds up, or "not quantified" and how many are left to quantify. A
+ *  report from before ADR 0019 has no snapshot and no amount to show. */
+function useExposure() {
+  const { t, locale } = useI18n();
+  const fmt = useFormat();
+  return (e: Exposure | null) => {
+    if (!e) {
+      return {
+        value: t('boardReport.exposure.none'),
+        note: t('boardReport.exposure.oldMethod'),
+        detail: t('boardReport.exposure.oldMethodDetail'),
+      };
+    }
+    if (e.amount === null) {
+      return {
+        value: t('boardReport.exposure.none'),
+        note: t('boardReport.exposure.toQuantify', { count: e.total_risks - e.quantified_risks }),
+        detail: undefined,
+      };
+    }
+    return {
+      value: fmt.currency(Math.round(e.amount), { currency: e.currency, fractionDigits: 0 }),
+      note: t('financial.coverage', { count: e.quantified_risks, total: e.total_risks }),
+      detail:
+        currencyLabel(e.currency) === 'FCFA'
+          ? undefined
+          : rateLine(t, locale, {
+              currency: e.currency,
+              rate_xaf: e.fx_rate_xaf,
+              as_of: e.fx_as_of,
+              source: e.fx_source,
+            }),
+    };
+  };
 }
 
 function provenanceLabel(model: string): string {
@@ -82,7 +110,7 @@ export const BoardReportPage = () => {
     <PageFrame>
       <PageHeader
         title="Rapport du conseil"
-        subtitle="Une synthèse mensuelle, non technique, pour le conseil d'administration : posture de risque, conformité réglementaire et exposition financière estimée en FCFA. Généré en brouillon, relu, puis approuvé avant diffusion."
+        subtitle="Une synthèse mensuelle, non technique, pour le conseil d'administration : posture de risque, conformité réglementaire et exposition financière dans la devise de l'organisation. Généré en brouillon, relu, puis approuvé avant diffusion."
         actions={
           <>
             <input
@@ -190,6 +218,7 @@ function ReportCard({
   active: boolean;
   onSelect: () => void;
 }) {
+  const exposure = useExposure()(report.exposure_snapshot);
   return (
     <button
       onClick={onSelect}
@@ -216,7 +245,9 @@ function ReportCard({
           )}
         </span>
       </div>
-      <div className="mt-1 text-xs text-fg-muted">{formatFCFA(report.financial_exposure_fcfa)}</div>
+      <div className="mt-1 text-xs text-fg-muted">
+        {exposure.value} · {exposure.note}
+      </div>
     </button>
   );
 }
@@ -298,6 +329,7 @@ function ReportDetail({
 }) {
   const { t, fmt } = useI18n();
   const { report, isLoading, error, update, approve, download } = useBoardReport(id);
+  const toExposure = useExposure();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Approval freezes the report and puts the approver's name in the PDF, so
@@ -325,6 +357,7 @@ function ReportDetail({
     );
   }
 
+  const exposure = toExposure(report.exposure_snapshot ?? null);
   const readOnly = report.status === 'approved';
 
   const onSave = () => {
@@ -378,11 +411,18 @@ function ReportDetail({
             danger={report.risks_critical > 0}
           />
           <KpiTile
-            label="Exposition estimée"
-            value={formatFCFA(report.financial_exposure_fcfa)}
+            label={t('boardReport.exposure.label')}
+            value={exposure.value}
+            sub={exposure.note}
             small
           />
         </div>
+
+        {exposure.detail && (
+          <p className="-mt-3 mb-5 text-xs text-fg-muted" data-testid="board-exposure-detail">
+            {exposure.detail}
+          </p>
+        )}
 
         <RiskChips report={report} />
 
