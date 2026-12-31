@@ -42,7 +42,10 @@ type RiskClosureRequest struct {
 	Reason   string               `gorm:"type:text;not null" json:"reason"`
 	// FromState is the state the request was made in. A risk that moved since
 	// needs a new request.
-	FromState   RiskState `gorm:"type:varchar(24);not null" json:"from_state"`
+	FromState RiskState `gorm:"type:varchar(24);not null" json:"from_state"`
+	// OwnerID is the owner of the risk when it was requested. Another owner
+	// since then needs a new request, whoever made this one.
+	OwnerID     uuid.UUID `gorm:"type:uuid;not null" json:"owner_id"`
 	RequestedBy uuid.UUID `gorm:"type:uuid;not null" json:"requested_by"`
 	RequestedAt time.Time `gorm:"not null" json:"requested_at"`
 	// SecondApproverID is set only when the owner is also the only CISO.

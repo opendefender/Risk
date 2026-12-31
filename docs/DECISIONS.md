@@ -92,6 +92,12 @@ undo the two-person rule. B also closes the risk in the same transaction as the 
 - This holds at closing time too: a mitigated risk left with no finished mitigation needs both agreements.
 - An automation rule may mark a risk mitigated when it has no mitigation at all: the rule acts on a confirmed
   remediation. It may not while one is open, or when all were cancelled. Closing it still follows the rule above.
+- A change of owner voids a pending request, whoever made it.
+- A closed risk is reopened before its status changes, and a draft enters the register first, by edit or in bulk.
+
+**Known limit** — a treated risk closes directly, by one person, as the owner decided. Nothing asks for a second
+person when a mitigation is marked done. Whether "done" should need somebody other than its author is a separate
+question, left to the owner.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

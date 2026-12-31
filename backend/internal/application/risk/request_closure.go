@@ -106,10 +106,11 @@ func closureBlockerMessage(b domain.ClosureBlocker, en bool) string {
 	return ""
 }
 
-// live reports that a pending request can still be decided: the risk has not
-// moved and somebody is there to approve.
+// live reports that a pending request can still be decided: the risk has neither
+// moved nor changed owner, and somebody is there to approve.
 func live(req *domain.RiskClosureRequest, r *domain.Risk, p domain.ClosureParties) bool {
 	return req != nil && req.Status == domain.ClosurePending && req.FromState == r.State() &&
+		r.OwnerID != nil && *r.OwnerID == req.OwnerID &&
 		len(p.Approvers(req.RequestedBy, req.SecondApproverID)) > 0
 }
 
@@ -163,7 +164,7 @@ func (uc *TransitionRiskStateUseCase) RequestClosure(ctx context.Context, tenant
 	req := &domain.RiskClosureRequest{
 		ID: uuid.New(), TenantID: tenantID, RiskID: riskID,
 		Status: domain.ClosurePending, Reason: reason, FromState: r.State(),
-		RequestedBy: in.Actor, RequestedAt: now, SecondApproverID: in.SecondApproverID,
+		OwnerID: *r.OwnerID, RequestedBy: in.Actor, RequestedAt: now, SecondApproverID: in.SecondApproverID,
 	}
 	res := &ClosureResult{Request: req}
 	err = uc.closureTx(ctx, tenantID, riskID, func(tx LifecycleTx, locked *domain.Risk) error {
@@ -263,6 +264,7 @@ func closureFields(req *domain.RiskClosureRequest) map[string]interface{} {
 		"closure_request_id":   req.ID.String(),
 		"closure_status":       string(req.Status),
 		"closure_reason":       req.Reason,
+		"closure_risk_owner":   req.OwnerID.String(),
 		"closure_requested_by": req.RequestedBy.String(),
 		"closure_requested_at": req.RequestedAt.UTC().Format(time.RFC3339),
 	}

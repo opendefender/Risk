@@ -105,6 +105,9 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 			if utf8.RuneCountInString(reason) > domain.MaxClosureReason {
 				return domain.NewValidationError("cancel_reason must be 1000 characters or less")
 			}
+			if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
+				return domain.NewValidationError("cancel_reason contains characters that cannot be saved")
+			}
 			mitigation.CancelReason = reason
 		} else {
 			mitigation.CancelReason = ""

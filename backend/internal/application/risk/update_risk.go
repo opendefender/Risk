@@ -148,6 +148,9 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 		risk.Probability = *input.Probability
 	}
 	if input.Status != nil {
+		if !input.Status.Known() {
+			return nil, domain.NewValidationError("unknown risk status")
+		}
 		// #811 — "accepted" is a governed, dated decision. Writing the status
 		// here would show a risk as accepted with no approval and no end date;
 		// only the lifecycle transition may record it.
@@ -310,6 +313,9 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 func (uc *UpdateRiskUseCase) applyStatus(ctx context.Context, tenantID uuid.UUID, risk *domain.Risk, status domain.RiskStatus, locale string) error {
 	target := domain.RiskStateFromLegacy(status, "")
 	if target != domain.StateMitigated && target != domain.StateClosed {
+		if status != risk.Status && risk.State().IsTerminal() {
+			return errReopenFirst(locale)
+		}
 		risk.Status = status
 		return nil
 	}

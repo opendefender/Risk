@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS risk_closure_requests (
     status             varchar(16)  NOT NULL DEFAULT 'pending',
     reason             text         NOT NULL,
     from_state         varchar(24)  NOT NULL,
+    owner_id           uuid         NOT NULL,
     requested_by       uuid         NOT NULL,
     requested_at       timestamptz  NOT NULL,
     second_approver_id uuid,

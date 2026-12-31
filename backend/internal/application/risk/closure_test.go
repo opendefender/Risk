@@ -434,3 +434,43 @@ func TestStatusWrites_AClosedRiskIsReopenedFirst(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrValidation)
 	require.ErrorIs(t, f.uc.CheckBulkStatus(context.Background(), f.tenant, []uuid.UUID{f.risk}, mitigated, "fr"), domain.ErrValidation)
 }
+
+// Readers ignore case and spaces: only the exact stored values are written.
+func TestStatusWrites_RefuseOtherSpellings(t *testing.T) {
+	for _, status := range []domain.RiskStatus{"CLOSED", "Closed", " closed", "done", "Mitigated", "Accepted", "nonsense"} {
+		f := newClosureFixture(domain.StateInTreatment)
+		_, err := NewUpdateRiskUseCase(f.repo).WithStatusGate(f.uc).Execute(context.Background(), f.tenant, f.risk, UpdateRiskInput{Status: &status, Actor: f.bystdr})
+		require.ErrorIs(t, err, domain.ErrValidation, "%q", status)
+		f.stillOpen(t)
+	}
+}
+
+// The CISO asked the owner of the day: a new owner does not answer for them.
+func TestDecideClosure_ANewOwnerDoesNotInheritTheRequest(t *testing.T) {
+	f := newClosureFixture(domain.StateAssessed)
+	req, err := f.request(f.ciso, "Doublon", nil)
+	require.NoError(t, err)
+	f.repo.risk.OwnerID = &f.bystdr
+	_, err = f.decide(f.bystdr, req.Request.ID, ClosureApprove)
+	require.ErrorIs(t, err, domain.ErrConflict)
+	f.stillOpen(t)
+	_, err = f.request(f.ciso, "Doublon", nil)
+	require.NoError(t, err, "a new request can be made")
+}
+
+func TestStatusWrites_ClosedAndDraftRisksDoNotSkipSteps(t *testing.T) {
+	ctx := context.Background()
+	patch := func(f *closureFixture, s domain.RiskStatus) error {
+		_, err := NewUpdateRiskUseCase(f.repo).WithStatusGate(f.uc).Execute(ctx, f.tenant, f.risk, UpdateRiskInput{Status: &s})
+		return err
+	}
+	f := newClosureFixture(domain.StateClosed)
+	for _, s := range []domain.RiskStatus{domain.RiskOpen, domain.RiskInProgress, domain.StatusActive, domain.StatusDraft} {
+		require.ErrorIs(t, patch(f, s), domain.ErrValidation, "closed to %s", s)
+	}
+	require.NoError(t, patch(f, domain.RiskClosed), "resending the same status is not a change")
+
+	f = newClosureFixture(domain.StateDraft)
+	f.plans.plans = []MitigationSnapshot{donePlan()}
+	require.ErrorIs(t, patch(f, domain.RiskMitigated), domain.ErrValidation)
+}

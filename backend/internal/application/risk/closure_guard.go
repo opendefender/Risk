@@ -128,6 +128,12 @@ func closureNeededMessage(en bool) string {
 		"This risk is not treated. Closing it takes a reason and the agreement of the risk owner and the CISO, from the Lifecycle section of the Treatment tab.")
 }
 
+func errReopenFirst(locale string) error {
+	return domain.NewValidationError(pick(isEN(locale),
+		"Ce risque est clos. Rouvrez-le avant de changer son statut.",
+		"This risk is closed. Reopen it before changing its status."))
+}
+
 // CheckStatusWrite applies the guards of "mitigated" and "closed" to the paths
 // that write a status without a transition: PATCH /risks/:id and the bulk
 // routes (#1965). Any other target passes: what it should do is #1013.
@@ -139,9 +145,12 @@ func (uc *TransitionRiskStateUseCase) CheckStatusWrite(ctx context.Context, tena
 		return nil
 	}
 	if r.State().IsTerminal() {
+		return errReopenFirst(locale)
+	}
+	if r.State() == domain.StateDraft {
 		return domain.NewValidationError(pick(isEN(locale),
-			"Ce risque est clos. Rouvrez-le avant de changer son statut.",
-			"This risk is closed. Reopen it before changing its status."))
+			"Ce risque est un brouillon. Versez-le au registre avant de changer son statut.",
+			"This risk is a draft. Add it to the register before changing its status."))
 	}
 	_, reason, err := uc.evaluate(ctx, tenantID, r, target, locale)
 	if err != nil {
