@@ -322,7 +322,7 @@ leaves the organisation, it is not a data protection measure.
 | Variable | Default | Effect |
 |---|---|---|
 | `EMAIL_VERIFICATION` | `auto` | `auto` asks for confirmation when SMTP is set. `off` never asks. Without a mail server nothing is asked either way. |
-| `EMAIL_VERIFICATION_PURGE_DAYS` | `30` | Erases an account this many days after sign-up if its address was never confirmed and nobody signed in or renewed a session since the 7th day before that date. Its owner must be alone in the organisation, which is erased **with its data**. A notice goes out 7 days before; if it cannot be handed to the mail server, nothing is erased. `0` never erases. Any other value must be above 7. |
+| `EMAIL_VERIFICATION_PURGE_DAYS` | `30` | Erases an account whose address was never confirmed and that nobody uses any more. With `N` days: the account must be at least `N - 7` days old, with no session opened or renewed for `N - 7` days. A notice then goes out and the account is erased 7 days later, unless its owner comes back. This applies at any age, so an account used for two months and then left is erased too. Its owner must be alone in the organisation, which is erased **with its data**. If the notice cannot be handed to the mail server, nothing is erased. `0` never erases. Any other value must be above 7. |
 
 Another value stops the boot. If your mail server breaks after people have signed up, set
 `EMAIL_VERIFICATION=off` and restart: everyone regains invitations, exports and tokens.

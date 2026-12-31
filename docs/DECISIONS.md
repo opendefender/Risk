@@ -80,7 +80,8 @@ mails somebody outside, exports, or issues a token; everything else works.
 - An account never confirmed after 30 days, alone in its organisation, and with no session
   opened or renewed in the last 23, is erased with its data by the existing organisation
   deletion, after a notice 7 days before. Coming back cancels it, up to the moment the purge
-  starts. A notice the mail server refuses cancels it too. The organisation need not be empty:
+  starts. Nothing is recorded until the mail server has taken the notice. The organisation need
+  not be empty:
   onboarding puts risks in almost every one, so an "empty only" rule would erase nothing.
   `EMAIL_VERIFICATION_PURGE_DAYS=0` keeps them all.
 

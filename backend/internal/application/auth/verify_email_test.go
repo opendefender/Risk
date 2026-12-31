@@ -237,13 +237,15 @@ func (f *fakeUnconfirmedStore) ListAbandoned(_ context.Context, before time.Time
 	f.calls, f.before = append(f.calls, "list"), before
 	return f.accounts, nil
 }
-func (f *fakeUnconfirmedStore) CancelPurge(_ context.Context, _ domain.UnconfirmedAccount, _ time.Time) error {
-	f.calls = append(f.calls, "cancel")
-	return nil
-}
-func (f *fakeUnconfirmedStore) SchedulePurge(_ context.Context, a domain.UnconfirmedAccount, _, at time.Time) (bool, error) {
+func (f *fakeUnconfirmedStore) SchedulePurge(_ context.Context, a domain.UnconfirmedAccount, _, at time.Time, notify func() error) (bool, error) {
 	f.calls, f.at = append(f.calls, "schedule"), at
-	return !f.skip[a.UserID], nil
+	if f.skip[a.UserID] {
+		return false, nil
+	}
+	if err := notify(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 func (f *fakeUnconfirmedStore) WithdrawPurges(_ context.Context, all bool, _ time.Time) (int64, error) {
 	name := "withdraw"
@@ -277,13 +279,13 @@ func TestSweepUnconfirmedAccounts(t *testing.T) {
 		assert.Equal(t, now.Add(7*day), store.at)
 		assert.Equal(t, []verificationMail{{"notice", "a@x.test", "https://x.test/login", "en"}}, mailer.sent)
 	})
-	t.Run("a deletion nobody could be warned of is withdrawn", func(t *testing.T) {
-		store := &fakeUnconfirmedStore{accounts: accounts[:1]}
+	t.Run("a notice that fails schedules nothing, and an outage stops the sweep", func(t *testing.T) {
+		store := &fakeUnconfirmedStore{accounts: make([]domain.UnconfirmedAccount, 20)}
 		uc := NewSweepUnconfirmedAccountsUseCase(store, &fakeVerificationMailer{err: errors.New("smtp down")}, "https://x.test", 30*day)
 		n, err := uc.Execute(context.Background())
 		require.NoError(t, err)
 		assert.Zero(t, n)
-		assert.Equal(t, []string{"withdraw", "list", "schedule", "cancel"}, store.calls)
+		assert.Len(t, store.calls, 2+unconfirmedNoticeFailures)
 	})
 	t.Run("off withdraws everything and schedules nothing", func(t *testing.T) {
 		store := &fakeUnconfirmedStore{accounts: accounts}

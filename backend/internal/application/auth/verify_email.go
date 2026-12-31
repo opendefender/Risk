@@ -152,8 +152,9 @@ func (uc *ConfirmEmailVerificationUseCase) Execute(ctx context.Context, in Confi
 // UnconfirmedAccountStore is what the sweep reads and writes.
 type UnconfirmedAccountStore interface {
 	ListAbandoned(ctx context.Context, before time.Time, limit int) ([]domain.UnconfirmedAccount, error)
-	SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time) (bool, error)
-	CancelPurge(ctx context.Context, a domain.UnconfirmedAccount, now time.Time) error
+	// SchedulePurge calls notify before it commits, and records nothing when notify
+	// fails.
+	SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time, notify func() error) (bool, error)
 	WithdrawPurges(ctx context.Context, all bool, now time.Time) (int64, error)
 }
 
@@ -164,6 +165,10 @@ type UnconfirmedAccountMailer interface {
 
 // unconfirmedSweepLimit bounds one sweep; the next one takes the rest.
 const unconfirmedSweepLimit = 200
+
+// unconfirmedNoticeFailures is how many notices in a row may fail before a sweep
+// gives up: the mail server is down, and the purge runs after the sweep.
+const unconfirmedNoticeFailures = 5
 
 // SweepUnconfirmedAccountsUseCase schedules the deletion of accounts whose
 // address was never confirmed and that nobody uses.
@@ -204,25 +209,32 @@ func (uc *SweepUnconfirmedAccountsUseCase) Execute(ctx context.Context) (int, er
 		return 0, fmt.Errorf("auth.SweepUnconfirmedAccounts: list: %w", err)
 	}
 	at := now.Add(domain.UnconfirmedAccountNotice)
-	scheduled := 0
+	scheduled, failures := 0, 0
 	for _, a := range accounts {
-		ok, err := uc.store.SchedulePurge(ctx, a, before, at)
-		if err != nil {
-			return scheduled, fmt.Errorf("auth.SweepUnconfirmedAccounts: schedule: %w", err)
-		}
-		if !ok {
-			continue // confirmed or used since, or another replica got there first
-		}
-		if err := uc.mailer.SendUnconfirmedAccountNotice(ctx, a.Email, a.FullName, uc.baseURL+"/login", at, normaliseLocale(a.Locale)); err != nil {
-			// Nobody is erased unwarned: withdrawn, and tried again next sweep. The
-			// id is logged, never the address, which the mail server's reply may hold.
-			log.Printf("unconfirmed accounts: notice not sent for user %s, deletion withdrawn", a.UserID)
-			if err := uc.store.CancelPurge(ctx, a, now); err != nil {
-				return scheduled, fmt.Errorf("auth.SweepUnconfirmedAccounts: withdraw unwarned: %w", err)
+		// The notice goes out before the deletion is recorded, so a stop in between
+		// costs a second notice, never an erasure without one.
+		var noticeErr error
+		ok, err := uc.store.SchedulePurge(ctx, a, before, at, func() error {
+			noticeErr = uc.mailer.SendUnconfirmedAccountNotice(ctx, a.Email, a.FullName, uc.baseURL+"/login", at, normaliseLocale(a.Locale))
+			return noticeErr
+		})
+		if noticeErr != nil {
+			// Tried again at a later sweep. The id is logged, never the address,
+			// which the mail server's reply may hold.
+			log.Printf("unconfirmed accounts: notice not sent for user %s, nothing scheduled", a.UserID)
+			if failures++; failures >= unconfirmedNoticeFailures {
+				log.Printf("unconfirmed accounts: %d notices in a row failed, sweep stopped", failures)
+				break
 			}
 			continue
 		}
-		scheduled++
+		if err != nil {
+			return scheduled, fmt.Errorf("auth.SweepUnconfirmedAccounts: schedule: %w", err)
+		}
+		if ok { // else confirmed or used since, or another replica got there first
+			scheduled++
+			failures = 0
+		}
 	}
 	return scheduled, nil
 }

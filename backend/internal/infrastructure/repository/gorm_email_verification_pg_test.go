@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"sync"
@@ -239,10 +240,11 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 		return s
 	}
 	at := time.Now().Add(domain.UnconfirmedAccountNotice)
-	ok, err := repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	warned := func() error { return nil }
+	ok, err := repo.SchedulePurge(ctx, got[abandoned.ID], before, at, warned)
 	require.NoError(t, err)
 	assert.True(t, ok)
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at, warned)
 	require.NoError(t, err)
 	assert.False(t, ok, "one deletion, one notice")
 	assert.NotContains(t, listed(), abandoned.ID)
@@ -258,20 +260,21 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 	require.NoError(t, err)
 	assert.Equal(t, string(domain.DeletionCanceled), status())
 
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at, warned)
 	require.NoError(t, err)
 	assert.False(t, ok, "used since it was listed")
 
-	// The warning could not be sent: withdrawn.
+	// The warning could not be sent: nothing is recorded.
 	require.NoError(t, db.Exec(`UPDATE users SET unconfirmed_seen_at = NULL WHERE id = ?`, abandoned.ID).Error)
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
-	require.NoError(t, err)
-	require.True(t, ok)
-	require.NoError(t, repo.CancelPurge(ctx, got[abandoned.ID], time.Now()))
-	assert.Equal(t, string(domain.DeletionCanceled), status())
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at, func() error { return errors.New("smtp down") })
+	require.Error(t, err)
+	assert.False(t, ok)
+	var pending int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM org_deletion_requests WHERE requested_by = ? AND status = 'pending'`, abandoned.ID).Scan(&pending).Error)
+	assert.Zero(t, pending)
 
 	// Scheduled again, then the link is opened: withdrawn in the same commit.
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at, warned)
 	require.NoError(t, err)
 	require.True(t, ok)
 	link, _ := reserve(t, repo, abandoned.ID, time.Hour)
@@ -280,7 +283,7 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 	require.NotNil(t, u)
 	assert.Equal(t, string(domain.DeletionCanceled), status())
 
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at, warned)
 	require.NoError(t, err)
 	assert.False(t, ok, "confirmed since it was listed")
 }

@@ -197,8 +197,9 @@ func abandonedArgs(before time.Time) map[string]any {
 	return map[string]any{"before": before, "pending": domain.DeletionPending}
 }
 
-// ListAbandoned returns the accounts abandonedFrom selects, oldest first. They
-// may hold data: "abandoned" is about use, not content.
+// ListAbandoned returns the accounts abandonedFrom selects, in random
+// order: addresses the mail server always refuses must not hold every place of a
+// limited sweep. They may hold data: "abandoned" is about use, not content.
 func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, before time.Time, limit int) ([]domain.UnconfirmedAccount, error) {
 	var out []domain.UnconfirmedAccount
 	db := tenantguard.CrossTenant(r.db.WithContext(ctx), "unconfirmed-account sweep across tenants; each row carries its organisation")
@@ -206,7 +207,7 @@ func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, bef
 	args["limit"] = limit
 	err := db.Raw(`SELECT u.id AS user_id, o.id AS organization_id, u.email, u.full_name,
 			COALESCE(NULLIF(u.locale, ''), o.settings->>'default_locale', '') AS locale`+abandonedFrom+`
-		ORDER BY u.email_unconfirmed_since
+		ORDER BY random()
 		LIMIT @limit`, args).Scan(&out).Error
 	return out, err
 }
@@ -219,7 +220,10 @@ func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, bef
 // condition of ListAbandoned is read again under the lock of the user's row, so
 // a sign-in since the listing counts, and two replicas sweeping together
 // schedule, and warn, once.
-func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time) (bool, error) {
+//
+// notify warns the owner. It runs last before the commit, under that lock, and
+// its failure leaves nothing recorded.
+func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time, notify func() error) (bool, error) {
 	scheduled := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var locked []uuid.UUID
@@ -244,15 +248,13 @@ func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a d
 		}).Error; err != nil {
 			return err
 		}
+		if err := notify(); err != nil {
+			return err
+		}
 		scheduled = true
 		return nil
 	})
-	return scheduled, err
-}
-
-// CancelPurge withdraws the deletion the sweep scheduled for one account.
-func (r *GormEmailVerificationRepository) CancelPurge(ctx context.Context, a domain.UnconfirmedAccount, now time.Time) error {
-	return cancelUnconfirmedPurge(r.db.WithContext(ctx), a.UserID, now)
+	return scheduled && err == nil, err
 }
 
 // WithdrawPurges cancels the deletions the sweep scheduled for accounts that
@@ -293,10 +295,6 @@ func confirmUserEmail(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	if err := spendVerificationTokens(tx, userID, now); err != nil {
 		return err
 	}
-	return cancelUnconfirmedPurge(tx, userID, now)
-}
-
-func cancelUnconfirmedPurge(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	db := tenantguard.CrossTenant(tx, "withdraws the deletion the unconfirmed-account sweep requested for this user, by id")
 	return db.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
 		WHERE requested_by = ? AND status = ? AND reason = ? AND locked_at IS NULL`,

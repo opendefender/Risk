@@ -349,6 +349,14 @@ func (p *TablePurger) lockout(ctx context.Context, req domain.OrgDeletionRequest
 	org := req.OrganizationID
 	withdrawn := false
 	err := p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if req.Reason == domain.OrgDeletionReasonEmailUnconfirmed {
+			// The user first, then the request: the order a confirmation takes them in.
+			// One arriving now waits, then finds the request past recall.
+			// tenant: an account is global; the row is addressed by id.
+			if err := tx.Exec(`SELECT 1 FROM users WHERE id = ? FOR UPDATE`, req.RequestedBy).Error; err != nil {
+				return err
+			}
+		}
 		// The list of due requests was read earlier: read this one again, locked,
 		// so a cancellation is either seen here or refused as too late.
 		var open []struct{ LockedAt *time.Time }
