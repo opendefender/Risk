@@ -45,7 +45,6 @@ is either a chart hue or a decorative gradient still awaiting a design decision
 | `frontend/src/features/infrastructure/ScanConfigDrawer.tsx` | modal/dialog, drawer | — |
 | `frontend/src/features/mitigations/CreateMitigationModal.tsx` | modal/dialog, drawer | — |
 | `frontend/src/features/mitigations/MitigationsBoard.tsx` | modal/dialog | — |
-| `frontend/src/features/onboarding/ProductTour.tsx` | modal/dialog | — |
 | `frontend/src/features/organization/MembersView.tsx` | modal/dialog | — |
 | `frontend/src/features/reports/FrameworkPickerDialog.tsx` | modal/dialog | — |
 | `frontend/src/features/reports/ReportConfigurator.tsx` | modal/dialog | 1 |

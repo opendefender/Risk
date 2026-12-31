@@ -22,7 +22,6 @@ const ALLOWED = new Set([
   'components/layout/NotifPanel.tsx',
   'components/layout/CommandPalette.tsx',
   'shared/ShortcutsOverlay.tsx',
-  'features/onboarding/ProductTour.tsx',
   // Its header holds tabs and actions; it uses the shared layer (focus, Escape, exit).
   'features/risks/RiskDrawer.tsx',
   // An invisible click-away layer under a small menu.

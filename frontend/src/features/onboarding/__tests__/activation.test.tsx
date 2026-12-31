@@ -245,7 +245,8 @@ describe('OnboardingChecklist — one row, the seven steps on request (#1848, #1
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByTestId(/^activation-step-/)).toHaveLength(7);
-    expect(screen.getByRole('button', { name: 'Revoir la visite guidée' })).toBeInTheDocument();
+    // No guided tour, so no entry to replay it (#1966).
+    expect(screen.queryByRole('button', { name: /visite/i })).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
