@@ -8,7 +8,7 @@
 // mocked AIRiskInsights page, which has since been deleted.
 
 import { useState } from 'react';
-import { Loader2, AlertTriangle, Radar } from 'lucide-react';
+import { AlertTriangle, Loader2, Telescope } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useDetectEmergingRisks } from './useAi';
 import type { EmergingRisk } from './aiService';
@@ -96,7 +96,7 @@ export function EmergingRisksPage() {
             {detect.isPending ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (
-              <Radar size={16} />
+              <Telescope size={16} />
             )}
             {detect.isPending
               ? tr('Analyse…', 'Analysing…')

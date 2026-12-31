@@ -5,7 +5,9 @@ package ownership
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -95,6 +97,37 @@ func TestListAssignable_ExcludesOtherTenantsAndDeactivated(t *testing.T) {
 	}
 	if res.Users[0].Initials != "AM" {
 		t.Fatalf("initials = %q, want AM", res.Users[0].Initials)
+	}
+}
+
+// A bubble shows the uploaded picture only when there is one, and the list never
+// says where the picture is stored (#1949).
+func TestListAssignable_SaysWhoHasAPicture(t *testing.T) {
+	tenant := uuid.New()
+	withPicture, without := uuid.New(), uuid.New()
+	rows := []domain.OrganizationMember{
+		member(tenant, withPicture, domain.RoleUser, "", true, "awa@x.io", "Awa Diop"),
+		member(tenant, without, domain.RoleUser, "", true, "ben@x.io", "Ben Sarr"),
+	}
+	rows[0].User.AvatarKey = "tenants/x/secret-key.png"
+
+	res, err := NewListAssignableUseCase(&fakeMembers{rows: rows}).Execute(context.Background(), tenant, ListAssignableInput{})
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	got := map[uuid.UUID]bool{}
+	for _, u := range res.Users {
+		got[u.UserID] = u.HasAvatar
+	}
+	if !got[withPicture] || got[without] {
+		t.Fatalf("has_avatar = %v, want only %s", got, withPicture)
+	}
+	body, err := json.Marshal(res)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(body), "secret-key") {
+		t.Fatal("the storage key of a picture must stay on the server")
 	}
 }
 

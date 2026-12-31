@@ -13,6 +13,7 @@
 // vendor" opens the asset form with the Supplier type. The list is searched
 // and paged by the server; the selection lives in the URL (?v=<id>).
 
+import { People } from '../../shared/people/People';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -336,7 +337,7 @@ function EmptyPanel({ rows, loading }: { rows: VendorRegisterEntry[]; loading: b
       <p className="m-0 mt-1 text-[12.5px] text-ink-soft">{t('vendors.board.panelEmptyBody')}</p>
       {!loading && rows.length > 0 && (
         <>
-          <div className="text-[10.5px] font-medium text-ink-muted mt-5 mb-2">
+          <div className="text-[11px] font-medium text-ink-muted mt-5 mb-2">
             {t('vendors.board.attention')}
           </div>
           {overdue + action + never === 0 ? (
@@ -493,14 +494,16 @@ function VendorPanel({
           </>
         )}
         <dt className={dt}>{t('vendors.board.owner')}</dt>
-        <dd className={dd}>{row?.owner || record.data?.owner || '—'}</dd>
+        <dd className={dd}>
+          <People of={[{ name: row?.owner || record.data?.owner }]} size={20} />
+        </dd>
         <dt className={dt}>{t('vendors.board.status')}</dt>
         <dd className={dd}>
           <Badge intent={standingIntent(standing)}>{t(`vendors.board.standing.${standing}`)}</Badge>
         </dd>
       </dl>
 
-      <div className="text-[10.5px] font-medium text-ink-muted mt-6 mb-1">
+      <div className="text-[11px] font-medium text-ink-muted mt-6 mb-1">
         {t('vendors.board.weakest')}
       </div>
       {assessments.isLoading || (scored && detail.isLoading) ? (

@@ -101,7 +101,7 @@ function SourceChip({ source }: { source: string }) {
   const s = map[source] ?? { label: source, tone: 'var(--fg-muted)' };
   return (
     <span
-      className="text-[10.5px] px-1.5 py-0.5 rounded"
+      className="text-[11px] px-1.5 py-0.5 rounded"
       style={{ background: `color-mix(in srgb, ${s.tone} 14%, transparent)`, color: s.tone }}
     >
       {s.label}

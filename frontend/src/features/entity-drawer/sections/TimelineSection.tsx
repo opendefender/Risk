@@ -9,7 +9,16 @@
 // timestamp on the record — "updated 2 hours ago" rendered from `updated_at` is
 // exactly the fabricated history §17 forbids.
 
-import { Clock, Plus, Pencil, ShieldCheck, Trash2, MessageSquare, UserCheck } from 'lucide-react';
+import {
+  Clock,
+  MessageSquare,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  Wrench,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button, ErrorState, SkeletonRows } from '../../../shared/ds';
 import { EmptyState } from '../../../shared/EmptyState';
@@ -20,7 +29,7 @@ const KIND_ICON: Record<string, { icon: LucideIcon; tone: string }> = {
   create: { icon: Plus, tone: 'var(--low)' },
   update: { icon: Pencil, tone: 'var(--text-soft)' },
   delete: { icon: Trash2, tone: 'var(--critical)' },
-  mitigate: { icon: ShieldCheck, tone: 'var(--accent)' },
+  mitigate: { icon: Wrench, tone: 'var(--accent)' },
   approve: { icon: ShieldCheck, tone: 'var(--low)' },
   reject: { icon: Trash2, tone: 'var(--critical)' },
   comment: { icon: MessageSquare, tone: 'var(--text-soft)' },

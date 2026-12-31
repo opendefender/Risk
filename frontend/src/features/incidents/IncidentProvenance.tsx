@@ -10,7 +10,7 @@
 // declaration needs no explanation.
 
 import { Link } from 'react-router';
-import { Bot, ExternalLink, HelpCircle } from 'lucide-react';
+import { ExternalLink, HelpCircle, Workflow } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import type { Incident, IncidentOrigin } from './incidentService';
 
@@ -40,7 +40,7 @@ export function IncidentProvenance({ incident }: { incident: Incident }) {
         border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
       }}
     >
-      <Bot size={16} style={{ color: 'var(--accent-500)' }} className="shrink-0 mt-0.5" />
+      <Workflow size={16} style={{ color: 'var(--accent-500)' }} className="shrink-0 mt-0.5" />
       <div className="min-w-0 flex-1">
         <p className="text-[12.5px]" style={{ color: 'var(--fg-primary)' }}>
           {incident.origin_rule_name ? (
@@ -101,13 +101,13 @@ export function OriginChip({ incident }: { incident: Incident }) {
           ? `${lang === 'fr' ? 'Règle' : 'Rule'}: ${incident.origin_rule_name}`
           : undefined
       }
-      className="h-5 px-1.5 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1"
+      className="h-5 px-1.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1"
       style={{
         background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
         color: 'var(--accent-500)',
       }}
     >
-      <Bot size={10} /> {lang === 'fr' ? source.fr : source.en}
+      <Workflow size={10} /> {lang === 'fr' ? source.fr : source.en}
     </span>
   );
 }

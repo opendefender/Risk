@@ -14,9 +14,15 @@ import { useMemo, useState } from 'react';
 import { useI18n } from '../../hooks/useI18n';
 import { Button, Checkbox, Modal } from '../../shared/ds';
 import { assetService } from '../../services/assetService';
+import { kindOf, layerOf } from './layerModel';
 import type { TopologyNode } from './topologyTypes';
 
-const EXPOSABLE = new Set(['server', 'application', 'network', 'cloud']);
+const EXPOSABLE = new Set(['network', 'platform', 'application']);
+function categoryOf(node: TopologyNode) {
+  const layer = layerOf(node);
+  if (kindOf(node) === 'cloud') return 'cloud';
+  return layer === 'platform' ? 'server' : layer === 'network' ? 'network' : 'application';
+}
 const LIKELY_ZONES = new Set(['dmz', 'perimetre']);
 
 export function ExposureDeclareDialog({
@@ -33,7 +39,7 @@ export function ExposureDeclareDialog({
   const candidates = useMemo(
     () =>
       nodes
-        .filter((n) => !n.internet_exposed && EXPOSABLE.has((n.category ?? '') as string))
+        .filter((n) => !n.internet_exposed && EXPOSABLE.has(layerOf(n)))
         .map((n) => ({ n, likely: LIKELY_ZONES.has((n.zone ?? '') as string) }))
         .sort(
           (a, b) =>
@@ -54,7 +60,11 @@ export function ExposureDeclareDialog({
     for (const id of picked) {
       try {
         const asset = await assetService.getAsset(id);
+        const node = candidates.find((c) => c.n.id === id)?.n;
         await assetService.updateAsset(id, {
+          // The server checks an attribute against a category's schema and refuses
+          // it without one, so an unclassified asset takes the one its type names.
+          ...(!asset.category && node && { category: categoryOf(node) }),
           attributes: { ...(asset.attributes ?? {}), internet_exposed: true },
         });
         ok++;
@@ -79,7 +89,7 @@ export function ExposureDeclareDialog({
       closeLabel={t('topology.close')}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             {t('topology.declare.cancel')}
           </Button>
           <Button

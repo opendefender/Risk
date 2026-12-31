@@ -35,11 +35,13 @@ import {
   type ListboxOption,
   type TabItem,
   type MatrixBucket,
+  useExitGhost,
 } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
 import { ownershipPatch, type Assignee } from '../../services/ownershipService';
 import { mappingHref, mappingLabel } from '../../services/taxonomyService';
 import { millions } from '../financial/money';
+import { UserAvatar } from '../../shared/UserAvatar';
 import { memberName } from './riskMembers';
 import { TabLabel } from './RegisterToolbar';
 import { LevelPicker } from './LevelPicker';
@@ -110,6 +112,8 @@ export function RiskDrawer({
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
   useDismissableLayer(panelRef, { open: true, onClose });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useExitGhost(rootRef, true);
 
   const mitiCount = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
   const tabsId = `risk-drawer-${r.id}`;
@@ -147,10 +151,11 @@ export function RiskDrawer({
   // this `position: fixed` panel and anchor it to the page instead of the screen.
   return createPortal(
     <div
-      className="fixed inset-0 z-70 flex justify-end"
+      ref={rootRef}
+      data-state="open"
+      className="or-scrim fixed inset-0 z-70 flex justify-end"
       style={{
         background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
         animation: 'or-fadein var(--motion-enter)',
       }}
       onMouseDown={(e) => {
@@ -164,7 +169,8 @@ export function RiskDrawer({
         aria-labelledby="risk-drawer-title"
         tabIndex={-1}
         data-testid="risk-drawer"
-        className="h-full flex flex-col bg-surface-1 border-l border-border-default outline-none"
+        data-state="open"
+        className="or-drawer-panel h-full flex flex-col bg-surface-1 border-l border-border-default outline-none"
         style={{
           width: 'min(100vw, 560px)',
           boxShadow: 'var(--shadow-lg)',
@@ -435,7 +441,13 @@ function Overview({
   }));
   const ownerOptions: ListboxOption[] = [
     { value: NO_OWNER, label: t('riskRegister.drawer.unassigned') },
-    ...members.map((m) => ({ value: m.user_id, label: memberName(m) })),
+    ...members.map((m) => ({
+      value: m.user_id,
+      label: memberName(m),
+      leading: (
+        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
+      ),
+    })),
   ];
 
   const review = reviewState(r.nextReviewAt, r.statusValue, now);
@@ -753,7 +765,7 @@ export function DrawerStatus({
   return createPortal(
     <div
       className="fixed inset-0 z-70 flex justify-end"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
+      style={{ background: 'var(--surface-overlay)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

@@ -166,7 +166,7 @@ export const CustomFrameworkImportPage = () => {
         >
           <ArrowLeft size={15} aria-hidden /> {t('compliance.customImport.back')}
         </Link>
-        <h1 className="text-2xl font-medium text-fg-primary mb-1">
+        <h1 className="disp text-2xl font-title text-fg-primary mb-1">
           {t('compliance.customImport.title')}
         </h1>
         <p className="text-sm text-fg-secondary">{t('compliance.customImport.intro')}</p>

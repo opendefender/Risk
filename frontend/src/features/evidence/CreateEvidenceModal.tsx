@@ -9,8 +9,10 @@
 // three, because a row asserting a control is covered by nothing is worse than
 // no row.
 
+import { controlClasses } from '../../shared/ds/fieldContext';
+import { Modal } from '../../shared/ds';
 import { useState } from 'react';
-import { X, Paperclip } from 'lucide-react';
+import { Paperclip } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useFrameworks, useControls } from '../compliance/useCompliance';
@@ -94,39 +96,35 @@ export function CreateEvidenceModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      {...uploads.dropHandlers}
-    >
-      {/* A stray click must not stop an upload, so the backdrop is inert then. */}
-      <div
-        className="absolute inset-0 bg-surface-overlay backdrop-blur-sm"
-        onClick={pending ? undefined : close}
-      />
-      {/* max-h + internal scroll: the submit button must never be pushed off
-          screen on a short viewport, which is a bug this project has already had. */}
-      {/* Announced as a dialog and named by its heading; the evidence library
-          behind it stays in the accessibility tree otherwise. */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-evidence-title"
-        className="relative w-full max-w-[560px] max-h-[90vh] flex flex-col rounded-xl bg-surface border border-line or-scalein"
+    <div className="contents" {...uploads.dropHandlers}>
+      <Modal
+        open
+        onClose={close}
+        title={tr('Enregistrer une preuve', 'Record evidence')}
+        dismissable={!pending}
+        closeLabel={tr('Fermer', 'Close')}
+        footer={
+          <>
+            <Btn
+              onClick={close}
+              label={doneCount > 0 && !pending ? tr('Fermer', 'Close') : tr('Annuler', 'Cancel')}
+            />
+            <Btn
+              primary
+              disabled={!canSubmit}
+              onClick={submit}
+              label={
+                pending
+                  ? t('evidence.upload.saving')
+                  : failed
+                    ? t('evidence.upload.retry')
+                    : tr('Enregistrer', 'Save')
+              }
+            />
+          </>
+        }
       >
-        <header className="px-5 py-4 border-b border-line flex items-center justify-between shrink-0">
-          <h2 id="create-evidence-title" className="text-ink font-medium text-[15px]">
-            {tr('Enregistrer une preuve', 'Record evidence')}
-          </h2>
-          <button
-            className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
-            onClick={close}
-            aria-label={tr('Fermer', 'Close')}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="px-5 py-4 space-y-4 overflow-y-auto">
+        <div className="space-y-4">
           <Field
             label={tr('Intitulé', 'Title')}
             hint={items.length > 1 ? t('evidence.upload.titleManyHint') : undefined}
@@ -138,7 +136,7 @@ export function CreateEvidenceModal({
                 "ex. Rapport de test d'intrusion 2026",
                 'e.g. Penetration test report 2026',
               )}
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -178,7 +176,7 @@ export function CreateEvidenceModal({
               value={externalUrl}
               onChange={(e) => setExternalUrl(e.target.value)}
               placeholder="https://…"
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -187,7 +185,7 @@ export function CreateEvidenceModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
 
@@ -203,7 +201,7 @@ export function CreateEvidenceModal({
                 type="date"
                 value={collectedAt}
                 onChange={(e) => setCollectedAt(e.target.value)}
-                className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               />
             </Field>
             <Field
@@ -214,7 +212,7 @@ export function CreateEvidenceModal({
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
-                className="w-full px-3 py-2 text-[13px] rounded-lg bg-surface-2 border border-line text-ink"
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
               />
             </Field>
           </div>
@@ -284,25 +282,7 @@ export function CreateEvidenceModal({
             </p>
           ) : null}
         </div>
-
-        <footer className="px-5 py-3.5 border-t border-line flex justify-end gap-2 shrink-0">
-          <Btn
-            onClick={close}
-            label={doneCount > 0 && !pending ? tr('Fermer', 'Close') : tr('Annuler', 'Cancel')}
-          />
-          <Btn
-            disabled={!canSubmit}
-            onClick={submit}
-            label={
-              pending
-                ? t('evidence.upload.saving')
-                : failed
-                  ? t('evidence.upload.retry')
-                  : tr('Enregistrer', 'Save')
-            }
-          />
-        </footer>
-      </div>
+      </Modal>
     </div>
   );
 }

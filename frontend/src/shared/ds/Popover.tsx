@@ -43,6 +43,7 @@ import {
   useRole,
 } from '@floating-ui/react';
 import { cn } from './cn';
+import { PopLayer } from './PopLayer';
 
 export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -111,7 +112,7 @@ export function Popover({
               stays reachable, which is what makes this a popover and not a
               dialog. */}
           <FloatingFocusManager context={context} modal={false} returnFocus>
-            <div
+            <PopLayer
               ref={setFloating}
               style={floatingStyles}
               /* Only aria-label. An aria-labelledby pointing at an id nothing
@@ -121,13 +122,12 @@ export function Popover({
               className={cn(
                 'z-popover min-w-48 max-w-sm rounded-md border border-default bg-surface-2',
                 'p-3 shadow-overlay outline-none',
-                'motion-safe:animate-or-fadein',
                 className,
               )}
               {...getFloatingProps()}
             >
               {children}
-            </div>
+            </PopLayer>
           </FloatingFocusManager>
         </FloatingPortal>
       )}

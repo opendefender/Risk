@@ -209,7 +209,7 @@ export function SessionsPanel() {
                     </span>
                     {s.current && (
                       <span
-                        className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
+                        className="text-[11px] font-medium px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                       >
                         {t.thisDevice}

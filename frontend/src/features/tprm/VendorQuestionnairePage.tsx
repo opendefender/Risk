@@ -370,7 +370,7 @@ export function VendorQuestionnairePage() {
         {view && !waitingForWords && (
           <form onSubmit={requestSubmit} noValidate>
             <Card>
-              <h1 className="text-[20px] font-medium text-ink mb-2">{tt('pageTitle')}</h1>
+              <h1 className="disp text-[20px] font-title text-ink mb-2">{tt('pageTitle')}</h1>
               <p className="text-[14px] text-ink-soft leading-relaxed">
                 {view.vendor_name
                   ? tt('intro', { organization, vendor: view.vendor_name })
@@ -679,7 +679,7 @@ function FailurePanel({
         >
           <AlertTriangle size={24} />
         </span>
-        <h1 className="text-[17px] font-medium text-ink mb-2">{tt(titleKey)}</h1>
+        <h1 className="disp text-[17px] font-title text-ink mb-2">{tt(titleKey)}</h1>
         <p role="alert" className="text-[13.5px] text-ink-soft leading-relaxed">
           {tt(bodyKey)}
         </p>

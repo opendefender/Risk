@@ -10,7 +10,17 @@
 // named saved views.
 
 import { useCallback, useState } from 'react';
-import { AlertCircle, Check, Filter, Lock, RotateCcw, Star, Trash2, Users, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Bookmark,
+  Check,
+  Filter,
+  Lock,
+  RotateCcw,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import {
   FloatingFocusManager,
   FloatingPortal,
@@ -158,7 +168,7 @@ export function FilterPanel<T>({
         type="button"
         data-testid="filters-trigger"
         aria-expanded={open}
-        className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition-all hover:bg-hover shrink-0"
+        className="h-9 px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-[7px] transition hover:bg-hover shrink-0"
         style={{
           border: `1px solid ${active ? 'var(--accent)' : 'var(--border-strong)'}`,
           background: active ? 'var(--accent-soft)' : 'var(--bg-elevated)',
@@ -260,7 +270,7 @@ export function FilterPanel<T>({
                   states are rendered: loading, error, empty. */}
               <div className="px-4 py-3" style={{ borderTop: '1px solid var(--border)' }}>
                 <div className="text-xs font-medium text-ink-muted mb-2 flex items-center gap-1.5">
-                  <Star size={12} /> {labels.savedViews}
+                  <Bookmark size={12} /> {labels.savedViews}
                 </div>
 
                 {/* Loading — a skeleton, never a spinner. */}
@@ -330,7 +340,7 @@ export function FilterPanel<T>({
                           >
                             <span className="block truncate">{v.name}</span>
                             {!v.isOwn && v.ownerEmail && (
-                              <span className="block truncate text-[10.5px] text-ink-muted">
+                              <span className="block truncate text-[11px] text-ink-muted">
                                 {interpolate(labels.saved.sharedBy, { email: v.ownerEmail })}
                               </span>
                             )}
@@ -371,7 +381,7 @@ export function FilterPanel<T>({
                             </button>
                           ) : (
                             <span
-                              className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+                              className="text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
                               style={{
                                 background: 'var(--accent-soft)',
                                 color: 'var(--accent-500)',

@@ -17,9 +17,10 @@
 //   • inherent and residual are both shown, so "we treated it" is visible as a
 //     delta rather than as an unexplained drop.
 
+import { Modal } from './ds';
 import { localeTag } from '../i18n/locales';
-import { useEffect, useState } from 'react';
-import { Info, X, CheckCircle2, MinusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Info, CheckCircle2, MinusCircle } from 'lucide-react';
 
 import { useUIStore } from '../store/uiStore';
 import { formatFixed } from '../i18n/format';
@@ -83,64 +84,25 @@ export function ScoreExplainer({
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
-  useEffect(() => {
-    if (inline || !onClose) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, inline]);
-
   const available = score.breakdown.filter((f) => f.available);
   const missing = score.breakdown.filter((f) => !f.available);
   const maxContribution = Math.max(1, ...available.map((f) => f.contribution));
   const treated = score.inherent - score.residual;
 
+  const title = tr('Comment ce score est calculé', 'How this score is computed');
+  const subtitle = tr(
+    'Chaque contribution ci-dessous s’additionne pour donner le score.',
+    'Each contribution below adds up to the score.',
+  );
+
   const body = (
-    <div
-      role={inline ? undefined : 'dialog'}
-      aria-label={tr('Explication du score', 'Score explanation')}
-      data-testid="score-explainer"
-      className={
-        inline
-          ? 'w-full p-5'
-          : 'relative w-full max-w-[520px] max-h-[85vh] overflow-y-auto rounded-[16px] p-5'
-      }
-      style={
-        inline
-          ? undefined
-          : {
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-strong)',
-              boxShadow: 'var(--elev-3)',
-              animation: 'or-scalein var(--motion-enter)',
-            }
-      }
-    >
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <div className="text-[15.5px] font-medium text-ink">
-            {tr('Comment ce score est calculé', 'How this score is computed')}
-          </div>
-          <div className="text-[12.5px] text-ink-soft mt-0.5">
-            {tr(
-              'Chaque contribution ci-dessous s’additionne pour donner le score.',
-              'Each contribution below adds up to the score.',
-            )}
-          </div>
+    <div data-testid="score-explainer" className={inline ? 'w-full p-5' : undefined}>
+      {inline && (
+        <div className="mb-4">
+          <h2 className="m-0 text-[15.5px] font-medium text-ink">{title}</h2>
+          <p className="m-0 mt-0.5 text-[12.5px] text-ink-soft">{subtitle}</p>
         </div>
-        {!inline && onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-ink-muted hover:text-ink transition-colors shrink-0"
-            aria-label={tr('Fermer', 'Close')}
-          >
-            <X size={17} />
-          </button>
-        )}
-      </div>
+      )}
 
       {/* Inherent vs residual — the pair an auditor asks for. */}
       <div className="grid grid-cols-2 gap-3 mb-4">
@@ -260,17 +222,15 @@ export function ScoreExplainer({
   if (inline) return body;
 
   return (
-    <div className="fixed inset-0 z-80 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0"
-        style={{
-          background: 'var(--surface-overlay)',
-          backdropFilter: 'blur(var(--overlay-blur))',
-        }}
-        onClick={onClose}
-      />
+    <Modal
+      open
+      onClose={() => onClose?.()}
+      title={title}
+      subtitle={subtitle}
+      closeLabel={tr('Fermer', 'Close')}
+    >
       {body}
-    </div>
+    </Modal>
   );
 }
 
@@ -310,7 +270,7 @@ function ScoreCard({
       <div className="text-[11.5px] font-medium mt-0.5" style={{ color }}>
         {bandLabel(band, lang)}
       </div>
-      <div className="text-[10.5px] text-ink-muted mt-0.5">{hint}</div>
+      <div className="text-[11px] text-ink-muted mt-0.5">{hint}</div>
     </div>
   );
 }

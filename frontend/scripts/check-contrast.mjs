@@ -129,6 +129,11 @@ const PAIRS = [
   { text: '--fg-on-solid', surface: '--warning-solid', min: AA_NORMAL },
   { text: '--fg-on-solid', surface: '--info-solid', min: AA_NORMAL },
   { text: '--fg-on-solid', surface: '--accent-solid', min: AA_NORMAL },
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+    text: '--fg-on-solid',
+    surface: `--profile-${n}`,
+    min: AA_NORMAL,
+  })),
   // Risk colours are used as SMALL text inside a tinted chip, not just as a
   // fill, so they are held to the normal AA bar on the raised surface. The
   // large-text bar was too lenient and let --risk-moderate ship at 3.62:1

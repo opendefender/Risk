@@ -6,18 +6,18 @@ import type { LocaleCode } from '../../i18n/locales';
 // channels, execution + SLA statuses. Kept separate so the page/editor share it.
 
 import {
-  Bug,
-  ShieldAlert,
-  Activity,
-  Siren,
-  Hand,
-  Radar,
-  FilePlus2,
-  UserCheck,
-  Ticket,
   Bell,
-  Timer,
+  Bug,
   CheckCircle2,
+  FilePlus2,
+  Gauge,
+  Hand,
+  ScanSearch,
+  ShieldAlert,
+  Siren,
+  Ticket,
+  Timer,
+  UserCheck,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -46,7 +46,7 @@ export const TRIGGER_META: Record<
   },
   risk_score_updated: {
     label: { fr: 'Score de risque recalculé', en: 'Risk score updated' },
-    icon: Activity,
+    icon: Gauge,
     hint: { fr: 'Le Score Engine recalcule un risque', en: 'The Score Engine recomputes a risk' },
   },
   risk_created: {
@@ -72,7 +72,7 @@ export const ACTION_META: Record<
 > = {
   scan_asset: {
     label: { fr: 'Scanner l’actif', en: 'Scan asset' },
-    icon: Radar,
+    icon: ScanSearch,
     color: 'var(--accent-500)',
   },
   create_risk: {

@@ -144,7 +144,7 @@ export function MFAPolicyPanel() {
           <button
             type="submit"
             disabled={!valid || !dirty || save.isPending}
-            className="h-10 px-4 rounded-full text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition-all disabled:opacity-50"
+            className="h-10 px-4 rounded-full text-[13px] font-medium text-fg-primary inline-flex items-center gap-1.5 transition disabled:opacity-50"
             style={{
               border: 'none',
               background: 'var(--accent-solid)',
@@ -294,7 +294,7 @@ export function MFAAccountPanel() {
         <button
           type="button"
           onClick={() => setEnrolling(true)}
-          className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary transition-all"
+          className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary transition"
           style={{ border: 'none', background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {tr('Activer le MFA', 'Enable MFA')}

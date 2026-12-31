@@ -19,8 +19,8 @@ import {
   Handshake,
   ListChecks,
   ShieldAlert,
-  ShieldCheck,
   Siren,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -56,12 +56,12 @@ const KINDS: Record<ActionItemType, KindSpec> = {
   },
   overdue_mitigation: {
     filter: 'plans',
-    icon: ShieldCheck,
+    icon: Wrench,
     complete: (id) => api.patch(`/mitigations/${id}`, { status: 'DONE' }),
   },
   mitigation_review: {
     filter: 'plans',
-    icon: ShieldCheck,
+    icon: Wrench,
     complete: (id) => api.patch(`/mitigations/${id}`, { status: 'DONE' }),
   },
   critical_risk: { filter: 'plans', icon: ShieldAlert },

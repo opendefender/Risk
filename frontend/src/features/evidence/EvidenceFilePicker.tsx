@@ -139,7 +139,7 @@ function FileRow({
           className="mt-1.5 h-1.5 rounded-full bg-surface-3 overflow-hidden"
         >
           <div
-            className="h-full bg-accent transition-[width] duration-150 motion-reduce:transition-none"
+            className="h-full bg-accent transition-[width] duration-fast motion-reduce:transition-none"
             style={{ width: `${percent}%` }}
           />
         </div>

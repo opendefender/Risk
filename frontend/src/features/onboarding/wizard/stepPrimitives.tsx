@@ -80,7 +80,7 @@ export function StepShell({
           of being left on a button that no longer exists. Not focusable by Tab,
           only programmatically. */}
       <h1
-        className="disp text-[24px] font-medium text-ink mb-1.5"
+        className="disp text-[24px] font-title text-ink mb-1.5"
         data-step-heading
         tabIndex={-1}
         style={{ outline: 'none' }}

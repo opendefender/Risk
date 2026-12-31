@@ -33,6 +33,7 @@ import { useI18n } from '../../hooks/useI18n';
 import { useMyProfile } from '../../features/profile/useProfile';
 import { OrgLogo } from '../../features/organization/OrgLogo';
 import { useNavGlide } from './useNavGlide';
+import { NavMarker } from './NavMarker';
 
 const SettingsNav = lazy(() => import('../../features/settings/SettingsNav'));
 
@@ -167,7 +168,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
         className={cn(
           'group/nav relative flex items-center gap-[11px] h-[34px] px-2.5 mb-px rounded-[8px] text-[13px] transition-colors',
           active
-            ? 'bg-surface-3 text-fg-primary font-medium'
+            ? 'text-fg-primary font-medium'
             : cn(
                 'text-fg-secondary font-medium hover:text-fg-primary',
                 !glide.enabled && 'hover:bg-surface-3',
@@ -175,12 +176,6 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
           collapsed && 'justify-center px-0',
         )}
       >
-        {/* Keyline on the active entry, flush with the nav's left edge. */}
-        <span
-          aria-hidden="true"
-          className="absolute -left-2.5 top-[7px] bottom-[7px] w-[2px] rounded-r-[2px]"
-          style={{ background: active ? 'var(--accent)' : 'transparent' }}
-        />
         <Icon
           size={17}
           strokeWidth={1.75}
@@ -213,7 +208,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
             />
           ) : (
             <span
-              className="tabular-nums text-[10.5px] font-medium min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
+              className="tabular-nums text-[11px] font-medium min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center"
               style={{
                 background: BADGE_TONE[item.badge.tone].bg,
                 color: BADGE_TONE[item.badge.tone].fg,
@@ -239,7 +234,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
       )}
 
       <aside
-        style={{ transition: 'width 260ms var(--ease-out)' }}
+        style={{ transition: 'width var(--dur-slow) var(--ease-out)' }}
         className={cn(
           // Above the sticky header (z-50) when it slides in as a drawer on mobile.
           'h-screen bg-surface-1 border-r border-border-subtle flex flex-col z-60 overflow-hidden',
@@ -329,6 +324,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                 className="relative flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-1 pb-2.5"
                 {...glide.navProps}
               >
+                <NavMarker activeKey={`${activeKey}:${collapsed}`} />
                 {/* First child, so every entry paints above it. Glides on
                 --motion-hover, fades out on --motion-exit, never scales. */}
                 {glide.enabled && (
@@ -405,7 +401,7 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                   style={{
                     width: `${score ?? 0}%`,
                     background: scoreColor,
-                    transition: 'width .8s cubic-bezier(.2,.8,.2,1)',
+                    transition: 'width var(--motion-panel)',
                   }}
                 />
               </div>
