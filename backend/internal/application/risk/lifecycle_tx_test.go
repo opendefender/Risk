@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +27,21 @@ type fakeLifecycleTx struct {
 	repo  *stateRepo
 	risk  *domain.Risk
 	event *domain.AuditEvent
+	saved []domain.RiskClosureRequest
+}
+
+func (f *fakeLifecycleTx) PendingClosure(_ context.Context, tenantID, riskID uuid.UUID) (*domain.RiskClosureRequest, error) {
+	for _, c := range f.repo.closures {
+		if c.TenantID == tenantID && c.RiskID == riskID && c.Status == domain.ClosurePending {
+			return &c, nil
+		}
+	}
+	return nil, nil
+}
+
+func (f *fakeLifecycleTx) SaveClosure(_ context.Context, req *domain.RiskClosureRequest) error {
+	f.saved = append(f.saved, *req)
+	return nil
 }
 
 func (f *fakeLifecycleTx) GetForUpdate(ctx context.Context, riskID, tenantID uuid.UUID) (*domain.Risk, error) {
@@ -63,6 +79,14 @@ func (r *stateRepo) runTx(_ context.Context, fn func(tx LifecycleTx) error) erro
 	}
 	if tx.risk != nil {
 		r.risk, r.updated = tx.risk, tx.risk
+	}
+	for _, c := range tx.saved {
+		i := slices.IndexFunc(r.closures, func(x domain.RiskClosureRequest) bool { return x.ID == c.ID })
+		if i < 0 {
+			r.closures = append(r.closures, c)
+		} else {
+			r.closures[i] = c
+		}
 	}
 	if tx.event != nil {
 		r.events = append(r.events, tx.event)

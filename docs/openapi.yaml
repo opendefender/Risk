@@ -3285,6 +3285,187 @@ paths:
         '404':
           description: Risk not found
 
+  /risks/{id}/closure:
+    get:
+      tags:
+        - Risks
+      summary: Where the closure of a risk stands
+      description: >
+        Says whether the risk can only close through a request, who is missing
+        before one can be made, the pending request if there is one, and what
+        the caller may do. On a closed risk, the request that closed it.
+      operationId: getRiskClosure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the messages (fr or en). Defaults to fr.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The closure as the caller sees it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskClosure'
+        '404':
+          description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Risks
+      summary: Ask to close an untreated risk
+      description: >
+        A risk whose treatment is not finished closes with a reason and the
+        agreement of two people, its owner and the CISO. One of them asks here,
+        the other approves with /closure/decide. The risk stays open meanwhile.
+        A treated risk closes directly with /transition.
+      operationId: requestRiskClosure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the messages (fr or en). Defaults to fr.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 1000
+                second_approver_id:
+                  type: string
+                  format: uuid
+                  description: Required when the owner is also the only CISO, refused otherwise.
+      responses:
+        '201':
+          description: The request is recorded and waits for the other person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskClosure'
+        '400':
+          description: No reason, nobody to approve (the message says who to name), or a risk that needs no request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is neither the owner nor the CISO
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A request is already pending (code closure_pending), or the risk changed (code risk_changed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /risks/{id}/closure/decide:
+    post:
+      tags:
+        - Risks
+      summary: Approve, reject or withdraw a closure request
+      description: >
+        An approval closes the risk. It must come from a different person than
+        the request, and ownership and roles are checked again. Only the person
+        who asked can withdraw.
+      operationId: decideRiskClosure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the messages (fr or en). Defaults to fr.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, decision]
+              properties:
+                request_id:
+                  type: string
+                  format: uuid
+                decision:
+                  type: string
+                  enum: [approve, reject, withdraw]
+                comment:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '200':
+          description: The closure after the decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskClosure'
+        '400':
+          description: Unknown decision or invalid comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller asked for the closure, or is not the person it waits for
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Risk or request not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request no longer stands (code closure_stale), or the risk changed (code risk_changed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /risks/{id}/acceptance/renew:
     post:
       tags:
@@ -7927,6 +8108,72 @@ components:
             Facts about the record shown beside its title, keyed by name:
             status, severity, cve_id, asset_name, kev ("true"), sent_at.
             Facts only, never a generated sentence; absent keys are unknown.
+    RiskClosurePerson:
+      type: object
+      required: [user_id, name]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    RiskClosure:
+      type: object
+      required: [required, needs_second_approver, candidates, approvers, can_request, can_decide, can_withdraw]
+      properties:
+        required:
+          type: boolean
+          description: The risk can only close through a request.
+        blocker:
+          type: string
+          enum: [no_owner, owner_cannot_act, no_ciso]
+        blocker_text:
+          type: string
+          description: Who to name first, in the requested language.
+        needs_second_approver:
+          type: boolean
+          description: The owner is also the only CISO, the request names one of candidates.
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskClosurePerson'
+        approvers:
+          type: array
+          description: Who may approve the pending request.
+          items:
+            $ref: '#/components/schemas/RiskClosurePerson'
+        can_request:
+          type: boolean
+        can_decide:
+          type: boolean
+        can_withdraw:
+          type: boolean
+        request:
+          type: object
+          required: [id, status, reason, requested_by, requested_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [pending, approved, rejected, cancelled]
+            reason:
+              type: string
+            requested_by:
+              $ref: '#/components/schemas/RiskClosurePerson'
+            requested_at:
+              type: string
+              format: date-time
+            decided_by:
+              $ref: '#/components/schemas/RiskClosurePerson'
+            decided_at:
+              type: string
+              format: date-time
+            decision_comment:
+              type: string
+            score_at_closure:
+              type: number
     ActionCenterResponse:
       type: object
       required: [data, generated_at, limit, offset, total]
@@ -8326,6 +8573,12 @@ components:
       properties:
         title:
           type: string
+        status:
+          type: string
+          enum: [PLANNED, IN_PROGRESS, REVIEW, DONE, CANCELLED]
+        cancel_reason:
+          type: string
+          description: Required when status is CANCELLED, ignored otherwise.
         assignee:
           type: string
         progress:
@@ -8604,7 +8857,9 @@ components:
           type: string
         status:
           type: string
-          enum: [PLANNED, IN_PROGRESS, DONE]
+          enum: [PLANNED, IN_PROGRESS, REVIEW, DONE, CANCELLED]
+        cancel_reason:
+          type: string
         assignee:
           type: string
         progress:

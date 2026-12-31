@@ -48,7 +48,7 @@ func newStatsDB(t *testing.T) *gorm.DB {
 			deleted_at DATETIME
 		);`).Error)
 	require.NoError(t, db.Exec(`
-		CREATE TABLE mitigations (
+		CREATE TABLE mitigations (cancel_reason TEXT, 
 			id TEXT PRIMARY KEY,
 			tenant_id TEXT,
 			risk_id TEXT,

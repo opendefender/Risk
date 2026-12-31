@@ -211,6 +211,10 @@ var decisions = []Decision{
 		"handler/risk_isolation_test TestRiskIsolation_CrossTenantAccessIsRefused/mark_reviewed"},
 	{"/api/v1/risks/{id}/acceptance/renew", Covered,
 		"application/risk acceptance_test TestRenewAcceptance_Unauthorized: another tenant's risk id reads back as not-found through the same GetByID(tenant) path and is never written (#811)"},
+	{"/api/v1/risks/{id}/closure", Covered,
+		"application/risk closure_test TestClosure_Unauthorized_AnotherTenant: reading, requesting and deciding on another tenant's risk read back as not-found and write nothing (#1965)"},
+	{"/api/v1/risks/{id}/closure/decide", Covered,
+		"application/risk closure_test TestClosure_Unauthorized_AnotherTenant, and repository/gorm_risk_closure_pg_test TestRiskClosure_PG for the tenant filter of the request (#1965)"},
 	{"/api/v1/risks/{id}/transitions", Covered,
 		"application/risk transition_state_test TestAvailableTransitions_NotFound: an id outside the tenant reads back as not-found through the same GetByID(tenant) path"},
 	// The controlled category vocabulary. Both write routes go through

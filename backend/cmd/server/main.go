@@ -1623,7 +1623,25 @@ func main() {
 		WithMappings(riskControlMappingRepo).
 		WithOwnership(ownershipService).
 		WithTrends(riskRepo)
+	// The lifecycle FSM enforces its guards server-side. Its two inspectors are
+	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
+	// every mitigation settled" and "RESIDUAL_ACCEPTED needs a validated
+	// Governance approval" are answered from real data rather than trusted from
+	// the client.
+	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
+		WithMitigations(newMitigationInspector(
+			repository.NewGormMitigationRepository(database.DB),
+			repository.NewGormMitigationSubActionRepository(database.DB),
+		)).
+		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
+		// #1965 — an untreated risk closes with its owner's and the CISO's agreement.
+		WithClosures(repository.NewGormRiskClosureRepository(database.DB), ownershipMembers).
+		WithNotices(requestNoticeDispatcher).
+		// #811 — an acceptance is dated: the tenant caps its length. The approver,
+		// date and expiry go into the hash-chained trail with the change.
+		WithAcceptancePolicy(orgRepo)
 	updateRiskUseCase := risk.NewUpdateRiskUseCase(riskRepo).
+		WithStatusGate(transitionStateUseCase).
 		WithNotices(requestNoticeDispatcher).
 		WithOwnership(ownershipService).
 		WithAssets(riskAssetStore).
@@ -1649,20 +1667,6 @@ func main() {
 		WithCurrency(orgRepo).
 		WithRates(fxWorker)
 	markReviewedUseCase := risk.NewMarkRiskReviewedUseCase(riskRepo)
-	// The lifecycle FSM enforces its guards server-side. Its two inspectors are
-	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
-	// every sub-action done" and "RESIDUAL_ACCEPTED needs a validated Governance
-	// approval" are answered from real data rather than trusted from the client.
-	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
-		WithMitigations(newMitigationInspector(
-			repository.NewGormMitigationRepository(database.DB),
-			repository.NewGormMitigationSubActionRepository(database.DB),
-		)).
-		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
-		WithNotices(requestNoticeDispatcher).
-		// #811 — an acceptance is dated: the tenant caps its length. The approver,
-		// date and expiry go into the hash-chained trail with the change.
-		WithAcceptancePolicy(orgRepo)
 	riskHandler := handlers.NewRiskHandler(createRiskUseCase, getRiskUseCase, listRisksUseCase, updateRiskUseCase, deleteRiskUseCase, markReviewedUseCase, transitionStateUseCase, redisClientInstance, riskQuantifier).
 		WithFinancialPresenters(financialPresenters).
 		// #913 — register header, view tabs and band pills. ale_xaf is null unless
@@ -1673,7 +1677,7 @@ func main() {
 		// implementation accepted a performedBy and discarded it, so a supervisor
 		// asking "who reassigned these and when" had no answer. auditChainRepo is
 		// the same hash-chained, append-only store the rest of the trail uses.
-		WithBulkAction(risk.NewBulkActionUseCase(riskRepo, auditChainRepo).WithNotices(requestNoticeDispatcher)).
+		WithBulkAction(risk.NewBulkActionUseCase(riskRepo, auditChainRepo).WithStatusGate(transitionStateUseCase).WithNotices(requestNoticeDispatcher)).
 		// #755 — CSV import: every row validated first, then all of them written
 		// in one transaction through CreateRiskUseCase, or none. The plan cap is
 		// checked against the whole file, not just the first row.
@@ -1774,6 +1778,8 @@ func main() {
 			// caller's tenant (same check as a single-risk owner change), on preview
 			// and apply, and is told once per batch.
 			WithChangeValidator(risk.BulkOwnerValidator(ownershipService)).
+			// #1965 — "mitigated" and "closed" pass the lifecycle guards here too.
+			WithSelectionValidator(risk.BulkStatusValidator(transitionStateUseCase)).
 			WithAfterApply(bulkapp.ChainAfterApply(
 				risk.BulkStateNotices(riskRepo, requestNoticeDispatcher),
 				risk.BulkOwnerNotices(ownershipService, requestNoticeDispatcher))))
@@ -1803,6 +1809,11 @@ func main() {
 	protected.Post("/risks/:id/acceptance/renew", riskUpdate, riskHandler.RenewAcceptance)
 	protected.Get("/risk-acceptance/policy", middleware.RequirePermission("risks:read"), riskHandler.GetAcceptancePolicy)
 	protected.Put("/risk-acceptance/policy", middleware.RequireRole("admin", "root"), riskHandler.SetAcceptancePolicy)
+	// #1965 — closing an untreated risk: one of the owner and the CISO asks, the
+	// other approves. The use case checks who.
+	protected.Get("/risks/:id/closure", middleware.RequirePermission("risks:read"), riskHandler.GetClosure)
+	protected.Post("/risks/:id/closure", riskUpdate, riskHandler.RequestClosure)
+	protected.Post("/risks/:id/closure/decide", riskUpdate, riskHandler.DecideClosure)
 	// The stepper's contract: what can this risk become next, and what is in the
 	// way. Read-only, so it rides the read permission.
 	protected.Get("/risks/:id/transitions", middleware.RequirePermission("risks:read"), riskHandler.ListTransitions)

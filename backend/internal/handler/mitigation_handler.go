@@ -252,6 +252,8 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		Status      *string  `json:"status"`
 		Priority    *string  `json:"priority"`
 		AssignedTo  []string `json:"assigned_to"`
+		// CancelReason is required with status CANCELLED (#1965).
+		CancelReason *string `json:"cancel_reason"`
 		// Raw so that an absent key (leave alone), null or "" (clear) and a
 		// date (set) can be told apart (#1104).
 		DueDate json.RawMessage `json:"due_date"`
@@ -302,6 +304,7 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		Title:        payload.Title,
 		Description:  payload.Description,
 		Status:       status,
+		CancelReason: payload.CancelReason,
 		Priority:     priority,
 		AssignedTo:   assignedTo,
 		DueDate:      dueDate,

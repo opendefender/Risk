@@ -949,6 +949,8 @@ func (h *RiskHandler) BulkAction(c *fiber.Ctx) error {
 		})
 	}
 
+	req.Locale = c.Query("locale", "fr")
+
 	// Identity comes from the signed session only. The tenant is what every read
 	// and write in the batch is scoped by, so a body-supplied one would be a
 	// cross-tenant mutation primitive.
