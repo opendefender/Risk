@@ -83,11 +83,11 @@ var all = []Template{
 		},
 	},
 	{
-		Key: "compliance-framework", Version: "1.1", Type: domain.ReportTypeComplianceByFramework,
+		Key: "compliance-framework", Version: "1.2", Type: domain.ReportTypeComplianceByFramework,
 		Formats: []domain.ReportFormat{domain.ReportFormatPDF, domain.ReportFormatDOCX, domain.ReportFormatXLSX},
 		Titles: map[domain.ReportLocale]string{
-			domain.ReportLocaleFR: "Rapport de conformité",
-			domain.ReportLocaleEN: "Compliance Report",
+			domain.ReportLocaleFR: "Rapport d'auto-évaluation",
+			domain.ReportLocaleEN: "Self-assessment Report",
 		},
 		Descriptions: map[domain.ReportLocale]string{
 			domain.ReportLocaleFR: "État de conformité d'un référentiel, contrôle par contrôle, avec les preuves rattachées et leur validité.",

@@ -1,35 +1,33 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// The risk drawer's sections that the redesign (#913) keeps but does not draw:
-// responsibilities and control mappings, lifecycle, score working, SmartScore,
-// financial quantification, CTI, AI treatment plan and the audit timeline.
-// Moved here unchanged from RiskRegisterPage.tsx; they are reached from the
-// drawer's "Plus" tab. The redesigned tabs (Aperçu, Mitigations, Historique)
-// live in RiskDrawer.tsx.
+// The contents of the risk drawer's sections (#913, #1967): responsibilities and
+// control mappings, lifecycle, score working, SmartScore, financial
+// quantification, CTI, treatment plan and the audit timeline. RiskDrawer.tsx
+// stacks them into its tabs and owns their spacing.
 
 import { useFormat, useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import {
-  Bug,
-  Calculator,
-  ListChecks,
-  Loader2,
-  Route as RouteIcon,
-  ShieldCheck,
-  SlidersHorizontal,
   X,
-  Wrench,
+  ChevronDown,
+  Route as RouteIcon,
+  Calculator,
+  SlidersHorizontal,
+  Loader2,
+  Bug,
+  ListChecks,
 } from 'lucide-react';
 import { Btn, SkeletonRows, EmptyState, ErrorState } from '../../shared/ui';
 import { ProgressState } from '../../shared/ProgressState';
 import { HistoryTimeline } from '../../shared/HistoryTimeline';
 import { useEntityTimeline } from '../entity-drawer/useEntityDrawer';
 import { toHistoryEntries } from './riskTimelineEntries';
+import { Collapse } from '../../shared/ds';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { useRiskStore, type RiskPhase } from '../../hooks/useRiskStore';
@@ -38,7 +36,7 @@ import { relTime, type UiRisk } from './riskMap';
 import { ScoreWorking } from './components/ScoreWorking';
 import { useRiskFinancial } from '../financial/useFinancial';
 import { useRiskSmartScore } from './useSmartScore';
-import { SmartRiskRadar } from './components/SmartRiskRadar';
+import { SmartRiskFactors, SmartRiskHeadline, SmartRiskRadar } from './components/SmartRiskRadar';
 import { useAIStatus, useTreatmentPlan } from '../ai/useAi';
 import { LifecycleStepper } from './LifecycleStepper';
 import { useRiskMappings, useCreateMapping, useDeleteMapping } from './useTaxonomy';
@@ -134,20 +132,17 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
 
   if (!cve) {
     return (
-      <div className="py-8 px-[22px]">
-        <EmptyState
-          icon={Bug}
-          title={tr('Aucune CVE associée', 'No CVE linked')}
-          description={tr(
-            'Ce risque n’est rattaché à aucune vulnérabilité publique. Les risques créés par le moteur CTI, ou rattachés à une CVE, affichent ici leur avis complet (CVSS, CISA-KEV, MITRE ATT&CK).',
-            'This risk is not linked to a public vulnerability. Risks raised by the CTI engine, or linked to a CVE, show the full advisory here (CVSS, CISA-KEV, MITRE ATT&CK).',
+      <div>
+        <p className="m-0 text-[13px] text-ink">{tr('Aucune CVE associée', 'No CVE linked')}</p>
+        <p className="m-0 mt-1 mb-3 text-[12.5px] text-ink-muted leading-relaxed">
+          {tr(
+            'Ce risque n’est rattaché à aucune vulnérabilité publique. Les risques créés par le renseignement sur les menaces (CTI), ou rattachés à une CVE, affichent ici leur avis complet (CVSS, CISA KEV, MITRE ATT&CK).',
+            'This risk is not linked to a public vulnerability. Risks raised by threat intelligence (CTI), or linked to a CVE, show the full advisory here (CVSS, CISA KEV, MITRE ATT&CK).',
           )}
-          primaryAction={
-            <Btn
-              label={tr('Ouvrir Threat Intel', 'Open Threat Intel')}
-              onClick={() => navigate('/threat-map')}
-            />
-          }
+        </p>
+        <Btn
+          label={tr('Ouvrir Threat Intel', 'Open Threat Intel')}
+          onClick={() => navigate('/threat-map')}
         />
       </div>
     );
@@ -156,13 +151,13 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
   if (cti.locked) {
     const plan = cti.requiredPlan.charAt(0).toUpperCase() + cti.requiredPlan.slice(1);
     return (
-      <div className="py-8 px-[22px]">
+      <div>
         <EmptyState
           icon={Bug}
           title={cve}
           description={tr(
-            `Ce risque est rattaché à ${cve}. L’avis complet (CVSS, CISA-KEV, MITRE ATT&CK) vient du renseignement sur les menaces, disponible à partir du plan ${plan}.`,
-            `This risk is linked to ${cve}. The full advisory (CVSS, CISA-KEV, MITRE ATT&CK) comes from threat intelligence, available from the ${plan} plan.`,
+            `Ce risque est rattaché à ${cve}. L’avis complet (CVSS, CISA KEV, MITRE ATT&CK) vient du renseignement sur les menaces, disponible à partir du plan ${plan}.`,
+            `This risk is linked to ${cve}. The full advisory (CVSS, CISA KEV, MITRE ATT&CK) comes from threat intelligence, available from the ${plan} plan.`,
           )}
           primaryAction={
             <Btn
@@ -177,7 +172,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
 
   if (isLoading || cti.loading)
     return (
-      <div className="py-5 px-[22px]">
+      <div>
         <SkeletonRows rows={4} />
       </div>
     );
@@ -186,12 +181,12 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
     // Not an empty state: the risk DOES name a CVE, so "nothing here" would be
     // a different and wrong claim.
     return (
-      <div className="py-8 px-[22px]">
+      <div>
         <ErrorState
           title={tr('Avis indisponible', 'Advisory unavailable')}
           description={tr(
-            `${cve} n’a pas pu être lu depuis le moteur CTI. Le flux n’a peut-être pas encore été synchronisé.`,
-            `${cve} could not be read from the CTI engine. The feed may not have been synchronised yet.`,
+            `L’avis sur ${cve} n’a pas pu être chargé. Le flux de menaces n’a peut-être pas encore été synchronisé.`,
+            `The advisory for ${cve} could not be loaded. The threat feed may not have been synchronised yet.`,
           )}
           onRetry={() => navigate('/threat-map')}
           retryLabel={tr('Ouvrir Threat Intel', 'Open Threat Intel')}
@@ -201,7 +196,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
   }
 
   return (
-    <div className="py-5 px-[22px] flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2.5 flex-wrap">
         <span className="mono text-[13px] font-medium text-ink">{data.cve_id}</span>
         {data.cvss_v3 > 0 && (
@@ -220,7 +215,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
               background: 'color-mix(in srgb,var(--critical) 14%,transparent)',
             }}
           >
-            CISA-KEV
+            CISA KEV
           </span>
         )}
       </div>
@@ -302,14 +297,14 @@ export function DrawerAI({ r }: { r: UiRisk }) {
   };
 
   return (
-    <div className="py-5 px-[22px]">
+    <div>
       <div className="flex items-start gap-2 mb-4">
         <div className="flex-1">
-          <div className="text-[14px] font-medium text-ink mb-1">
+          <h3 className="m-0 text-[14px] font-medium text-ink mb-1">
             {llm
               ? tr('Plan de traitement assisté par IA', 'AI-assisted treatment plan')
               : tr('Plan de traitement suggéré', 'Suggested treatment plan')}
-          </div>
+          </h3>
           <div className="text-[12.5px] text-ink-soft leading-relaxed">
             {llm
               ? tr(
@@ -356,7 +351,10 @@ export function DrawerAI({ r }: { r: UiRisk }) {
 
       {plan.isError && (
         <div className="mt-4 text-[12.5px]" style={{ color: 'var(--critical)' }}>
-          {tr('La génération a échoué. Réessayez.', 'Generation failed. Please try again.')}
+          {tr(
+            'Le plan n’a pas pu être généré. Réessayez.',
+            'The plan could not be generated. Please try again.',
+          )}
         </div>
       )}
 
@@ -442,7 +440,7 @@ export function DrawerAI({ r }: { r: UiRisk }) {
                 {res.generated_by === 'template'
                   ? tr(
                       'modèle local à base de règles, sans IA générative',
-                      'local rule-based template, no generative AI',
+                      'local template built on rules, no generative AI',
                     )
                   : res.generated_by}
               </span>
@@ -454,26 +452,13 @@ export function DrawerAI({ r }: { r: UiRisk }) {
   );
 }
 
-export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void }) {
-  const L = useUIStrings();
+/** The three slots of who answers for the risk, assigned in place. */
+export function DrawerOwnership({ r }: { r: UiRisk }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const navigate = useNavigate();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
   const updateRisk = useRiskStore((s) => s.updateRisk);
-  const { data: mappings } = useRiskMappings(r.id);
-  const deleteMapping = useDeleteMapping(r.id);
-  const createMapping = useCreateMapping(r.id);
-  const [mappingDrafts, setMappingDrafts] = useState<MappingDraft[]>([]);
   const [savingOwner, setSavingOwner] = useState(false);
-  const mitiCount = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
-
-  const field = (lbl: string, val: string) => (
-    <div className="mb-4">
-      <div className="text-xs font-medium text-ink-muted mb-1.5">{lbl}</div>
-      <div className="text-[13.5px] text-ink">{val}</div>
-    </div>
-  );
 
   // Assignment saves immediately. It is a one-field decision with an obvious
   // undo (pick someone else), so a Save button would only add a step people
@@ -488,11 +473,38 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
           : tr('Affectation retirée', 'Assignment removed'),
       );
     } catch {
-      toast.error(tr("L'affectation a échoué.", 'The assignment failed.'));
+      toast.error(
+        tr(
+          'L’affectation n’a pas pu être modifiée. Réessayez.',
+          'The assignment could not be changed. Try again.',
+        ),
+      );
     } finally {
       setSavingOwner(false);
     }
   };
+
+  return (
+    <OwnershipFields
+      value={r.raw}
+      onChange={assign}
+      permission="risks:update"
+      disabled={!canUpdate || savingOwner}
+    />
+  );
+}
+
+/** Compliance references: real controls, each one clickable through. */
+export function DrawerControls({ r }: { r: UiRisk }) {
+  const { t } = useI18n();
+  const lang = useUIStore((s) => s.lang);
+  const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const navigate = useNavigate();
+  const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
+  const { data, isLoading, isError, refetch } = useRiskMappings(r.id);
+  const deleteMapping = useDeleteMapping(r.id);
+  const createMapping = useCreateMapping(r.id);
+  const [mappingDrafts, setMappingDrafts] = useState<MappingDraft[]>([]);
 
   const addMappings = async () => {
     for (const d of mappingDrafts) {
@@ -502,129 +514,119 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
           control_id: d.control_id ?? null,
         });
       } catch {
-        toast.error(tr(`Impossible de rattacher ${d.label}`, `Could not map ${d.label}`));
+        toast.error(
+          tr(
+            `Impossible de rattacher ${d.label}. Ajoutez-le à nouveau.`,
+            `Could not map ${d.label}. Add it again.`,
+          ),
+        );
       }
     }
     setMappingDrafts([]);
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex gap-1.5" aria-busy="true">
+        <span className="or-skeleton h-[26px] w-24 rounded-lg" />
+        <span className="or-skeleton h-[26px] w-20 rounded-lg" />
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <p className="m-0 text-[12.5px] text-ink-muted">
+        {t('riskRegister.drawer.controlsError')}{' '}
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="font-medium text-accent-strong hover:underline"
+        >
+          {t('riskRegister.retry')}
+        </button>
+      </p>
+    );
+  }
+  const mappings = data ?? [];
   return (
-    <div className="px-[22px] py-5">
-      {field('Description', r.desc || '—')}
-      <div className="grid grid-cols-2 gap-x-5">
-        {field(lang === 'fr' ? 'Actif concerné' : 'Asset', r.asset)}
-        {field(L.col_category, r.categoryName || '—')}
-        {field(L.col_mod, r.mod)}
-        {field(L.col_tags, r.tags.length ? r.tags.join(', ') : '—')}
-      </div>
-
-      {/* Ownership — three slots, one picker, available right here rather than
-          behind an edit modal. */}
-      <div className="mb-5">
-        <div className="text-xs font-medium text-ink-muted mb-2">
-          {tr('Responsabilités', 'Ownership')}
-        </div>
-        <OwnershipFields
-          value={r.raw}
-          onChange={assign}
-          permission="risks:update"
-          disabled={!canUpdate || savingOwner}
-        />
-      </div>
-
-      {/* Compliance references — real controls, each one clickable through. */}
-      <div className="mb-5">
-        <div className="text-xs font-medium text-ink-muted mb-2">{L.col_fw}</div>
-        {(mappings ?? []).length === 0 ? (
-          <p className="text-[12.5px] text-ink-muted mb-2">
-            {tr(
-              'Ce risque n’est rattaché à aucun contrôle.',
-              'This risk is not linked to any control.',
-            )}
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5 mb-2">
-            {(mappings ?? []).map((m) => (
-              <span
-                key={m.id}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium"
-                style={{
-                  background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-                  color: 'var(--accent-500)',
-                }}
-              >
+    <div>
+      {mappings.length === 0 ? (
+        <p className="m-0 text-[12.5px] text-ink-muted">{t('riskRegister.drawer.noControls')}</p>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {mappings.map((m) => (
+            <span
+              key={m.id}
+              className="inline-flex items-center gap-1.5 min-h-[26px] px-2.5 rounded-lg bg-surface-3 text-[12px] text-ink-soft"
+            >
+              <Link to={mappingHref(m)} className="mono hover:text-ink hover:underline">
+                {mappingLabel(m)}
+              </Link>
+              {canUpdate ? (
                 <button
                   type="button"
-                  onClick={() => navigate(mappingHref(m))}
-                  className="hover:underline"
+                  onClick={() => deleteMapping.mutate(m.id)}
+                  aria-label={`${tr('Retirer', 'Remove')} ${mappingLabel(m)}`}
+                  className="-mr-1.5 size-6 inline-flex items-center justify-center hover:text-ink"
                 >
-                  {mappingLabel(m)}
+                  <X size={12} aria-hidden="true" />
                 </button>
-                {canUpdate ? (
-                  <button
-                    type="button"
-                    onClick={() => deleteMapping.mutate(m.id)}
-                    aria-label={tr('Retirer', 'Remove')}
-                    className="opacity-70 hover:opacity-100"
-                  >
-                    <X size={11} />
-                  </button>
-                ) : null}
-              </span>
-            ))}
-          </div>
-        )}
-        {canUpdate ? (
-          <>
-            <ComplianceMappingField
-              value={mappingDrafts}
-              onChange={setMappingDrafts}
-              onImportFramework={() => navigate('/compliance')}
-              disabled={createMapping.isPending}
-            />
-            {mappingDrafts.length > 0 ? (
-              <button
-                type="button"
-                onClick={addMappings}
-                className="mt-2 rounded-full px-3 py-1.5 text-[12px] font-medium"
-                style={{
-                  background: 'var(--accent-solid)',
-                  color: 'var(--fg-on-solid)',
-                }}
-              >
-                {tr('Rattacher', 'Map')}
-              </button>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-
-      {/* §6: the button is DERIVED from what exists, not from what the user did
-          a moment ago. Once a plan exists, "Créer une mitigation" is the wrong
-          offer — the useful one is to go and look at it. */}
-      {mitiCount > 0 ? (
-        <button
-          onClick={() => navigate(`/risks/mitigations?risk_id=${r.id}`)}
-          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium transition hover:brightness-110"
-          style={{
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-strong)',
-            color: 'var(--fg-secondary)',
-          }}
-        >
-          <ShieldCheck size={16} />{' '}
-          {tr(`Voir les mitigations (${mitiCount})`, `View mitigations (${mitiCount})`)}
-        </button>
-      ) : (
-        <button
-          onClick={onCreateMiti}
-          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid transition hover:brightness-110"
-          style={{ background: 'var(--accent-solid)' }}
-        >
-          <Wrench size={16} /> {L.createMiti}
-        </button>
+              ) : null}
+            </span>
+          ))}
+        </div>
       )}
+      {canUpdate ? (
+        <div className="mt-3">
+          <ComplianceMappingField
+            value={mappingDrafts}
+            onChange={setMappingDrafts}
+            onImportFramework={() => navigate('/compliance')}
+            disabled={createMapping.isPending}
+          />
+          {mappingDrafts.length > 0 ? (
+            <button
+              type="button"
+              onClick={addMappings}
+              className="mt-2 rounded-full px-3 py-1.5 text-[12px] font-medium"
+              style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
+            >
+              {tr('Rattacher', 'Map')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+/** The trigger of an on-demand part; pair it with the Collapse it controls. */
+function MoreToggle({
+  controls,
+  open,
+  onToggle,
+  label,
+}: {
+  controls: string;
+  open: boolean;
+  onToggle: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className="mt-3 inline-flex items-center gap-1.5 min-h-8 text-[13px] font-medium text-accent-strong hover:underline"
+    >
+      {label}
+      <ChevronDown
+        size={15}
+        aria-hidden="true"
+        className={`transition-transform duration-fast ${open ? 'rotate-180' : ''}`}
+      />
+    </button>
   );
 }
 
@@ -634,52 +636,89 @@ export function DrawerScore({ r }: { r: UiRisk }) {
   // could contradict the factor the Score Engine actually used — directly above
   // the verified working. The terms and their ranges are in the working itself.
   return (
-    <div className="p-[22px]">
+    <div>
       <ScoreWorking riskId={r.id} storedScore={r.score} />
     </div>
   );
 }
 
 /* ---------------- smart score (multifactor, spec §8) ---------------- */
+/** Shown at once; the other factors, the radar and the weights open on demand. */
+const TOP_FACTORS = 3;
+
 export function DrawerSmart({ r }: { r: UiRisk }) {
+  const { t } = useI18n();
+  const [more, setMore] = useState(false);
+  const moreId = `risk-${r.id}-smart-more`;
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useRiskSmartScore(r.id);
+  const { data, isLoading, isError, refetch } = useRiskSmartScore(r.id);
+
+  // The headline carries the title once the score is there.
+  const title = (
+    <h3 className="m-0 mb-2.5 text-[14px] font-medium text-ink">
+      {t('riskRegister.drawer.section.smart')}
+    </h3>
+  );
 
   if (isLoading) {
     return (
-      <div className="p-[22px]">
+      <div>
+        {title}
         <SkeletonRows rows={5} />
       </div>
     );
   }
   if (isError || !data) {
     return (
-      <div className="py-10 px-[22px] text-center text-[13px] text-ink-soft">
+      <div className="text-[13px] text-ink-soft">
+        {title}
         {tr(
           'Impossible de calculer la priorité (SmartScore).',
           'Could not compute the priority (SmartScore).',
-        )}
+        )}{' '}
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="font-medium text-accent-strong hover:underline"
+        >
+          {t('riskRegister.retry')}
+        </button>
       </div>
     );
   }
   return (
-    <div className="p-[22px]">
-      <SmartRiskRadar data={data} lang={lang} />
-      <button
-        onClick={() => navigate('/risks/weighting')}
-        className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition hover:bg-hover"
-        style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
-      >
-        <SlidersHorizontal size={15} /> {tr('Configurer les pondérations', 'Configure weights')}
-      </button>
-      <p className="mt-3 text-[11px] text-ink-muted leading-snug">
-        {tr(
-          'Priorité multifactorielle, sur 100 : criticité métier, exposition Internet, vulnérabilités, maturité des contrôles, historique d’incidents, exploitabilité, valeur financière et menaces actives (CTI). Elle ordonne le traitement ; le score P×I×C, sur 30, reste la mesure du risque et ne change pas.',
-          'Multifactor priority, out of 100: business criticality, internet exposure, vulnerabilities, control maturity, incident history, exploitability, financial value and active threats (CTI). It orders the treatment; the P×I×C score, out of 30, remains the risk measure and does not change.',
-        )}
-      </p>
+    <div>
+      <SmartRiskHeadline data={data} lang={lang} />
+      <SmartRiskFactors data={data} lang={lang} to={TOP_FACTORS} />
+      <MoreToggle
+        controls={moreId}
+        open={more}
+        onToggle={() => setMore((o) => !o)}
+        label={t(more ? 'riskRegister.drawer.smartLess' : 'riskRegister.drawer.smartMore', {
+          count: data.factors.length,
+        })}
+      />
+      <Collapse id={moreId} open={more} className="pt-3">
+        <SmartRiskFactors data={data} lang={lang} from={TOP_FACTORS} />
+        <div className="mt-4">
+          <SmartRiskRadar data={data} lang={lang} />
+        </div>
+        <button
+          onClick={() => navigate('/risks/weighting')}
+          className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition hover:bg-hover"
+          style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
+        >
+          <SlidersHorizontal size={15} /> {tr('Configurer les pondérations', 'Configure weights')}
+        </button>
+        <p className="mt-3 text-[11px] text-ink-muted leading-snug">
+          {tr(
+            'Priorité multifactorielle, sur 100 : criticité métier, exposition Internet, vulnérabilités, maturité des contrôles, historique d’incidents, exploitabilité, valeur financière et menaces actives (CTI). Elle ordonne le traitement ; le score P×I×C, sur 30, reste la mesure du risque et ne change pas.',
+            'Multifactor priority, out of 100: business criticality, internet exposure, vulnerabilities, control maturity, incident history, exploitability, financial value and active threats (CTI). It orders the treatment; the P×I×C score, out of 30, remains the risk measure and does not change.',
+          )}
+        </p>
+      </Collapse>
     </div>
   );
 }
@@ -727,11 +766,11 @@ export function DrawerLifecycle({
   const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
-    <div className="px-[22px] py-5">
+    <div>
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Le cycle de vie et le plan de mitigation sont un seul flux : une étape se débloque quand le travail correspondant est fait, pas quand on coche une case.',
-          'The lifecycle and the mitigation plan are one flow: a step unlocks when the work behind it is done, not when someone ticks a box.',
+          'Le cycle de vie suit le plan de mitigation : une étape se débloque quand le travail correspondant est fait.',
+          'The lifecycle follows the mitigation plan: a step unlocks once the matching work is done.',
         )}
       </div>
       <LifecycleStepper
@@ -765,7 +804,10 @@ const financialEditsSchema = z.partialRecord(
   z.string().transform(Number).pipe(z.number().min(0)),
 );
 
-export function DrawerFinancial({ r }: { r: UiRisk }) {
+export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?: boolean }) {
+  // Without an amount the form is all there is to do here, so it starts open.
+  const [editing, setEditing] = useState(formOpen || r.raw.ale_xaf == null);
+  const formId = `risk-${r.id}-financial-form`;
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const updateRisk = useRiskStore((s) => s.updateRisk);
@@ -857,7 +899,12 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
       setEffEdit(null);
       toast.success(tr('Exposition recalculée', 'Exposure recalculated'));
     } catch {
-      toast.error(tr('Échec du recalcul', 'Recalculation failed'));
+      toast.error(
+        tr(
+          'L’exposition n’a pas pu être recalculée. Réessayez.',
+          'The exposure could not be recalculated. Try again.',
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -892,11 +939,11 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
   );
 
   return (
-    <div className="px-[22px] py-5">
+    <div>
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Quantification financière (FAIR/CRQ) — ALE = SLE × ARO ; ROSI = (ALE − ALE résiduel − remédiation) / remédiation.',
-          'Financial quantification (FAIR/CRQ) — ALE = SLE × ARO; ROSI = (ALE − residual ALE − remediation) / remediation.',
+          'Quantification financière (FAIR/CRQ) : ALE (perte annuelle attendue) = SLE (perte par incident) × ARO (occurrences par an) ; ROSI (retour sur l’investissement de sécurité) = (ALE − ALE résiduel − remédiation) / remédiation.',
+          'Financial quantification (FAIR/CRQ): ALE (annual loss expectancy) = SLE (single loss expectancy) × ARO (annual rate of occurrence); ROSI (return on security investment) = (ALE − residual ALE − remediation) / remediation.',
         )}
       </div>
 
@@ -965,7 +1012,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
         </div>
       ) : fin?.quantified ? (
         <>
-          <div className="grid grid-cols-3 gap-2 mb-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
             {stat('SLE', fmtAmount(display?.sle, fin.sle.xaf))}
             {stat(
               t('riskRegister.drawer.financialFields.downtimeCost'),
@@ -1053,77 +1100,87 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
       )}
 
       {canUpdate && (
-        <div
-          className="rounded-[12px] p-3.5"
-          style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
-        >
-          <div className="text-xs font-medium text-ink-muted mb-2">
-            {t('riskRegister.drawer.financialFields.losses')}
-          </div>
-          {!rate && !finQ.isLoading && (
-            <p className="m-0 mb-2 text-[11.5px] text-warning-text">
-              {t('riskRegister.drawer.financialNoRate')}
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            {field(t('riskRegister.drawer.financialFields.sle', { currency }), 'sle_xaf')}
-            {field(t('riskRegister.drawer.financialFields.aro'), 'aro')}
-            {field(t('riskRegister.drawer.financialFields.downtimeHours'), 'downtime_hours')}
-            {field(
-              t('riskRegister.drawer.financialFields.hourlyCost', { currency }),
-              'hourly_downtime_cost_xaf',
-            )}
-            {field(
-              t('riskRegister.drawer.financialFields.dataLoss', { currency }),
-              'data_loss_cost_xaf',
-            )}
-            {field(t('riskRegister.drawer.financialFields.fines', { currency }), 'fines_xaf')}
-            {field(
-              t('riskRegister.drawer.financialFields.otherCost', { currency }),
-              'other_direct_cost_xaf',
-            )}
-          </div>
-          <div className="text-xs font-medium text-ink-muted mb-2">
-            {t('riskRegister.drawer.financialFields.remediation')}
-          </div>
-          <div className="grid grid-cols-2 gap-3 mb-3 items-end">
-            {field(
-              t('riskRegister.drawer.financialFields.remediationCost', { currency }),
-              'remediation_cost_xaf',
-            )}
-            <label className="block">
-              <span className="flex items-center justify-between text-xs font-medium text-ink-muted">
-                {t('riskRegister.drawer.financialFields.effectiveness')}
-                <span className="mono text-ink">{Math.round(eff * 100)}%</span>
-              </span>
-              <input
-                value={eff}
-                onChange={(e) => setEffEdit(Number(e.target.value))}
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                className="mt-3 w-full accent-(--accent)"
-              />
-            </label>
-          </div>
-          {invalid && (
-            <p role="alert" className="m-0 mb-2 text-[12px] text-danger-text">
-              {t('riskRegister.drawer.financialInvalid')}
-            </p>
-          )}
-          <button
-            disabled={busy}
-            onClick={save}
-            className="w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
-            style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-          >
-            <Calculator size={16} /> {t('riskRegister.drawer.financialFields.recalculate')}
-          </button>
-          <div className="text-[11px] text-ink-muted mt-2">
-            {t('riskRegister.drawer.financialPrecedence')}
-          </div>
-        </div>
+        <>
+          <MoreToggle
+            controls={formId}
+            open={editing}
+            onToggle={() => setEditing((o) => !o)}
+            label={t('riskRegister.drawer.financialEdit')}
+          />
+          <Collapse id={formId} open={editing} className="pt-2">
+            <div
+              className="rounded-[12px] p-3.5"
+              style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
+            >
+              <div className="text-xs font-medium text-ink-muted mb-2">
+                {t('riskRegister.drawer.financialFields.losses')}
+              </div>
+              {!rate && !finQ.isLoading && (
+                <p className="m-0 mb-2 text-[11.5px] text-warning-text">
+                  {t('riskRegister.drawer.financialNoRate')}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                {field(t('riskRegister.drawer.financialFields.sle', { currency }), 'sle_xaf')}
+                {field(t('riskRegister.drawer.financialFields.aro'), 'aro')}
+                {field(t('riskRegister.drawer.financialFields.downtimeHours'), 'downtime_hours')}
+                {field(
+                  t('riskRegister.drawer.financialFields.hourlyCost', { currency }),
+                  'hourly_downtime_cost_xaf',
+                )}
+                {field(
+                  t('riskRegister.drawer.financialFields.dataLoss', { currency }),
+                  'data_loss_cost_xaf',
+                )}
+                {field(t('riskRegister.drawer.financialFields.fines', { currency }), 'fines_xaf')}
+                {field(
+                  t('riskRegister.drawer.financialFields.otherCost', { currency }),
+                  'other_direct_cost_xaf',
+                )}
+              </div>
+              <div className="text-xs font-medium text-ink-muted mb-2">
+                {t('riskRegister.drawer.financialFields.remediation')}
+              </div>
+              <div className="grid grid-cols-2 gap-3 mb-3 items-end">
+                {field(
+                  t('riskRegister.drawer.financialFields.remediationCost', { currency }),
+                  'remediation_cost_xaf',
+                )}
+                <label className="block">
+                  <span className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                    {t('riskRegister.drawer.financialFields.effectiveness')}
+                    <span className="mono text-ink">{Math.round(eff * 100)}%</span>
+                  </span>
+                  <input
+                    value={eff}
+                    onChange={(e) => setEffEdit(Number(e.target.value))}
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    className="mt-3 w-full accent-(--accent)"
+                  />
+                </label>
+              </div>
+              {invalid && (
+                <p role="alert" className="m-0 mb-2 text-[12px] text-danger-text">
+                  {t('riskRegister.drawer.financialInvalid')}
+                </p>
+              )}
+              <button
+                disabled={busy}
+                onClick={save}
+                className="w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
+                style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
+              >
+                <Calculator size={16} /> {t('riskRegister.drawer.financialFields.recalculate')}
+              </button>
+              <div className="text-[11px] text-ink-muted mt-2">
+                {t('riskRegister.drawer.financialPrecedence')}
+              </div>
+            </div>
+          </Collapse>
+        </>
       )}
       {methodology && <MethodologyModal m={methodology} onClose={() => setMethodology(null)} />}
     </div>

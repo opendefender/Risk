@@ -3,7 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-// Package report renders official, print-ready compliance documents (PDF) from
+// Package report renders print-ready compliance documents (PDF) from
 // already-assembled data. It is intentionally pure: it never touches a database
 // or the HTTP layer, so it can be unit-tested in isolation and reused by any
 // caller. Tenant-scoped data access lives in the application layer, which builds
@@ -44,8 +44,8 @@ const (
 	StatusNotApplicable  ControlStatus = "not_applicable"
 )
 
-// ComplianceReportData is the fully-assembled, render-ready input for an
-// official compliance report.
+// ComplianceReportData is the fully-assembled, render-ready input for a
+// compliance self-assessment report.
 type ComplianceReportData struct {
 	Locale Locale
 
@@ -65,6 +65,9 @@ type ComplianceReportData struct {
 	NotImplemented  int
 	NotApplicable   int
 	PercentComplete float64
+	// ImplementedWithEvidence is the part of Implemented with at least one valid
+	// evidence. Evidence on a control that is not implemented does not count.
+	ImplementedWithEvidence int
 
 	// Detailed controls, ordered by reference code
 	Controls []ReportControlRow

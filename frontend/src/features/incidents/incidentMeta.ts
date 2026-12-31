@@ -5,7 +5,8 @@
 // the detail drawer and the War Room all render the same badges.
 
 import type { UseI18nReturn } from '../../hooks/useI18n';
-import type { Incident, IncidentSeverity, IncidentStatus } from './incidentService';
+import { apiErrorCodeSync, apiErrorMessage } from '../../lib/apiError';
+import type { Incident, IncidentSeverity, IncidentStatus, PostMortemView } from './incidentService';
 
 export const SEV: Record<IncidentSeverity, { color: string; fr: string; en: string }> = {
   critical: { color: 'var(--critical)', fr: 'Critique', en: 'Critical' },
@@ -102,8 +103,45 @@ export function timelineMessage(message: string, t: Translate): string {
       name,
     });
   }
+  // Written by the severity downgrade (#1964); the text after the colon is what
+  // the person typed.
+  const down =
+    /^Severity downgrade (requested|approved|refused|withdrawn) from (\w+) to (\w+)(?:: ([\s\S]*))?$/.exec(
+      message,
+    );
+  if (down) {
+    const [, step, from, to, text] = down;
+    return (
+      t(`incidents.timeline.downgrade.${step}`, {
+        from: t(`incidents.severity.${from}`, from),
+        to: t(`incidents.severity.${to}`, to),
+      }) + (text ? ` (${text})` : '')
+    );
+  }
+  if (/^Severity downgrade to \w+ cancelled/.test(message)) {
+    return t('incidents.timeline.downgrade.cancelled', message);
+  }
   return message;
 }
+
+const REFUSAL_CODES = [
+  'incident_downgrade_needs_approval',
+  'incident_downgrade_self_approval',
+  'incident_downgrade_pending',
+  'incident_post_mortem_required',
+  'incident_changed',
+];
+
+/** Why the server refused, in the interface language when it is a known rule. */
+export function incidentErrorMessage(err: unknown, t: Translate): string {
+  const code = apiErrorCodeSync(err);
+  return REFUSAL_CODES.includes(code)
+    ? t(`incidents.refusal.${code}`, apiErrorMessage(err))
+    : apiErrorMessage(err);
+}
+
+/** 4 for critical down to 1 for low. */
+export const severityRank = (s: IncidentSeverity) => SEVERITIES.length - SEVERITIES.indexOf(s);
 
 export const sevMeta = (s: IncidentSeverity) => SEV[s] ?? SEV.medium;
 export const statusMeta = (s: IncidentStatus) => STATUS[s] ?? STATUS.open;
@@ -136,4 +174,23 @@ export function postMortemFieldLabel(key: string, lang: string): string {
   const label = POST_MORTEM_FIELD_LABEL[key];
   if (!label) return key;
   return lang === 'fr' ? label.fr : label.en;
+}
+
+/**
+ * Why the incident cannot be closed yet, in the interface language, or null
+ * when the review does not stand in the way. Built from the view's facts: the
+ * server's own `blocks_closure` sentence is English and names raw field keys
+ * (#1962).
+ */
+export function closureBlockMessage(
+  view: PostMortemView,
+  t: Translate,
+  lang: string,
+): string | null {
+  if (!view.required || view.post_mortem.status === 'published') return null;
+  const missing = view.missing ?? [];
+  if (missing.length === 0) return t('incidents.closureBlock.unpublished');
+  return t('incidents.closureBlock.incomplete', {
+    fields: missing.map((m) => postMortemFieldLabel(m, lang)).join(' · '),
+  });
 }

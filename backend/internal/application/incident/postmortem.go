@@ -95,8 +95,8 @@ type PostMortemView struct {
 	PostMortem *domain.IncidentPostMortem `json:"post_mortem"`
 	// Missing is the checklist a reviewer works through. Empty means publishable.
 	Missing []string `json:"missing"`
-	// Required says whether this incident's severity makes the review mandatory
-	// before closing.
+	// Required says whether the highest severity this incident reached makes the
+	// review mandatory before closing (#1964).
 	Required bool `json:"required"`
 	// BlocksClosure is the sentence the incident screen shows when the review is
 	// the reason the close button is disabled.
@@ -417,13 +417,17 @@ func (s *PostMortemService) view(pm *domain.IncidentPostMortem, inc *domain.Inci
 	v := &PostMortemView{
 		PostMortem: pm,
 		Missing:    pm.MissingForPublication(),
-		Required:   domain.RequiresPostMortem(inc.Severity),
+		Required:   domain.RequiresPostMortem(inc.HighestSeverity()),
 	}
 	if v.Required && pm.Status != domain.PostMortemPublished {
-		v.BlocksClosure = "This incident is CRITICAL, so it cannot be closed until its post-mortem is published. " +
+		state := "is CRITICAL"
+		if !domain.RequiresPostMortem(inc.Severity) {
+			state = "has been CRITICAL"
+		}
+		v.BlocksClosure = "This incident " + state + ", so it cannot be closed until its post-mortem is published. " +
 			"Remaining: " + strings.Join(v.Missing, ", ")
 		if len(v.Missing) == 0 {
-			v.BlocksClosure = "This incident is CRITICAL. The post-mortem is complete — publish it to allow closure."
+			v.BlocksClosure = "This incident " + state + ". The post-mortem is complete — publish it to allow closure."
 		}
 	}
 	return v

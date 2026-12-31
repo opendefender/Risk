@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { SmartRiskRadar } from '../components/SmartRiskRadar';
+import { SmartRiskFactors, SmartRiskHeadline } from '../components/SmartRiskRadar';
 import { FACTOR_KEYS, type SmartRiskScore } from '../smartScoreService';
 import { useUIStore } from '../../../store/uiStore';
 
@@ -31,7 +31,12 @@ const score = (over: Partial<SmartRiskScore> = {}): SmartRiskScore => ({
 describe('SmartRiskRadar (ADR 0019)', () => {
   it('says the financial factor is not measured instead of drawing it at 0 %', () => {
     useUIStore.setState({ lang: 'fr' });
-    render(<SmartRiskRadar data={score()} lang="fr" />);
+    render(
+      <>
+        <SmartRiskHeadline data={score()} lang="fr" />
+        <SmartRiskFactors data={score()} lang="fr" />
+      </>,
+    );
     const row = screen.getByTestId('smart-unmeasured-financial_value');
     expect(row).toHaveTextContent('Valeur financière');
     expect(row).toHaveTextContent('Non mesuré');
@@ -41,7 +46,7 @@ describe('SmartRiskRadar (ADR 0019)', () => {
   it('gives the score of the previous method beside the new one', () => {
     useUIStore.setState({ lang: 'fr' });
     render(
-      <SmartRiskRadar
+      <SmartRiskHeadline
         data={score({ previous: { score: 75, criticality: 'critical' } })}
         lang="fr"
       />,

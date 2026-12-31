@@ -261,7 +261,7 @@ describe('members — roster', () => {
     ).toBeInTheDocument();
     // Revocation is final, so the reversible option is offered as a real button.
     expect(
-      screen.getByText(/désactiver — réversible|deactivate — reversible/i),
+      screen.getByText(/désactiver \(réversible\)|deactivate \(reversible\)/i),
     ).toBeInTheDocument();
 
     // Confirming is what finally calls the API.

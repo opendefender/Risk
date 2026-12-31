@@ -79,20 +79,20 @@ type Tab = 'rules' | 'sla' | 'history' | 'channels';
 // to infer from its contents is a tab people click once.
 const TAB_PURPOSE: Record<Tab, { fr: string; en: string }> = {
   rules: {
-    fr: 'Une règle dit : quand ceci arrive, si ces conditions sont réunies, alors faire cela.',
-    en: 'A rule says: when this happens, if these conditions hold, then do that.',
+    fr: 'Une règle lance des actions quand un événement survient et que ses conditions sont réunies.',
+    en: 'A rule runs actions when an event happens and its conditions are met.',
   },
   sla: {
     fr: 'Le compte à rebours de chaque remédiation en cours, et ce qui se passe quand il expire.',
     en: 'The countdown on every remediation in flight, and what happens when it runs out.',
   },
   history: {
-    fr: 'Chaque déclenchement passé : ce qui est entré, ce qui en est sorti, et qui en répond.',
-    en: 'Every past firing: what went in, what came out, and who is answerable for it.',
+    fr: 'L’historique des exécutions, avec leur déclencheur, leur résultat et la personne responsable.',
+    en: 'Past runs, with their trigger, their outcome and the person responsible.',
   },
   channels: {
-    fr: 'Où partent les alertes. Testez chaque canal séparément pour savoir lequel est muet.',
-    en: 'Where alerts go. Test each channel on its own to find out which one is silent.',
+    fr: 'Où partent les alertes. Testez chaque canal séparément pour savoir lequel ne fonctionne pas.',
+    en: 'Where alerts go. Test each channel on its own to find out which one is not working.',
   },
 };
 
@@ -234,8 +234,8 @@ function RulesView({
           icon={Workflow}
           title={tr('Aucune règle pour l’instant', 'No rules yet')}
           description={tr(
-            'Une règle enchaîne des actions — ouvrir un risque, alerter, démarrer un SLA — dès qu’un événement survient. Partez d’un modèle prêt à l’emploi, testez-le sur vos vraies données, puis activez-le.',
-            'A rule chains actions — open a risk, alert, start an SLA — the moment an event happens. Start from a ready-made template, test it on your real data, then switch it on.',
+            'Une règle enchaîne des actions (ouvrir un risque, alerter, démarrer un SLA) dès qu’un événement survient. Partez d’un modèle, testez-le sur vos vraies données, puis activez-le.',
+            'A rule chains actions (open a risk, alert, start an SLA) the moment an event happens. Start from a template, test it on your real data, then switch it on.',
           )}
           primaryAction={
             canWrite ? (
@@ -265,7 +265,13 @@ function RulesView({
       setSuspending(null);
       toast.success(tr('Règle suspendue', 'Rule suspended'));
     } catch (err) {
-      toast.error(planCapErrorMessage(err, lang) ?? tr('Échec', 'Failed'));
+      toast.error(
+        planCapErrorMessage(err, lang) ??
+          tr(
+            'La règle n’a pas pu être suspendue. Réessayez.',
+            'The rule could not be suspended. Try again.',
+          ),
+      );
     }
   };
 
@@ -278,7 +284,13 @@ function RulesView({
         toast.success(tr('Règle activée', 'Rule enabled'));
       }
     } catch (err) {
-      toast.error(planCapErrorMessage(err, lang) ?? tr('Échec', 'Failed'));
+      toast.error(
+        planCapErrorMessage(err, lang) ??
+          tr(
+            'La règle n’a pas pu être activée. Réessayez.',
+            'The rule could not be enabled. Try again.',
+          ),
+      );
     }
   };
 
@@ -296,7 +308,12 @@ function RulesView({
       await deleteRule.mutateAsync(r.id);
       toast.success(tr('Supprimée', 'Deleted'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'La règle n’a pas pu être supprimée. Réessayez.',
+          'The rule could not be deleted. Try again.',
+        ),
+      );
     }
   };
 
@@ -346,7 +363,7 @@ function RulesView({
               className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium"
               style={{ color: 'var(--accent-500)' }}
             >
-              <LayoutTemplate size={13} /> {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
+              <LayoutTemplate size={13} /> {tr('Modèles', 'Templates')}
             </button>
           )}
         </div>
@@ -516,13 +533,18 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
       await adoptTemplate.mutateAsync({ key });
       toast.success(
         tr(
-          `« ${name} » ajoutée — suspendue. Testez-la, puis activez-la.`,
-          `"${name}" added — suspended. Test it, then switch it on.`,
+          `« ${name} » ajoutée. Elle est suspendue : testez-la, puis activez-la.`,
+          `"${name}" added. It is suspended: test it, then switch it on.`,
         ),
       );
       onClose();
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'Le modèle n’a pas pu être ajouté. Réessayez.',
+          'The template could not be added. Try again.',
+        ),
+      );
     }
   };
 
@@ -531,10 +553,10 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       size="lg"
-      title={tr('Modèles prêts à l’emploi', 'Ready-made templates')}
+      title={tr('Modèles', 'Templates')}
       subtitle={tr(
-        'Ajoutées suspendues : testez-les sur vos données avant qu’elles ne se déclenchent.',
-        'Added suspended: test them against your data before they ever fire.',
+        'Ajoutées suspendues : testez-les sur vos données avant de les activer.',
+        'Added suspended: test them against your data before switching them on.',
       )}
       closeLabel={tr('Fermer', 'Close')}
     >
@@ -625,7 +647,7 @@ function SLAView() {
             title={tr('Aucun SLA en cours', 'No live SLA')}
             description={tr(
               'Les compteurs SLA démarrent quand une règle déclenche l’action « Démarrer un SLA ».',
-              'SLA countdowns start when a rule fires the “Start SLA” action.',
+              'SLA countdowns start when a rule fires the "Start SLA" action.',
             )}
           />
         ) : (
@@ -742,7 +764,7 @@ function HistoryView() {
         title={tr('Aucune exécution', 'No runs yet')}
         description={tr(
           'Chaque fois qu’une règle se déclenche, sa trace apparaît ici : ce qui l’a déclenchée, chaque étape avec sa durée, le résultat, et qui l’a lancée. Vous pourrez rejouer une exécution à l’identique.',
-          'Every time a rule fires, its trace lands here: what triggered it, each step with its duration, the outcome, and who started it. You will be able to replay a run exactly as it was.',
+          'Every time a rule fires, it is recorded here: what triggered it, each step with its duration, the outcome, and who started it. You will be able to replay a run exactly as it was.',
         )}
       />
     );
@@ -761,7 +783,12 @@ function HistoryView() {
       const exec = await replayExecution.mutateAsync(id);
       toast.success(tr(`Rejoué : ${exec.status}`, `Replayed: ${exec.status}`));
     } catch {
-      toast.error(tr('Le rejeu a échoué', 'Replay failed'));
+      toast.error(
+        tr(
+          'L’exécution n’a pas pu être rejouée. Réessayez.',
+          'The run could not be replayed. Try again.',
+        ),
+      );
     }
   };
 
@@ -911,8 +938,8 @@ const CHANNEL_ROWS: {
     icon: Bell,
     title: 'In-app',
     hint: {
-      fr: 'Toujours disponible — la cloche de l’application.',
-      en: 'Always available — the in-app bell.',
+      fr: 'La cloche de l’application, toujours disponible.',
+      en: 'The in-app bell, always available.',
     },
   },
   {
@@ -921,7 +948,7 @@ const CHANNEL_ROWS: {
     title: 'Email',
     hint: {
       fr: 'Adresse de repli quand une alerte par rôle ne trouve personne.',
-      en: 'Fallback address when a role-based alert resolves to nobody.',
+      en: 'Fallback address when an alert sent to a role reaches nobody.',
     },
   },
   {
@@ -950,8 +977,8 @@ const CHANNEL_ROWS: {
     icon: Smartphone,
     title: 'SMS',
     hint: {
-      fr: 'Passerelle HTTP générique — les noms de champs sont configurables, aucun opérateur n’est imposé.',
-      en: 'Generic HTTP gateway — field names are configurable, no operator is assumed.',
+      fr: 'Passerelle HTTP générique. Les noms de champs sont configurables et aucun opérateur n’est imposé.',
+      en: 'Generic HTTP gateway. Field names are configurable and no particular carrier is required.',
     },
   },
 ];
@@ -1082,7 +1109,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
             style={inputStyle}
             placeholder={
               cfg?.has_slack
-                ? tr('Configuré — coller pour remplacer', 'Configured — paste to replace')
+                ? tr('Configuré (coller pour remplacer)', 'Configured (paste to replace)')
                 : 'https://hooks.slack.com/services/…'
             }
             value={form.slack_url ?? ''}
@@ -1097,7 +1124,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
             style={inputStyle}
             placeholder={
               cfg?.has_teams
-                ? tr('Configuré — coller pour remplacer', 'Configured — paste to replace')
+                ? tr('Configuré (coller pour remplacer)', 'Configured (paste to replace)')
                 : 'https://outlook.office.com/webhook/…'
             }
             value={form.teams_url ?? ''}
@@ -1113,7 +1140,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               style={inputStyle}
               placeholder={
                 cfg?.has_webhook
-                  ? tr('Configuré — coller pour remplacer', 'Configured — paste to replace')
+                  ? tr('Configuré (coller pour remplacer)', 'Configured (paste to replace)')
                   : 'https://example.com/hooks/openrisk'
               }
               value={form.webhook_url ?? ''}
@@ -1139,8 +1166,8 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               placeholder={
                 cfg?.has_sms
                   ? tr(
-                      'Passerelle configurée — coller pour remplacer',
-                      'Gateway configured — paste to replace',
+                      'Passerelle configurée (coller pour remplacer)',
+                      'Gateway configured (paste to replace)',
                     )
                   : 'https://api.operator.example/sms'
               }
@@ -1204,8 +1231,8 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
     <div className="max-w-[680px] space-y-3">
       <div className="text-[12.5px] text-ink-muted">
         {tr(
-          'Les secrets sont en écriture seule : ils ne sont jamais réaffichés. « Tester » envoie un vrai message et vous rend l’erreur exacte s’il n’arrive pas.',
-          'Secrets are write-only: they are never shown again. "Test" sends a real message and hands you the exact error if it does not land.',
+          'Les secrets enregistrés ne sont jamais réaffichés. « Tester » envoie un vrai message et affiche l’erreur exacte s’il n’arrive pas.',
+          'Saved secrets are never shown again. "Test" sends a real message and shows you the exact error if it does not arrive.',
         )}
       </div>
 
@@ -1275,7 +1302,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
                 <span>
                   {res.detail}
                   {res.recipients ? ` · ${res.recipients}` : ''}
-                  {res.error ? ` — ${res.error}` : ''}
+                  {res.error ? ` · ${res.error}` : ''}
                 </span>
               </div>
             )}

@@ -256,12 +256,12 @@ describe('EvidenceDrawer provenance', () => {
   it('shows a text state instead of an empty hash for legacy and fileless records (AC6)', async () => {
     const { unmount } = renderDrawer(evidence({ integrity: 'unhashed', content_hash: '' }));
     expect(await screen.findByTestId('evidence-fingerprint')).toHaveTextContent(
-      'No fingerprint recorded (legacy file).',
+      'No fingerprint recorded (older file).',
     );
     unmount();
     renderDrawer(evidence({ integrity: 'none', content_hash: '', file_ref: '' }));
     expect(await screen.findByTestId('evidence-fingerprint')).toHaveTextContent(
-      'No file attached, nothing to fingerprint.',
+      'No file attached, so there is no fingerprint.',
     );
   });
 

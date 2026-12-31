@@ -196,6 +196,52 @@ func (h *IncidentHandler) UpdateIncidentLinks(c *fiber.Ctx) error {
 	return c.JSON(incident)
 }
 
+// RequestIncidentDowngrade asks for a lower severity
+// POST /incidents/:id/severity-downgrade (#1964)
+func (h *IncidentHandler) RequestIncidentDowngrade(c *fiber.Ctx) error {
+	tenantID, incidentID, actor, err := incidentActor(c)
+	if err != nil {
+		return writeAppError(c, err)
+	}
+	var req domain.IncidentDowngradeRequest
+	if err := c.BodyParser(&req); err != nil {
+		return writeAppError(c, domain.NewValidationError("invalid request body"))
+	}
+	incident, err := h.incidentService.RequestDowngrade(tenantID, incidentID, req, actor)
+	if err != nil {
+		return writeAppError(c, err)
+	}
+	return c.JSON(incident)
+}
+
+// DecideIncidentDowngrade approves, refuses or withdraws the pending downgrade
+// POST /incidents/:id/severity-downgrade/decision (#1964)
+func (h *IncidentHandler) DecideIncidentDowngrade(c *fiber.Ctx) error {
+	tenantID, incidentID, actor, err := incidentActor(c)
+	if err != nil {
+		return writeAppError(c, err)
+	}
+	var req domain.IncidentDowngradeDecision
+	if err := c.BodyParser(&req); err != nil {
+		return writeAppError(c, domain.NewValidationError("invalid request body"))
+	}
+	incident, err := h.incidentService.DecideDowngrade(tenantID, incidentID, req, actor)
+	if err != nil {
+		return writeAppError(c, err)
+	}
+	return c.JSON(incident)
+}
+
+// incidentActor reads the tenant, the incident and the caller of a request. The
+// caller always comes from the session: the four-eyes rule compares it.
+func incidentActor(c *fiber.Ctx) (string, uint, uuid.UUID, error) {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
+	if err != nil {
+		return "", 0, uuid.Nil, domain.NewValidationError("invalid incident id")
+	}
+	return safeGetString(c, "tenant_id"), uint(id), userID(c), nil
+}
+
 // DeleteIncident deletes an incident
 // DELETE /incidents/:incidentId
 func (h *IncidentHandler) DeleteIncident(c *fiber.Ctx) error {
@@ -208,7 +254,7 @@ func (h *IncidentHandler) DeleteIncident(c *fiber.Ctx) error {
 
 	tenantID := safeGetString(c, "tenant_id")
 
-	if err := h.incidentService.DeleteIncident(tenantID, uint(incidentID)); err != nil {
+	if err := h.incidentService.DeleteIncident(c.UserContext(), tenantID, uint(incidentID)); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "Incident not found"})
 		}

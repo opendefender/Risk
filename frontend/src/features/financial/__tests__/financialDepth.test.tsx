@@ -236,7 +236,7 @@ describe('#1111 — the risk drawer reads the organisation currency', () => {
   it('takes the amounts in the organisation currency and sends only what changed', async () => {
     state.bodies = { '/risks/r-1/financial': assessment({ display: eurDisplay }) };
     const raw = { sle_xaf: 10 * M, aro: 0.5, fines_xaf: 1 * M, ale_xaf: 5 * M };
-    renderIt(<DrawerFinancial r={{ id: 'r-1', raw } as unknown as UiRisk} />);
+    renderIt(<DrawerFinancial r={{ id: 'r-1', raw } as unknown as UiRisk} formOpen />);
 
     const sle = await screen.findByLabelText('SLE explicite (EUR)');
     await waitFor(() => expect(sle).toHaveValue(15244.9));
@@ -255,7 +255,7 @@ describe('#1111 — the risk drawer reads the organisation currency', () => {
 
   it('refuses a negative amount and sends nothing', async () => {
     state.bodies = { '/risks/r-1/financial': assessment({ display: eurDisplay }) };
-    renderIt(<DrawerFinancial r={risk} />);
+    renderIt(<DrawerFinancial r={risk} formOpen />);
 
     const sle = await screen.findByLabelText('SLE explicite (EUR)');
     await waitFor(() => expect(sle).toBeEnabled());
@@ -273,7 +273,7 @@ describe('#1111 — the risk drawer reads the organisation currency', () => {
     expect(await screen.findByTestId('fin-drawer-band-locked')).toHaveTextContent(
       'ALE = SLE × ARO',
     );
-    expect(screen.getByRole('button', { name: 'Débloquer avec le plan Pro' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Passer au plan Pro' })).toBeInTheDocument();
     expect(screen.queryByTestId('fin-drawer-band')).not.toBeInTheDocument();
     expect(norm(screen.getByTestId('fin-drawer-ale').textContent)).toBe('7 622 €');
   });

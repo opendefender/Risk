@@ -209,7 +209,7 @@ describe('VendorQuestionnairePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Soumettre' }));
 
-    expect(await screen.findByText('Merci — vos réponses ont été transmises')).toBeInTheDocument();
+    expect(await screen.findByText('Merci, vos réponses ont été transmises')).toBeInTheDocument();
     expect(svc.saveAnswers).toHaveBeenCalledTimes(1);
     expect(svc.submit).toHaveBeenCalledWith(TOKEN);
     expect(svc.saveAnswers.mock.invocationCallOrder[0]).toBeLessThan(

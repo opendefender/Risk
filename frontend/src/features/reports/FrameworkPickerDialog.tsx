@@ -47,8 +47,8 @@ export function FrameworkPickerDialog({ frameworks, busy, onClose, onPick }: Pro
             icon={ClipboardCheck}
             title={tr('Aucun référentiel', 'No frameworks yet')}
             description={tr(
-              'Un rapport de conformité porte sur un référentiel. Importez-en un pour pouvoir en générer.',
-              'A compliance report covers a framework. Import one to be able to generate a report.',
+              "Un rapport d'auto-évaluation porte sur un référentiel. Importez-en un pour pouvoir en générer.",
+              'A self-assessment report covers a framework. Import one to be able to generate a report.',
             )}
             className="py-8"
           />

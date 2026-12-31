@@ -311,7 +311,13 @@ function IntegrationForm({
       setCreds({});
       onDone();
     } catch (e) {
-      toast.error(apiErrorMessage(e) || tr('Échec de l’enregistrement', 'Save failed'));
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'L’intégration n’a pas pu être enregistrée. Réessayez.',
+            'The integration could not be saved. Try again.',
+          ),
+      );
     }
   };
 
@@ -320,11 +326,19 @@ function IntegrationForm({
     try {
       const res = await pull.mutateAsync(existing.id);
       toast.success(
-        tr(`Pull terminé — ${res.received} findings`, `Pull complete — ${res.received} findings`),
+        tr(
+          `Récupération terminée : ${res.received} constats`,
+          `Retrieval complete: ${res.received} findings`,
+        ),
       );
     } catch (e) {
-      const msg = e instanceof Error ? e.message : tr('Échec du pull', 'Pull failed');
-      toast.error(msg);
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'Les constats n’ont pas pu être récupérés. Réessayez.',
+            'The findings could not be retrieved. Try again.',
+          ),
+      );
     }
   };
 
@@ -345,7 +359,12 @@ function IntegrationForm({
       toast.success(tr('Supprimée', 'Deleted'));
       onDone();
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'L’intégration n’a pas pu être supprimée. Réessayez.',
+          'The integration could not be deleted. Try again.',
+        ),
+      );
     }
   };
 
@@ -368,8 +387,8 @@ function IntegrationForm({
             />
             <span>
               {tr(
-                'Ce connecteur ne fait pas de live-pull REST (protocole non-REST ou SDK). Utilisez le webhook ou l’import.',
-                'This connector has no REST live-pull (non-REST protocol or SDK). Use the webhook or import.',
+                'OpenDefender Risk ne peut pas interroger ce scanner par API REST. Utilisez le webhook ou l’import.',
+                'OpenDefender Risk cannot query this scanner through a REST API. Use the webhook or the import.',
               )}
             </span>
           </div>
@@ -427,8 +446,8 @@ function IntegrationForm({
               placeholder={
                 existing?.has_credentials
                   ? tr(
-                      '•••••• (configuré — laisser vide pour conserver)',
-                      '•••••• (configured — leave blank to keep)',
+                      '•••••• (configuré, laisser vide pour conserver)',
+                      '•••••• (configured, leave blank to keep)',
                     )
                   : ''
               }
@@ -452,14 +471,14 @@ function IntegrationForm({
 
         {meta.livePull && (
           <Row
-            label={tr('Live-pull (polling API)', 'Live-pull (API polling)')}
+            label={tr('Récupération automatique par API', 'Automatic retrieval by API')}
             sub={tr(
               'Interroge l’API du scanner périodiquement',
               'Polls the scanner API periodically',
             )}
           >
             <Toggle
-              label={tr('Live-pull (polling API)', 'Live-pull (API polling)')}
+              label={tr('Récupération automatique (API)', 'Automatic retrieval (API)')}
               on={livePull}
               onChange={setLivePull}
               disabled={!canWrite}
@@ -486,8 +505,8 @@ function IntegrationForm({
         <Row
           label={tr('Webhook entrant', 'Inbound webhook')}
           sub={tr(
-            'Le scanner pousse ses findings vers OpenDefender Risk',
-            'The scanner pushes findings to OpenDefender Risk',
+            'Le scanner envoie ses constats à OpenDefender Risk',
+            'The scanner sends its findings to OpenDefender Risk',
           )}
         >
           <Toggle
@@ -535,25 +554,31 @@ function IntegrationForm({
           {tr('Automatisation', 'Automation')}
         </div>
         <Row
-          label={tr('Créer un risque (P1/KEV)', 'Auto-create risk (P1/KEV)')}
+          label={tr(
+            'Créer un risque automatiquement (P1/KEV)',
+            'Create a risk automatically (P1/KEV)',
+          )}
           sub={tr(
-            'Une vuln critique sur un actif connu devient un risque',
-            'A critical vuln on a known asset becomes a risk',
+            'Une vulnérabilité critique sur un actif connu devient un risque',
+            'A critical vulnerability on a known asset becomes a risk',
           )}
         >
           <Toggle
-            label={tr('Créer un risque (P1/KEV)', 'Auto-create risk (P1/KEV)')}
+            label={tr('Créer un risque (P1/KEV)', 'Create a risk (P1/KEV)')}
             on={autoRisk}
             onChange={setAutoRisk}
             disabled={!canWrite}
           />
         </Row>
         <Row
-          label={tr('Ouvrir un ticket (P1/KEV)', 'Auto-open ticket (P1/KEV)')}
-          sub={tr('Nécessite un ITSM configuré', 'Requires ITSM configured')}
+          label={tr(
+            'Ouvrir un ticket automatiquement (P1/KEV)',
+            'Open a ticket automatically (P1/KEV)',
+          )}
+          sub={tr('Nécessite un outil ITSM configuré', 'Requires an ITSM tool to be set up')}
         >
           <Toggle
-            label={tr('Ouvrir un ticket (P1/KEV)', 'Auto-open ticket (P1/KEV)')}
+            label={tr('Ouvrir un ticket (P1/KEV)', 'Open a ticket (P1/KEV)')}
             on={autoTicket}
             onChange={setAutoTicket}
             disabled={!canWrite}
@@ -582,7 +607,7 @@ function IntegrationForm({
               className="h-9 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
               style={{ border: '1px solid var(--border-strong)', color: 'var(--accent-500)' }}
             >
-              <PlayCircle size={14} /> {tr('Pull maintenant', 'Pull now')}
+              <PlayCircle size={14} /> {tr('Récupérer maintenant', 'Retrieve now')}
             </button>
           )}
           <button
@@ -616,7 +641,7 @@ function checkBaseUrl(
   if (credentialsMustBeReentered(saved, next, hasSavedCredentials, enteredCredentials)) {
     return tr(
       'Ressaisissez les identifiants : ils ne sont envoyés qu’à l’hôte pour lequel ils ont été saisis.',
-      'Re-enter the credentials: they are only sent to the host they were entered for.',
+      'Enter the credentials again: they are only sent to the host they were entered for.',
     );
   }
   return '';
@@ -671,7 +696,13 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
       toast.success(tr('Ticketing enregistré', 'Ticketing saved'));
       setCreds({});
     } catch (e) {
-      toast.error(apiErrorMessage(e) || tr('Échec de l’enregistrement', 'Save failed'));
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'Les réglages des tickets n’ont pas pu être enregistrés. Réessayez.',
+            'The ticketing settings could not be saved. Try again.',
+          ),
+      );
     }
   };
 

@@ -46,7 +46,7 @@ export function AiEvidenceAnalysis({ evidenceId }: { evidenceId: string }) {
         {analyze.isPending
           ? tr('Analyse…', 'Analysing…')
           : res
-            ? tr('Ré-analyser (IA)', 'Re-analyse (AI)')
+            ? tr('Réanalyser (IA)', 'Reanalyse (AI)')
             : tr('Analyser (IA)', 'Analyse (AI)')}
       </button>
 
