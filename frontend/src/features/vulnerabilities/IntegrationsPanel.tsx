@@ -313,7 +313,10 @@ function IntegrationForm({
     } catch (e) {
       toast.error(
         apiErrorMessage(e) ||
-          tr('L’intégration n’a pas pu être enregistrée', 'The integration could not be saved'),
+          tr(
+            'L’intégration n’a pas pu être enregistrée. Réessayez.',
+            'The integration could not be saved. Try again.',
+          ),
       );
     }
   };
@@ -357,7 +360,10 @@ function IntegrationForm({
       onDone();
     } catch {
       toast.error(
-        tr('L’intégration n’a pas pu être supprimée', 'The integration could not be deleted'),
+        tr(
+          'L’intégration n’a pas pu être supprimée. Réessayez.',
+          'The integration could not be deleted. Try again.',
+        ),
       );
     }
   };
@@ -548,7 +554,10 @@ function IntegrationForm({
           {tr('Automatisation', 'Automation')}
         </div>
         <Row
-          label={tr('Créer un risque (P1/KEV)', 'Create a risk automatically (P1/KEV)')}
+          label={tr(
+            'Créer un risque automatiquement (P1/KEV)',
+            'Create a risk automatically (P1/KEV)',
+          )}
           sub={tr(
             'Une vulnérabilité critique sur un actif connu devient un risque',
             'A critical vulnerability on a known asset becomes a risk',
@@ -562,7 +571,10 @@ function IntegrationForm({
           />
         </Row>
         <Row
-          label={tr('Ouvrir un ticket (P1/KEV)', 'Open a ticket automatically (P1/KEV)')}
+          label={tr(
+            'Ouvrir un ticket automatiquement (P1/KEV)',
+            'Open a ticket automatically (P1/KEV)',
+          )}
           sub={tr('Nécessite un outil ITSM configuré', 'Requires an ITSM tool to be set up')}
         >
           <Toggle
@@ -687,8 +699,8 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
       toast.error(
         apiErrorMessage(e) ||
           tr(
-            'Le ticketing n’a pas pu être enregistré',
-            'The ticketing settings could not be saved',
+            'Les réglages des tickets n’ont pas pu être enregistrés. Réessayez.',
+            'The ticketing settings could not be saved. Try again.',
           ),
       );
     }

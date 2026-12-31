@@ -212,7 +212,10 @@ function ReportCard({
         <span>
           Risques <span className="text-fg-primary font-medium">{report.risks_total}</span>
           {report.risks_critical > 0 && (
-            <span className="text-danger-text"> ({report.risks_critical} critiques)</span>
+            <span className="text-danger-text">
+              {' '}
+              ({report.risks_critical} critique{report.risks_critical > 1 ? 's' : ''})
+            </span>
           )}
         </span>
       </div>
@@ -373,7 +376,9 @@ function ReportDetail({
             label="Risques actifs"
             value={`${report.risks_total}`}
             sub={
-              report.risks_critical > 0 ? `${report.risks_critical} critiques` : 'aucun critique'
+              report.risks_critical > 0
+                ? `${report.risks_critical} critique${report.risks_critical > 1 ? 's' : ''}`
+                : 'aucun critique'
             }
             danger={report.risks_critical > 0}
           />

@@ -419,8 +419,8 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'root_cause',
               tr('Cause racine', 'Root cause'),
               tr(
-                'Pourquoi c’est arrivé, et non ce qui est arrivé. Remontez jusqu’à la décision en cause, ou à celle que personne n’a prise.',
-                'Why it happened, rather than what happened. Go back to the decision behind it, or the one nobody made.',
+                'Expliquez pourquoi c’est arrivé. Remontez jusqu’à la décision en cause, ou à celle que personne n’a prise.',
+                'Explain why it happened. Go back to the decision behind it, or the one nobody made.',
               ),
             )}
             {text(

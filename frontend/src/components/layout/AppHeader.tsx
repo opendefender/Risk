@@ -358,7 +358,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'INITIALIZING':
         m = {
           color: 'var(--medium)',
-          label: ['Reconnexion des mises à jour…', 'Reconnecting live updates…'],
+          label: ['Reconnexion au direct…', 'Reconnecting live updates…'],
           pulse: false,
         };
         liveState = 'live-reconnecting';

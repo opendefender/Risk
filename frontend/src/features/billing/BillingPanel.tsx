@@ -143,7 +143,7 @@ export function BillingPanel() {
       toast.error(
         plan === 'free' && status === 400
           ? 'Aucun abonnement à résilier.'
-          : 'Votre demande sur le plan n’a pas abouti. Réessayez plus tard.',
+          : 'Le changement de plan n’a pas abouti. Réessayez plus tard.',
       );
     } finally {
       setBusyPlan(null);

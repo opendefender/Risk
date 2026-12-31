@@ -265,7 +265,13 @@ function RulesView({
       setSuspending(null);
       toast.success(tr('Règle suspendue', 'Rule suspended'));
     } catch (err) {
-      toast.error(planCapErrorMessage(err, lang) ?? tr('Échec', 'Failed'));
+      toast.error(
+        planCapErrorMessage(err, lang) ??
+          tr(
+            'La règle n’a pas pu être suspendue. Réessayez.',
+            'The rule could not be suspended. Try again.',
+          ),
+      );
     }
   };
 
@@ -278,7 +284,13 @@ function RulesView({
         toast.success(tr('Règle activée', 'Rule enabled'));
       }
     } catch (err) {
-      toast.error(planCapErrorMessage(err, lang) ?? tr('Échec', 'Failed'));
+      toast.error(
+        planCapErrorMessage(err, lang) ??
+          tr(
+            'La règle n’a pas pu être activée. Réessayez.',
+            'The rule could not be switched on. Try again.',
+          ),
+      );
     }
   };
 
@@ -296,7 +308,12 @@ function RulesView({
       await deleteRule.mutateAsync(r.id);
       toast.success(tr('Supprimée', 'Deleted'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'La règle n’a pas pu être supprimée. Réessayez.',
+          'The rule could not be deleted. Try again.',
+        ),
+      );
     }
   };
 
@@ -522,7 +539,12 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
       );
       onClose();
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'Le modèle n’a pas pu être ajouté. Réessayez.',
+          'The template could not be added. Try again.',
+        ),
+      );
     }
   };
 

@@ -161,6 +161,7 @@ export interface AuthCopy {
 
   // Register
   registerTitle: string;
+  registerDone: string;
   registerSubtitle: string;
   fullName: string;
   haveAccount: string;
@@ -299,6 +300,7 @@ const fr: AuthCopy = {
   signInResetRequiredAction: 'Réinitialiser mon mot de passe',
 
   registerTitle: 'Créer votre espace',
+  registerDone: 'Votre espace est créé.',
   registerSubtitle: 'Votre adresse e-mail servira à vous connecter.',
   fullName: 'Nom complet',
   haveAccount: 'Vous avez déjà un compte ?',
@@ -451,6 +453,7 @@ const en: AuthCopy = {
   signInResetRequiredAction: 'Reset my password',
 
   registerTitle: 'Create your workspace',
+  registerDone: 'Your workspace is ready.',
   registerSubtitle: 'You will sign in with your email address.',
   fullName: 'Full name',
   haveAccount: 'Already have an account?',

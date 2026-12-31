@@ -820,7 +820,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
                 apiMessage(
                   err,
                   tr(
-                    'L’invitation n’a pas pu être révoquée, le lien peut encore fonctionner. Réessayez.',
+                    'L’invitation n’a pas pu être révoquée : le lien peut encore fonctionner. Réessayez.',
                     'The invitation could not be revoked, so the link may still work. Try again.',
                   ),
                 ),

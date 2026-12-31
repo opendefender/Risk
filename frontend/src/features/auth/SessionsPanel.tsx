@@ -38,7 +38,7 @@ const copyFor = (lang: LocaleCode) =>
           'Could not load your sessions. Refresh the page, or contact an administrator if it persists.',
         revoked: 'Device signed out.',
         revokedMany: (n: number) => `${n} device${n === 1 ? '' : 's'} signed out.`,
-        revokeFailed: 'Could not sign out. The session may still be active. Try again in a moment.',
+        revokeFailed: 'Could not sign out. Sessions may still be active. Try again in a moment.',
         confirmTitle: 'Sign this device out?',
         confirmBody:
           'That device will have to sign in again. Anything it was doing is interrupted immediately.',
@@ -67,7 +67,7 @@ const copyFor = (lang: LocaleCode) =>
         revokedMany: (n: number) =>
           `${n} appareil${n === 1 ? '' : 's'} déconnecté${n === 1 ? '' : 's'}.`,
         revokeFailed:
-          'La déconnexion a échoué. La session est peut-être encore active. Réessayez dans un instant.',
+          'La déconnexion a échoué. Des sessions sont peut-être encore actives. Réessayez dans un instant.',
         confirmTitle: 'Déconnecter cet appareil ?',
         confirmBody:
           'Cet appareil devra se reconnecter. Tout travail en cours y est interrompu immédiatement.',

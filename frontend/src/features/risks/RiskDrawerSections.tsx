@@ -1068,8 +1068,8 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           </button>
           <div className="text-[11px] text-ink-muted mt-2">
             {tr(
-              'Le SLE saisi est prioritaire ; sinon il additionne interruptions + amendes + perte de données + autres coûts directs ; sinon la référence par criticité s’applique.',
-              'An SLE you enter comes first; otherwise it adds up downtime + fines + data loss + other direct costs; otherwise the reference value for the criticality applies.',
+              'Le SLE saisi est prioritaire. Sans saisie, il est la somme des interruptions, des amendes, des pertes de données et des autres coûts directs. Sans aucun montant, la valeur de référence de la criticité s’applique.',
+              'An SLE you enter comes first. Without one, it is the sum of downtime, fines, data loss and other direct costs. With no amounts at all, the reference value for the criticality applies.',
             )}
           </div>
         </div>

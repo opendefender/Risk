@@ -155,8 +155,8 @@ export function ScoreStep() {
           data-testid="score-no-target"
         >
           {tr(
-            'Vous n’avez encore ajouté aucun risque : cette évaluation ne sera rattachée à aucun. Vous pourrez évaluer vos risques depuis le registre.',
-            'You have not added a risk yet, so this score will not be attached to one. You can score your risks from the register.',
+            'Vous n’avez retenu aucun des risques proposés : cette évaluation ne sera rattachée à aucun. Vous pourrez évaluer vos risques depuis le registre.',
+            'You did not pick any of the suggested risks, so this score will not be attached to one. You can score your risks from the register.',
           )}
         </div>
       )}

@@ -762,7 +762,7 @@
       "answerChoice": "Choice",
       "answerText": "Free text",
       "weight": "Weight (0–10)",
-      "weightHelp": "How much this question counts in the vendor score. A free text answer never scores.",
+      "weightHelp": "How much this question counts in the vendor score. A free-text answer never scores.",
       "required": "Required",
       "naAllowed": "Allow \"not applicable\"",
       "controlRef": "Control reference (optional)",
@@ -997,7 +997,7 @@
       "points": "Points",
       "contribution": "Contribution",
       "excluded": "Not applicable: left out of the score.",
-      "notScored": "Free text answer: not scored."
+      "notScored": "Free-text answer: not scored."
     },
     "board": {
       "summary": {
@@ -1225,7 +1225,7 @@
       },
       "error": {
         "heading": "Your posture could not be computed",
-        "body": "Nothing was calculated or saved.",
+        "body": "The risks you already saved are kept.",
         "action": "Try again"
       },
       "invite": {
@@ -1342,8 +1342,8 @@
       "note": "The template holds the common risks for your sector, to keep, edit or delete. Excel exports using \";\" and a decimal comma are accepted. Files on the old 1–5 scale are refused: convert them (probability 3/5 → 0.6, impact 4/5 → 8).",
       "open": "Open the register",
       "created": "{count} risk(s) imported",
-      "emptyFile": "The file contained no risks.",
-      "forbidden": "You are not allowed to create risks.",
+      "emptyFile": "The file contained no risks. Nothing was imported.",
+      "forbidden": "You are not allowed to create risks. Nothing was imported.",
       "limitTitle": "Nothing was imported: this file exceeds your plan’s risk limit.",
       "limitDetail": "The file has {requested} risk(s); your plan allows {remaining} more."
     },
@@ -1357,8 +1357,8 @@
       "note": "Excel exports using \";\" are accepted. Typed attributes are filled in afterwards in the inventory. Once imported, the risk file can name these assets in its assets column.",
       "open": "Open the inventory",
       "created": "{count} asset(s) imported",
-      "emptyFile": "The file contained no assets.",
-      "forbidden": "You are not allowed to add assets.",
+      "emptyFile": "The file contained no assets. Nothing was imported.",
+      "forbidden": "You are not allowed to add assets. Nothing was imported.",
       "limitTitle": "Nothing was imported: this file exceeds your plan’s asset limit.",
       "limitDetail": "The file has {requested} asset(s); your plan allows {remaining} more."
     }
@@ -1971,7 +1971,7 @@
     "exportSvg": "Export as SVG",
     "exportPng": "Export as PNG",
     "exported": "{format} export downloaded.",
-    "exportFailed": "The topology could not be exported.",
+    "exportFailed": "The topology could not be exported. Try another format.",
     "search": "Search an asset…",
     "searchLabel": "Search and centre on an asset",
     "noMatch": "No asset matches.",
@@ -2678,7 +2678,7 @@
       "status": "Status",
       "owner": "Owner",
       "ale": "ALE",
-      "aleUnsortable": "This column cannot be sorted: the ALE is calculated after the page loads.",
+      "aleUnsortable": "This column cannot be sorted: the ALE is only calculated for the rows shown.",
       "trend": "Trend",
       "review": "Review",
       "phase": "Phase",
@@ -2879,9 +2879,9 @@
     "scheduled": "Deletion scheduled. You have 30 days to cancel it.",
     "mfaBad": "Invalid or missing MFA code.",
     "nameBad": "The name does not match the organization.",
-    "failed": "Could not delete.",
+    "failed": "The deletion could not be requested. Try again.",
     "cancelled": "Deletion cancelled.",
-    "cancelFailed": "Could not cancel.",
+    "cancelFailed": "The deletion could not be cancelled. Try again.",
     "pendingTitle": "Deletion scheduled",
     "pendingBody": "{name} will be permanently deleted on {date}. A full export was made beforehand.",
     "daysLeft": {
@@ -3155,7 +3155,7 @@
       "other": "{count} frameworks imported, {controls} controls added."
     },
     "renumbered": "\"{name}\" updated: {count} control(s) renumbered, {added} added. Statuses and evidence kept. Please check: {codes}.",
-    "failed": "Import failed.",
+    "failed": "The framework could not be imported. Try again.",
     "error": "Could not load the frameworks.",
     "retry": "Retry",
     "none": "No framework available.",
@@ -3261,7 +3261,7 @@
   },
   "setup": {
     "title": "Create your administrator account",
-    "subtitle": "This install has no administrator yet. Create the first one with the single use setup token. This page closes for good once the account exists.",
+    "subtitle": "This install has no administrator yet. Create the first one with the single-use setup token. This page closes for good once the account exists.",
     "checking": "Checking whether setup is open",
     "statusError": {
       "title": "Setup status unavailable",

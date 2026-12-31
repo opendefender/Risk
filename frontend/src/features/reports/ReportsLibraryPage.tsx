@@ -88,7 +88,10 @@ export function ReportsLibraryPage() {
       );
     } catch {
       toast.error(
-        tr('Le rapport n’a pas pu être téléchargé', 'The report could not be downloaded'),
+        tr(
+          'Le rapport n’a pas pu être téléchargé. Réessayez.',
+          'The report could not be downloaded. Try again.',
+        ),
       );
     }
   }
@@ -107,9 +110,11 @@ export function ReportsLibraryPage() {
       onSuccess: () => toast.success(tr('Rapport supprimé', 'Report deleted')),
       onError: (e) =>
         toast.error(
-          e instanceof Error
-            ? e.message
-            : tr('Refusé', 'The report could not be deleted. Try again.'),
+          apiErrorMessage(e) ||
+            tr(
+              'Le rapport n’a pas pu être supprimé. Réessayez.',
+              'The report could not be deleted. Try again.',
+            ),
         ),
     });
   }

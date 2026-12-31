@@ -153,7 +153,7 @@ export function AuditDetailPage() {
             <DetailField label={tr('Périmètre', 'Scope')}>{audit.scope}</DetailField>
             <DetailField label={tr('Synthèse', 'Summary')}>{audit.summary}</DetailField>
             <DetailField label={tr('Référentiel', 'Framework')}>
-              {framework?.name ?? tr('Programme entier', 'Whole programme')}
+              {framework?.name ?? tr('Programme entier', 'Whole program')}
             </DetailField>
             <DetailField label={tr('Début planifié', 'Scheduled start')}>
               {formatDate(audit.scheduled_start, lang)}
@@ -238,7 +238,7 @@ export function AuditDetailPage() {
             { label: tr('Statut', 'Status'), value: pickLocalized(lang, status) ?? audit.status },
             {
               label: tr('Référentiel', 'Framework'),
-              value: framework?.name ?? tr('Programme entier', 'Whole programme'),
+              value: framework?.name ?? tr('Programme entier', 'Whole program'),
             },
           ]}
           confirmLabel={tr('Supprimer', 'Delete')}

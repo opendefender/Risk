@@ -340,7 +340,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
             onError: () =>
               toast.error(
                 tr(
-                  'Le jeton n’a pas pu être révoqué, il peut encore fonctionner. Réessayez.',
+                  'Le jeton n’a pas pu être révoqué : il peut encore fonctionner. Réessayez.',
                   'The token could not be revoked, so it may still work. Try again.',
                 ),
               ),

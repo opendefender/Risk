@@ -267,8 +267,8 @@ export default function TopologyView() {
       if (format === 'svg') downloadSvg(st, opts);
       else await downloadPng(st, opts);
       toast.success(t('topology.exported', { format: format.toUpperCase() }));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('topology.exportFailed'));
+    } catch {
+      toast.error(t('topology.exportFailed'));
     } finally {
       setExporting(false);
     }

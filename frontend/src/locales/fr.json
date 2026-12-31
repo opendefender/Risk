@@ -1225,7 +1225,7 @@
       },
       "error": {
         "heading": "Impossible de calculer votre posture",
-        "body": "Rien n'a été calculé ni enregistré.",
+        "body": "Les risques déjà enregistrés sont conservés.",
         "action": "Réessayer"
       },
       "invite": {
@@ -1342,8 +1342,8 @@
       "note": "Le modèle à télécharger contient les risques courants de votre secteur, à garder, modifier ou supprimer. Les exports Excel en « ; » avec virgule décimale sont acceptés. Les fichiers sur l’ancienne échelle 1–5 sont refusés : convertissez-les (probabilité 3/5 → 0,6 ; impact 4/5 → 8).",
       "open": "Voir le registre",
       "created": "{count} risque(s) importé(s)",
-      "emptyFile": "Le fichier ne contenait aucun risque.",
-      "forbidden": "Vous n’avez pas le droit de créer des risques.",
+      "emptyFile": "Le fichier ne contenait aucun risque. Rien n’a été importé.",
+      "forbidden": "Vous n’avez pas le droit de créer des risques. Rien n’a été importé.",
       "limitTitle": "Rien n’a été importé : ce fichier dépasse la limite de risques de votre plan.",
       "limitDetail": "Le fichier contient {requested} risque(s) ; votre plan en permet encore {remaining}."
     },
@@ -1357,8 +1357,8 @@
       "note": "Les exports Excel en « ; » sont acceptés. Les attributs typés se renseignent ensuite dans l’inventaire. Une fois les actifs importés, le fichier de risques peut les citer dans sa colonne assets.",
       "open": "Voir l’inventaire",
       "created": "{count} actif(s) importé(s)",
-      "emptyFile": "Le fichier ne contenait aucun actif.",
-      "forbidden": "Vous n’avez pas le droit d’ajouter des actifs.",
+      "emptyFile": "Le fichier ne contenait aucun actif. Rien n’a été importé.",
+      "forbidden": "Vous n’avez pas le droit d’ajouter des actifs. Rien n’a été importé.",
       "limitTitle": "Rien n’a été importé : ce fichier dépasse la limite d’actifs de votre plan.",
       "limitDetail": "Le fichier contient {requested} actif(s) ; votre plan en permet encore {remaining}."
     }
@@ -1971,7 +1971,7 @@
     "exportSvg": "Exporter en SVG",
     "exportPng": "Exporter en PNG",
     "exported": "Export {format} téléchargé.",
-    "exportFailed": "La topologie n'a pas pu être exportée.",
+    "exportFailed": "La topologie n'a pas pu être exportée. Essayez un autre format.",
     "search": "Rechercher un actif…",
     "searchLabel": "Rechercher et centrer sur un actif",
     "noMatch": "Aucun actif ne correspond.",
@@ -2678,7 +2678,7 @@
       "status": "Statut",
       "owner": "Responsable",
       "ale": "ALE",
-      "aleUnsortable": "Tri impossible : l’ALE est calculée après le chargement de la page.",
+      "aleUnsortable": "Tri impossible : l’ALE n’est calculée que pour les lignes affichées.",
       "trend": "Tend.",
       "review": "Revue",
       "phase": "Phase",
@@ -2879,9 +2879,9 @@
     "scheduled": "Suppression programmée. Vous avez 30 jours pour l’annuler.",
     "mfaBad": "Code MFA invalide ou manquant.",
     "nameBad": "Le nom saisi ne correspond pas à l’organisation.",
-    "failed": "Suppression impossible.",
+    "failed": "La suppression n’a pas pu être demandée. Réessayez.",
     "cancelled": "Suppression annulée.",
-    "cancelFailed": "Annulation impossible.",
+    "cancelFailed": "La suppression n’a pas pu être annulée. Réessayez.",
     "pendingTitle": "Suppression programmée",
     "pendingBody": "{name} sera définitivement supprimée le {date}. Un export complet a été généré avant la programmation.",
     "daysLeft": {
@@ -3155,7 +3155,7 @@
       "other": "{count} référentiels importés, {controls} contrôles ajoutés."
     },
     "renumbered": "« {name} » mis à jour : {count} contrôle(s) renuméroté(s), {added} ajouté(s). Statuts et preuves conservés. À vérifier : {codes}.",
-    "failed": "Échec de l’import.",
+    "failed": "Le référentiel n’a pas pu être importé. Réessayez.",
     "error": "Impossible de charger les référentiels.",
     "retry": "Réessayer",
     "none": "Aucun référentiel disponible.",
