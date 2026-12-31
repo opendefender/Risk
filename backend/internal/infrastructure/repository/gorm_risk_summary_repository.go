@@ -37,10 +37,10 @@ func involvedCondition(u uuid.UUID) (string, []any) {
 }
 
 // applyRiskSearch narrows a risk query by the register's search box. Full-text
-// search (tsvector on name+description) OR'd with a prefix-ish ILIKE. The
-// tsvector alone is lexeme-exact: typing "log" matched nothing while
-// "Log4Shell" sat in the register, which made the search box look broken. The
-// ILIKE arm only ever ADDS rows, so full-text ranking behaviour for real words
+// search (tsvector on name+description) OR'd with a substring match that ignores
+// case and accents. The tsvector alone is lexeme-exact: typing "log" matched
+// nothing while "Log4Shell" sat in the register, which made the search box look
+// broken. The substring arm only ever ADDS rows, so full-text ranking behaviour for real words
 // is unchanged. Both arms are bound parameters.
 func applyRiskSearch(db *gorm.DB, search, language string) *gorm.DB {
 	if search == "" {
@@ -49,10 +49,10 @@ func applyRiskSearch(db *gorm.DB, search, language string) *gorm.DB {
 	if language == "" {
 		language = "french"
 	}
-	like := "%" + search + "%"
+	cond, args := likeAnyFolded(db, search, "name", "title", "COALESCE(description, '')")
 	return db.Where(
-		"(to_tsvector(?, name || ' ' || COALESCE(description, '')) @@ plainto_tsquery(?, ?) OR name ILIKE ? OR title ILIKE ? OR COALESCE(description, '') ILIKE ?)",
-		language, language, search, like, like, like,
+		"(to_tsvector(?, name || ' ' || COALESCE(description, '')) @@ plainto_tsquery(?, ?) OR "+cond+")",
+		append([]any{language, language, search}, args...)...,
 	)
 }
 
