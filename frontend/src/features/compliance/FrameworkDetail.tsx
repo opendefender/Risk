@@ -137,7 +137,12 @@ export function FrameworkDetail() {
             toast.error(evidenceRequiredMsg);
             setEvidenceControl(c);
           } else {
-            toast.error(tr('Mise à jour échouée', 'Update failed'));
+            toast.error(
+              tr(
+                'Le contrôle n’a pas pu être mis à jour. Réessayez.',
+                'The control could not be updated. Try again.',
+              ),
+            );
           }
         },
       },
@@ -156,7 +161,13 @@ export function FrameworkDetail() {
     });
     if (!ok) return;
     deleteControl.mutate(c.id as string, {
-      onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Le contrôle n’a pas pu être supprimé. Réessayez.',
+            'The control could not be deleted. Try again.',
+          ),
+        ),
     });
   };
 
@@ -165,7 +176,10 @@ export function FrameworkDetail() {
     toast.promise(report.mutateAsync({ frameworkId, locale: lang }), {
       loading: tr('Génération du rapport…', 'Generating report…'),
       success: tr('Rapport téléchargé', 'Report downloaded'),
-      error: tr('Échec de la génération', 'Report generation failed'),
+      error: tr(
+        'Le rapport n’a pas pu être généré. Réessayez.',
+        'The report could not be generated. Try again.',
+      ),
     });
   };
 
@@ -453,7 +467,7 @@ function EvidenceButton({ count, onClick }: { count: number; onClick: () => void
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const has = count > 0;
   const label = has
-    ? `${count} ${tr(count > 1 ? 'preuves' : 'preuve', count > 1 ? 'proofs' : 'proof')}`
+    ? `${count} ${tr(count > 1 ? 'preuves' : 'preuve', count > 1 ? 'evidence files' : 'evidence file')}`
     : tr('Ajouter', 'Add');
   return (
     <button
@@ -609,7 +623,13 @@ function EvidenceDrawer({ control, onClose }: { control: ComplianceControl; onCl
                         message: tr('Preuve supprimée', 'Evidence removed'),
                         undoLabel: tr('Annuler', 'Undo'),
                         onCommit: () => deleteEvidence.mutate(e.id),
-                        onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+                        onError: () =>
+                          toast.error(
+                            tr(
+                              'La preuve n’a pas pu être supprimée.',
+                              'The evidence could not be deleted.',
+                            ),
+                          ),
                       })
                     }
                     className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"

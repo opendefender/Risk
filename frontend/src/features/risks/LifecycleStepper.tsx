@@ -90,7 +90,10 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       // message here would throw away the only actionable part.
       const message =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-        tr('La transition a été refusée.', 'The transition was refused.');
+        tr(
+          'L’étape du risque n’a pas pu être changée. Réessayez.',
+          'The risk could not be moved to that step. Try again.',
+        );
       toast.error(message);
     } finally {
       setPending(null);
@@ -150,7 +153,7 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
           <AlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--high)' }} />
           <div className="min-w-0">
             <p className="text-[13px] font-medium text-ink">
-              {tr('Étape suivante bloquée', 'Next step blocked')} — {data.next_label}
+              {tr('Étape suivante bloquée :', 'Next step blocked:')} {data.next_label}
             </p>
             <p className="mt-0.5 text-[13px] text-ink-soft">{data.blocked_reason}</p>
           </div>

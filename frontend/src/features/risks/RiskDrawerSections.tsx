@@ -135,8 +135,8 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
         <p className="m-0 text-[13px] text-ink">{tr('Aucune CVE associée', 'No CVE linked')}</p>
         <p className="m-0 mt-1 mb-3 text-[12.5px] text-ink-muted leading-relaxed">
           {tr(
-            'Ce risque n’est rattaché à aucune vulnérabilité publique. Les risques créés par le moteur CTI, ou rattachés à une CVE, affichent ici leur avis complet (CVSS, CISA-KEV, MITRE ATT&CK).',
-            'This risk is not linked to a public vulnerability. Risks raised by the CTI engine, or linked to a CVE, show the full advisory here (CVSS, CISA-KEV, MITRE ATT&CK).',
+            'Ce risque n’est rattaché à aucune vulnérabilité publique. Les risques créés par le renseignement sur les menaces (CTI), ou rattachés à une CVE, affichent ici leur avis complet (CVSS, CISA KEV, MITRE ATT&CK).',
+            'This risk is not linked to a public vulnerability. Risks raised by threat intelligence (CTI), or linked to a CVE, show the full advisory here (CVSS, CISA KEV, MITRE ATT&CK).',
           )}
         </p>
         <Btn
@@ -155,8 +155,8 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
           icon={Bug}
           title={cve}
           description={tr(
-            `Ce risque est rattaché à ${cve}. L’avis complet (CVSS, CISA-KEV, MITRE ATT&CK) vient du renseignement sur les menaces, disponible à partir du plan ${plan}.`,
-            `This risk is linked to ${cve}. The full advisory (CVSS, CISA-KEV, MITRE ATT&CK) comes from threat intelligence, available from the ${plan} plan.`,
+            `Ce risque est rattaché à ${cve}. L’avis complet (CVSS, CISA KEV, MITRE ATT&CK) vient du renseignement sur les menaces, disponible à partir du plan ${plan}.`,
+            `This risk is linked to ${cve}. The full advisory (CVSS, CISA KEV, MITRE ATT&CK) comes from threat intelligence, available from the ${plan} plan.`,
           )}
           primaryAction={
             <Btn
@@ -184,8 +184,8 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
         <ErrorState
           title={tr('Avis indisponible', 'Advisory unavailable')}
           description={tr(
-            `${cve} n’a pas pu être lu depuis le moteur CTI. Le flux n’a peut-être pas encore été synchronisé.`,
-            `${cve} could not be read from the CTI engine. The feed may not have been synchronised yet.`,
+            `L’avis sur ${cve} n’a pas pu être chargé. Le flux de menaces n’a peut-être pas encore été synchronisé.`,
+            `The advisory for ${cve} could not be loaded. The threat feed may not have been synchronised yet.`,
           )}
           onRetry={() => navigate('/threat-map')}
           retryLabel={tr('Ouvrir Threat Intel', 'Open Threat Intel')}
@@ -214,7 +214,7 @@ export function DrawerCTI({ r }: { r: UiRisk }) {
               background: 'color-mix(in srgb,var(--critical) 14%,transparent)',
             }}
           >
-            CISA-KEV
+            CISA KEV
           </span>
         )}
       </div>
@@ -350,7 +350,10 @@ export function DrawerAI({ r }: { r: UiRisk }) {
 
       {plan.isError && (
         <div className="mt-4 text-[12.5px]" style={{ color: 'var(--critical)' }}>
-          {tr('La génération a échoué. Réessayez.', 'Generation failed. Please try again.')}
+          {tr(
+            'Le plan n’a pas pu être généré. Réessayez.',
+            'The plan could not be generated. Please try again.',
+          )}
         </div>
       )}
 
@@ -436,7 +439,7 @@ export function DrawerAI({ r }: { r: UiRisk }) {
                 {res.generated_by === 'template'
                   ? tr(
                       'modèle local à base de règles, sans IA générative',
-                      'local rule-based template, no generative AI',
+                      'local template built on rules, no generative AI',
                     )
                   : res.generated_by}
               </span>
@@ -469,7 +472,12 @@ export function DrawerOwnership({ r }: { r: UiRisk }) {
           : tr('Affectation retirée', 'Assignment removed'),
       );
     } catch {
-      toast.error(tr("L'affectation a échoué.", 'The assignment failed.'));
+      toast.error(
+        tr(
+          'L’affectation n’a pas pu être modifiée. Réessayez.',
+          'The assignment could not be changed. Try again.',
+        ),
+      );
     } finally {
       setSavingOwner(false);
     }
@@ -505,7 +513,12 @@ export function DrawerControls({ r }: { r: UiRisk }) {
           control_id: d.control_id ?? null,
         });
       } catch {
-        toast.error(tr(`Impossible de rattacher ${d.label}`, `Could not map ${d.label}`));
+        toast.error(
+          tr(
+            `Impossible de rattacher ${d.label}. Ajoutez-le à nouveau.`,
+            `Could not map ${d.label}. Add it again.`,
+          ),
+        );
       }
     }
     setMappingDrafts([]);
@@ -755,8 +768,8 @@ export function DrawerLifecycle({
     <div>
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Le cycle de vie et le plan de mitigation sont un seul flux : une étape se débloque quand le travail correspondant est fait, pas quand on coche une case.',
-          'The lifecycle and the mitigation plan are one flow: a step unlocks when the work behind it is done, not when someone ticks a box.',
+          'Le cycle de vie suit le plan de mitigation : une étape se débloque quand le travail correspondant est fait.',
+          'The lifecycle follows the mitigation plan: a step unlocks once the matching work is done.',
         )}
       </div>
       <LifecycleStepper
@@ -856,7 +869,12 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
       await qc.invalidateQueries({ queryKey: ['financial'] });
       toast.success(tr('Exposition recalculée', 'Exposure recalculated'));
     } catch {
-      toast.error(tr('Échec du recalcul', 'Recalculation failed'));
+      toast.error(
+        tr(
+          'L’exposition n’a pas pu être recalculée. Réessayez.',
+          'The exposure could not be recalculated. Try again.',
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -892,8 +910,8 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
     <div>
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Quantification financière (FAIR/CRQ) — ALE = SLE × ARO ; ROSI = (ALE − ALE résiduel − remédiation) / remédiation.',
-          'Financial quantification (FAIR/CRQ) — ALE = SLE × ARO; ROSI = (ALE − residual ALE − remediation) / remediation.',
+          'Quantification financière (FAIR/CRQ) : ALE (perte annuelle attendue) = SLE (perte par incident) × ARO (occurrences par an) ; ROSI (retour sur l’investissement de sécurité) = (ALE − ALE résiduel − remédiation) / remédiation.',
+          'Financial quantification (FAIR/CRQ): ALE (annual loss expectancy) = SLE (single loss expectancy) × ARO (annual rate of occurrence); ROSI (return on security investment) = (ALE − residual ALE − remediation) / remediation.',
         )}
       </div>
 
@@ -951,7 +969,7 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
             {stat('SLE', fmtAmount(display?.sle, fin.sle.xaf))}
             {stat(tr('Coût interruptions', 'Downtime cost'), fmtXAF(fin.downtime_cost.xaf))}
             {stat(
-              tr('Pire cas (ALE)', 'Worst-case ALE'),
+              tr('Pire cas (ALE)', 'Worst case ALE'),
               fmtAmount(display?.ale_worst, fin.ale_worst.xaf),
               'var(--critical)',
             )}
@@ -1019,8 +1037,8 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
           ? tr('saisie explicite', 'explicit input')
           : fin?.sle_basis === 'composed'
             ? tr(
-                'composé (interruptions + amendes + perte de données)',
-                'composed (downtime + fines + data loss)',
+                'calculée (interruptions + amendes + perte de données + autre)',
+                'added up (downtime + fines + data loss + other)',
               )
             : tr('valeur de référence par criticité', 'reference value by criticality')}
       </div>
@@ -1053,7 +1071,7 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
               )}
               <div className="grid grid-cols-2 gap-3 mb-3">
                 {field(tr(`SLE explicite (${unit})`, `Explicit SLE (${unit})`), sle, setSle)}
-                {field(tr('ARO — Fréquence / an', 'ARO — Frequency / yr'), aro, setAro, '0.1')}
+                {field(tr('ARO (fréquence / an)', 'ARO (frequency / yr)'), aro, setAro, '0.1')}
                 {field(tr('Heures d’interruption', 'Downtime hours'), dh, setDh, '0.5')}
                 {field(tr(`Coût horaire (${unit})`, `Hourly cost (${unit})`), hc, setHc)}
                 {field(tr(`Perte de données (${unit})`, `Data loss (${unit})`), dl, setDl)}
@@ -1095,8 +1113,8 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
               </button>
               <div className="text-[11px] text-ink-muted mt-2">
                 {tr(
-                  'SLE explicite prioritaire ; sinon composé depuis interruptions + amendes + perte de données ; sinon référence par criticité.',
-                  'Explicit SLE wins; else composed from downtime + fines + data loss; else reference by criticality.',
+                  'Le SLE saisi est prioritaire. Sans saisie, il est la somme des coûts d’interruption, des amendes, des pertes de données et des autres coûts directs. Sans aucun montant, la valeur de référence de la criticité s’applique.',
+                  'An SLE you enter comes first. Without one, it is the sum of downtime, fines, data loss and other direct costs. With no amounts at all, the reference value for the criticality applies.',
                 )}
               </div>
             </div>

@@ -478,7 +478,7 @@ describe('localisation', () => {
 
     renderDrawer();
 
-    expect(await screen.findByText('Enregistrement introuvable')).toBeInTheDocument();
+    expect(await screen.findByText('Fiche introuvable')).toBeInTheDocument();
     expect(screen.queryByText('Record not found')).not.toBeInTheDocument();
   });
 

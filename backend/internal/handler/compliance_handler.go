@@ -356,9 +356,9 @@ func (h *ComplianceHandler) DeleteControlMapping(c *fiber.Ctx) error {
 	return c.SendStatus(204)
 }
 
-// GenerateReport godoc — streams an official compliance report (PDF) for one
-// framework in a single click. Data is strictly tenant-scoped; the framework is
-// global but only the requesting tenant's controls/evidence appear. The locale
+// GenerateReport godoc — streams a compliance self-assessment (PDF) for one
+// framework in a single click. Data is strictly tenant-scoped: the framework, its
+// controls and their evidence belong to the requesting tenant. The locale
 // query param (fr|en) selects the fixed-label language, defaulting to French.
 func (h *ComplianceHandler) GenerateReport(c *fiber.Ctx) error {
 	frameworkID, err := uuid.Parse(c.Params("frameworkId"))

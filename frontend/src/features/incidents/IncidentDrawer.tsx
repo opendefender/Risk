@@ -92,9 +92,15 @@ export function IncidentDrawer({
         // The server says why (a CRITICAL incident cannot close without a
         // published post-mortem); a bare "failed" hides the one actionable part.
         onError: (err) =>
-          toast.error(tr('Mise à jour échouée', 'Update failed'), {
-            description: apiErrorMessage(err) || undefined,
-          }),
+          toast.error(
+            tr(
+              'L’incident n’a pas pu être mis à jour. Réessayez.',
+              'The incident could not be updated. Try again.',
+            ),
+            {
+              description: apiErrorMessage(err) || undefined,
+            },
+          ),
       },
     );
   };

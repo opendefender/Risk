@@ -29,6 +29,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useToast } from '../../hooks/useToast';
 import { reportService } from '../../services/reportService';
+import { apiErrorMessage } from '../../lib/apiError';
 import {
   useReports,
   useCreateReport,
@@ -86,7 +87,12 @@ export function ReportsLibraryPage() {
           : tr('Téléchargé', 'Downloaded'),
       );
     } catch {
-      toast.error(tr('Téléchargement impossible', 'Could not download'));
+      toast.error(
+        tr(
+          'Le rapport n’a pas pu être téléchargé. Réessayez.',
+          'The report could not be downloaded. Try again.',
+        ),
+      );
     }
   }
 
@@ -102,7 +108,14 @@ export function ReportsLibraryPage() {
     if (!ok) return;
     remove.mutate(r.id, {
       onSuccess: () => toast.success(tr('Rapport supprimé', 'Report deleted')),
-      onError: (e) => toast.error(e instanceof Error ? e.message : tr('Refusé', 'Refused')),
+      onError: (e) =>
+        toast.error(
+          apiErrorMessage(e) ||
+            tr(
+              'Le rapport n’a pas pu être supprimé. Réessayez.',
+              'The report could not be deleted. Try again.',
+            ),
+        ),
     });
   }
 
@@ -153,6 +166,7 @@ export function ReportsLibraryPage() {
       ) : error ? (
         <ErrorState
           title={tr('Impossible de charger les rapports', 'Could not load reports')}
+          retryLabel={tr('Réessayer', 'Retry')}
           onRetry={() => refetch()}
         />
       ) : (data?.items.length ?? 0) === 0 ? (
@@ -216,8 +230,8 @@ export function ReportsLibraryPage() {
                         <span
                           className="font-mono"
                           title={tr(
-                            "Empreinte du contenu, imprimée sur le document. Elle identifie ce que le rapport dit ; l'empreinte du fichier, elle, vérifie que les octets n'ont pas bougé.",
-                            'Content fingerprint, printed on the document. It identifies what the report says; the file hash verifies the bytes have not moved.',
+                            "Empreinte du contenu, imprimée sur le document. Elle identifie ce que le rapport dit ; l'empreinte du fichier, elle, vérifie que le fichier n'a pas été modifié.",
+                            'Content fingerprint, printed on the document. It identifies what the report says; the file hash checks that the file has not been changed.',
                           )}
                         >
                           · {r.content_fingerprint.slice(0, 16)}
@@ -247,7 +261,13 @@ export function ReportsLibraryPage() {
                         style={{ color: 'var(--critical)' }}
                       >
                         <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                        <span>{r.error || tr('Échec de génération', 'Generation failed')}</span>
+                        <span>
+                          {r.error ||
+                            tr(
+                              'Le rapport n’a pas pu être généré',
+                              'The report could not be generated',
+                            )}
+                        </span>
                       </div>
                     ) : null}
                   </div>
@@ -278,7 +298,11 @@ export function ReportsLibraryPage() {
                                     toast.success(tr('Rapport mis à jour', 'Report updated')),
                                   onError: (e) =>
                                     toast.error(
-                                      e instanceof Error ? e.message : tr('Refusé', 'Refused'),
+                                      apiErrorMessage(e) ||
+                                        tr(
+                                          'Le statut du rapport n’a pas pu être changé. Réessayez.',
+                                          'The report status could not be changed. Try again.',
+                                        ),
                                     ),
                                 },
                               )
@@ -320,8 +344,8 @@ export function ReportsLibraryPage() {
             await createReport.mutateAsync(input);
             toast.success(
               tr(
-                'Rapport en cours de génération — il apparaîtra ici.',
-                'Report is being generated — it will appear here.',
+                'Rapport en cours de génération. Il apparaîtra ici.',
+                'Report is being generated. It will appear here.',
               ),
             );
             setConfiguring(false);

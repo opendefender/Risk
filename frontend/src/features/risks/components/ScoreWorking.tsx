@@ -61,7 +61,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
 
   const title = (
     <h3 id="score-working-title" className="text-[13px] font-medium text-ink mb-2">
-      {tr('Le calcul du score P×I×C', 'The P×I×C score working')}
+      {tr('Le calcul du score P×I×C', 'How the P×I×C score is calculated')}
     </h3>
   );
 
@@ -80,7 +80,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         <ErrorState
           title={tr(
             'Impossible d’afficher le détail du calcul.',
-            'Could not load the score working.',
+            'Could not load the score calculation.',
           )}
           onRetry={() => void refetch()}
           retrying={isFetching}
@@ -106,7 +106,7 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
     if (s.actor_type === 'job')
       return tr(`tâche ${s.actor_label ?? ''}`, `job ${s.actor_label ?? ''}`);
     if (s.actor_type === 'unattributed')
-      return tr('écriture sans identité transmise', 'write that carried no identity');
+      return tr('modification sans auteur identifié', 'change with no identified author');
     const who = s.actor_email || (s.actor_id ? s.actor_id.slice(0, 8) : '');
     if (s.actor_type === 'service_token') {
       const tok = s.actor_label ? s.actor_label.slice(0, 8) : '';
@@ -121,8 +121,8 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
       return (
         <div className="text-[12px] text-ink-muted mt-1" data-testid={`${testid}-none`}>
           {tr(
-            'Aucune entrée du journal ne porte cette valeur : elle précède la journalisation de ce champ.',
-            'No journal entry carries this value: it predates journalling of this field.',
+            'Aucune entrée du journal ne porte cette valeur : elle a été saisie avant que ce champ soit journalisé.',
+            'No journal entry has this value: it was set before this field was journalled.',
           )}
         </div>
       );
@@ -149,9 +149,12 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
           {tr('entrée', 'entry')} #{source.sequence} {shortHash(source.hash)}
         </span>
         {!source.hash_valid && (
-          <strong style={{ color: 'var(--critical)' }}>
-            {tr('— entrée altérée depuis son scellement', '— entry altered since it was sealed')}
-          </strong>
+          <>
+            <span className="text-ink-muted">·</span>
+            <strong style={{ color: 'var(--critical)' }}>
+              {tr('entrée altérée depuis son scellement', 'entry altered since it was sealed')}
+            </strong>
+          </>
         )}
       </div>
     );
@@ -180,8 +183,8 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         {drift && (
           <div className="text-[12px] mt-1" style={{ color: 'var(--high)' }}>
             {tr(
-              `La dernière entrée du journal fixait ${String(recorded)} : la valeur actuelle a changé sans entrée.`,
-              `The last journal entry set ${String(recorded)}: the current value changed without an entry.`,
+              `La dernière entrée du journal indique ${String(recorded)} : la valeur a changé depuis, sans nouvelle entrée.`,
+              `The last journal entry says ${String(recorded)}: the value has changed since, with no new entry.`,
             )}
           </div>
         )}
@@ -249,8 +252,8 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
         <span className="text-ink-muted">/{RISK_SCORE_MAX}</span>
         <div className="text-[12px] text-ink-muted mt-2 font-sans">
           {tr(
-            'Score P×I×C, sur 30 : Probabilité × Impact × Criticité de l’actif — seuils : critique ≥ 7 · élevé ≥ 4 · moyen ≥ 2',
-            'P×I×C score, out of 30: Probability × Impact × Asset criticality — bands: critical ≥ 7 · high ≥ 4 · medium ≥ 2',
+            'Score P×I×C, sur 30 : Probabilité × Impact × Criticité de l’actif. Seuils : critique ≥ 7 · élevé ≥ 4 · moyen ≥ 2',
+            'P×I×C score, out of 30: Probability × Impact × Asset criticality. Bands: critical ≥ 7 · high ≥ 4 · medium ≥ 2',
           )}
         </div>
       </div>
@@ -265,8 +268,8 @@ export function ScoreWorking({ riskId, storedScore }: { riskId: string; storedSc
           <AlertTriangle size={15} aria-hidden className="shrink-0 mt-px" />
           <span>
             {tr(
-              `Le score enregistré (${fmt(data.stored, 3)}) ne correspond pas au calcul à partir des termes actuels (${fmt(data.computed, 3)}). Le moteur de score ne l’a pas encore recalculé, ou il a été écrit par un autre chemin.`,
-              `The stored score (${fmt(data.stored, 3)}) does not match the working from the current terms (${fmt(data.computed, 3)}). The score engine has not recomputed it yet, or another path wrote it.`,
+              `Le score enregistré (${fmt(data.stored, 3)}) ne correspond pas au calcul à partir des termes actuels (${fmt(data.computed, 3)}). Le moteur de score ne l’a pas encore recalculé, ou il a été enregistré d’une autre façon.`,
+              `The stored score (${fmt(data.stored, 3)}) does not match the result from the current terms (${fmt(data.computed, 3)}). The score engine has not recalculated it yet, or it was saved another way.`,
             )}
           </span>
         </div>

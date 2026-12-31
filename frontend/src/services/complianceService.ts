@@ -132,7 +132,7 @@ export const complianceService = {
     return normalizeProgress(response.data);
   },
 
-  // downloadReport fetches the official compliance report (PDF) for a framework
+  // downloadReport fetches the compliance self-assessment (PDF) for a framework
   // and triggers a browser download. The server sets a descriptive filename via
   // Content-Disposition; we honor it, falling back to a sane default.
   downloadReport: async (frameworkId: string, locale: string): Promise<void> => {

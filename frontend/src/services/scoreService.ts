@@ -240,8 +240,8 @@ export function factorLabel(factor: string, lang: LocaleCode): string {
     linked_risk_exposure: { fr: 'Risques liés', en: 'Linked risks' },
     internet_exposure: { fr: 'Exposition Internet', en: 'Internet exposure' },
     critical_incident_floor: {
-      fr: 'Plancher : incident critique ouvert',
-      en: 'Floor: open critical incident',
+      fr: 'Score minimum : incident critique ouvert',
+      en: 'Minimum score: open critical incident',
     },
   };
   return pickLocalized(lang, labels[factor]) ?? factor;
