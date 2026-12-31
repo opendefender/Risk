@@ -314,7 +314,7 @@ couvrant Matériel/Logiciel-Cloud/**Données/Utilisateurs/Fournisseurs**), class
   spec — « un niveau de criticité … (ex: Faible/Moyenne/Haute/Critique) » — est déjà satisfaite par l'enum actuel).
 
 ### M4 — Reporting officiel + Board Report ✅ (09–10/07/2026, branche `feat/m4-compliance-report-pdf`)
-- **Rapport de conformité officiel (PDF, 1 clic)** — vérifié live 09/07. `GET /compliance/frameworks/{id}/report?locale=fr|en`
+- **Rapport d'auto-évaluation de conformité (PDF, 1 clic ; ne constitue pas une certification, #1975)** — vérifié live 09/07. `GET /compliance/frameworks/{id}/report?locale=fr|en`
   → PDF soigné tenant-scoped (garde + synthèse exécutive graduée + tableau paginé). `pkg/report` **pur** ;
   piège `fpdf.SplitText` (panique sur rune > 255 : tiret cadratin, ligature œ, apostrophe typographique)
   contourné par word-wrap maison `wrapText`. Preuve : rapport ISO 27001, 11 pages, accents FR + texte EN corrects.
