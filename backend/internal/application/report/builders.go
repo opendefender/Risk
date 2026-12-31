@@ -257,11 +257,13 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 	// not implemented must not hide an implemented one that has none.
 	var implemented, inProgress, notApplicable, notImplemented, evidenced int
 	rows := make([][]string, 0, len(controls))
+	statuses := make([]string, 0, len(controls))
 
 	progress(60, "assembling")
 	for _, ctrl := range controls {
 		n := evCounts[ctrl.ID]
-		switch ctrl.Status {
+		status := ctrl.Status
+		switch status {
 		case domain.ControlStatusImplemented:
 			implemented++
 			if n > 0 {
@@ -272,15 +274,17 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 		case domain.ControlStatusNotApplicable:
 			notApplicable++
 		default:
+			status = domain.ControlStatusNotImplemented
 			notImplemented++
 		}
 		rows = append(rows, []string{
 			ctrl.ReferenceCode,
 			ctrl.Name,
-			statusLabel(l, string(ctrl.Status)),
+			statusLabel(l, status),
 			fmt.Sprintf("%d", n),
 			ctrl.SourceReference,
 		})
+		statuses = append(statuses, string(status))
 	}
 
 	applicable := len(controls) - notApplicable
@@ -331,6 +335,7 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 				},
 				Rows:         rows,
 				StatusColumn: 2,
+				RowStatuses:  statuses,
 			},
 			Empty: Localise(l, "Ce référentiel ne contient aucun contrôle.", "This framework holds no controls."),
 		},
@@ -773,20 +778,19 @@ func riskTotals(ctx context.Context, s Sources, tenantID uuid.UUID) (p riskPortf
 	return
 }
 
-func statusLabel(l domain.ReportLocale, status string) string {
-	if l != domain.ReportLocaleEN {
-		switch status {
-		case "implemented":
-			return "implemented"
-		case "in_progress":
-			return "in_progress"
-		case "not_applicable":
-			return "not_applicable"
-		default:
-			return "not_implemented"
-		}
+// statusLabel names a control status in the document's language. It is for
+// reading only: the row colour comes from Table.RowStatuses.
+func statusLabel(l domain.ReportLocale, status domain.ControlStatus) string {
+	switch status {
+	case domain.ControlStatusImplemented:
+		return Localise(l, "Mis en œuvre", "Implemented")
+	case domain.ControlStatusInProgress:
+		return Localise(l, "En cours", "In progress")
+	case domain.ControlStatusNotApplicable:
+		return Localise(l, "Non applicable", "Not applicable")
+	default:
+		return Localise(l, "Non mis en œuvre", "Not implemented")
 	}
-	return status
 }
 
 // coverageStatus turns a percentage into a status word the print palette can

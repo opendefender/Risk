@@ -49,7 +49,10 @@ type GenericSection struct {
 	Widths []float64
 	// StatusColumn tints a row by the value in that column. -1 for none.
 	StatusColumn int
-	Empty        string
+	// RowStatuses gives each row's status code when the cell in StatusColumn is
+	// a translated label. Empty means the cell is the code.
+	RowStatuses []string
+	Empty       string
 }
 
 const (
@@ -199,7 +202,7 @@ func drawSection(pdf *fpdf.Fpdf, tr func(string) string, s GenericSection) {
 	drawTableHeader(pdf, tr, s.Columns, widths)
 
 	pdf.SetFont("Helvetica", "", 8.5)
-	for _, row := range s.Rows {
+	for ri, row := range s.Rows {
 		// Height first: a wrapped cell decides the row, and drawing before
 		// measuring is how table borders end up cutting through text.
 		lines := 1
@@ -226,7 +229,11 @@ func drawSection(pdf *fpdf.Fpdf, tr func(string) string, s GenericSection) {
 		x := pdfMargin
 		tint := PrintInk
 		if s.StatusColumn >= 0 && s.StatusColumn < len(row) {
-			tint = StatusPrintColor(row[s.StatusColumn])
+			status := row[s.StatusColumn]
+			if ri < len(s.RowStatuses) {
+				status = s.RowStatuses[ri]
+			}
+			tint = StatusPrintColor(status)
 		}
 
 		for i := range widths {
