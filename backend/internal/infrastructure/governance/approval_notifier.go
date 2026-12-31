@@ -196,6 +196,7 @@ func (n *ApprovalNotifier) languageOf(ctx context.Context, id uuid.UUID) i18n.La
 		return i18n.FR
 	}
 	var u domain.User
+	// tenant: users are global rows; id is a recipient or requester of a request of this tenant, and only the locale is read.
 	if err := n.db.WithContext(ctx).Select("id", "locale").Where("id = ?", id).Take(&u).Error; err != nil {
 		return i18n.FR
 	}
