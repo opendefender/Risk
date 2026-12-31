@@ -55,7 +55,7 @@ import type { RiskSuggestion } from '../../services/activationService';
 import type { LocaleCode } from '../../i18n/locales';
 import { ScoreLevelFields } from './ScoreLevelFields';
 import { riskScenarioSchema, riskTitleSchema } from './riskText';
-import { clearRiskDraft, loadRiskDraft, saveRiskDraft, type RiskDraftValues } from './riskDraft';
+import { loadRiskDrafts, saveRiskDrafts, type RiskDraft, type RiskDraftValues } from './riskDraft';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatDate } from '../../i18n/format';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
@@ -154,35 +154,33 @@ const CreateRiskDialog = ({
   const [moreOpen, setMoreOpen] = useState(false);
 
   /* ----------------------------------------------------------------- draft */
-  // The draft found at opening, offered until it is resumed or deleted.
-  const [offered, setOffered] = useState(loadRiskDraft);
+  // The drafts of earlier forms. The latest is offered until it is resumed or
+  // deleted; none of them is replaced by what is typed here.
+  const [earlier, setEarlier] = useState(loadRiskDrafts);
+  const [resumed, setResumed] = useState(false);
+  const offered = resumed ? null : (earlier[0] ?? null);
   const snapshot = JSON.stringify({ values, mappings });
   const dirty = snapshot !== JSON.stringify({ values: initial, mappings: [] });
-  const keepDraft = () => saveRiskDraft({ savedAt: new Date().toISOString(), values, mappings });
-  /** Nothing of this form is worth keeping: back to the draft that was there. */
-  const forgetThisForm = () => {
-    if (offered) saveRiskDraft(offered);
-    else clearRiskDraft();
-  };
+  const thisForm = (): RiskDraft => ({ savedAt: new Date().toISOString(), values, mappings });
+  const keepDrafts = () => saveRiskDrafts(dirty ? [thisForm(), ...earlier] : earlier);
   // Written at every change, so that a reload loses nothing either.
   useEffect(() => {
-    if (dirty) keepDraft();
-    else forgetThisForm();
+    keepDrafts();
     // The snapshot holds everything the draft is made of.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot, dirty]);
+  }, [snapshot, dirty, earlier]);
 
   const resumeDraft = () => {
     if (!offered) return;
+    // What was already typed here becomes a draft in its turn.
+    const others = earlier.slice(1);
+    setEarlier(dirty ? [thisForm(), ...others] : others);
     reset(offered.values);
     setMappings(offered.mappings);
     setMoreOpen(offered.values.tags.length > 0 || offered.mappings.length > 0);
-    setOffered(null);
+    setResumed(true);
   };
-  const deleteDraft = () => {
-    if (!dirty) clearRiskDraft();
-    setOffered(null);
-  };
+  const deleteDraft = () => setEarlier(earlier.slice(1));
   // The assets the risk can be linked to are read when the modal opens.
   useEffect(() => {
     if (isOpen) void fetchAssets();
@@ -198,7 +196,7 @@ const CreateRiskDialog = ({
 
   const handleClose = () => {
     if (dirty) {
-      if (keepDraft()) toast.info(t('risks.new.draft.kept'));
+      if (keepDrafts()) toast.info(t('risks.new.draft.kept'));
       else toast.error(t('risks.new.draft.notKept'));
     }
     onClose();
@@ -239,7 +237,7 @@ const CreateRiskDialog = ({
       // whether this is a milestone. No client-side celebration.
       refreshActivation();
       toast.success(t('messages.riskCreatedSuccess'));
-      forgetThisForm();
+      saveRiskDrafts(earlier);
       onCreated?.(created);
       onClose();
     } catch (err) {

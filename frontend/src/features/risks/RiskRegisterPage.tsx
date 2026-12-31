@@ -200,8 +200,9 @@ export function RiskRegisterPage() {
 
   // One field of one risk, changed from its cell or from the drawer.
   const onRiskChanged = useCallback(
-    (id: string) => {
-      void qc.invalidateQueries({ queryKey: ['risks', 'detail', id] });
+    (ids: string[]) => {
+      // The answer of a write carries neither the trend nor the ALE.
+      for (const id of ids) void qc.invalidateQueries({ queryKey: ['risks', 'detail', id] });
       reload();
     },
     [qc, reload],
@@ -831,7 +832,7 @@ export function RiskRegisterPage() {
           onEdit={() => setEditRaw(drawerRisk.raw)}
           onExport={() => exportRows([drawerRisk], 'risque')}
           onCreateMiti={() => setMitiRiskId(drawerRisk.id)}
-          onChanged={() => onRiskChanged(drawerRisk.id)}
+          onChanged={() => onRiskChanged([drawerRisk.id])}
         />
       )}
       {openId && !drawerRisk && (

@@ -17,7 +17,7 @@ const NAV_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   vulnerabilities: ['failles', 'cve', 'vulnérabilités', 'vulnerabilities', 'patch', 'kev'],
   cti: ['menaces', 'threats', 'veille', 'cti', 'renseignement', 'intelligence'],
   infrastructure: ['scanner', 'scan', 'agents', 'réseau', 'network'],
-  risks: ['registre', 'register', 'risques', 'risks', 'matrice', 'matrix', 'menace'],
+  risks: ['registre', 'register', 'risques', 'risks', 'matrice', 'matrix'],
   mitigations: ['traitement', 'plan', 'remédiation', 'treatment', 'mesures', 'mitigations'],
   incidents: ['alertes', 'crise', 'crisis', 'breach', 'violation', 'post-mortem'],
   automation: ['règles', 'rules', 'workflow', 'automatisation', 'automation'],

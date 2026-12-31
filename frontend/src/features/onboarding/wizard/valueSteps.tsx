@@ -7,7 +7,7 @@
 // The first three steps ask. These two show, and that asymmetry is the whole
 // point of the issue: five screens that only collect facts and then drop the
 // user on a checklist is the activation cliff. Here the matrix lights as the
-// user moves a slider, and the residual falls on screen when they accept a
+// user picks a level, and the residual falls on screen when they accept a
 // control.
 //
 // Both honour prefers-reduced-motion by rendering the FINAL state directly
@@ -222,7 +222,7 @@ function Matrix({
 }: {
   pIndex: number;
   iIndex: number;
-  /** The live P × I the sliders produce — what the readout shows. */
+  /** The live P × I the levels produce — what the readout shows. */
   score: number;
   tr: (fr: string, en: string) => string;
 }) {

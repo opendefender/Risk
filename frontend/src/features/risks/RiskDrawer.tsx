@@ -268,7 +268,9 @@ export function RiskDrawer({
             <Mitigations r={r} onCreateMiti={onCreateMiti} canUpdate={canUpdate} />
           )}
           {tab === 'history' && <DrawerTimeline r={r} />}
-          {tab === 'ownership' && <DrawerDetails r={r} onCreateMiti={onCreateMiti} />}
+          {tab === 'ownership' && (
+            <DrawerDetails r={r} writer={writer} onCreateMiti={onCreateMiti} />
+          )}
           {tab === 'lifecycle' && <DrawerLifecycle r={r} onOpenMitigations={() => onTab('miti')} />}
           {tab === 'score' && <DrawerScore r={r} />}
           {tab === 'smart' && <DrawerSmart r={r} />}

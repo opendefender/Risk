@@ -5,7 +5,7 @@
 // (#1966). The panel uses the same review picker.
 //
 // A cell sits in a row that opens the panel when it is pressed and that moves
-// with the arrow keys, so nothing pressed or typed in a cell may reach the row.
+// with the arrow keys, so a press or a key meant for the cell may not reach it.
 
 import { useId, useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -31,7 +31,25 @@ import { RISK_STATUSES, type RiskStatusValue } from './riskViews';
 
 const NO_OWNER = 'none';
 
-/** Keeps presses and keys of a control away from the row it sits in. */
+/** The keys the table answers to (DataTable, onBodyKeyDown). */
+const ROW_KEYS = new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+  'PageDown',
+  'PageUp',
+  ' ',
+  'Spacebar',
+  'Enter',
+  'Escape',
+]);
+
+/**
+ * Keeps presses and keys of a control away from the row it sits in. Only the
+ * keys of the row, and those the control has used: stopping them all would also
+ * stop ⌘K and the other shortcuts of the app, which listen on the window.
+ */
 function CellShield({ children, className }: { children: ReactNode; className?: string }) {
   return (
     // Not a control: it only stops what its control has already handled.
@@ -39,7 +57,9 @@ function CellShield({ children, className }: { children: ReactNode; className?: 
       role="presentation"
       className={className}
       onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.defaultPrevented || ROW_KEYS.has(e.key)) e.stopPropagation();
+      }}
     >
       {children}
     </div>
@@ -232,7 +252,7 @@ export function ReviewPicker({
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`${label} : ${date}`}
+            aria-label={t('riskRegister.cell.reviewOn', { label, date })}
             title={t('riskRegister.cell.edit')}
             data-testid={testId}
             className="-mx-2 justify-start rounded-md px-2 font-normal"

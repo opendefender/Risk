@@ -43,7 +43,7 @@ import { LifecycleStepper } from './LifecycleStepper';
 import { useRiskMappings, useCreateMapping, useDeleteMapping } from './useTaxonomy';
 import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
 import { OwnershipFields } from '../../shared/UserPicker';
-import { ownershipPatch, type OwnershipRole } from '../../services/ownershipService';
+import type { RiskWriter } from './useRiskWrite';
 import { mappingHref, mappingLabel } from '../../services/taxonomyService';
 import { ctiService } from '../cti/ctiService';
 import { upgradeRequiredOf, useFeature } from '../billing/useEntitlements';
@@ -453,18 +453,24 @@ export function DrawerAI({ r }: { r: UiRisk }) {
   );
 }
 
-export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void }) {
+export function DrawerDetails({
+  r,
+  writer,
+  onCreateMiti,
+}: {
+  r: UiRisk;
+  writer: RiskWriter;
+  onCreateMiti: () => void;
+}) {
   const L = useUIStrings();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
-  const updateRisk = useRiskStore((s) => s.updateRisk);
   const { data: mappings } = useRiskMappings(r.id);
   const deleteMapping = useDeleteMapping(r.id);
   const createMapping = useCreateMapping(r.id);
   const [mappingDrafts, setMappingDrafts] = useState<MappingDraft[]>([]);
-  const [savingOwner, setSavingOwner] = useState(false);
   const mitiCount = r.raw.mitigations_count ?? r.raw.mitigations?.length ?? 0;
 
   const field = (lbl: string, val: string) => (
@@ -473,25 +479,6 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       <div className="text-[13.5px] text-ink">{val}</div>
     </div>
   );
-
-  // Assignment saves immediately. It is a one-field decision with an obvious
-  // undo (pick someone else), so a Save button would only add a step people
-  // forget — which is how "j'ai assigné mais rien ne s'est passé" happens.
-  const assign = async (role: OwnershipRole, userId: string | null) => {
-    setSavingOwner(true);
-    try {
-      await updateRisk(r.id, ownershipPatch({ [role]: userId }));
-      toast.success(
-        userId
-          ? tr('Affectation enregistrée', 'Assignment saved')
-          : tr('Affectation retirée', 'Assignment removed'),
-      );
-    } catch {
-      toast.error(tr("L'affectation a échoué.", 'The assignment failed.'));
-    } finally {
-      setSavingOwner(false);
-    }
-  };
 
   const addMappings = async () => {
     for (const d of mappingDrafts) {
@@ -525,9 +512,10 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
         </div>
         <OwnershipFields
           value={r.raw}
-          onChange={assign}
+          // Saved at once, with an "Undo", like the owner in the overview.
+          onChange={(role, userId) => void writer.setPerson(r, role, userId)}
           permission="risks:update"
-          disabled={!canUpdate || savingOwner}
+          disabled={!canUpdate || writer.saving}
         />
       </div>
 

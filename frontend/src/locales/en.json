@@ -2878,7 +2878,9 @@
       "financialBandUnlock": "Unlock with the {plan} plan",
       "titleSet": "Title updated",
       "scenarioSet": "Scenario updated",
-      "addScenario": "Add a scenario"
+      "addScenario": "Add a scenario",
+      "personSet": "Assignment saved",
+      "personRemoved": "Assignment removed"
     },
     "owner": {
       "none": "Unassigned"
@@ -2889,7 +2891,9 @@
       "review": "Next review of {risk}",
       "edit": "Click to edit",
       "hintLine": "Enter to save, Escape to cancel.",
-      "hintLines": "Ctrl or ⌘ + Enter to save, Escape to cancel."
+      "hintLines": "Ctrl or ⌘ + Enter to save, Escape to cancel.",
+      "notSaved": "Not saved: {field}",
+      "reviewOn": "{label}: {date}"
     }
   },
   "dangerZone": {

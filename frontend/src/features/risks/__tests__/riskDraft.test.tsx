@@ -40,9 +40,16 @@ vi.mock('sonner', () => ({ toast }));
 import { CreateRiskModal } from '../CreateRiskModal';
 
 function signIn(id: string, tenant: string) {
-  useAuthStore.setState({
-    user: { id, tenant_id: tenant, email: 'a@b.c', username: 'a', full_name: 'A', role: 'user' },
-  });
+  const user = {
+    id,
+    tenant_id: tenant,
+    email: 'a@b.c',
+    username: 'a',
+    full_name: 'A',
+    role: 'user',
+  };
+  useAuthStore.setState({ user });
+  localStorage.setItem('auth_user', JSON.stringify(user));
 }
 function open(props: { initialTitle?: string } = {}) {
   cleanup();
@@ -125,6 +132,32 @@ describe('the draft of a new risk', () => {
     expect(offer()).toHaveTextContent('Premier brouillon');
   });
 
+  it('is not replaced by another form left unfinished: both are offered', () => {
+    open();
+    type('Premier brouillon');
+    open();
+    type('Second brouillon');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    open();
+    expect(offer()).toHaveTextContent('Second brouillon');
+    fireEvent.click(screen.getByTestId('risk-draft-delete'));
+    expect(offer()).toHaveTextContent('Premier brouillon');
+  });
+
+  it('keeps what was already typed when an earlier draft is resumed over it', () => {
+    open();
+    type('Premier brouillon');
+    open();
+    type('Commencé avant de voir le brouillon');
+    fireEvent.click(screen.getByTestId('risk-draft-resume'));
+    expect(title().value).toBe('Premier brouillon');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    open();
+    expect(offer()).toHaveTextContent('Premier brouillon');
+    fireEvent.click(screen.getByTestId('risk-draft-delete'));
+    expect(offer()).toHaveTextContent('Commencé avant de voir le brouillon');
+  });
+
   it('belongs to one person in one organization, and is erased at sign-out', () => {
     open();
     type('Confidentiel');
@@ -142,6 +175,18 @@ describe('the draft of a new risk', () => {
     signIn('u1', 't1');
     open();
     expect(offer()).toBeNull();
+  });
+
+  it('is not written back by a tab left open after a sign-out in another one', () => {
+    open();
+    type('Confidentiel');
+    clearSessionScope();
+    type('Confidentiel, suite');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(JSON.stringify({ ...localStorage })).not.toContain('Confidentiel');
+    expect(Object.keys(localStorage).filter((k) => k.includes('draft'))).toEqual([]);
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
   });
 
   it('says so when the browser refuses to keep it', () => {

@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // The unfinished "New risk" form (#1966). Closing it, on purpose or not, keeps
-// what was typed; the next opening offers it back.
+// what was typed; the next opening offers it back. A form started without taking
+// the draft up does not replace it: both are kept, and offered one at a time.
 //
-// One draft per person and organization, in this browser only. It holds the
-// organization's data, so its prefix is listed in lib/sessionScope: signing out
-// or changing organization erases it.
+// Drafts belong to one person in one organization, in this browser only. They hold
+// the organization's data, so their prefix is listed in lib/sessionScope: signing out
+// or changing organization erases them.
 
 import { z } from 'zod';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -42,31 +43,43 @@ function key(): string {
   return `${PREFIX}new-risk.${user?.tenant_id ?? ''}.${user?.id ?? ''}`;
 }
 
-export function loadRiskDraft(): RiskDraft | null {
+/**
+ * Whether this tab still speaks for the person signed in to this browser. After
+ * a sign-out or a change of organization in another tab, this one keeps its user
+ * in memory: writing would bring back the drafts that were just erased.
+ */
+function stillSignedIn(): boolean {
+  const user = useAuthStore.getState().user;
+  const stored = z
+    .object({ id: z.string(), tenant_id: z.string().nullish() })
+    .safeParse(JSON.parse(localStorage.getItem('auth_user') ?? 'null'));
+  return (
+    stored.success &&
+    stored.data.id === user?.id &&
+    (stored.data.tenant_id ?? '') === (user?.tenant_id ?? '')
+  );
+}
+
+/** The drafts of this person in this organization, the latest first. */
+export function loadRiskDrafts(): RiskDraft[] {
   try {
     const raw = localStorage.getItem(key());
-    if (!raw) return null;
-    const parsed = draftSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    if (!raw) return [];
+    const parsed = z.array(draftSchema).safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : [];
   } catch {
-    return null; // storage blocked or unreadable: there is no draft to offer
+    return []; // storage blocked or unreadable: there is no draft to offer
   }
 }
 
 /** Returns false when the browser refused: never say "kept" when it was not. */
-export function saveRiskDraft(draft: RiskDraft): boolean {
+export function saveRiskDrafts(drafts: readonly RiskDraft[]): boolean {
   try {
-    localStorage.setItem(key(), JSON.stringify(draft));
+    if (!stillSignedIn()) return false;
+    if (drafts.length === 0) localStorage.removeItem(key());
+    else localStorage.setItem(key(), JSON.stringify(drafts));
     return true;
   } catch {
     return false;
-  }
-}
-
-export function clearRiskDraft(): void {
-  try {
-    localStorage.removeItem(key());
-  } catch {
-    /* storage blocked: nothing was kept either */
   }
 }

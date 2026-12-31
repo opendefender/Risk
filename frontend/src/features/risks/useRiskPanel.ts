@@ -10,7 +10,7 @@
 // the entry that opening added, so Back does not then have to be pressed twice.
 // After a link from elsewhere there is no such entry: the params are removed.
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { resolveDrawerTab, type DrawerTab } from './riskDrawerTarget';
 
@@ -29,7 +29,13 @@ export function useRiskPanel(): {
 } {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const { state, key } = useLocation();
+  // Going back takes a moment. A second close before it lands would go back
+  // twice and leave the register.
+  const goingBack = useRef(false);
+  useEffect(() => {
+    goingBack.current = false;
+  }, [key]);
 
   const open = useCallback(
     (id: string) =>
@@ -60,7 +66,9 @@ export function useRiskPanel(): {
   );
 
   const close = useCallback(() => {
+    if (goingBack.current) return;
     if (openedHere(state)) {
+      goingBack.current = true;
       navigate(-1);
       return;
     }

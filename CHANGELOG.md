@@ -36,12 +36,17 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 
 ### Changed
 - **Handling a risk without losing your place** (#1966). Closing "New risk" keeps what you
-  typed as a draft, offered at the next opening. In the register, status, owner and next review
-  are changed in the cell; the title and the scenario are changed in the panel. Each of these
-  changes offers "Undo". The open risk and its tab are in the address, so reload and Back keep
-  your place. Probability and impact are five levels everywhere they are entered.
-- Search in ⌘K and in the lists ignores accents, and a search that finds nothing offers to
-  create the risk under that title (#1966).
+  typed as a draft, offered at the next opening. In the register, on a wide screen, status,
+  owner and next review are changed in the cell; the title and the scenario are changed in the
+  panel. These changes offer "Undo", except a change out of accepted or closed. The open risk
+  and its tab are in the address, so reload and Back keep your place. Probability and impact
+  are five levels in every form.
+- Search in ⌘K, the risk register, the vulnerability list and the control search ignores
+  accents. In ⌘K and the risk register, a search that finds nothing offers to create the risk
+  under that title (#1966).
+- `PATCH /risks/:id` stores `0` for probability and impact and an empty description, where it
+  used to ignore them, and accepts `next_review_at`. A client that sent these values to mean
+  "unchanged" must now leave them out (#1966).
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).

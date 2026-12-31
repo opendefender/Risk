@@ -46,8 +46,7 @@ const CommandPalette = lazyScreen(() =>
   import('./components/layout/CommandPalette').then((m) => ({ default: m.CommandPalette })),
 );
 /* Shell pieces the first frame never shows (#966): the `?` overlay opens on a
-   key press, the tour waits 900 ms before its first coach mark, and the
-   refusal, 404 and maintenance screens are destinations, not the shell. Each
+   key press, and the refusal, 404 and maintenance screens are destinations, not the shell. Each
    was in the preloaded entry chunk. */
 const ShortcutsOverlay = lazyScreen(() =>
   import('./shared/ShortcutsOverlay').then((m) => ({ default: m.ShortcutsOverlay })),

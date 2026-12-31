@@ -5,9 +5,11 @@
 //
 // Press it to write. Leaving the field saves, Escape gives up and keeps the panel
 // open. Enter saves a one-line text; on several lines it is Ctrl or ⌘ + Enter. A
-// text the rule refuses stays open with the reason: nothing typed is dropped.
+// text the rule refuses stays open with the reason; if the panel closes on it, a
+// message says it was not saved.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import type { ZodType } from 'zod';
 import { useI18n } from '../../hooks/useI18n';
 import { Input, Textarea } from '../../shared/ds';
@@ -42,6 +44,9 @@ export function InlineText({
   const errorId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  // The text when writing began: the risk can be reloaded meanwhile, and leaving
+  // the field untouched must not write the older text back.
+  const start = useRef('');
   const [error, setError] = useState('');
   // Enter saves and then the field goes away, which blurs it: save once.
   const busy = useRef(false);
@@ -63,7 +68,7 @@ export function InlineText({
 
   const save = async (refocus: boolean) => {
     if (draft === null || busy.current) return;
-    if (draft.trim() === value.trim()) {
+    if (draft.trim() === start.current.trim()) {
       stop(refocus);
       return;
     }
@@ -83,9 +88,13 @@ export function InlineText({
   const leaving = useRef<() => void>(() => undefined);
   useEffect(() => {
     leaving.current = () => {
-      if (draft === null || busy.current || draft.trim() === value.trim()) return;
+      if (draft === null || busy.current || draft.trim() === start.current.trim()) return;
       const parsed = schema.safeParse(draft.trim());
       if (parsed.success) void onSave(parsed.data);
+      else
+        toast.error(t('riskRegister.cell.notSaved', { field: label }), {
+          description: parsed.error.issues[0]?.message,
+        });
     };
   });
   useEffect(() => () => leaving.current(), []);
@@ -98,7 +107,10 @@ export function InlineText({
         <button
           ref={triggerRef}
           type="button"
-          onClick={() => setDraft(value)}
+          onClick={() => {
+            start.current = value;
+            setDraft(value);
+          }}
           aria-describedby={hintId}
           title={t('riskRegister.cell.edit')}
           data-testid={testId}

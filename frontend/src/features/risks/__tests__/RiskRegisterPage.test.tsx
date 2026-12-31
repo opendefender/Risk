@@ -1355,6 +1355,70 @@ describe('editing one risk in place (#1966)', () => {
     expect(screen.queryByTestId('risk-drawer')).not.toBeInTheDocument();
   });
 
+  it('leaves the shortcuts of the app alone: they listen on the window', async () => {
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    act(() => cell.focus());
+    const heard = vi.fn();
+    const listen = (e: KeyboardEvent) => heard(e.key);
+    window.addEventListener('keydown', listen);
+    fireEvent.keyDown(cell, { key: 'k', ctrlKey: true });
+    fireEvent.keyDown(cell, { key: 'ArrowRight' });
+    window.removeEventListener('keydown', listen);
+    expect(heard.mock.calls).toEqual([['k'], ['ArrowRight']]);
+  });
+
+  it('shows a change at once, even while an earlier one is on its way', async () => {
+    let answer: () => void = () => undefined;
+    patch.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve({ data: rows[0] }))),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByTestId('cell-status-r1'));
+    await userEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByTestId('cell-owner-r1'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Koffi Mensah' }));
+    expect(screen.getByTestId('cell-owner-r1')).toHaveTextContent('Koffi Mensah');
+    expect(patch).toHaveBeenCalledTimes(1);
+    act(() => answer());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { owner_id: 'u2' }));
+  });
+
+  it('undoes an owner changed from the ownership tab, and says why one was refused', async () => {
+    renderPage('/risks?focus=r1&tab=ownership');
+    const drawer = await screen.findByTestId('risk-drawer');
+    const pick = async (name: string) => {
+      await userEvent.click(within(drawer).getByRole('button', { name: /^Responsable/ }));
+      await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }));
+    };
+    await pick('Koffi Mensah');
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/risks/r1', { owner_id: 'u2' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { owner_id: 'u1' }));
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith('Modification annulée'));
+
+    patch.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { data: { error: 'Compte désactivé.' } },
+    });
+    await pick('Koffi Mensah');
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(lastToast('error').options.description).toBe('Compte désactivé.');
+  });
+
+  it('says so when the panel closes on a title that cannot be saved', async () => {
+    renderPage('/risks?focus=r1');
+    await userEvent.click(await screen.findByTestId('risk-title'));
+    await userEvent.clear(screen.getByTestId('risk-title-input'));
+    await userEvent.type(screen.getByTestId('risk-title-input'), 'ab');
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(lastToast('error').message).toBe('Non enregistré : Intitulé');
+    expect(patch).not.toHaveBeenCalled();
+  });
+
   it('never offers accepting or closing from the cell', async () => {
     renderPage();
     await userEvent.click(await screen.findByTestId('cell-status-r1'));

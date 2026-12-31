@@ -2878,7 +2878,9 @@
       "financialBandUnlock": "Débloquer avec le plan {plan}",
       "titleSet": "Intitulé mis à jour",
       "scenarioSet": "Scénario mis à jour",
-      "addScenario": "Ajouter un scénario"
+      "addScenario": "Ajouter un scénario",
+      "personSet": "Affectation enregistrée",
+      "personRemoved": "Affectation retirée"
     },
     "owner": {
       "none": "Non assigné"
@@ -2889,7 +2891,9 @@
       "review": "Prochaine revue de {risk}",
       "edit": "Cliquer pour modifier",
       "hintLine": "Entrée pour enregistrer, Échap pour annuler.",
-      "hintLines": "Ctrl ou ⌘ + Entrée pour enregistrer, Échap pour annuler."
+      "hintLines": "Ctrl ou ⌘ + Entrée pour enregistrer, Échap pour annuler.",
+      "notSaved": "Non enregistré : {field}",
+      "reviewOn": "{label} : {date}"
     }
   },
   "dangerZone": {
