@@ -37,7 +37,7 @@ func TestHostedPlanRoutes_CapsAndGatesAreMounted(t *testing.T) {
 		`protected.Post("/compliance/frameworks", complianceFrameworkCreate, capFrameworks, complianceHandler.CreateFramework)`,
 		`protected.Post("/scanner/configs", scannerCreate, capScanSources, scannerHandler.CreateScanConfig)`,
 		`protected.Post("/governance/workflows", governanceAdmin, capWorkflows, governanceHandler.CreateWorkflow)`,
-		`protected.Post("/users", adminRole, capUsers, handlers.CreateUser)`,
+		`protected.Post("/users", adminRole, confirmedEmail, capUsers, handlers.CreateUser)`,
 		`middleware.RequirePermission("organization:members:invite"), confirmedEmail, capUsers, memberHandler.CreateInvitation)`,
 		// Active rules and monthly scans are capped where every path passes.
 		`appauto.NewRuleService(automationRuleRepo).WithQuota(entitlementService),`,

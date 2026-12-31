@@ -25,7 +25,7 @@ type EmailConfirmationReader interface {
 }
 
 // RequireConfirmedEmail refuses a route to an account whose sign-up address is
-// not confirmed yet (#1869, D-180). It guards what reaches other people or takes
+// not confirmed yet (#1869, D-181). It guards what reaches other people or takes
 // data out: invitations, exports and API tokens.
 //
 // A nil reader is a no-op: the install sends no mail, or the operator turned the

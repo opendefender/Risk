@@ -175,29 +175,39 @@ func (r *GormEmailVerificationRepository) DeleteExpiredBefore(ctx context.Contex
 	return res.RowsAffected, res.Error
 }
 
-// ListAbandoned returns the accounts that registered before `before`, never
-// confirmed their address, and that nobody has used since: no sign-in, no
-// session renewed.
+// abandonedFrom selects the accounts that registered before a date, never
+// confirmed their address, and on which no session was opened or renewed since
+// that date. abandonedArgs binds it.
 //
 // It is deliberately narrow, because what follows is an erasure. The account
 // must own its organisation and be alone in it, belong to no other, hold no
 // subscription at a payment provider, and have no deletion already pending.
-func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, before time.Time, limit int) ([]domain.UnconfirmedAccount, error) {
-	var out []domain.UnconfirmedAccount
-	db := tenantguard.CrossTenant(r.db.WithContext(ctx), "unconfirmed-account sweep across tenants; each row carries its organisation")
-	err := db.Raw(`SELECT u.id AS user_id, o.id AS organization_id, u.email, u.full_name,
-			COALESCE(NULLIF(u.locale, ''), o.settings->>'default_locale', '') AS locale
-		FROM users u
+const abandonedFrom = ` FROM users u
 		JOIN organizations o ON o.id = u.default_org_id AND o.owner_id = u.id
-		WHERE u.email_unconfirmed_since < ? AND u.deleted_at IS NULL AND o.is_active
-		  AND (u.last_login IS NULL OR u.last_login < ?)
-		  AND NOT EXISTS (SELECT 1 FROM refresh_tokens r WHERE r.user_id = u.id AND r.created_at >= ?)
+		WHERE u.email_unconfirmed_since < @before AND u.deleted_at IS NULL AND o.is_active
+		  AND (u.last_login IS NULL OR u.last_login < @before)
+		  AND (u.unconfirmed_seen_at IS NULL OR u.unconfirmed_seen_at < @before)
+		  AND NOT EXISTS (SELECT 1 FROM refresh_tokens r WHERE r.user_id = u.id AND r.created_at >= @before)
 		  AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE m.organization_id = o.id AND m.user_id <> u.id)
 		  AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE m.user_id = u.id AND m.organization_id <> o.id)
 		  AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.organization_id = o.id AND s.provider_subscription_id <> '')
-		  AND NOT EXISTS (SELECT 1 FROM org_deletion_requests d WHERE d.organization_id = o.id AND d.status = ?)
+		  AND NOT EXISTS (SELECT 1 FROM org_deletion_requests d WHERE d.organization_id = o.id AND d.status = @pending)`
+
+func abandonedArgs(before time.Time) map[string]any {
+	return map[string]any{"before": before, "pending": domain.DeletionPending}
+}
+
+// ListAbandoned returns the accounts abandonedFrom selects, oldest first. They
+// may hold data: "abandoned" is about use, not content.
+func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, before time.Time, limit int) ([]domain.UnconfirmedAccount, error) {
+	var out []domain.UnconfirmedAccount
+	db := tenantguard.CrossTenant(r.db.WithContext(ctx), "unconfirmed-account sweep across tenants; each row carries its organisation")
+	args := abandonedArgs(before)
+	args["limit"] = limit
+	err := db.Raw(`SELECT u.id AS user_id, o.id AS organization_id, u.email, u.full_name,
+			COALESCE(NULLIF(u.locale, ''), o.settings->>'default_locale', '') AS locale`+abandonedFrom+`
 		ORDER BY u.email_unconfirmed_since
-		LIMIT ?`, before, before, before, domain.DeletionPending, limit).Scan(&out).Error
+		LIMIT @limit`, args).Scan(&out).Error
 	return out, err
 }
 
@@ -205,30 +215,24 @@ func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, bef
 // existing organisation purge (#1533) erases it, and the account with it, once
 // `at` has passed.
 //
-// It reports false, writing nothing, when the account was confirmed since it was
-// listed or a deletion is already pending. The user's row is locked first, so
-// two replicas sweeping together schedule, and warn, once.
-func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, at time.Time) (bool, error) {
+// It reports false, writing nothing, when the account no longer qualifies: every
+// condition of ListAbandoned is read again under the lock of the user's row, so
+// a sign-in since the listing counts, and two replicas sweeping together
+// schedule, and warn, once.
+func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time) (bool, error) {
 	scheduled := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var user domain.User
+		var locked []uuid.UUID
 		// tenant: an account is global; the row is addressed by id.
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Select("id").Where("id = ? AND email_unconfirmed_since IS NOT NULL", a.UserID).
-			Take(&user).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil
-			}
+		if err := tx.Raw(`SELECT id FROM users WHERE id = ? FOR UPDATE`, a.UserID).Scan(&locked).Error; err != nil || len(locked) == 0 {
 			return err
 		}
-		var pending int64
-		if err := tx.Model(&domain.OrgDeletionRequest{}).
-			Where("organization_id = ? AND status = ?", a.OrganizationID, domain.DeletionPending).
-			Count(&pending).Error; err != nil {
+		args := abandonedArgs(before)
+		args["user"], args["org"] = a.UserID, a.OrganizationID
+		var n int64
+		db := tenantguard.CrossTenant(tx, "unconfirmed-account sweep: reads one account and its own organisation, by id")
+		if err := db.Raw(`SELECT count(*)`+abandonedFrom+` AND u.id = @user AND o.id = @org`, args).Scan(&n).Error; err != nil || n == 0 {
 			return err
-		}
-		if pending > 0 {
-			return nil
 		}
 		if err := tx.Create(&domain.OrgDeletionRequest{
 			ID:               uuid.New(),
@@ -246,6 +250,11 @@ func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a d
 	return scheduled, err
 }
 
+// CancelPurge withdraws the deletion the sweep scheduled for one account.
+func (r *GormEmailVerificationRepository) CancelPurge(ctx context.Context, a domain.UnconfirmedAccount, now time.Time) error {
+	return cancelUnconfirmedPurge(r.db.WithContext(ctx), a.UserID, now)
+}
+
 // WithdrawPurges cancels the deletions the sweep scheduled for accounts that
 // were confirmed or used since, or every one of them when all is set. A purge
 // that already locked its organisation out is past recall.
@@ -257,7 +266,8 @@ func (r *GormEmailVerificationRepository) WithdrawPurges(ctx context.Context, al
 	if !all {
 		sql += ` AND (
 			EXISTS (SELECT 1 FROM users u WHERE u.id = org_deletion_requests.requested_by
-				AND (u.email_unconfirmed_since IS NULL OR u.last_login >= org_deletion_requests.created_at))
+				AND (u.email_unconfirmed_since IS NULL OR u.last_login >= org_deletion_requests.created_at
+					OR u.unconfirmed_seen_at >= org_deletion_requests.created_at))
 			OR EXISTS (SELECT 1 FROM refresh_tokens r WHERE r.user_id = org_deletion_requests.requested_by
 				AND r.created_at >= org_deletion_requests.created_at)
 			OR EXISTS (SELECT 1 FROM organization_members m WHERE m.organization_id = org_deletion_requests.organization_id
@@ -270,7 +280,7 @@ func (r *GormEmailVerificationRepository) WithdrawPurges(ctx context.Context, al
 // confirmUserEmail records, inside tx, that the account's address is proved. It
 // is a no-op on an account with nothing to confirm. The links still out are
 // spent, and a deletion scheduled because nobody confirmed is withdrawn in the
-// same commit, so the purge cannot run on an account that has just confirmed.
+// same commit; the purge reads the request again, locked, before it starts.
 func confirmUserEmail(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	// Raw SQL: the column is create-only in the model, so that saving a user read
 	// a moment earlier cannot put an old value back.
@@ -283,6 +293,10 @@ func confirmUserEmail(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	if err := spendVerificationTokens(tx, userID, now); err != nil {
 		return err
 	}
+	return cancelUnconfirmedPurge(tx, userID, now)
+}
+
+func cancelUnconfirmedPurge(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	db := tenantguard.CrossTenant(tx, "withdraws the deletion the unconfirmed-account sweep requested for this user, by id")
 	return db.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
 		WHERE requested_by = ? AND status = ? AND reason = ? AND locked_at IS NULL`,

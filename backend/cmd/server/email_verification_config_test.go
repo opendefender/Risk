@@ -56,10 +56,10 @@ func TestConfirmedEmailGuardsInvitationsExportsAndTokens(t *testing.T) {
 	guarded := 0
 	for _, line := range strings.Split(strings.ReplaceAll(string(src), ",\n\t\t", ", "), "\n") {
 		route := strings.TrimSpace(line)
-		if !strings.HasPrefix(route, "protected.") && !strings.HasPrefix(route, "api.") {
+		if !strings.HasPrefix(route, "protected.") && !strings.HasPrefix(route, "api.") && !strings.HasPrefix(route, "rbacUsers.") {
 			continue
 		}
-		if !strings.Contains(route, ".Get(\"") && !strings.Contains(route, ".Post(\"") {
+		if !strings.Contains(route, ".Get(\"") && !strings.Contains(route, ".Post(\"") && !strings.Contains(route, ".Put(\"") {
 			continue
 		}
 		path := strings.SplitN(route, "\"", 3)[1]
@@ -68,11 +68,20 @@ func TestConfirmedEmailGuardsInvitationsExportsAndTokens(t *testing.T) {
 			strings.HasSuffix(path, "/export") || strings.HasSuffix(path, "/pdf") ||
 			strings.HasSuffix(path, "/report") && strings.Contains(route, ".Get(") ||
 			strings.HasPrefix(path, "/reports/") && strings.HasSuffix(path, "/download")
+		// Whatever adds an account, mails somebody outside, or issues a machine's
+		// credential, whichever door it uses.
+		outward := map[string]bool{
+			`protected.Post("/users"`: true, `rbacUsers.Post(""`: true,
+			`protected.Post("/vendors/:id/assessments"`: true, `protected.Post("/vendor-assessments/:id/resend"`: true,
+			`protected.Put("/automation/channels"`: true, `protected.Post("/automation/channels/test"`: true,
+			`protected.Post("/scanner/configs/:id/registration-token"`: true,
+		}
+		must = must || outward[strings.SplitN(route, ",", 2)[0]]
 		if !must {
 			continue
 		}
 		guarded++
 		assert.Contains(t, route, "confirmedEmail", path)
 	}
-	assert.Equal(t, 12, guarded)
+	assert.Equal(t, 19, guarded)
 }

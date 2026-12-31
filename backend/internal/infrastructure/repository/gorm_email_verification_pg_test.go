@@ -204,6 +204,9 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 	recent, _ := signUp(t, db, 2*day)
 	returned, _ := signUp(t, db, 40*day)
 	require.NoError(t, db.Exec(`UPDATE users SET last_login = now() WHERE id = ?`, returned.ID).Error)
+	// Signed in with MFA, then out: no last_login, no session row left (#1869).
+	signedOut, _ := signUp(t, db, 40*day)
+	require.NoError(t, db.Exec(`UPDATE users SET unconfirmed_seen_at = now() WHERE id = ?`, signedOut.ID).Error)
 	shared, sharedOrg := signUp(t, db, 40*day)
 	colleague, _ := signUp(t, db, 0)
 	require.NoError(t, db.Create(&domain.OrganizationMember{
@@ -225,7 +228,7 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 	require.Contains(t, got, abandoned.ID)
 	assert.Equal(t, abandonedOrg.ID, got[abandoned.ID].OrganizationID)
 	for name, id := range map[string]uuid.UUID{
-		"recent": recent.ID, "signed in since": returned.ID, "has a colleague": shared.ID, "confirmed": confirmed.ID,
+		"recent": recent.ID, "signed in since": returned.ID, "used and signed out": signedOut.ID, "has a colleague": shared.ID, "confirmed": confirmed.ID,
 	} {
 		assert.NotContains(t, got, id, name)
 	}
@@ -236,10 +239,10 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 		return s
 	}
 	at := time.Now().Add(domain.UnconfirmedAccountNotice)
-	ok, err := repo.SchedulePurge(ctx, got[abandoned.ID], at)
+	ok, err := repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
 	require.NoError(t, err)
 	assert.True(t, ok)
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
 	require.NoError(t, err)
 	assert.False(t, ok, "one deletion, one notice")
 	assert.NotContains(t, listed(), abandoned.ID)
@@ -249,14 +252,26 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 	require.NoError(t, err)
 	assert.Equal(t, string(domain.DeletionPending), status())
 
-	// The owner signs in: withdrawn.
-	require.NoError(t, db.Exec(`UPDATE users SET last_login = ? WHERE id = ?`, time.Now().Add(time.Second), abandoned.ID).Error)
+	// The owner opens a session: withdrawn.
+	require.NoError(t, db.Exec(`UPDATE users SET unconfirmed_seen_at = ? WHERE id = ?`, time.Now().Add(time.Second), abandoned.ID).Error)
 	_, err = repo.WithdrawPurges(ctx, false, time.Now())
 	require.NoError(t, err)
 	assert.Equal(t, string(domain.DeletionCanceled), status())
 
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	require.NoError(t, err)
+	assert.False(t, ok, "used since it was listed")
+
+	// The warning could not be sent: withdrawn.
+	require.NoError(t, db.Exec(`UPDATE users SET unconfirmed_seen_at = NULL WHERE id = ?`, abandoned.ID).Error)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NoError(t, repo.CancelPurge(ctx, got[abandoned.ID], time.Now()))
+	assert.Equal(t, string(domain.DeletionCanceled), status())
+
 	// Scheduled again, then the link is opened: withdrawn in the same commit.
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
 	require.NoError(t, err)
 	require.True(t, ok)
 	link, _ := reserve(t, repo, abandoned.ID, time.Hour)
@@ -265,7 +280,7 @@ func TestEmailVerification_SweepPicksOnlyAbandonedAccounts_Postgres(t *testing.T
 	require.NotNil(t, u)
 	assert.Equal(t, string(domain.DeletionCanceled), status())
 
-	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], at)
+	ok, err = repo.SchedulePurge(ctx, got[abandoned.ID], before, at)
 	require.NoError(t, err)
 	assert.False(t, ok, "confirmed since it was listed")
 }

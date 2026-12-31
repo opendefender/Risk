@@ -57,6 +57,12 @@ type User struct {
 	// Create-only for GORM: a user read before the confirmation and saved after it
 	// must not put the old value back. GormEmailVerificationRepository clears it.
 	EmailUnconfirmedSince *time.Time `gorm:"column:email_unconfirmed_since;<-:create" json:"-"`
+	// UnconfirmedSeenAt is when a session was last opened or renewed on an account
+	// that has not confirmed its address. Kept only while it has not: the sweep
+	// that erases abandoned accounts reads it, because LastLogin misses MFA and
+	// renewed sessions, and signing out deletes the session's rows. Written by
+	// the token manager in SQL, never by a save.
+	UnconfirmedSeenAt *time.Time `gorm:"column:unconfirmed_seen_at;<-:false" json:"-"`
 
 	// RBAC Extensions (Phase 5 Priority #5)
 	TenantID     *uuid.UUID `gorm:"type:uuid;index" json:"tenant_id,omitempty"` // NULL for system-wide users

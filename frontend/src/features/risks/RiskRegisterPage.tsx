@@ -62,6 +62,7 @@ import { DrawerStatus, RiskDrawer } from './RiskDrawer';
 import { RiskMatrixPanel } from './RiskMatrixPanel';
 import { LayoutSwitch, QuickViews, SearchBox } from './RegisterToolbar';
 import { memberName } from './riskMembers';
+import { mayExport } from '../../lib/exportGate';
 import { exportRisksCsv, type RiskCsvContext } from './riskExport';
 import { resolveDrawerTab } from './riskDrawerTarget';
 import { mapRisk, type UiRisk } from './riskMap';
@@ -229,7 +230,7 @@ export function RiskRegisterPage() {
   const exportAbort = useRef<AbortController | null>(null);
   useEffect(() => () => exportAbort.current?.abort(), []);
   const exportView = async () => {
-    if (exporting) return;
+    if (exporting || !mayExport()) return;
     const controller = new AbortController();
     exportAbort.current = controller;
     setExporting(true);
@@ -247,6 +248,7 @@ export function RiskRegisterPage() {
     }
   };
   const exportRows = (rows: readonly UiRisk[], filename: string) => {
+    if (!mayExport()) return;
     if (rows.length === 0) {
       toast.info(t('riskRegister.export.empty'));
       return;

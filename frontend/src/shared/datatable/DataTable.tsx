@@ -55,6 +55,7 @@ import { foldOrder, useFoldedColumns } from './useFoldedColumns';
 import { ColumnsMenu } from './ColumnsMenu';
 import { ActiveFilterChips, FilterPanel } from './FilterPanel';
 import { RowMenu } from './RowMenu';
+import { mayExport } from '../../lib/exportGate';
 import { exportRowsToCsv } from './exportCsv';
 import type { BulkAction, BulkScope, Column, Facet, RowAction } from './types';
 import { useColumnPrefs, useSavedViews, type TableStateApi } from './useTableState';
@@ -529,7 +530,7 @@ export function DataTable<T>({
   /* ----------------------------------------------------------------- export */
   const [exporting, setExporting] = useState(false);
   const doExport = async () => {
-    if (!exportFilename) return;
+    if (!exportFilename || !mayExport()) return;
     setExporting(true);
     try {
       if (allMatching && onExportAllMatching) {

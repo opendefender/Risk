@@ -869,7 +869,7 @@ func main() {
 			<-ticker.C
 		}
 	}()
-	// Sign-up address confirmation (#1869, D-180). Enforced only where mail really
+	// Sign-up address confirmation (#1869, D-181). Enforced only where mail really
 	// leaves the server, or a new account would wait for a link nobody sent.
 	emailVerification, err := loadEmailVerificationConfig(os.Getenv, email.Mode(emailTransport))
 	if err != nil {
@@ -885,8 +885,10 @@ func main() {
 		emailConfirmationReader = emailVerificationRepo
 	}
 	confirmedEmail := middleware.RequireConfirmedEmail(emailConfirmationReader)
+	// The notice is sent synchronously: a deletion nobody could be warned of is
+	// withdrawn, and the asynchronous mailer never reports a failure.
 	sweepUnconfirmedUseCase := auth.NewSweepUnconfirmedAccountsUseCase(
-		emailVerificationRepo, securityMailer, appBaseURL, emailVerification.PurgeAfter)
+		emailVerificationRepo, authmail.New(emailTransport), appBaseURL, emailVerification.PurgeAfter)
 	go func() {
 		ticker := time.NewTicker(time.Hour)
 		defer ticker.Stop()
@@ -2399,10 +2401,10 @@ func main() {
 	protected.Put("/vendor-questionnaire-templates/:id", vendorManage, featVendor, vendorAssessmentHandler.UpdateTemplate)
 	protected.Post("/vendor-questionnaire-templates/:id/archive", vendorManage, featVendor, vendorAssessmentHandler.ArchiveTemplate)
 	protected.Get("/vendors/:id/assessments", vendorRead, featVendor, vendorAssessmentHandler.ListAssessments)
-	protected.Post("/vendors/:id/assessments", vendorManage, featVendor, vendorAssessmentHandler.SendAssessment)
+	protected.Post("/vendors/:id/assessments", vendorManage, confirmedEmail, featVendor, vendorAssessmentHandler.SendAssessment)
 	protected.Get("/vendor-assessments/:id", vendorRead, featVendor, vendorAssessmentHandler.GetAssessment)
 	protected.Post("/vendor-assessments/:id/revoke", vendorManage, featVendor, vendorAssessmentHandler.RevokeAssessment)
-	protected.Post("/vendor-assessments/:id/resend", vendorManage, featVendor, vendorAssessmentHandler.ResendAssessment)
+	protected.Post("/vendor-assessments/:id/resend", vendorManage, confirmedEmail, featVendor, vendorAssessmentHandler.ResendAssessment)
 
 	// Attack Surface — typed attribute schemas. Reading is open to anyone who
 	// can read assets (the form generator needs it); editing the schema is an
@@ -2728,7 +2730,7 @@ func main() {
 	// --- User Management (Admin only) ---
 	adminRole := middleware.RequireRole("admin")
 	protected.Get("/users", adminRole, handlers.GetUsers)
-	protected.Post("/users", adminRole, capUsers, handlers.CreateUser)
+	protected.Post("/users", adminRole, confirmedEmail, capUsers, handlers.CreateUser)
 	// PATCH /users/:id/status, PATCH /users/:id/role and DELETE /users/:id were
 	// removed (#807). They wrote the global users row, so an admin of one
 	// organization could lock a person out of every other one, or delete them
@@ -3093,7 +3095,7 @@ func main() {
 	// User Management Endpoints (admin-only)
 	rbacUsers := protected.Group("/rbac/users", adminRole)
 	rbacUsers.Get("", rbacUserHandler.ListUsers)
-	rbacUsers.Post("", rbacUserHandler.AddUserToTenant)
+	rbacUsers.Post("", confirmedEmail, rbacUserHandler.AddUserToTenant)
 	// Static sub-path before /:user_id (Fiber trap): "stats" is not a user id (#1519).
 	rbacUsers.Get("/stats", rbacUserHandler.GetTenantUserStats)
 	rbacUsers.Get("/:user_id", rbacUserHandler.GetUser)
@@ -3531,7 +3533,7 @@ func main() {
 	protected.Post("/scanner/configs", scannerCreate, capScanSources, scannerHandler.CreateScanConfig)
 	protected.Delete("/scanner/configs/:id", scannerDelete, scannerHandler.DeleteScanConfig)
 	protected.Post("/scanner/configs/:id/scan", scannerScan, scannerHandler.TriggerScan)
-	protected.Post("/scanner/configs/:id/registration-token", scannerCreate, scannerHandler.IssueRegistrationToken)
+	protected.Post("/scanner/configs/:id/registration-token", scannerCreate, confirmedEmail, scannerHandler.IssueRegistrationToken)
 	protected.Get("/scanner/agents", scannerRead, scannerHandler.ListAgents)
 	protected.Delete("/scanner/agents/:id", scannerDelete, scannerHandler.RevokeAgent)
 	protected.Get("/scanner/jobs", scannerRead, scannerHandler.ListScanJobs)
@@ -3885,8 +3887,8 @@ func main() {
 	protected.Get("/automation/sla/stats", automationRead, automationHandler.SLAStats)
 	protected.Get("/automation/channels", automationRead, automationHandler.GetChannels)
 	protected.Get("/automation/channels/catalogue", automationRead, automationHandler.ListChannelCatalogue)
-	protected.Put("/automation/channels", automationAdmin, automationHandler.SaveChannels)
-	protected.Post("/automation/channels/test", automationWrite, automationHandler.TestChannel)
+	protected.Put("/automation/channels", automationAdmin, confirmedEmail, automationHandler.SaveChannels)
+	protected.Post("/automation/channels/test", automationWrite, confirmedEmail, automationHandler.TestChannel)
 	protected.Get("/automation/state", automationRead, automationHandler.AutomationState)
 	protected.Get("/automation/templates", automationRead, automationHandler.ListTemplates)
 	protected.Post("/automation/templates/:key/adopt", automationWrite, automationHandler.CreateRuleFromTemplate)

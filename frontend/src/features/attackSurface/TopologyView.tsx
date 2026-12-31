@@ -37,6 +37,7 @@ import { BlockError, BlockSkeleton } from '../dashboard/console/Panel';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { useAssetDependencies } from '../assets/useAssetDependencies';
 import { topologyService } from './topologyService';
+import { mayExport } from '../../lib/exportGate';
 import { downloadPng, downloadSvg, exportGraph } from './topologyExport';
 import {
   EDGE_DASH,
@@ -231,6 +232,7 @@ export default function TopologyView() {
 
   // --- export ---------------------------------------------------------------
   const doExport = async (format: 'svg' | 'png') => {
+    if (!mayExport()) return;
     // Every band opened: a file must not leave out what a closed band hides.
     const layers =
       view === 'layers'

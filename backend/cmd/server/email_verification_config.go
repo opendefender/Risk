@@ -16,7 +16,7 @@ import (
 )
 
 // emailVerificationConfig says whether sign-ups must confirm their address
-// (#1869, D-180) and when an account that never does is erased.
+// (#1869, D-181) and when an account that never does is erased.
 type emailVerificationConfig struct {
 	Enforced bool
 	// PurgeAfter is zero when never-confirmed accounts are kept.
@@ -32,7 +32,7 @@ func (c emailVerificationConfig) Describe() string {
 	if c.PurgeAfter == 0 {
 		return "on, never-confirmed accounts are kept"
 	}
-	return fmt.Sprintf("on, never-confirmed unused accounts are erased after %d days", int(c.PurgeAfter/(24*time.Hour)))
+	return fmt.Sprintf("on, never-confirmed accounts nobody uses any more are erased after %d days", int(c.PurgeAfter/(24*time.Hour)))
 }
 
 // loadEmailVerificationConfig reads EMAIL_VERIFICATION (auto | off) and

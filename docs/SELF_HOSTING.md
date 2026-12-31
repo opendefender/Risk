@@ -313,14 +313,16 @@ Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `EMAIL_FROM` 
 mail. `APP_BASE_URL` must be the address your users open: the links use it.
 
 With SMTP set, someone who signs up gets a link, valid 24 hours, to confirm their address.
-Until they open it they can use the product, but they cannot invite anyone, export data or
-create an API token. Accounts that existed before, invited people and accounts that sign in
-with a provider have nothing to confirm.
+Until they open it they can use the product, but they cannot add or invite anyone, send a
+vendor questionnaire, set up an alert channel, export, or create an API or scan agent token.
+Accounts that existed before, invited people and accounts created by a provider sign-in have
+nothing to confirm. What the person can read on screen stays readable: this holds back what
+leaves the organisation, it is not a data protection measure.
 
 | Variable | Default | Effect |
 |---|---|---|
 | `EMAIL_VERIFICATION` | `auto` | `auto` asks for confirmation when SMTP is set. `off` never asks. Without a mail server nothing is asked either way. |
-| `EMAIL_VERIFICATION_PURGE_DAYS` | `30` | Erases an account that never confirmed its address and whose organisation was never used, after a notice sent 7 days before. `0` never erases. Any other value must be above 7. |
+| `EMAIL_VERIFICATION_PURGE_DAYS` | `30` | Erases an account this many days after sign-up if its address was never confirmed and nobody signed in or renewed a session since the 7th day before that date. Its owner must be alone in the organisation, which is erased **with its data**. A notice goes out 7 days before; if it cannot be handed to the mail server, nothing is erased. `0` never erases. Any other value must be above 7. |
 
 Another value stops the boot. If your mail server breaks after people have signed up, set
 `EMAIL_VERIFICATION=off` and restart: everyone regains invitations, exports and tokens.

@@ -415,7 +415,7 @@ describe('members — the product never claims a delivery it did not make', () =
     });
     fireEvent.click(screen.getByRole('button', { name: /envoyer l'invitation|send invitation/i }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/confirmez d'abord|confirm your email/i);
+    expect(alert).toHaveTextContent(/confirmez d’abord|confirm your email/i);
     expect(alert).not.toHaveTextContent(/pas le droit/i);
   });
 

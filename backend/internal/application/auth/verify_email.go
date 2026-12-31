@@ -17,7 +17,7 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 )
 
-// Confirmation of the address given at sign-up (#1869, D-180). The account works
+// Confirmation of the address given at sign-up (#1869, D-181). The account works
 // at once, but until its address is confirmed it can neither invite, nor export,
 // nor create an API token (middleware.RequireConfirmedEmail).
 
@@ -152,7 +152,8 @@ func (uc *ConfirmEmailVerificationUseCase) Execute(ctx context.Context, in Confi
 // UnconfirmedAccountStore is what the sweep reads and writes.
 type UnconfirmedAccountStore interface {
 	ListAbandoned(ctx context.Context, before time.Time, limit int) ([]domain.UnconfirmedAccount, error)
-	SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, at time.Time) (bool, error)
+	SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time) (bool, error)
+	CancelPurge(ctx context.Context, a domain.UnconfirmedAccount, now time.Time) error
 	WithdrawPurges(ctx context.Context, all bool, now time.Time) (int64, error)
 }
 
@@ -197,25 +198,31 @@ func (uc *SweepUnconfirmedAccountsUseCase) Execute(ctx context.Context) (int, er
 	if uc.maxAge <= 0 {
 		return 0, nil
 	}
-	accounts, err := uc.store.ListAbandoned(ctx, now.Add(domain.UnconfirmedAccountNotice-uc.maxAge), unconfirmedSweepLimit)
+	before := now.Add(domain.UnconfirmedAccountNotice - uc.maxAge)
+	accounts, err := uc.store.ListAbandoned(ctx, before, unconfirmedSweepLimit)
 	if err != nil {
 		return 0, fmt.Errorf("auth.SweepUnconfirmedAccounts: list: %w", err)
 	}
 	at := now.Add(domain.UnconfirmedAccountNotice)
 	scheduled := 0
 	for _, a := range accounts {
-		ok, err := uc.store.SchedulePurge(ctx, a, at)
+		ok, err := uc.store.SchedulePurge(ctx, a, before, at)
 		if err != nil {
 			return scheduled, fmt.Errorf("auth.SweepUnconfirmedAccounts: schedule: %w", err)
 		}
 		if !ok {
-			continue // confirmed since, or another replica got there first
+			continue // confirmed or used since, or another replica got there first
+		}
+		if err := uc.mailer.SendUnconfirmedAccountNotice(ctx, a.Email, a.FullName, uc.baseURL+"/login", at, normaliseLocale(a.Locale)); err != nil {
+			// Nobody is erased unwarned: withdrawn, and tried again next sweep. The
+			// id is logged, never the address, which the mail server's reply may hold.
+			log.Printf("unconfirmed accounts: notice not sent for user %s, deletion withdrawn", a.UserID)
+			if err := uc.store.CancelPurge(ctx, a, now); err != nil {
+				return scheduled, fmt.Errorf("auth.SweepUnconfirmedAccounts: withdraw unwarned: %w", err)
+			}
+			continue
 		}
 		scheduled++
-		if err := uc.mailer.SendUnconfirmedAccountNotice(ctx, a.Email, a.FullName, uc.baseURL+"/login", at, normaliseLocale(a.Locale)); err != nil {
-			// The id is logged, never the address.
-			log.Printf("unconfirmed accounts: notice failed for user %s: %v", a.UserID, err)
-		}
 	}
 	return scheduled, nil
 }

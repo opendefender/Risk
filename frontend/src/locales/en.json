@@ -3309,6 +3309,7 @@
     }
   },
   "verifyEmail": {
+    "inviteRefused": "Confirm your email address first to invite colleagues.",
     "region": "Email address to confirm",
     "banner": "Confirm your address {email} to invite colleagues, export your data and create API tokens.",
     "resend": "Send the email again",

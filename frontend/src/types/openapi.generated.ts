@@ -5765,7 +5765,7 @@ export interface components {
             organization_id: string;
             /** @description False for an identity-provider account with no local password. */
             has_password: boolean;
-            /** @description False while a self-registered account has not confirmed its address. Until then invitations, exports and API token creation answer 403 `EMAIL_NOT_CONFIRMED`. True when there is nothing to confirm, which does not assert that a check took place. */
+            /** @description False while a self-registered account has not confirmed its address. Until then the routes that add a member, mail somebody outside, export, or issue a token answer 403 `EMAIL_NOT_CONFIRMED` (503 `EMAIL_STATUS_UNAVAILABLE` if the state cannot be read). True when there is nothing to confirm, which does not assert that a check took place. */
             email_verified: boolean;
             mfa?: components["schemas"]["MFAStatus"];
             /** @description The caller's current business role in this organization, when they have one. */

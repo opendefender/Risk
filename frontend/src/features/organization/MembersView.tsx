@@ -58,7 +58,7 @@ import type {
   InviteResult,
 } from './organizationService';
 import { UserAvatar } from '../../shared/UserAvatar';
-import { usePreferredDate } from '../../hooks/useI18n';
+import { useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { PlanCapNotice } from '../billing/PlanCapNotice';
 import { planCapErrorMessage } from '../billing/useEntitlements';
 
@@ -889,13 +889,15 @@ const DEFAULT_INVITE_ROLE = 'viewer';
  * English; in French the product speaks French, so the known failures are
  * mapped from their HTTP status rather than echoing the server's text.
  */
-function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
+function inviteErrorMessage(
+  err: unknown,
+  lang: string,
+  tr: Tr,
+  t: (key: string) => string,
+): string {
   const fallback = tr("L'invitation a échoué.", 'The invitation failed.');
   if (apiErrorCodeSync(err) === 'EMAIL_NOT_CONFIRMED') {
-    return tr(
-      "Confirmez d'abord votre adresse e-mail pour inviter des membres.",
-      'Confirm your email address first to invite members.',
-    );
+    return t('verifyEmail.inviteRefused');
   }
   if (lang !== 'fr') return apiMessage(err, fallback);
   const status = (err as { response?: { status?: number } })?.response?.status;
@@ -915,6 +917,7 @@ function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
 }
 
 function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const { data: catalog } = useRbacCatalog();
   const invite = useInviteMember();
@@ -936,7 +939,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
     invite.mutate(input, {
       onSuccess: (res) => setResult(res),
       onError: (err) =>
-        setError(planCapErrorMessage(err, lang) ?? inviteErrorMessage(err, lang, tr)),
+        setError(planCapErrorMessage(err, lang) ?? inviteErrorMessage(err, lang, tr, t)),
     });
   };
 

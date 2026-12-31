@@ -17,6 +17,10 @@
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_unconfirmed_since timestamptz;
 
+-- When a session was last opened or renewed on an account that has not confirmed.
+-- The sweep that erases abandoned accounts needs a trace that signing out keeps.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS unconfirmed_seen_at timestamptz;
+
 CREATE TABLE IF NOT EXISTS email_verification_tokens (
     id         uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    uuid         NOT NULL,

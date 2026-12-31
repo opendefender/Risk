@@ -59,8 +59,15 @@ waits for a confirmed address, for how long, and on which installs?
 **Options.** Block sign-in until confirmed; show a banner only (D-106); let people explore
 and hold back what leaves the organisation.
 
-**Choice.** The third. The server refuses invitations, exports and new API tokens with 403
-`EMAIL_NOT_CONFIRMED`; everything else works.
+**Choice.** The third. The server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member,
+mails somebody outside, exports, or issues a token; everything else works.
+
+- "Adds a member" includes creating an account directly (`POST /users`), which would
+  otherwise be a way round. "Mails somebody outside" includes vendor questionnaires and alert
+  channels. "Token" includes the one that registers a scan agent.
+- Some CSV and image exports are built in the browser from rows already on screen. Their
+  buttons are held back too, for consistency; the account can still read those rows. Evidence
+  files the user uploaded can be downloaded.
 
 - The link is single use, valid 24 hours, stored as a hash. A new one cancels the earlier
   ones, five per hour at most. It proves the address it was sent to, and no other.
@@ -70,8 +77,11 @@ and hold back what leaves the organisation.
   open a link. `EMAIL_VERIFICATION=off` turns it off anywhere, and frees accounts that wait.
 - Existing accounts, invited people, the first administrator and provider accounts have
   nothing to confirm. No backfill marks them "verified", because nobody checked.
-- An account never confirmed after 30 days, alone in an organisation nobody used, is erased
-  by the existing organisation deletion, after a notice 7 days before.
+- An account never confirmed after 30 days, alone in its organisation, and with no session
+  opened or renewed in the last 23, is erased with its data by the existing organisation
+  deletion, after a notice 7 days before. Coming back cancels it, up to the moment the purge
+  starts. A notice the mail server refuses cancels it too. The organisation need not be empty:
+  onboarding puts risks in almost every one, so an "empty only" rule would erase nothing.
   `EMAIL_VERIFICATION_PURGE_DAYS=0` keeps them all.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29

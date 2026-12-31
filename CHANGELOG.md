@@ -11,10 +11,13 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ### Added
 - **The sign-up address is confirmed** (#1869, D-181). On an install that sends mail, a new
   account receives a single-use link valid 24 hours. Until it is opened the product can be
-  explored, but inviting, exporting and creating an API token answer 403
-  `EMAIL_NOT_CONFIRMED`. A banner sends another link or leads to the address change. The
-  welcome mail is in the reader's language. An account never confirmed and never used is
-  erased after 30 days, with a notice 7 days before. Existing, invited and provider accounts
+  explored, but the server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member, mails
+  someone outside (invitation, vendor questionnaire, alert channel), exports, or creates an API
+  or scan agent token, and the export buttons that build a file in the browser are held back
+  too. A banner sends another link or leads to the address change. The
+  welcome mail is in the reader's language. An account never confirmed after 30 days,
+  and not signed in to for the last 23, is erased with its organisation and data, after a notice
+  sent 7 days before. Existing, invited and provider accounts
   have nothing to confirm. `EMAIL_VERIFICATION=off` turns this off; without a mail server
   nothing is asked. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#outgoing-mail-and-address-confirmation).
 - **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
