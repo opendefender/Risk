@@ -50,7 +50,7 @@ import { cn } from './cn';
  * rather than the invisible start frame — see the keyframe comment in
  * index.css). It never competes with `loading`: Button picks loading first.
  */
-function SuccessCheck() {
+function SuccessCheck({ onSolid }: { onSolid: boolean }) {
   return (
     <svg
       width={16}
@@ -58,7 +58,8 @@ function SuccessCheck() {
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
-      className="motion-safe:animate-or-checkfade text-success-text"
+      // Green on the blue or red of a filled button cannot be read: take its text colour.
+      className={cn('motion-safe:animate-or-checkfade', !onSolid && 'text-success-text')}
     >
       <path
         d="M20 6 9 17l-5-5"
@@ -168,7 +169,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const glyph = loading ? (
     <Loader2 size={px} strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" />
   ) : feedback === 'success' ? (
-    <SuccessCheck />
+    <SuccessCheck onSolid={variant === 'primary' || variant === 'destructive'} />
   ) : LeadIcon ? (
     <LeadIcon size={px} strokeWidth={1.9} aria-hidden="true" />
   ) : null;

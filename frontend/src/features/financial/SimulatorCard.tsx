@@ -7,7 +7,7 @@
 // on the financial page (#904) so the capability is not lost.
 
 import { useState } from 'react';
-import { Coins, FlaskConical, Info, ShieldCheck } from 'lucide-react';
+import { Calculator, Info, ShieldCheck } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { Button, Listbox } from '../../shared/ds';
@@ -54,7 +54,7 @@ export function SimulatorCard({
   return (
     <Panel testId="fin-simulator" className="px-5 py-[18px]">
       <div className="flex items-center gap-2 mb-1">
-        <FlaskConical size={16} className="text-accent" aria-hidden="true" />
+        <Calculator size={16} className="text-accent" aria-hidden="true" />
         <h2 className="m-0 text-[13.5px] font-medium text-ink">{t('financial.sim.title')}</h2>
       </div>
       <p className="m-0 mb-4 text-[12px] text-ink-muted">{t('financial.sim.sub')}</p>
@@ -115,7 +115,7 @@ export function SimulatorCard({
           </label>
           <Button
             variant="primary"
-            icon={Coins}
+            icon={Calculator}
             loading={sim.isPending}
             disabled={!riskId}
             onClick={() =>

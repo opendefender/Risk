@@ -12,7 +12,7 @@
 // not a silence.
 
 import { useState } from 'react';
-import { Globe, Crosshair, ShieldAlert, Search, Loader2 } from 'lucide-react';
+import { Crosshair, Globe, Loader2, Rss, Search, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
 import { critColor, type Criticality } from '../../shared/riskColors';
@@ -210,7 +210,7 @@ function ThreatIntelScreen() {
           />
         ) : list.length === 0 ? (
           <EmptyState
-            icon={Globe}
+            icon={Rss}
             title={tr('Aucune CVE', 'No CVEs yet')}
             description={tr(
               'Synchronisez NVD + CISA KEV pour peupler le flux.',

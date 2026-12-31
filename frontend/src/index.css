@@ -9,7 +9,7 @@
 @import './styles/tokens.css' layer(base);
 @import './styles/components.css' layer(base);
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap')
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..700&display=swap')
 layer(base);
 
 @import 'tailwindcss';
@@ -48,17 +48,23 @@ layer(base);
   body {
     background: var(--bg-app);
     color: var(--fg-primary);
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
   /* display + mono helpers (match dc.html .disp / .mono) */
   .disp {
-    font-family: var(--font-display), 'Inter', sans-serif;
+    font-family: var(--font-display);
   }
   .mono {
     font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* One line weight for every icon. Marks drawn heavier on purpose (2.5 and 3,
+     the ticks inside small boxes) keep theirs. */
+  .lucide:where([stroke-width^='1.'], [stroke-width='2']) {
+    stroke-width: 1.75;
   }
 
   ::selection {

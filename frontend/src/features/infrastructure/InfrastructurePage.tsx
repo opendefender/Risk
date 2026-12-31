@@ -13,7 +13,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { ChevronRight, Clock, DownloadCloud, Play, Plus, Radar, ShieldOff } from 'lucide-react';
+import { ChevronRight, Clock, DownloadCloud, Network, Play, Plus, ShieldOff } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -201,7 +201,7 @@ export function InfrastructurePage() {
         subtitle={t('infra.subtitle')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="secondary" icon={Radar} onClick={() => navigate('/assets/topology')}>
+            <Button variant="secondary" icon={Network} onClick={() => navigate('/assets/topology')}>
               {t('infra.topology')}
             </Button>
             {canWrite && (

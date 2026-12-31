@@ -9,7 +9,7 @@
 
 import { useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
-import { Wand2, Trash2, FileText } from 'lucide-react';
+import { FileText, Trash2, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { DetailPage, DetailField } from '../../shared/DetailPage';
 import { Btn, Card } from '../../shared/ui';
@@ -115,7 +115,7 @@ export function AuditDetailPage() {
             {canRemediate && audit.framework_id && (
               <Btn
                 label={tr('Générer les plans', 'Generate plans')}
-                icon={Wand2}
+                icon={Wrench}
                 onClick={remediate}
               />
             )}

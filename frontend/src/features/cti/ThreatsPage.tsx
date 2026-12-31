@@ -14,7 +14,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
-import { Database, Globe, Info, ShieldAlert } from 'lucide-react';
+import { Database, Info, Rss, ShieldAlert } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -344,7 +344,7 @@ function IocPanel() {
         <div className="text-[12px] text-ink-muted mt-0.5">{t('threats.ioc.subtitle')}</div>
       </div>
       <div className="border-t border-border-subtle px-[18px] py-4 grid gap-2 justify-items-start">
-        <Globe size={18} aria-hidden="true" className="text-ink-muted" />
+        <Rss size={18} aria-hidden="true" className="text-ink-muted" />
         <p className="m-0 text-[13px] font-medium text-ink">{t('threats.ioc.unavailable')}</p>
         <p className="m-0 text-[12.5px] text-ink-soft leading-relaxed">{t('threats.ioc.why')}</p>
       </div>

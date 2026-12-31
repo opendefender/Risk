@@ -86,8 +86,8 @@
   --tracking-caps: 0.06em;
   --tracking-eyebrow: 0.14em;
 
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Red Hat Text', system-ui, -apple-system, sans-serif;
+  --font-display: 'Red Hat Display', 'Red Hat Text', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
 
   /* --------------------------------------------------------------- space ---

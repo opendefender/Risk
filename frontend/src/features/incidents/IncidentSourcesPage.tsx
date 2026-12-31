@@ -10,7 +10,7 @@
 // wrong thing.
 
 import { Link } from 'react-router';
-import { HelpCircle, Bot, Hand, ArrowRight, Settings2 } from 'lucide-react';
+import { HelpCircle, Workflow, Hand, ArrowRight, Settings2 } from 'lucide-react';
 import { PageFrame, PageHeader, Card, SkeletonRows } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useIncidentOrigins } from './useIncidents';
@@ -57,7 +57,7 @@ export function IncidentSourcesPage() {
 
       <div className="space-y-3">
         {items.map(({ origin, count }) => {
-          const Icon = origin.automatic ? Bot : Hand;
+          const Icon = origin.automatic ? Workflow : Hand;
           const share = total > 0 ? Math.round((count / total) * 100) : 0;
           return (
             <Card key={origin.key} style={{ padding: '14px 16px' }}>

@@ -12,15 +12,15 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  Plus,
-  Clock,
-  ShieldCheck,
-  KanbanSquare,
-  Rows3,
-  GanttChartSquare,
-  ChevronDown,
   Check,
+  ChevronDown,
+  Clock,
+  GanttChartSquare,
+  KanbanSquare,
   Loader2,
+  Plus,
+  Rows3,
+  Wrench,
 } from 'lucide-react';
 import {
   PageFrame,
@@ -140,7 +140,7 @@ export function MitigationsBoard() {
 
       {!isLoading && items.length === 0 ? (
         <EmptyState
-          icon={ShieldCheck}
+          icon={Wrench}
           title={tr('Aucune mitigation', 'No mitigations yet')}
           description={tr(
             'Créez une mitigation depuis un risque pour lancer son traitement.',
@@ -488,7 +488,7 @@ function TableView({
       {
         key: 'open',
         label: lang === 'fr' ? 'Ouvrir le plan' : 'Open plan',
-        icon: ShieldCheck,
+        icon: Wrench,
         onSelect: onOpen,
       },
     ],
@@ -517,7 +517,7 @@ function TableView({
       empty={
         <EmptyState
           variant="first-use"
-          icon={ShieldCheck}
+          icon={Wrench}
           title={tr('Aucun plan de mitigation', 'No mitigation plan yet')}
           description={tr(
             'Créez un plan depuis un risque pour organiser son traitement.',
