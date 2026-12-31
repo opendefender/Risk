@@ -2772,15 +2772,23 @@
       "export": "Export as CSV",
       "tab": {
         "overview": "Overview",
-        "miti": "Mitigations",
-        "history": "History",
-        "ownership": "Responsibilities and controls",
+        "treatment": "Treatment",
+        "score": "Score",
+        "context": "Context",
+        "history": "History"
+      },
+      "section": {
         "lifecycle": "Lifecycle",
+        "miti": "Mitigations",
+        "ai": "Treatment plan",
         "score": "P×I×C score working",
         "smart": "Priority (SmartScore)",
         "financial": "Financial",
-        "cti": "Threat Intel (CTI)",
-        "ai": "AI treatment plan"
+        "ownership": "Responsibilities",
+        "assets": "Affected assets",
+        "controls": "Linked controls",
+        "incidents": "Incidents",
+        "cti": "Threat Intel (CTI)"
       },
       "probability": "Probability",
       "impact": "Impact",
@@ -2796,9 +2804,7 @@
       "saveFailed": "Saving failed. The previous value has been restored.",
       "scenario": "Scenario",
       "noScenario": "No scenario recorded.",
-      "assets": "Affected assets",
       "noAssets": "No linked asset",
-      "controls": "Linked controls",
       "noControls": "No linked control",
       "controlsError": "The controls could not be loaded.",
       "nextReview": "Next review",
@@ -2827,7 +2833,13 @@
       "financialBandLegend": "Annual loss: good year · median · bad year.",
       "financialMethodology": "Methodology",
       "financialBandLocked": "Your plan quantifies this risk with the closed form (ALE = SLE × ARO). The Monte-Carlo loss band and its detailed methodology need the simulation.",
-      "financialBandUnlock": "Unlock with the {plan} plan"
+      "financialBandUnlock": "Unlock with the {plan} plan",
+      "smartMore": "See all {count} factors",
+      "smartLess": "Show less",
+      "financialEdit": "Edit the assumptions",
+      "tags": "Tags",
+      "modified": "Modified",
+      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again."
     },
     "owner": {
       "none": "Unassigned"
