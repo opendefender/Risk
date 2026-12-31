@@ -156,6 +156,8 @@ describe('severity downgrade (#1964)', () => {
     open();
     expect(screen.getByText('Compte de test')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approuver' })).toBeNull();
+    // A second request cannot be started over the pending one.
+    expect(screen.getByRole('option', { name: 'Faible' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Retirer la demande' }));
     await waitFor(() =>
       expect(sent).toHaveBeenCalledWith('post', '/incidents/7/severity-downgrade/decision', {

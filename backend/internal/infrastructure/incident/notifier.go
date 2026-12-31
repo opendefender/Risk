@@ -77,6 +77,10 @@ func (n *Notifier) NotifySeverityChanged(ctx context.Context, inc *domain.Incide
 		strings.ToUpper(to), direction, strings.ToUpper(to), inc.Title)
 	body := fmt.Sprintf("Incident INC-%d changed from %s to %s.\n\n%s",
 		inc.ID, strings.ToUpper(from), strings.ToUpper(to), inc.Description)
+	if domain.RequiresPostMortem(inc.HighestSeverity()) {
+		// A lower severity must not read as "no review needed any more" (#1964).
+		body += "\n\nThis incident is or has been CRITICAL: it cannot be closed until a post-mortem is published."
+	}
 	n.send(ctx, tenantID, inc, subject, body)
 }
 
@@ -178,7 +182,7 @@ func (n *Notifier) declaredBody(inc *domain.Incident) string {
 		}
 		b.WriteString(".\n")
 	}
-	if domain.RequiresPostMortem(inc.Severity) {
+	if domain.RequiresPostMortem(inc.HighestSeverity()) {
 		b.WriteString("This incident is CRITICAL: it cannot be closed until a post-mortem is published.\n")
 	}
 	return b.String()

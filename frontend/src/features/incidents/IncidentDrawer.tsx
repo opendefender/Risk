@@ -288,7 +288,14 @@ export function IncidentDrawer({
                   style={fieldStyle}
                 >
                   {SEVERITIES.map((s) => (
-                    <option key={s} value={s}>
+                    <option
+                      key={s}
+                      value={s}
+                      // One request at a time: the pending one is decided first.
+                      disabled={
+                        !!live.downgrade_to && severityRank(s) < severityRank(live.severity)
+                      }
+                    >
                       {tr(SEV[s].fr, SEV[s].en)}
                     </option>
                   ))}

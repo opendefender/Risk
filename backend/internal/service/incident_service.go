@@ -692,7 +692,7 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 		}
 	}
 
-	oldPeak := incident.PeakSeverity
+	oldPeak, oldDowngrade := incident.PeakSeverity, incident.DowngradeTo
 	peakBefore := incident.HighestSeverity()
 	peak := domain.MaxIncidentSeverity(peakBefore, req.Severity)
 	updates["peak_severity"] = peak
@@ -730,10 +730,11 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		// The rules above were decided on the row as read. If its severity, peak
-		// or status moved since, they were decided on the wrong one.
+		// or status moved since, they were decided on the wrong one. So does a
+		// downgrade requested since: a raise has to cancel it.
 		res := tx.Model(incident).
-			Where("tenant_id = ? AND severity = ? AND status = ? AND COALESCE(peak_severity, '') = ?",
-				tenantID, oldSeverity, oldStatus, oldPeak).
+			Where("tenant_id = ? AND severity = ? AND status = ? AND COALESCE(peak_severity, '') = ? AND COALESCE(downgrade_to, '') = ?",
+				tenantID, oldSeverity, oldStatus, oldPeak, oldDowngrade).
 			Updates(updates)
 		if res.Error != nil {
 			return fmt.Errorf("failed to update incident: %w", res.Error)

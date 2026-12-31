@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/opendefender/openrisk/internal/domain"
 )
@@ -223,6 +224,23 @@ func TestUpdateIncident_RaisingAClosedIncidentToCritical_NeedsTheReview(t *testi
 	require.NoError(t, f.put(domain.IncidentUpdateRequest{Status: "closed"}))
 	require.ErrorIs(t, f.put(domain.IncidentUpdateRequest{Severity: "critical"}), domain.ErrValidation)
 	require.NoError(t, f.put(domain.IncidentUpdateRequest{Severity: "critical", Status: "open"}))
+}
+
+// A downgrade requested between the read and the write of a raise must not
+// survive it: the raise is refused instead, and the retry cancels the request.
+func TestUpdateIncident_RaiseRacingADowngradeRequest_Conflicts(t *testing.T) {
+	f := newDowngradeFixture(t, "high")
+	raced := false
+	require.NoError(t, f.svc.db.Callback().Update().Before("gorm:update").Register("race", func(tx *gorm.DB) {
+		if raced {
+			return
+		}
+		raced = true
+		tx.Session(&gorm.Session{NewDB: true}).Exec("UPDATE incidents SET downgrade_to = 'low' WHERE id = ?", f.id)
+	}))
+	require.ErrorIs(t, f.put(domain.IncidentUpdateRequest{Severity: "critical"}), domain.ErrConflict)
+	require.True(t, raced)
+	require.Equal(t, "high", f.get(t).Severity)
 }
 
 // A row from before the peak was recorded still counts its current severity.
