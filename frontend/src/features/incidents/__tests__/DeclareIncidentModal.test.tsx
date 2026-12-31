@@ -153,6 +153,27 @@ describe('DeclareIncidentModal (#1878)', () => {
     expect(posts).not.toHaveBeenCalled();
   });
 
+  // #1959: the message used to appear on blur and push the form down between the
+  // mousedown and the mouseup, so the first click on an asset was lost. jsdom has
+  // no layout: what is held here is that the line exists, at its full height,
+  // before the message does.
+  it.each([
+    ['title', /exfiltration suspectée/i, 'declare-title-error', /au moins 3 caractères/],
+    ['description', /Les faits/i, 'declare-description-error', /Décrivez ce que l’on sait/],
+  ])('keeps the error line of the %s in place before its message shows', (_, field, id, text) => {
+    renderForm();
+    const input = screen.getByPlaceholderText(field);
+    const line = document.getElementById(id);
+    expect(line).toBeEmptyDOMElement();
+    expect(line).toHaveClass('min-h-[17px]', 'leading-[17px]');
+    expect(input).not.toHaveAttribute('aria-describedby');
+
+    fireEvent.blur(input);
+    expect(document.getElementById(id)).toBe(line);
+    expect(line).toHaveTextContent(text);
+    expect(input).toHaveAttribute('aria-describedby', id);
+  });
+
   it('labels types, roles and channels in French', async () => {
     renderForm();
     await screen.findByText('srv-facturation');
