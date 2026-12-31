@@ -9,6 +9,7 @@ import (
 	"go/ast"
 	"go/token"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -29,12 +30,63 @@ var uncatalogued = []string{
 	"internal/domain/realtime_event.go",
 	"internal/domain/evidence_custody.go",
 	"internal/domain/sso_account.go",
+	// The constructors: their callers are checked with the resource they name.
+	"internal/domain/errors.go",
 	// Checks of the built-in activation catalogue, run at start-up.
 	"internal/domain/activation.go",
 }
 
+// shownAsIs are the files whose errors.New and fmt.Errorf texts a handler hands
+// to a person through err.Error().
+var shownAsIs = []string{
+	"internal/application/auth/change_password.go",
+	"internal/application/auth/mfa_limits.go",
+	"internal/application/auth/mfa_usecase.go",
+	"internal/application/auth/password_reset.go",
+	"internal/application/auth/regenerate_backup_codes.go",
+	"internal/application/auth/register.go",
+	"internal/application/billing/service.go",
+	"internal/application/mitigation/auto_complete_subaction_usecase.go",
+	"internal/application/mitigation/complete_subaction_usecase.go",
+	"internal/application/mitigation/reorder_subactions_usecase.go",
+	"internal/application/mitigation/revert_subaction_usecase.go",
+	"internal/application/mitigation/update_plan_usecase.go",
+	"internal/application/mitigation/validate_plan_usecase.go",
+	"internal/application/orgdeletion/service.go",
+	"internal/domain/marketplace.go",
+	"internal/domain/org_deletion.go",
+	"internal/domain/permission.go",
+	"internal/domain/timeframe/window.go",
+	"internal/handler/evidence_handler.go",
+	"internal/handler/mitigation_handler.go",
+	"internal/handler/risk_handler.go",
+	"internal/handler/user_handler.go",
+	"internal/infrastructure/repository/gorm_asset_dependency_repository.go",
+	"internal/infrastructure/repository/gorm_risk_asset_store.go",
+	"internal/infrastructure/repository/gorm_risk_repository.go",
+	"internal/infrastructure/repository/mitigation_subaction_repository.go",
+	"internal/service/custom_field_service.go",
+	"internal/service/marketplace_service.go",
+	"internal/service/migration_service.go",
+	"internal/service/organization_service.go",
+	"internal/service/permission_service.go",
+	"internal/service/role_service.go",
+	"internal/service/score_engine_service.go",
+	"internal/service/tenant_service.go",
+	"internal/service/user_service.go",
+}
+
+// internalOnly are texts of those files that only a log reads.
+var internalOnly = map[string]bool{
+	"auth.RegenerateBackupCodes: no TOTP key configured": true,
+	"mfa code mismatch": true,
+	"org purge: organisation locked out, erasure deferred to a later sweep": true,
+}
+
 // machineValues are compared by the client or name a field: never prose.
 var machineValues = regexp.MustCompile(`^[a-z0-9_]*$|^%[sv]$|^\{[^}]*\}$`)
+
+var letters = regexp.MustCompile(`\p{L}{2}`)
 
 var verbs = regexp.MustCompile(`%[-+# 0]*[0-9]*(?:\.[0-9]+)?[sqdvf]`)
 
@@ -79,8 +131,12 @@ func text(e ast.Expr) (string, bool) {
 	return "", false
 }
 
-// TestCatalogue_HasEveryAPIMessage fails when a new message can reach the screen
-// without French and English wording.
+// TestCatalogue_HasEveryAPIMessage fails when a message written in one of these
+// forms has no French and English wording: the "error" and "message" keys of a
+// response, the domain error constructors and conflict(), serverError, the
+// Message and DeliveryDetail struct fields, and errors.New or fmt.Errorf in the
+// shownAsIs files. It does not follow err.Error() from anywhere else: a new file
+// whose errors reach a person that way has to be added to shownAsIs.
 func TestCatalogue_HasEveryAPIMessage(t *testing.T) {
 	checked := 0
 	eachSource(t, func(path string, fset *token.FileSet, file *ast.File) {
@@ -89,7 +145,9 @@ func TestCatalogue_HasEveryAPIMessage(t *testing.T) {
 		}
 		check := func(e ast.Expr, suffix string) {
 			msg, ok := text(e)
-			if !ok || machineValues.MatchString(msg) {
+			// A format that holds only values (a history line) has no words of
+			// its own to translate.
+			if !ok || machineValues.MatchString(msg) || !letters.MatchString(verbs.ReplaceAllString(msg, "")) {
 				return
 			}
 			checked++
@@ -100,8 +158,15 @@ func TestCatalogue_HasEveryAPIMessage(t *testing.T) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.KeyValueExpr:
-				if k, ok := x.Key.(*ast.BasicLit); ok && (k.Value == `"error"` || k.Value == `"message"`) {
-					check(x.Value, "")
+				switch k := x.Key.(type) {
+				case *ast.BasicLit:
+					if k.Value == `"error"` || k.Value == `"message"` {
+						check(x.Value, "")
+					}
+				case *ast.Ident:
+					if k.Name == "Message" || k.Name == "DeliveryDetail" {
+						check(x.Value, "")
+					}
 				}
 			case *ast.CallExpr:
 				name := ""
@@ -112,12 +177,16 @@ func TestCatalogue_HasEveryAPIMessage(t *testing.T) {
 					name = f.Name
 				}
 				switch {
-				case (name == "NewValidationError" || name == "NewGoneError" || name == "NewPayloadTooLargeError" || name == "NewRateLimitError" || name == "NewValidationErrorWithFields") && len(x.Args) > 0:
+				case (name == "NewValidationError" || name == "NewGoneError" || name == "NewPayloadTooLargeError" || name == "NewRateLimitError" || name == "NewValidationErrorWithFields" || name == "conflict") && len(x.Args) > 0:
 					check(x.Args[0], "")
 				case name == "NewNotFoundError" && len(x.Args) > 0:
 					check(x.Args[0], " not found")
 				case name == "NewConflictError" && len(x.Args) > 0:
 					check(x.Args[0], " already exists")
+				case (name == "New" || name == "Errorf") && slices.Contains(shownAsIs, path) && len(x.Args) > 0:
+					if msg, ok := text(x.Args[0]); ok && !strings.Contains(msg, "%w") && !internalOnly[msg] {
+						check(x.Args[0], "")
+					}
 				case name == "serverError" && len(x.Args) > 1:
 					check(x.Args[1], "")
 				}
