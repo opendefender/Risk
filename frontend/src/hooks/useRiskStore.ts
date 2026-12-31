@@ -269,10 +269,8 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
   updateRisk: async (id, payload) => {
     set({ isLoading: true });
     const prev = get().risks.find((r) => r.id === id);
-    // apply optimistic patch. The register shows `name`, which the server keeps
-    // equal to the title on a rename: show the new one at once too.
-    const patch = payload.title ? { ...payload, name: payload.title } : payload;
-    set((state) => ({ risks: state.risks.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+    // apply optimistic patch
+    set((state) => ({ risks: state.risks.map((r) => (r.id === id ? { ...r, ...payload } : r)) }));
     try {
       const response = await api.patch(`/risks/${id}`, payload);
       const updated = response.data;

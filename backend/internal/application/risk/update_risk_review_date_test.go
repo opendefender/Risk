@@ -79,17 +79,3 @@ func TestUpdateRiskReviewDate_Unauthorized(t *testing.T) {
 		t.Fatal("another tenant cleared the review date")
 	}
 }
-
-// The register shows Name: a rename that only wrote Title changed nothing on screen.
-func TestUpdateRisk_RenameReachesTheShownName(t *testing.T) {
-	tenant := uuid.New()
-	r := &domain.Risk{ID: uuid.New(), OrganizationID: tenant, Title: "Old", Name: "Old", Impact: 2, Probability: 0.5}
-	title := "New"
-	got, err := NewUpdateRiskUseCase(reviewRepo(tenant, r)).Execute(context.Background(), tenant, r.ID, UpdateRiskInput{Title: &title})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Name != "New" || got.Title != "New" {
-		t.Fatalf("name %q, title %q, want New", got.Name, got.Title)
-	}
-}

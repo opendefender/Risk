@@ -8,6 +8,7 @@ package risk
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -118,13 +119,13 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 
 	// 2. Apply partial updates
 	if input.Title != nil {
-		if *input.Title == "" {
+		title := strings.TrimSpace(*input.Title)
+		if title == "" {
 			return nil, domain.NewValidationError("title cannot be empty")
 		}
-		risk.Title = *input.Title
-		// Name is what the register and the search show. The save hook only fills
-		// it when it is empty, so a renamed risk kept its old name on screen.
-		risk.Name = *input.Title
+		risk.Title = title
+		// Name is what the register and the search show (#1972).
+		risk.Name = title
 	}
 	if input.Description != nil {
 		risk.Description = *input.Description

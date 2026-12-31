@@ -75,7 +75,6 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
-- Renaming a risk changed its title but not the name the register shows (#1966).
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
   For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT

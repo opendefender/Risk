@@ -116,7 +116,7 @@ export function mapRisk(r: Risk, lang: LocaleCode): UiRisk {
   return {
     id: r.id,
     raw: r,
-    name: rr.name || r.title || '—',
+    name: r.title || rr.name || '—',
     // `crit` keeps a value for the legacy consumers; `bandKnown` is the truth.
     crit: toCrit(r) ?? 'low',
     bandKnown: toCrit(r) !== null,
