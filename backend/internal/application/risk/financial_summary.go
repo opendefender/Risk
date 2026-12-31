@@ -233,12 +233,13 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 	q := uc.quantifier
 	pres := uc.presenter(ctx, tenantID)
 	rates := pres.Rates
+	fxAsOf, fxSource := rates.Origin(pres.Currency)
 
 	sum := &FinancialSummary{
 		Currency:       string(pres.Currency),
 		FXRateXAF:      rates.RateFor(pres.Currency),
-		FXAsOf:         rates.AsOf,
-		FXSource:       rates.Source,
+		FXAsOf:         fxAsOf,
+		FXSource:       fxSource,
 		XAFPerUSD:      q.XAFPerUSD,
 		ComputedAt:     uc.clock()(),
 		FormulaVersion: crq.FormulaVersion,
@@ -247,7 +248,7 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 	}
 
 	// Running XAF totals; USD is derived once at the end for consistent rounding.
-	var totalALE, totalWorst, totalAfter, totalReduction, totalRemediation float64
+	var totalALE, totalWorst, totalAfter, totalReduction, totalRemediation, planCost float64
 	var derivedQuantified int
 	bands := map[string]*CriticalityBucket{}
 	bandOrder := []string{"critical", "high", "medium", "low"}
@@ -266,6 +267,12 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 		if bucket != nil {
 			bucket.Count++
 		}
+		// The plan cost adds every cost entered, quantified risk or not. The return
+		// on investment below only counts those whose loss is known.
+		if c := r.RemediationCostXAF; c != nil && *c > 0 {
+			planCost += *c
+			sum.TreatedRisks++
+		}
 		if !r.IsQuantified() {
 			continue
 		}
@@ -279,7 +286,6 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 		residualSims = append(residualSims, crq.ScaleLoss(sim, 1-a.Effectiveness))
 
 		if a.RemediationCost.XAF > 0 {
-			sum.TreatedRisks++
 			if a.RiskReduction.XAF > 0 {
 				treatments = append(treatments, TreatmentPayback{
 					RiskID:        r.ID,
@@ -340,7 +346,7 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 	sum.TotalALEWorst = q.Money(totalWorst)
 	sum.TotalALEAfter = q.Money(totalAfter)
 	sum.TotalRiskReduction = q.Money(totalReduction)
-	sum.TotalRemediation = q.Money(totalRemediation)
+	sum.TotalRemediation = q.Money(planCost)
 
 	// Portfolio ROSI over all modeled controls.
 	sum.PortfolioROSI, sum.PortfolioROSIOK = crq.ROSI(totalALE, totalAfter, totalRemediation)

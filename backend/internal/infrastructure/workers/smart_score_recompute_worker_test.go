@@ -13,6 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/opendefender/openrisk/pkg/crq"
 )
 
 type recomputeTenants struct {
@@ -23,12 +25,16 @@ type recomputeTenants struct {
 func (l recomputeTenants) ListTenantIDs(context.Context) ([]uuid.UUID, error) { return l.ids, l.err }
 
 type fakeRecomputer struct {
-	seen   []uuid.UUID
-	failOn uuid.UUID
+	seen    []uuid.UUID
+	failOn  uuid.UUID
+	panicOn uuid.UUID
 }
 
 func (f *fakeRecomputer) Execute(_ context.Context, tenant uuid.UUID) (int, int, error) {
 	f.seen = append(f.seen, tenant)
+	if tenant == f.panicOn && tenant != uuid.Nil {
+		panic("bad record")
+	}
 	if tenant == f.failOn {
 		return 0, 0, errors.New("db down")
 	}
@@ -43,4 +49,21 @@ func TestSmartScoreRecomputeWorker_Run(t *testing.T) {
 	assert.Equal(t, []uuid.UUID{a, b, c}, r.seen, "one failing tenant does not stop the others")
 
 	assert.Zero(t, NewSmartScoreRecomputeWorker(recomputeTenants{err: errors.New("db down")}, r, zerolog.Nop()).Run(context.Background()))
+}
+
+func TestSmartScoreRecomputeWorker_SurvivesAPanic(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	r := &fakeRecomputer{panicOn: a}
+	w := NewSmartScoreRecomputeWorker(recomputeTenants{ids: []uuid.UUID{a, b}}, r, zerolog.Nop())
+	assert.Equal(t, 2, w.Run(context.Background()), "the server stays up and the next tenant is done")
+}
+
+func TestStaticFXSource_OperatorRateSaysSo(t *testing.T) {
+	table, err := StaticFXSource{XAFPerUSD: 560}.Fetch(context.Background())
+	assert.NoError(t, err)
+	at, source := table.Origin(crq.CurrencyUSD)
+	assert.Equal(t, crq.SourceOperator, source)
+	assert.True(t, at.After(table.AsOf), "not the date of the built-in table")
+	_, source = table.Origin(crq.CurrencyEUR)
+	assert.Equal(t, crq.SourceStatic, source)
 }

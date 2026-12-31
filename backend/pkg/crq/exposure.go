@@ -72,9 +72,10 @@ func (e Exposure) Method(english bool) string {
 			return "Method: a risk counts only once its loss amount and annual frequency are entered. No value is assumed for the others."
 		}
 		s := "Method: annual loss = loss per occurrence × occurrences per year, added over the quantified risks. " +
-			"Assumptions: the amounts and frequencies are those entered by the organisation; the risks are added without correlation"
+			"It is an average per year estimated from the figures the organisation entered, not an accounting figure: a given year can cost less, or much more. " +
+			"An event that hits several risks may be counted more than once"
 		if e.Missing() > 0 {
-			s += "; risks not quantified are left out, so the total is a minimum"
+			s += "; risks not quantified are left out, so the total is partial"
 		}
 		return s + "." + e.conversion(true)
 	}
@@ -82,9 +83,10 @@ func (e Exposure) Method(english bool) string {
 		return "Méthode : un risque ne compte qu'une fois son montant de perte et sa fréquence annuelle saisis. Aucune valeur n'est supposée pour les autres."
 	}
 	s := "Méthode : perte annuelle = perte par occurrence × occurrences par an, additionnée sur les risques chiffrés. " +
-		"Hypothèses : les montants et les fréquences sont ceux saisis par l'organisation ; les risques sont additionnés sans corrélation"
+		"C'est une moyenne annuelle estimée d'après les chiffres saisis par l'organisation, non un chiffre comptable : une année donnée peut coûter moins, ou beaucoup plus. " +
+		"Un événement qui touche plusieurs risques peut être compté plusieurs fois"
 	if e.Missing() > 0 {
-		s += " ; les risques non chiffrés sont exclus, le total est donc un minimum"
+		s += " ; les risques non chiffrés sont exclus, le total est donc partiel"
 	}
 	return s + "." + e.conversion(false)
 }
@@ -106,13 +108,18 @@ func (e Exposure) conversion(english bool) string {
 
 // SourceLabel names a rate source for a reader; an unknown one is shown as is.
 func SourceLabel(source string, english bool) string {
-	if source != "static-reference" {
+	switch {
+	case source == SourceStatic && english:
+		return "built-in reference table"
+	case source == SourceStatic:
+		return "table de référence intégrée"
+	case source == SourceOperator && english:
+		return "rate set by the administrator"
+	case source == SourceOperator:
+		return "taux fixé par l'administrateur"
+	default:
 		return source
 	}
-	if english {
-		return "built-in reference table"
-	}
-	return "table de référence intégrée"
 }
 
 // plural adds the s: from two in French, for anything but one in English.

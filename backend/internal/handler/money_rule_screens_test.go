@@ -297,6 +297,6 @@ func TestBoardPDF_FormerMethodReport(t *testing.T) {
 	h := &BoardReportHandler{}
 	data := h.toReportData(context.Background(), &domain.BoardReport{Locale: "fr", RisksTotal: 4, FinancialExposureFCFA: 103_500_000})
 	assert.Equal(t, "Non quantifiée", data.FinancialExposureLabel)
-	assert.Equal(t, "Ancienne méthode", data.FinancialExposureNote)
+	assert.Equal(t, "Montant retiré (ancienne méthode)", data.FinancialExposureNote)
 	assert.Contains(t, data.FinancialMethod, "valeur fixe par niveau de criticité")
 }

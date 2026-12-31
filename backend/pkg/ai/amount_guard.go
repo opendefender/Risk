@@ -10,9 +10,30 @@ import (
 	"strings"
 )
 
+// The ways a sum is written in French and English: "103,5 M FCFA", "3 MFCFA",
+// "200 k€", "EUR 2.5M", "$2", "4,5 millions", "dix millions de francs CFA".
+const (
+	amountNumber     = `\d[\d.,'’ ]*`
+	amountMultiplier = `(?:k|m|md|mds|mn|mrds?|b|bn|tn|mille|thousand|millions?|milliards?|billions?|trillions?)`
+	amountCode       = `(?:f ?cfa|xaf|xof|eur|usd|us ?dollars?|ngn|mad|ghs|zar|cad|chf|gbp|tnd|dzd)`
+	amountName       = `(?:cfa|francs?|euros?|dollars?|nairas?|dirhams?|cedis?|rands?|pounds?|livres?|dinars?)`
+	amountSymbol     = `[€$£₦₵]`
+	amountOf         = `(?:de |d['’]|of )?`
+)
+
 var (
-	amountInText = regexp.MustCompile(`(?i)(\d[\d.,\s]*(fcfa|f cfa|xaf|xof|eur|euros?|usd|us dollars?|dollars?|ngn|nairas?|mad|dirhams?|ghs|cedis?|zar|rands?|millions?|milliards?|billions?)\b|\d[\d.,\s]*(k|m|md)?\s*[€$£]|[€$£]\s*\d)`)
-	allSpaces    = regexp.MustCompile(`[\s\x{00A0}\x{202F}]+`)
+	amountInText = regexp.MustCompile(`(?i)` + strings.Join([]string{
+		amountNumber + amountMultiplier + `? ?` + amountOf + `(?:` + amountCode + `|` + amountName + `)\b`,
+		`\b` + amountCode + ` ?\d`,
+		amountNumber + amountMultiplier + `? ?` + amountSymbol,
+		amountSymbol + ` ?\d`,
+		amountNumber + `(?:millions?|milliards?|billions?|trillions?)\b`,
+		`\b(?:cents?|mille|hundred|thousand|millions?|milliards?|billions?|trillions?) ` + amountOf + `(?:` + amountCode + `|` + amountName + `)\b`,
+	}, `|`))
+	allSpaces = regexp.MustCompile(`[\s\x{00A0}\x{202F}]+`)
+	// digitBefore: what precedes is part of the same number, so "21 500 000 FCFA"
+	// is not read as "2" followed by the report's own "1 500 000 FCFA".
+	digitBefore = regexp.MustCompile(`(?:\d ?|\d[.,'’])$`)
 )
 
 // HasForeignAmount reports whether the narrative states an amount of money other
@@ -24,11 +45,28 @@ func (n BoardNarrative) HasForeignAmount(p BoardPosture) bool {
 	for _, text := range parts {
 		text = allSpaces.ReplaceAllString(text, " ")
 		if p.Exposure.Quantified() {
-			text = strings.ReplaceAll(text, p.Exposure.Label(p.Locale.Normalize() == LocaleEN), "")
+			text = withoutAmount(text, p.Exposure.Label(p.Locale.Normalize() == LocaleEN))
 		}
 		if amountInText.MatchString(text) {
 			return true
 		}
 	}
 	return false
+}
+
+// withoutAmount removes the report's own amount, where it stands as a number of
+// its own.
+func withoutAmount(text, label string) string {
+	var b strings.Builder
+	for {
+		i := strings.Index(text, label)
+		if i < 0 {
+			return b.String() + text
+		}
+		b.WriteString(text[:i])
+		if digitBefore.MatchString(text[:i]) {
+			b.WriteString(label)
+		}
+		text = text[i+len(label):]
+	}
 }

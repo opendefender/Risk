@@ -230,3 +230,17 @@ func TestFinancialSummary_CoverageError_NoLoggerIsSafe(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, sum.TotalRisks)
 }
+
+// A cost somebody entered is part of the plan even when the loss of the risk is
+// not known yet; the return on investment only counts risks with a loss.
+func TestFinancialSummary_PlanCostOfAnUnquantifiedRisk(t *testing.T) {
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: []domain.Risk{
+		{ID: uuid.New(), SLEXAF: fp(20_000_000), ARO: fp(0.5), RemediationCostXAF: fp(2_000_000), MitigationEffectiveness: fp(0.8)},
+		{ID: uuid.New(), RemediationCostXAF: fp(3_000_000)},
+	}}, crq.NewQuantifier(600))
+	sum, err := uc.Execute(context.Background(), uuid.New())
+	require.NoError(t, err)
+	assert.Equal(t, 5_000_000.0, sum.TotalRemediation.XAF)
+	assert.Equal(t, 2, sum.TreatedRisks)
+	assert.InDelta(t, 3.0, sum.PortfolioROSI, 0.01)
+}

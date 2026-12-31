@@ -39,7 +39,7 @@ func TestExposure_Quantified(t *testing.T) {
 	if got := e.Coverage(true); got != "3 of 12 risks quantified" {
 		t.Fatalf("coverage = %q", got)
 	}
-	for _, want := range []string{"perte par occurrence × occurrences par an", "1 EUR = 655,957 FCFA au 01/08/2026", "table de référence intégrée", "un minimum"} {
+	for _, want := range []string{"perte par occurrence × occurrences par an", "1 EUR = 655,957 FCFA au 01/08/2026", "table de référence intégrée", "non un chiffre comptable", "le total est donc partiel"} {
 		if !strings.Contains(e.Method(false), want) {
 			t.Errorf("method misses %q: %q", want, e.Method(false))
 		}
@@ -49,12 +49,15 @@ func TestExposure_Quantified(t *testing.T) {
 	if got := e.Coverage(false); got != "1 risque sur 1 chiffré" {
 		t.Fatalf("coverage = %q", got)
 	}
-	if m := e.Method(false); strings.Contains(m, "Conversion") || strings.Contains(m, "minimum") {
+	if m := e.Method(false); strings.Contains(m, "Conversion") || strings.Contains(m, "partiel") {
 		t.Errorf("CFA francs need no conversion and nothing is missing: %q", m)
 	}
 }
 
 func TestCurrencyFormat(t *testing.T) {
+	if got := CurrencyXAF.Format(1e20); got != "100 000 000 000 000 000 000 FCFA" {
+		t.Errorf("beyond int64: %q", got)
+	}
 	for want, got := range map[string]string{
 		"1 500 000 FCFA": CurrencyXAF.Format(1_500_000),
 		"500 FCFA":       CurrencyXAF.Format(500),

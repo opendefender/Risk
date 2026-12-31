@@ -187,7 +187,7 @@ func (uc *GenerateBoardReportUseCase) Execute(
 	}
 
 	if exposure.AmountXAF != nil {
-		report.FinancialExposureFCFA = int64(math.Round(*exposure.AmountXAF))
+		report.FinancialExposureFCFA = int64(math.Round(min(*exposure.AmountXAF, 1e18))) // beyond int64 the total would turn negative
 	}
 
 	if err := uc.reports.Create(ctx, report); err != nil {

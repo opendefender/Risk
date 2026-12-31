@@ -363,11 +363,12 @@ type FXReference struct {
 
 // FX returns the rate this presenter converts at.
 func (p Presenter) FX() *FXReference {
+	asOf, source := p.Rates.Origin(p.Currency)
 	return &FXReference{
 		Currency: p.Currency,
 		RateXAF:  p.Rates.RateFor(p.Currency),
-		AsOf:     p.Rates.AsOf,
-		Source:   p.Rates.Source,
+		AsOf:     asOf,
+		Source:   source,
 	}
 }
 

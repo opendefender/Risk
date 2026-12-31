@@ -115,3 +115,20 @@ type BoardReportRepository interface {
 	// Delete soft-deletes a report scoped to a tenant.
 	Delete(ctx context.Context, id, tenantID uuid.UUID) error
 }
+
+// FormerMethod reports whether the report predates ADR 0019: its total, and the
+// amounts its text was generated with, came from a fixed value per criticality.
+func (r *BoardReport) FormerMethod() bool {
+	return len(r.ExposureSnapshot) == 0 || string(r.ExposureSnapshot) == "null"
+}
+
+// WithoutFormerTotal is the report as it may be read: a total of the former
+// method is an amount nobody entered, so it is left out. The stored row keeps it.
+func (r *BoardReport) WithoutFormerTotal() *BoardReport {
+	if r == nil || !r.FormerMethod() {
+		return r
+	}
+	shown := *r
+	shown.FinancialExposureFCFA = 0
+	return &shown
+}

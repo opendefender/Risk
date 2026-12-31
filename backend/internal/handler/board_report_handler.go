@@ -88,6 +88,9 @@ func (h *BoardReportHandler) List(c *fiber.Ctx) error {
 	if err != nil {
 		return writeAppError(c, err)
 	}
+	for i := range reports {
+		reports[i] = *reports[i].WithoutFormerTotal()
+	}
 	return c.JSON(reports)
 }
 
@@ -101,7 +104,7 @@ func (h *BoardReportHandler) Get(c *fiber.Ctx) error {
 	if err != nil {
 		return writeAppError(c, err)
 	}
-	return c.JSON(report)
+	return c.JSON(report.WithoutFormerTotal())
 }
 
 type updateBoardReportInput struct {
@@ -134,7 +137,7 @@ func (h *BoardReportHandler) Update(c *fiber.Ctx) error {
 	if err != nil {
 		return writeAppError(c, err)
 	}
-	return c.JSON(report)
+	return c.JSON(report.WithoutFormerTotal())
 }
 
 // Approve godoc — endorses a draft (human-in-the-loop); records who and when.
@@ -147,7 +150,7 @@ func (h *BoardReportHandler) Approve(c *fiber.Ctx) error {
 	if err != nil {
 		return writeAppError(c, err)
 	}
-	return c.JSON(report)
+	return c.JSON(report.WithoutFormerTotal())
 }
 
 // Delete godoc — soft-deletes a board report scoped to the tenant.
@@ -261,7 +264,7 @@ func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardR
 // frozenExposure reads the exposure frozen in the report. ok is false for a
 // report generated before the snapshot existed (ADR 0019).
 func frozenExposure(br *domain.BoardReport) (e crq.Exposure, ok bool) {
-	if len(br.ExposureSnapshot) == 0 || string(br.ExposureSnapshot) == "null" {
+	if br.FormerMethod() {
 		return e, false
 	}
 	if err := json.Unmarshal(br.ExposureSnapshot, &e); err != nil {
@@ -275,11 +278,11 @@ func frozenExposure(br *domain.BoardReport) (e crq.Exposure, ok bool) {
 // an approved report is a signed document.
 func legacyExposureNote(english bool) (note, method string) {
 	if english {
-		return "Former method", "This report predates the current method. Any amount quoted in its text was a fixed value per criticality level, " +
-			"not a loss entered by the organisation. Generate a new report for the current exposure."
+		return "Amount withdrawn (former method)", "This report predates the current method. The total it was generated with came from a fixed value per criticality level, " +
+			"not from losses entered by the organisation; amounts a reviewer added to the text are not covered by this note. Generate a new report for the current exposure."
 	}
-	return "Ancienne méthode", "Ce rapport est antérieur à la méthode actuelle. Un montant cité dans son texte était une valeur fixe par niveau de criticité, " +
-		"pas une perte saisie par l'organisation. Générez un nouveau rapport pour connaître l'exposition actuelle."
+	return "Montant retiré (ancienne méthode)", "Ce rapport est antérieur à la méthode actuelle. Le total avec lequel il a été généré venait d'une valeur fixe par niveau de criticité, " +
+		"pas de pertes saisies par l'organisation ; les montants ajoutés au texte par un relecteur ne sont pas visés par cette note. Générez un nouveau rapport pour connaître l'exposition actuelle."
 }
 
 // resolveUser best-effort resolves a user's display label; a missing user never

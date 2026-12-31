@@ -63,7 +63,7 @@ func (c Currency) Label() string {
 // currency after it: "1 500 000 FCFA", "15 245 EUR". A plain space (not U+00A0)
 // keeps it safe for the core-font PDF renderer.
 func (c Currency) Format(amount float64) string {
-	digits := strconv.FormatInt(int64(math.Abs(math.Round(amount))), 10)
+	digits := strconv.FormatFloat(math.Abs(math.Round(amount)), 'f', 0, 64) // int64 would overflow
 	var b strings.Builder
 	if math.Round(amount) < 0 {
 		b.WriteByte('-')
@@ -96,6 +96,32 @@ type RateTable struct {
 	AsOf   time.Time            `json:"as_of"`   // reference date of the rates
 	Source string               `json:"source"`  // provider label ("static", "ecb", …)
 	XAFPer map[Currency]float64 `json:"xaf_per"` // XAF per 1 unit of currency
+
+	overridden map[Currency]time.Time // rates the operator set, and since when they apply
+}
+
+// Rate sources. A client words them; see SourceLabel for the documents.
+const (
+	SourceStatic   = "static-reference"
+	SourceOperator = "operator-configured"
+)
+
+// Override replaces one rate by the operator's own. Its origin changes with it:
+// citing the built-in table for a rate that is not in it would be false.
+func (t *RateTable) Override(c Currency, xafPer float64, at time.Time) {
+	t.XAFPer[c] = xafPer
+	if t.overridden == nil {
+		t.overridden = map[Currency]time.Time{}
+	}
+	t.overridden[c] = at
+}
+
+// Origin is the date and the source of the rate of one currency.
+func (t *RateTable) Origin(c Currency) (asOf time.Time, source string) {
+	if at, ok := t.overridden[c]; ok {
+		return at, SourceOperator
+	}
+	return t.AsOf, t.Source
 }
 
 // referenceRatesAsOf is the capture date of the built-in fallback table. XAF and
@@ -110,7 +136,7 @@ func DefaultRateTable() *RateTable {
 	return &RateTable{
 		Base:   CurrencyXAF,
 		AsOf:   referenceRatesAsOf,
-		Source: "static-reference",
+		Source: SourceStatic,
 		XAFPer: map[Currency]float64{
 			CurrencyXAF: 1.0,
 			CurrencyXOF: 1.0,     // XAF and XOF share the fixed CFA parity

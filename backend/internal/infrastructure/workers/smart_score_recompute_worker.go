@@ -7,6 +7,7 @@ package workers
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
@@ -43,7 +44,7 @@ func (w *SmartScoreRecomputeWorker) Run(ctx context.Context) int {
 		if ctx.Err() != nil {
 			return total
 		}
-		done, failed, err := w.recomputer.Execute(ctx, id)
+		done, failed, err := w.recompute(ctx, id)
 		total += done
 		if err != nil || failed > 0 {
 			w.logger.Warn().Err(err).Int("failed", failed).Str("tenant_id", id.String()).
@@ -55,4 +56,15 @@ func (w *SmartScoreRecomputeWorker) Run(ctx context.Context) int {
 		}
 	}
 	return total
+}
+
+// recompute turns a panic into that tenant's error: this runs in the server
+// process, at every boot, so one bad record must not take the others down.
+func (w *SmartScoreRecomputeWorker) recompute(ctx context.Context, id uuid.UUID) (done, failed int, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic: %v", r)
+		}
+	}()
+	return w.recomputer.Execute(ctx, id)
 }

@@ -8,6 +8,8 @@ package risk
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -113,11 +115,11 @@ func (uc *ComputeSmartScoreUseCase) Execute(ctx context.Context, tenantID, riskI
 	if err != nil {
 		return nil, err
 	}
-	result, err := uc.computeWith(ctx, tenantID, riskID, weights)
+	result, missing, err := uc.computeWith(ctx, tenantID, riskID, weights)
 	if err != nil {
 		return nil, err
 	}
-	if persist {
+	if persist && missing == nil {
 		// Best-effort persistence: a write failure must not fail the read.
 		_ = uc.store(ctx, tenantID, riskID, result)
 	}
@@ -125,15 +127,20 @@ func (uc *ComputeSmartScoreUseCase) Execute(ctx context.Context, tenantID, riskI
 }
 
 // Refresh recomputes and stores a risk's score, and reports a failed write: the
-// recompute pass must not count a score it did not store.
+// recompute pass must not count a score it did not store. A signal that could not
+// be read is a failure too: the score would be too low, stamped as current, and
+// never revisited.
 func (uc *ComputeSmartScoreUseCase) Refresh(ctx context.Context, tenantID, riskID uuid.UUID) error {
 	weights, err := uc.effectiveWeights(ctx, tenantID)
 	if err != nil {
 		return err
 	}
-	result, err := uc.computeWith(ctx, tenantID, riskID, weights)
+	result, missing, err := uc.computeWith(ctx, tenantID, riskID, weights)
 	if err != nil {
 		return err
+	}
+	if missing != nil {
+		return missing
 	}
 	return uc.store(ctx, tenantID, riskID, result)
 }
@@ -153,7 +160,8 @@ func (uc *ComputeSmartScoreUseCase) store(ctx context.Context, tenantID, riskID 
 // Preview computes the smart score with caller-supplied weights WITHOUT persisting
 // — this powers the "adjust the weighting live" simulator in the config UI.
 func (uc *ComputeSmartScoreUseCase) Preview(ctx context.Context, tenantID, riskID uuid.UUID, weights scoring.FactorWeights) (*scoring.SmartResult, error) {
-	return uc.computeWith(ctx, tenantID, riskID, weights)
+	result, _, err := uc.computeWith(ctx, tenantID, riskID, weights)
+	return result, err
 }
 
 func (uc *ComputeSmartScoreUseCase) effectiveWeights(ctx context.Context, tenantID uuid.UUID) (scoring.FactorWeights, error) {
@@ -167,21 +175,22 @@ func (uc *ComputeSmartScoreUseCase) effectiveWeights(ctx context.Context, tenant
 	return w.ToFactorWeights(), nil
 }
 
-// computeWith computes the score. It stores nothing.
-func (uc *ComputeSmartScoreUseCase) computeWith(ctx context.Context, tenantID, riskID uuid.UUID, weights scoring.FactorWeights) (*scoring.SmartResult, error) {
+// computeWith computes the score and stores nothing. missing is set when a signal
+// could not be read: the score is worth showing, not storing.
+func (uc *ComputeSmartScoreUseCase) computeWith(ctx context.Context, tenantID, riskID uuid.UUID, weights scoring.FactorWeights) (result *scoring.SmartResult, missing, err error) {
 	r, err := uc.riskRepo.GetByID(ctx, riskID, tenantID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if r == nil {
-		return nil, domain.NewNotFoundError("risk", riskID)
+		return nil, nil, domain.NewNotFoundError("risk", riskID)
 	}
 
-	in := uc.assembleInput(ctx, tenantID, r)
-	result := scoring.ComputeSmart(in, weights)
-	result.Previous = previousSmartScore(r)
+	in, missing := uc.assembleInput(ctx, tenantID, r)
+	res := scoring.ComputeSmart(in, weights)
+	res.Previous = previousSmartScore(r)
 
-	return &result, nil
+	return &res, missing, nil
 }
 
 // previousSmartScore is the last score the risk had under an earlier version of
@@ -199,15 +208,24 @@ func previousSmartScore(r *domain.Risk) *scoring.PreviousSmartScore {
 
 // assembleInput gathers every factor signal for a risk. Each source is best-effort:
 // an error or a nil dependency leaves that factor at its graceful-degradation value.
-func (uc *ComputeSmartScoreUseCase) assembleInput(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) scoring.SmartInput {
+// The read errors are returned joined, for the caller to decide what they allow.
+func (uc *ComputeSmartScoreUseCase) assembleInput(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) (scoring.SmartInput, error) {
 	in := scoring.SmartInput{}
+	var failures []error
+	failed := func(source string, err error) {
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
+			failures = append(failures, fmt.Errorf("smart score: read %s: %w", source, err))
+		}
+	}
 
 	// Resolve the linked asset once (feeds factors 1, 2, 3, 5, 6, 8).
 	var asset *domain.Asset
 	if r.AssetID != nil && uc.assetRepo != nil {
-		if a, err := uc.assetRepo.GetByID(ctx, *r.AssetID, tenantID); err == nil {
+		a, err := uc.assetRepo.GetByID(ctx, *r.AssetID, tenantID)
+		if err == nil {
 			asset = a
 		}
+		failed("asset", err)
 	}
 	// Fall back to the first many2many-linked asset: risks created via `asset_ids`
 	// populate the risk_assets join (preloaded by GetByID) rather than the single
@@ -240,9 +258,11 @@ func (uc *ComputeSmartScoreUseCase) assembleInput(ctx context.Context, tenantID 
 			string(domain.VulnStatusOpen), string(domain.VulnStatusTriaged),
 			string(domain.VulnStatusInRemediation),
 		}
-		if page, err := uc.vulnLister.List(ctx, tenantID, q); err == nil && page != nil {
+		page, err := uc.vulnLister.List(ctx, tenantID, q)
+		if err == nil && page != nil {
 			applyVulnSignals(&in, page.Data)
 		}
+		failed("vulnerabilities", err)
 	}
 	// A CTI-sourced risk correlates with live threat intel even without a matched
 	// vulnerability row (factor 8 floor).
@@ -255,17 +275,21 @@ func (uc *ComputeSmartScoreUseCase) assembleInput(ctx context.Context, tenantID 
 	// 4. Control maturity — implemented-control coverage for the risk's frameworks
 	//    (or tenant-wide when the risk links none).
 	if uc.compliance != nil {
-		if maturity, assessed := uc.controlMaturity(ctx, tenantID, r); assessed {
+		maturity, assessed, err := uc.controlMaturity(ctx, tenantID, r)
+		if assessed {
 			in.ControlsAssessed = true
 			in.ControlMaturity = maturity
 		}
+		failed("controls", err)
 	}
 
 	// 5. Incident history — past incidents recorded against the asset.
 	if uc.incidents != nil && asset != nil {
-		if n, err := uc.incidents.CountForAsset(ctx, tenantID, asset.ID, asset.Name); err == nil {
+		n, err := uc.incidents.CountForAsset(ctx, tenantID, asset.ID, asset.Name)
+		if err == nil {
 			in.IncidentCount = n
 		}
+		failed("incidents", err)
 	}
 
 	// 7. Financial value — annual loss expectancy via the CRQ engine; 0 when the
@@ -274,7 +298,7 @@ func (uc *ComputeSmartScoreUseCase) assembleInput(ctx context.Context, tenantID 
 		in.ALEXAF, _ = uc.quantifier.AnnualLoss(financialInputs(r))
 	}
 
-	return in
+	return in, errors.Join(failures...)
 }
 
 // applyVulnSignals folds the asset's open vulnerabilities into the vuln/exploit/
@@ -317,10 +341,10 @@ func maturityRank(m string) int {
 
 // controlMaturity returns the implemented-control coverage [0,1] for the risk's
 // frameworks (or tenant-wide) and whether any control existed to assess.
-func (uc *ComputeSmartScoreUseCase) controlMaturity(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) (float64, bool) {
+func (uc *ComputeSmartScoreUseCase) controlMaturity(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) (maturity float64, assessed bool, err error) {
 	frameworks, err := uc.compliance.ListFrameworks(ctx, tenantID)
 	if err != nil || len(frameworks) == 0 {
-		return 0, false
+		return 0, false, err
 	}
 
 	// Restrict to the risk's linked frameworks when it names any (by name match).
@@ -336,6 +360,7 @@ func (uc *ComputeSmartScoreUseCase) controlMaturity(ctx context.Context, tenantI
 		}
 		controls, cErr := uc.compliance.ListControlsByFramework(ctx, tenantID, fw.ID)
 		if cErr != nil {
+			err = errors.Join(err, cErr)
 			continue
 		}
 		for _, ctrl := range controls {
@@ -349,9 +374,9 @@ func (uc *ComputeSmartScoreUseCase) controlMaturity(ctx context.Context, tenantI
 		}
 	}
 	if total == 0 {
-		return 0, false
+		return 0, false, err
 	}
-	return float64(implemented) / float64(total), true
+	return float64(implemented) / float64(total), true, err
 }
 
 // deriveExposure maps a risk+asset to a 0–1 internet-exposure signal. Explicit

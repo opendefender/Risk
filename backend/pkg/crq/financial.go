@@ -387,6 +387,7 @@ func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Pres
 		assumptions = append(assumptions, "Loss band derived from the point estimate (best = ×0.5, worst = ×2.0).")
 	}
 
+	asOf, source := p.Rates.Origin(p.Currency)
 	return &Methodology{
 		FormulaVersion: FormulaVersion,
 		Model:          "FAIR-lite: ALE = LEF × LM (PERT), Monte Carlo",
@@ -394,9 +395,9 @@ func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Pres
 		Seed:           sim.Seed,
 		DocURL:         DocURL,
 		Currency:       p.Currency,
-		FXAsOf:         p.Rates.AsOf,
+		FXAsOf:         asOf,
 		FXRateXAF:      p.Rates.RateFor(p.Currency),
-		FXSource:       p.Rates.Source,
+		FXSource:       source,
 		Inputs:         inputs,
 		Assumptions:    assumptions,
 	}

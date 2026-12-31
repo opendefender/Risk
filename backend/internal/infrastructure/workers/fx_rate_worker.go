@@ -39,7 +39,7 @@ func (StaticFXSource) Name() string { return "static-reference" }
 func (s StaticFXSource) Fetch(context.Context) (*crq.RateTable, error) {
 	t := crq.DefaultRateTable()
 	if s.XAFPerUSD > 0 {
-		t.XAFPer[crq.CurrencyUSD] = s.XAFPerUSD
+		t.Override(crq.CurrencyUSD, s.XAFPerUSD, time.Now().UTC())
 	}
 	return t, nil
 }

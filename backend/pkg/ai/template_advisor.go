@@ -62,7 +62,7 @@ func (a *TemplateAdvisor) french(p BoardPosture) BoardNarrative {
 		"Le registre des risques comprend %d risque(s) actif(s) : %d critique(s), %d élevé(s), %d moyen(s) et %d faible(s). ",
 		p.RisksTotal, p.RisksCritical, p.RisksHigh, p.RisksMedium, p.RisksLow)
 	if p.RisksCritical > 0 {
-		risk += fmt.Sprintf("Les %d risque(s) critique(s) appellent une attention et un plan de traitement immédiats, car ils concentrent l'essentiel de l'exposition. ", p.RisksCritical)
+		risk += fmt.Sprintf("Les %d risque(s) critique(s) appellent une attention et un plan de traitement immédiats. ", p.RisksCritical)
 	} else {
 		risk += "Aucun risque de niveau critique n'est ouvert, ce qui traduit une bonne maîtrise des menaces les plus graves. "
 	}
@@ -98,7 +98,7 @@ func (a *TemplateAdvisor) english(p BoardPosture) BoardNarrative {
 		"The risk register holds %d active risk(s): %d critical, %d high, %d medium and %d low. ",
 		p.RisksTotal, p.RisksCritical, p.RisksHigh, p.RisksMedium, p.RisksLow)
 	if p.RisksCritical > 0 {
-		risk += fmt.Sprintf("The %d critical risk(s) call for immediate attention and a treatment plan, as they concentrate most of the exposure. ", p.RisksCritical)
+		risk += fmt.Sprintf("The %d critical risk(s) call for immediate attention and a treatment plan. ", p.RisksCritical)
 	} else {
 		risk += "No critical risk is open, reflecting good control over the most severe threats. "
 	}
@@ -121,14 +121,14 @@ func exposureClauseFR(p BoardPosture) string {
 	if !p.Exposure.Quantified() {
 		return "l'exposition financière n'est pas quantifiée"
 	}
-	return fmt.Sprintf("l'exposition financière annuelle s'établit à %s (%s)", p.Exposure.Label(false), p.Exposure.Coverage(false))
+	return fmt.Sprintf("l'exposition financière annuelle estimée s'établit à %s (%s)", p.Exposure.Label(false), p.Exposure.Coverage(false))
 }
 
 func exposureClauseEN(p BoardPosture) string {
 	if !p.Exposure.Quantified() {
 		return "the financial exposure is not quantified"
 	}
-	return fmt.Sprintf("the annual financial exposure is %s (%s)", p.Exposure.Label(true), p.Exposure.Coverage(true))
+	return fmt.Sprintf("the estimated annual financial exposure is %s (%s)", p.Exposure.Label(true), p.Exposure.Coverage(true))
 }
 
 func financialFR(p BoardPosture) string {
