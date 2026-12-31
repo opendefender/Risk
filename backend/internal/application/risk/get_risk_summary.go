@@ -26,6 +26,7 @@ type GetRiskSummaryUseCase struct {
 	repo        domain.RiskSummaryRepository
 	quantifier  *crq.Quantifier
 	entitlement FinancialEntitlement
+	presenters  *FinancialPresenterFactory // optional; nil → XAF
 }
 
 // NewGetRiskSummaryUseCase builds the use case. A nil entitlement means the
@@ -35,15 +36,20 @@ func NewGetRiskSummaryUseCase(repo domain.RiskSummaryRepository, q *crq.Quantifi
 	return &GetRiskSummaryUseCase{repo: repo, quantifier: q, entitlement: ent}
 }
 
+// WithPresenters attaches the tenant currency and rate.
+func (uc *GetRiskSummaryUseCase) WithPresenters(f *FinancialPresenterFactory) *GetRiskSummaryUseCase {
+	uc.presenters = f
+	return uc
+}
+
 // Execute computes the summary for the tenant. tenantID == uuid.Nil is
 // unauthenticated (401): the fail-closed answer, never "all tenants".
 //
 // ale_xaf is null unless the plan has financial quantification; when the
 // entitlement cannot be read it is null too, because a figure shown by mistake
 // cannot be taken back. With the entitlement it is still null while fewer than
-// MinQuantifiedRisks active risks carry their own loss figures: the sum would be
-// the reference model's alone, and the executive dashboard and the financial
-// page already say "no quantified risk" for that tenant (#756, #1849).
+// MinQuantifiedRisks active risks are quantified, and the sum holds those risks
+// only (ADR 0019).
 func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID uuid.UUID, view domain.RiskView, search string) (*domain.RiskSummary, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("tenant required")
@@ -71,16 +77,18 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 		var total float64
 		var quantified int64
 		for _, in := range inputs {
-			ale, _ := uc.quantifier.AnnualLoss(exposureFinancialInputs(in), string(in.Criticality))
-			total += ale
-			if in.Quantified {
-				quantified++
+			if !in.Quantified {
+				continue
 			}
+			ale, _ := uc.quantifier.AnnualLoss(exposureFinancialInputs(in))
+			total += ale
+			quantified++
 		}
 		active := domain.RiskActiveSummary{
 			Count:           int64(len(inputs)),
 			QuantifiedRisks: &quantified,
 			DataStatus:      FinancialDataOK,
+			FX:              uc.presenters.For(ctx, tenantID).FX(),
 		}
 		if quantified < MinQuantifiedRisks {
 			active.DataStatus = FinancialDataInsufficient
@@ -102,8 +110,8 @@ func (uc *GetRiskSummaryUseCase) Execute(ctx context.Context, tenantID, userID u
 
 // exposureFinancialInputs maps a register exposure row onto the CRQ inputs,
 // with the loss components, so a risk carrying only fines, downtime or a
-// data-loss cost is valued by its composed SLE, as on GET /financial/summary,
-// not at the reference amount (#1867).
+// data-loss cost is valued by its composed SLE, as on GET /analytics/financial
+// (#1867).
 func exposureFinancialInputs(in domain.RiskExposureInput) crq.FinancialInputs {
 	return crq.FinancialInputs{
 		SLEXAF:                in.SLEXAF,

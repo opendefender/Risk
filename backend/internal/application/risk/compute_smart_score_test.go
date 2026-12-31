@@ -7,6 +7,7 @@ package risk
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -74,10 +75,18 @@ type mockPersister struct {
 	calledScore float64
 	calledLevel string
 	called      bool
+	version     string
+	stored      []uuid.UUID
+	failOn      uuid.UUID
 }
 
-func (m *mockPersister) UpdateSmartScore(ctx context.Context, riskID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, computedAt time.Time) error {
+func (m *mockPersister) UpdateSmartScore(ctx context.Context, riskID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, formulaVersion string, computedAt time.Time) error {
 	m.called = true
+	m.version = formulaVersion
+	m.stored = append(m.stored, riskID)
+	if m.failOn == riskID {
+		return errors.New("write failed")
+	}
 	m.calledScore = score
 	m.calledLevel = level
 	return nil

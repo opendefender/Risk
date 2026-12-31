@@ -53,7 +53,7 @@ func pageRisks() []domain.Risk {
 }
 
 func newPageUC(risks []domain.Risk) *FinancialSummaryUseCase {
-	return NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference()))
+	return NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600))
 }
 
 func TestFinancialSummaryPage_Success(t *testing.T) {

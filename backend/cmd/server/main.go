@@ -1630,18 +1630,20 @@ func main() {
 		WithCategories(repository.NewGormRiskCategoryRepository(database.DB))
 	deleteRiskUseCase := risk.NewDeleteRiskUseCase(riskRepo)
 	// Cyber Risk Quantification: XAF→USD rate configurable via XAF_USD_RATE
-	// (default ≈ 600 FCFA/USD). Reference ALE bands match the board ExposureModel.
+	// (default ≈ 600 FCFA/USD).
 	xafPerUSD := crq.DefaultXAFPerUSD
+	fxSource := workers.StaticFXSource{}
 	if v := os.Getenv("XAF_USD_RATE"); v != "" {
 		if parsed, perr := strconv.ParseFloat(v, 64); perr == nil && parsed > 0 {
 			xafPerUSD = parsed
+			fxSource.XAFPerUSD = parsed
 		}
 	}
-	riskQuantifier := crq.NewQuantifier(xafPerUSD, crq.DefaultReference())
+	riskQuantifier := crq.NewQuantifier(xafPerUSD)
 	// Daily FX rate job (spec §3): keeps a dated rate table so every converted
 	// amount can show its reference date. Defaults to the static reference source
 	// (honest fallback) until a live feed is plugged into FXRateSource.
-	fxWorker := workers.NewFXRateWorker(workers.StaticFXSource{}, zeroLogger)
+	fxWorker := workers.NewFXRateWorker(fxSource, zeroLogger)
 	go fxWorker.Start(context.Background())
 	// Currency/FX presenter factory: resolves each tenant's display currency (org
 	// settings) + the live rate table so financial figures convert consistently.
@@ -1667,7 +1669,8 @@ func main() {
 		WithFinancialPresenters(financialPresenters).
 		// #913 — register header, view tabs and band pills. ale_xaf is null unless
 		// the plan has financial quantification.
-		WithSummary(risk.NewGetRiskSummaryUseCase(riskRepo, riskQuantifier, riskFinancialEntitlement{levels: entitlementService})).
+		WithSummary(risk.NewGetRiskSummaryUseCase(riskRepo, riskQuantifier, riskFinancialEntitlement{levels: entitlementService}).
+			WithPresenters(financialPresenters)).
 		// #581 — bulk actions are transactional and audited. The journal is a
 		// REQUIRED constructor argument, not an optional extra: the previous
 		// implementation accepted a performedBy and discarded it, so a supervisor
@@ -2156,7 +2159,7 @@ func main() {
 	// =========================================================================
 	// Board Report (M4, second half — see ROADMAP.md §3 M4).
 	// Monthly, non-technical board-of-directors report: aggregates the tenant's
-	// risk/compliance posture, estimates financial exposure in FCFA, and asks an
+	// risk/compliance posture, reads the financial exposure from the financial summary, and asks an
 	// AI advisor to write the narrative. The LLM is best-effort: when
 	// ANTHROPIC_API_KEY is set a ClaudeAdvisor (claude-opus-4-8) writes the prose;
 	// otherwise (or on any API error) a deterministic TemplateAdvisor does, so the
@@ -2171,7 +2174,7 @@ func main() {
 		log.Printf("Board Report: Claude advisor enabled (%s)", boardAdvisor.Name())
 	}
 	generateBoardUC := board.NewGenerateBoardReportUseCase(
-		boardRepo, riskRepo, complianceRepo, orgRepo, boardAdvisor, board.DefaultExposureModel(),
+		boardRepo, financialSummaryUseCase, complianceRepo, orgRepo, boardAdvisor,
 	).WithActivation(activationRecorder).
 		// #811 — the board sees the acceptances that come back to it.
 		WithAcceptances(riskRepo)
@@ -2638,7 +2641,8 @@ func main() {
 	} else {
 		log.Println("AI Assistant: no ANTHROPIC_API_KEY set — using deterministic template assistant")
 	}
-	aiTreatmentUC := appai.NewSuggestTreatmentPlanUseCase(aiAssistant, riskRepo).WithAssetReader(assetRepo)
+	aiTreatmentUC := appai.NewSuggestTreatmentPlanUseCase(aiAssistant, riskRepo).WithAssetReader(assetRepo).
+		WithLossPresenter(financialPresenters)
 	aiEmergingUC := appai.NewDetectEmergingRisksUseCase(aiAssistant).WithRiskLister(riskRepo)
 	// One reader spanning both halves of the register (see evidence_wiring.go).
 	aiComplianceReader := newAIComplianceReader(complianceRepo, evidenceRepo)
@@ -2802,6 +2806,7 @@ func main() {
 		// Same engine as /analytics/financial, so a report prints the exposure
 		// the screens show (#1033).
 		Quantifier: riskQuantifier,
+		Presenters: financialPresenters,
 	}
 	reportService := appreport.NewService(reportRepo, reportSources).WithUserLookup(userRepo)
 	reportHandler := handlers.NewReportHandler(reportService)
@@ -2965,7 +2970,7 @@ func main() {
 	entityRegistry := entity.NewRegistry().
 		Register(entity.Bind(entity.TypeAsset, entity.NewAssetResolver(assetRepo, entityRelations))).
 		Register(entity.Bind(entity.TypeVendor, entity.NewVendorResolver(assetRepo, entityRelations))).
-		Register(entity.Bind(entity.TypeRisk, entity.NewRiskResolver(riskRepo, entityRelations))).
+		Register(entity.Bind(entity.TypeRisk, entity.NewRiskResolver(riskRepo, entityRelations).WithLossPresenter(financialPresenters))).
 		Register(entity.Bind(entity.TypeVulnerability, entity.NewVulnerabilityResolver(vulnRepo, entityRelations))).
 		Register(entity.Bind(entity.TypeFinding, entity.NewFindingResolver(vulnRepo, entityRelations))).
 		Register(entity.Bind(entity.TypeControl, entity.NewControlResolver(complianceRepo, entityRelations))).
@@ -3650,6 +3655,9 @@ func main() {
 	scoreHistoryUC.WithFigures(postureFiguresAdapter{financial: financialSummaryUseCase, gaps: getGapAnalysisUC})
 	// One snapshot per tenant per day, so the dashboard can draw the year and
 	// the 30-day movement even for a tenant nobody opened that day (#901).
+	// A release that changes the SmartScore model recomputes the stored scores once.
+	go workers.NewSmartScoreRecomputeWorker(scoreSnapshotRepo,
+		risk.NewRecomputeSmartScoresUseCase(riskRepo, computeSmartUC), zeroLogger).Run(context.Background())
 	go workers.NewScoreSnapshotWorker(scoreSnapshotRepo, scoreHistoryUC, zeroLogger).
 		Start(context.Background())
 	// Readable by any authenticated member: a posture score is what the product

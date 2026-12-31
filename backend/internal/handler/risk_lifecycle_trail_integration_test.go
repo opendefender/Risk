@@ -173,7 +173,7 @@ func openTrailPG(t *testing.T) *trailFixture {
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		transition,
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	)
 	audit := NewGovernanceHandler(GovernanceDeps{ListAudit: governance.NewListAuditEventsUseCase(f.chain)})
 

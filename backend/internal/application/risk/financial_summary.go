@@ -90,16 +90,16 @@ type FinancialSummary struct {
 	Currency        string    `json:"currency"`    // tenant display currency
 	FXRateXAF       float64   `json:"fx_rate_xaf"` // XAF per 1 unit of Currency
 	FXAsOf          time.Time `json:"fx_as_of"`    // reference date of the rate
+	FXSource        string    `json:"fx_source"`   // where the rate comes from
 	XAFPerUSD       float64   `json:"xaf_per_usd"`
 	ComputedAt      time.Time `json:"computed_at"` // when this snapshot was computed
 	FormulaVersion  string    `json:"formula_version"`
 	Iterations      int       `json:"iterations"`
 	TotalRisks      int       `json:"total_risks"`
 	QuantifiedRisks int       `json:"quantified_risks"` // from SQL aggregate, not a client filter
-	// DataStatus is "insufficient_data" until MinQuantifiedRisks risks carry
-	// their own loss figures. Until then every amount below comes from the
-	// per-criticality reference model alone and must not be shown as a
-	// measurement of the tenant's exposure (#756).
+	// DataStatus is "insufficient_data" until MinQuantifiedRisks risks are
+	// quantified. Until then there is no amount to show: the zeros below are
+	// the sum of nothing, not a measured exposure (#756, ADR 0019).
 	DataStatus         string `json:"data_status"`
 	MinQuantifiedRisks int    `json:"min_quantified_risks"`
 	// PortfolioLoss is the FAIR-lite P10/P50/P90 band of TOTAL annual exposure —
@@ -123,6 +123,40 @@ type FinancialSummary struct {
 	LossExceedance    *LossExceedance    `json:"loss_exceedance"`
 	Treatments        []TreatmentPayback `json:"treatments"` // shortest payback first
 	RiskAppetiteXAF   *float64           `json:"risk_appetite_xaf"`
+}
+
+// Exposure is the total as a document states it (board report, generated
+// reports). No amount while nothing is quantified.
+func (s *FinancialSummary) Exposure() crq.Exposure {
+	e := crq.Exposure{
+		QuantifiedRisks: s.QuantifiedRisks,
+		TotalRisks:      s.TotalRisks,
+		Currency:        crq.NormalizeCurrency(s.Currency),
+		FXRateXAF:       s.FXRateXAF,
+		FXAsOf:          s.FXAsOf,
+		FXSource:        s.FXSource,
+		FormulaVersion:  s.FormulaVersion,
+		ComputedAt:      s.ComputedAt,
+	}
+	if s.DataStatus != FinancialDataOK {
+		return e
+	}
+	xaf, amount := s.TotalALE.XAF, s.TotalALE.XAF
+	if s.FXRateXAF > 0 {
+		amount = math.Round(xaf/s.FXRateXAF*100) / 100
+	}
+	e.AmountXAF, e.Amount = &xaf, &amount
+	return e
+}
+
+// RiskCount is the number of active risks in one criticality band.
+func (s *FinancialSummary) RiskCount(criticality string) int {
+	for _, b := range s.ByCriticality {
+		if b.Criticality == criticality {
+			return b.Count
+		}
+	}
+	return 0
 }
 
 // FinancialSummaryUseCase aggregates the CRQ model across a tenant's register.
@@ -178,14 +212,15 @@ const topRiskLimit = 10
 const (
 	FinancialDataOK           = "ok"
 	FinancialDataInsufficient = "insufficient_data"
-	// MinQuantifiedRisks is the fewest risks with their own SLE before the
-	// portfolio figures describe the tenant rather than the reference model.
+	// MinQuantifiedRisks is the fewest quantified risks before a total is shown.
 	MinQuantifiedRisks = 1
 )
 
 // Execute computes the financial summary for a tenant, over its not-closed
-// risks. tenantID == uuid.Nil is unauthenticated: the fail-closed answer,
-// never "all tenants".
+// risks. Every amount adds the quantified risks only (Risk.IsQuantified); the
+// others are counted, in total_risks and in their band, and add no money: no
+// value is made up for them (ADR 0019). tenantID == uuid.Nil is unauthenticated:
+// the fail-closed answer, never "all tenants".
 func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UUID) (*FinancialSummary, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("tenant required")
@@ -203,6 +238,7 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 		Currency:       string(pres.Currency),
 		FXRateXAF:      rates.RateFor(pres.Currency),
 		FXAsOf:         rates.AsOf,
+		FXSource:       rates.Source,
 		XAFPerUSD:      q.XAFPerUSD,
 		ComputedAt:     uc.clock()(),
 		FormulaVersion: crq.FormulaVersion,
@@ -226,11 +262,19 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 
 	for i := range risks {
 		r := &risks[i]
+		bucket := bands[strings.ToLower(strings.TrimSpace(string(r.Criticality)))]
+		if bucket != nil {
+			bucket.Count++
+		}
+		if !r.IsQuantified() {
+			continue
+		}
+		derivedQuantified++
 		in := financialInputs(r)
 		// Deterministic per-risk figures (no per-risk Monte Carlo); the band comes
 		// from ONE shared portfolio simulation below.
-		a := q.AssessDeterministic(in, string(r.Criticality))
-		sim := q.SimulationInputFor(in, string(r.Criticality))
+		a := q.AssessDeterministic(in)
+		sim := q.SimulationInputFor(in)
 		sims = append(sims, sim)
 		residualSims = append(residualSims, crq.ScaleLoss(sim, 1-a.Effectiveness))
 
@@ -253,14 +297,8 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 		totalReduction += a.RiskReduction.XAF
 		totalRemediation += a.RemediationCost.XAF
 
-		if r.HasLossFigures() {
-			derivedQuantified++
-		}
-
-		band := strings.ToLower(strings.TrimSpace(string(r.Criticality)))
-		if b, ok := bands[band]; ok {
-			b.Count++
-			b.ALE.XAF += a.ALE.XAF
+		if bucket != nil {
+			bucket.ALE.XAF += a.ALE.XAF
 		}
 
 		tops = append(tops, TopRiskFinancial{
@@ -291,7 +329,7 @@ func (uc *FinancialSummaryUseCase) Execute(ctx context.Context, tenantID uuid.UU
 
 	sum.MinQuantifiedRisks = MinQuantifiedRisks
 	sum.DataStatus = FinancialDataOK
-	if sum.QuantifiedRisks < MinQuantifiedRisks {
+	if sum.QuantifiedRisks < MinQuantifiedRisks || derivedQuantified == 0 {
 		sum.DataStatus = FinancialDataInsufficient
 	}
 

@@ -22,6 +22,7 @@ import (
 	"math"
 	"math/rand"
 	"sort"
+	"time"
 )
 
 // FormulaVersion identifies the quantification model. Bump it on any change to
@@ -349,6 +350,25 @@ func NewPresenter(currency Currency, rates *RateTable, xafPerUSD float64) Presen
 		xafPerUSD = DefaultXAFPerUSD
 	}
 	return Presenter{Rates: rates, Currency: currency, XAFPerUSD: xafPerUSD}
+}
+
+// FXReference is the exchange rate behind a converted amount: a converted figure
+// without its rate, date and source cannot be defended or reproduced.
+type FXReference struct {
+	Currency Currency  `json:"currency"`
+	RateXAF  float64   `json:"rate_xaf"` // XAF per 1 unit of Currency
+	AsOf     time.Time `json:"as_of"`
+	Source   string    `json:"source"`
+}
+
+// FX returns the rate this presenter converts at.
+func (p Presenter) FX() *FXReference {
+	return &FXReference{
+		Currency: p.Currency,
+		RateXAF:  p.Rates.RateFor(p.Currency),
+		AsOf:     p.Rates.AsOf,
+		Source:   p.Rates.Source,
+	}
 }
 
 // Amount wraps an XAF figure with its USD and tenant-currency conversions.

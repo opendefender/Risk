@@ -38,7 +38,7 @@ func (r *parityRegister) CountFinancialCoverage(_ context.Context, tenant uuid.U
 	rs := r.byTenant[tenant]
 	q := 0
 	for i := range rs {
-		if rs[i].HasLossFigures() {
+		if rs[i].IsQuantified() {
 			q++
 		}
 	}
@@ -63,11 +63,11 @@ func (r *parityRegister) ActiveExposureInputs(_ context.Context, tenant uuid.UUI
 	out := make([]domain.RiskExposureInput, len(rs))
 	for i := range rs {
 		out[i] = domain.RiskExposureInput{
-			SLEXAF: rs[i].SLEXAF, ARO: rs[i].ARO, Criticality: rs[i].Criticality,
+			SLEXAF: rs[i].SLEXAF, ARO: rs[i].ARO,
 			FinesXAF: rs[i].FinesXAF, DataLossCostXAF: rs[i].DataLossCostXAF,
 			OtherDirectCostXAF: rs[i].OtherDirectCostXAF, DowntimeHours: rs[i].DowntimeHours,
 			HourlyDowntimeCostXAF: rs[i].HourlyDowntimeCostXAF,
-			Quantified:            rs[i].HasLossFigures(),
+			Quantified:            rs[i].IsQuantified(),
 		}
 	}
 	return out, nil
@@ -75,7 +75,7 @@ func (r *parityRegister) ActiveExposureInputs(_ context.Context, tenant uuid.UUI
 
 func paritySummaries(t *testing.T, reg *parityRegister, tenant uuid.UUID) (*domain.RiskSummary, *FinancialSummary) {
 	t.Helper()
-	q := crq.NewQuantifier(600, crq.DefaultReference())
+	q := crq.NewQuantifier(600)
 	register, err := NewGetRiskSummaryUseCase(reg, q, fakeEntitlement{allowed: true}).
 		Execute(context.Background(), tenant, uuid.New(), domain.RiskViewAll, "")
 	require.NoError(t, err)
@@ -95,12 +95,12 @@ func TestRegisterALEParity_Success(t *testing.T) {
 			// components only, with ARO: (2 M fines + 8 h × 250 k) × 0.5 = 2 M
 			{ID: uuid.New(), Title: "GDPR fine", Criticality: domain.RiskCriticalityCritical,
 				FinesXAF: fp(2_000_000), DowntimeHours: fp(8), HourlyDowntimeCostXAF: fp(250_000), ARO: fp(0.5)},
-			// components only, no ARO: the reference amount on both screens
+			// components only, no ARO: not quantified on either screen
 			{ID: uuid.New(), Title: "Data leak", Criticality: domain.RiskCriticalityHigh,
 				DataLossCostXAF: fp(3_000_000), OtherDirectCostXAF: fp(1_000_000)},
-			// ARO only: reference SLE annualized, as the assessment does
+			// a frequency without an amount: not quantified
 			{ID: uuid.New(), Title: "DDoS", Criticality: domain.RiskCriticalityMedium, ARO: fp(0.2)},
-			// nothing: reference
+			// nothing entered
 			{ID: uuid.New(), Title: "Phishing", Criticality: domain.RiskCriticalityLow},
 		},
 		other: {{ID: uuid.New(), Title: "Foreign", Criticality: domain.RiskCriticalityCritical,
@@ -109,8 +109,7 @@ func TestRegisterALEParity_Success(t *testing.T) {
 
 	register, fin := paritySummaries(t, reg, tenant)
 
-	ref := crq.DefaultReference()
-	want := 10_000_000 + 2_000_000 + ref.For("high") + ref.For("medium")*0.2 + ref.For("low")
+	want := 12_000_000.0
 	require.Equal(t, FinancialDataOK, fin.DataStatus)
 	require.Equal(t, FinancialDataOK, register.Active.DataStatus)
 	require.NotNil(t, register.Active.ALEXAF)
@@ -133,7 +132,7 @@ func TestRegisterALEParity_ComponentOnly(t *testing.T) {
 
 	require.NotNil(t, register.Active.ALEXAF)
 	assert.InDelta(t, 1_000_000+4_000_000, *register.Active.ALEXAF, 0.01,
-		"composed SLE × ARO, not the 50 M + 15 M reference amounts")
+		"composed SLE × ARO")
 	assert.InDelta(t, fin.TotalALE.XAF, *register.Active.ALEXAF, 0.01)
 }
 
@@ -152,7 +151,7 @@ func TestRegisterALEParity_NotFound(t *testing.T) {
 
 func TestRegisterALEParity_Unauthorized(t *testing.T) {
 	repo := &fakeSummaryRepo{}
-	uc := NewGetRiskSummaryUseCase(repo, crq.NewQuantifier(600, crq.DefaultReference()), fakeEntitlement{allowed: true})
+	uc := NewGetRiskSummaryUseCase(repo, crq.NewQuantifier(600), fakeEntitlement{allowed: true})
 
 	got, err := uc.Execute(context.Background(), uuid.Nil, uuid.New(), domain.RiskViewAll, "")
 

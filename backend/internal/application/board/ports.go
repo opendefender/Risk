@@ -15,14 +15,15 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/opendefender/openrisk/internal/application/risk"
 	"github.com/opendefender/openrisk/internal/domain"
 )
 
-// RiskPostureSource counts a tenant's active risks by criticality level.
-// *repository.GormRiskRepository satisfies it (concrete method, kept off the
-// domain.RiskRepository port so existing mocks stay valid).
-type RiskPostureSource interface {
-	CountRisksByCriticality(ctx context.Context, tenantID uuid.UUID) (map[string]int, error)
+// FinancialSource gives a tenant's active risks per band and their annual loss.
+// *risk.FinancialSummaryUseCase satisfies it: the board report reads the same
+// computation as the dashboard and the financial page, never its own (ADR 0019).
+type FinancialSource interface {
+	Execute(ctx context.Context, tenantID uuid.UUID) (*risk.FinancialSummary, error)
 }
 
 // AcceptanceSource lists a tenant's residual-risk acceptances that end on or

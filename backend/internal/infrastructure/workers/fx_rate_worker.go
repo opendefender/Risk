@@ -28,11 +28,20 @@ type FXRateSource interface {
 // StaticFXSource returns the built-in reference table. It is the honest default
 // when no live feed is configured: figures still convert, and the fixed AsOf date
 // is shown next to them so nobody mistakes them for live quotes.
-type StaticFXSource struct{}
+type StaticFXSource struct {
+	// XAFPerUSD is the operator's XAF_USD_RATE (0 = unset). It replaces the
+	// built-in dollar rate, so a dollar organisation and the USD figure beside
+	// every amount are converted at the same rate.
+	XAFPerUSD float64
+}
 
 func (StaticFXSource) Name() string { return "static-reference" }
-func (StaticFXSource) Fetch(context.Context) (*crq.RateTable, error) {
-	return crq.DefaultRateTable(), nil
+func (s StaticFXSource) Fetch(context.Context) (*crq.RateTable, error) {
+	t := crq.DefaultRateTable()
+	if s.XAFPerUSD > 0 {
+		t.XAFPer[crq.CurrencyUSD] = s.XAFPerUSD
+	}
+	return t, nil
 }
 
 // FXRateWorker holds the current rate table and refreshes it on a daily cadence

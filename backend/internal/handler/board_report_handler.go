@@ -16,7 +16,7 @@ import (
 
 	"github.com/opendefender/openrisk/internal/application/board"
 	"github.com/opendefender/openrisk/internal/domain"
-	"github.com/opendefender/openrisk/pkg/ai"
+	"github.com/opendefender/openrisk/pkg/crq"
 	"github.com/opendefender/openrisk/pkg/fileupload"
 	"github.com/opendefender/openrisk/pkg/report"
 )
@@ -187,7 +187,7 @@ func (h *BoardReportHandler) DownloadPDF(c *fiber.Ctx) error {
 }
 
 // toReportData maps a persisted BoardReport into the render-ready shape, decoding
-// the framework snapshot, formatting the FCFA amount, and resolving author names.
+// the framework snapshot, wording the frozen exposure, and resolving author names.
 func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardReport) report.BoardReportData {
 	var snapshot []board.FrameworkSnapshot
 	if len(br.FrameworksSnapshot) > 0 {
@@ -217,6 +217,8 @@ func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardR
 		acceptances = append(acceptances, row)
 	}
 
+	english := report.Locale(br.Locale) == report.LocaleEN
+	exposure, frozen := frozenExposure(br)
 	data := report.BoardReportData{
 		Locale:                   report.Locale(br.Locale),
 		OrganizationName:         br.OrganizationName,
@@ -231,7 +233,9 @@ func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardR
 		RisksMedium:              br.RisksMedium,
 		RisksLow:                 br.RisksLow,
 		RisksTotal:               br.RisksTotal,
-		FinancialExposureLabel:   ai.FormatFCFA(br.FinancialExposureFCFA),
+		FinancialExposureLabel:   exposure.Label(english),
+		FinancialExposureNote:    exposure.Coverage(english),
+		FinancialMethod:          exposure.Method(english),
 		OverallCompliancePercent: br.OverallCompliancePercent,
 		Frameworks:               frameworks,
 		Acceptances:              acceptances,
@@ -242,6 +246,9 @@ func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardR
 		Recommendations:          []string(br.Recommendations),
 		ApprovedAt:               br.ApprovedAt,
 	}
+	if !frozen {
+		data.FinancialExposureNote, data.FinancialMethod = legacyExposureNote(english)
+	}
 	// The name frozen at approval (#1876) is the record; a report approved
 	// before that column existed resolves the id, as it always did.
 	data.ApprovedBy = br.ApprovedByName
@@ -249,6 +256,30 @@ func (h *BoardReportHandler) toReportData(ctx context.Context, br *domain.BoardR
 		data.ApprovedBy = h.resolveUser(ctx, *br.ApprovedBy)
 	}
 	return data
+}
+
+// frozenExposure reads the exposure frozen in the report. ok is false for a
+// report generated before the snapshot existed (ADR 0019).
+func frozenExposure(br *domain.BoardReport) (e crq.Exposure, ok bool) {
+	if len(br.ExposureSnapshot) == 0 || string(br.ExposureSnapshot) == "null" {
+		return e, false
+	}
+	if err := json.Unmarshal(br.ExposureSnapshot, &e); err != nil {
+		return crq.Exposure{}, false
+	}
+	return e, true
+}
+
+// legacyExposureNote explains why a report of the former method shows no total,
+// and what an amount left in its text is worth. The text itself is not touched:
+// an approved report is a signed document.
+func legacyExposureNote(english bool) (note, method string) {
+	if english {
+		return "Former method", "This report predates the current method. Any amount quoted in its text was a fixed value per criticality level, " +
+			"not a loss entered by the organisation. Generate a new report for the current exposure."
+	}
+	return "Ancienne méthode", "Ce rapport est antérieur à la méthode actuelle. Un montant cité dans son texte était une valeur fixe par niveau de criticité, " +
+		"pas une perte saisie par l'organisation. Générez un nouveau rapport pour connaître l'exposition actuelle."
 }
 
 // resolveUser best-effort resolves a user's display label; a missing user never

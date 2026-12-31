@@ -370,17 +370,19 @@ func deref(s *string) string {
 
 // quantify fills a risk's computed CRQ fields (ALE in XAF + USD, basis) from its
 // full monetary drivers: explicit SLE, else the SLE composed from its loss
-// components, else the reference model. It is the ALE GET /risks/:id/financial
+// components. A risk that is not quantified keeps null amounts. It is the ALE GET /risks/:id/financial
 // and GET /financial/summary give for the same risk (#1867). Safe on nil.
 func (h *RiskHandler) quantify(r *domain.Risk) {
 	if r == nil || h.crq == nil {
 		return
 	}
-	ale, basis := h.crq.AnnualLoss(financialInputsFromRisk(r), string(r.Criticality))
-	m := h.crq.Money(ale)
-	r.ALEXAF = m.XAF
-	r.ALEUSD = m.USD
+	ale, basis := h.crq.AnnualLoss(risk.FinancialInputsFor(r))
 	r.ALEBasis = string(basis)
+	if basis == crq.BasisNone {
+		return
+	}
+	m := h.crq.Money(ale)
+	r.ALEXAF, r.ALEUSD = &m.XAF, &m.USD
 }
 
 // CreateRiskInput : DTO pour séparer la logique API de la logique DB

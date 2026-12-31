@@ -12,7 +12,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/application/risk"
-	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/pkg/crq"
 	ent "github.com/opendefender/openrisk/pkg/entitlements"
@@ -122,22 +121,6 @@ func (h *FinancialAnalyticsHandler) GetFinancialSummary(c *fiber.Ctx) error {
 	return c.JSON(summary)
 }
 
-// financialInputsFromRisk maps a risk's stored monetary drivers onto the CRQ
-// engine's input struct.
-func financialInputsFromRisk(r *domain.Risk) crq.FinancialInputs {
-	return crq.FinancialInputs{
-		SLEXAF:                  r.SLEXAF,
-		ARO:                     r.ARO,
-		DowntimeHours:           r.DowntimeHours,
-		HourlyDowntimeCostXAF:   r.HourlyDowntimeCostXAF,
-		DataLossCostXAF:         r.DataLossCostXAF,
-		FinesXAF:                r.FinesXAF,
-		OtherDirectCostXAF:      r.OtherDirectCostXAF,
-		RemediationCostXAF:      r.RemediationCostXAF,
-		MitigationEffectiveness: r.MitigationEffectiveness,
-	}
-}
-
 // GetRiskFinancial GET /risks/:id/financial — returns the full financial
 // assessment (SLE, downtime cost, worst/average loss, ALE, remediation, ROSI) for
 // one risk from its stored drivers. Tenant-scoped via the use case.
@@ -167,10 +150,10 @@ func (h *RiskHandler) GetRiskFinancial(c *fiber.Ctx) error {
 	// closed-form figures — SLE, ALE, worst/average, ROSI — in the tenant's
 	// display currency, and no simulation.
 	if !middleware.FeatureLevelAtLeast(c, ent.FeatFinancialQuant, ent.LevelOn) {
-		return c.JSON(h.crq.AssessDeterministicP(financialInputsFromRisk(r), string(r.Criticality), h.presenter(c, orgID)))
+		return c.JSON(h.crq.AssessDeterministicP(risk.FinancialInputsFor(r), h.presenter(c, orgID)))
 	}
 
-	assessment := h.assess(c, orgID, financialInputsFromRisk(r), string(r.Criticality))
+	assessment := h.assess(c, orgID, risk.FinancialInputsFor(r))
 	return c.JSON(assessment)
 }
 
@@ -184,8 +167,8 @@ func (h *RiskHandler) presenter(c *fiber.Ctx, orgID uuid.UUID) crq.Presenter {
 
 // assess runs the full currency-aware assessment for the caller's tenant and
 // stamps the methodology's computed-at (the pure engine leaves it zero).
-func (h *RiskHandler) assess(c *fiber.Ctx, orgID uuid.UUID, in crq.FinancialInputs, criticality string) crq.FinancialAssessment {
-	a := h.crq.AssessP(in, criticality, h.presenter(c, orgID))
+func (h *RiskHandler) assess(c *fiber.Ctx, orgID uuid.UUID, in crq.FinancialInputs) crq.FinancialAssessment {
+	a := h.crq.AssessP(in, h.presenter(c, orgID))
 	if a.Methodology != nil {
 		a.Methodology.ComputedAt = time.Now().UTC()
 	}
@@ -240,7 +223,7 @@ func (h *RiskHandler) SimulateRiskFinancial(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "quantifier not configured"})
 	}
 
-	in := financialInputsFromRisk(r)
+	in := risk.FinancialInputsFor(r)
 	// Layer overrides (only fields the caller supplied).
 	if input.SLEXAF != nil {
 		in.SLEXAF = input.SLEXAF
@@ -270,6 +253,6 @@ func (h *RiskHandler) SimulateRiskFinancial(c *fiber.Ctx) error {
 		in.MitigationEffectiveness = input.MitigationEffectiveness
 	}
 
-	assessment := h.assess(c, orgID, in, string(r.Criticality))
+	assessment := h.assess(c, orgID, in)
 	return c.JSON(assessment)
 }

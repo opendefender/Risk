@@ -44,7 +44,7 @@ type IncidentCounter interface {
 // GormRiskRepository via its concrete UpdateSmartScore method (kept off the domain
 // port so RiskRepository mocks stay valid).
 type SmartScorePersister interface {
-	UpdateSmartScore(ctx context.Context, riskID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, computedAt time.Time) error
+	UpdateSmartScore(ctx context.Context, riskID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, formulaVersion string, computedAt time.Time) error
 }
 
 // ComputeSmartScoreUseCase assembles the eight-factor SmartInput for a risk from
@@ -113,13 +113,47 @@ func (uc *ComputeSmartScoreUseCase) Execute(ctx context.Context, tenantID, riskI
 	if err != nil {
 		return nil, err
 	}
-	return uc.computeWith(ctx, tenantID, riskID, weights, persist)
+	result, err := uc.computeWith(ctx, tenantID, riskID, weights)
+	if err != nil {
+		return nil, err
+	}
+	if persist {
+		// Best-effort persistence: a write failure must not fail the read.
+		_ = uc.store(ctx, tenantID, riskID, result)
+	}
+	return result, nil
+}
+
+// Refresh recomputes and stores a risk's score, and reports a failed write: the
+// recompute pass must not count a score it did not store.
+func (uc *ComputeSmartScoreUseCase) Refresh(ctx context.Context, tenantID, riskID uuid.UUID) error {
+	weights, err := uc.effectiveWeights(ctx, tenantID)
+	if err != nil {
+		return err
+	}
+	result, err := uc.computeWith(ctx, tenantID, riskID, weights)
+	if err != nil {
+		return err
+	}
+	return uc.store(ctx, tenantID, riskID, result)
+}
+
+func (uc *ComputeSmartScoreUseCase) store(ctx context.Context, tenantID, riskID uuid.UUID, result *scoring.SmartResult) error {
+	if uc.persister == nil {
+		return nil
+	}
+	factors, err := json.Marshal(result.Factors)
+	if err != nil {
+		return err
+	}
+	return uc.persister.UpdateSmartScore(ctx, riskID, tenantID, result.Score, string(result.Criticality),
+		datatypes.JSON(factors), result.FormulaVersion, time.Now())
 }
 
 // Preview computes the smart score with caller-supplied weights WITHOUT persisting
 // — this powers the "adjust the weighting live" simulator in the config UI.
 func (uc *ComputeSmartScoreUseCase) Preview(ctx context.Context, tenantID, riskID uuid.UUID, weights scoring.FactorWeights) (*scoring.SmartResult, error) {
-	return uc.computeWith(ctx, tenantID, riskID, weights, false)
+	return uc.computeWith(ctx, tenantID, riskID, weights)
 }
 
 func (uc *ComputeSmartScoreUseCase) effectiveWeights(ctx context.Context, tenantID uuid.UUID) (scoring.FactorWeights, error) {
@@ -133,7 +167,8 @@ func (uc *ComputeSmartScoreUseCase) effectiveWeights(ctx context.Context, tenant
 	return w.ToFactorWeights(), nil
 }
 
-func (uc *ComputeSmartScoreUseCase) computeWith(ctx context.Context, tenantID, riskID uuid.UUID, weights scoring.FactorWeights, persist bool) (*scoring.SmartResult, error) {
+// computeWith computes the score. It stores nothing.
+func (uc *ComputeSmartScoreUseCase) computeWith(ctx context.Context, tenantID, riskID uuid.UUID, weights scoring.FactorWeights) (*scoring.SmartResult, error) {
 	r, err := uc.riskRepo.GetByID(ctx, riskID, tenantID)
 	if err != nil {
 		return nil, err
@@ -144,15 +179,22 @@ func (uc *ComputeSmartScoreUseCase) computeWith(ctx context.Context, tenantID, r
 
 	in := uc.assembleInput(ctx, tenantID, r)
 	result := scoring.ComputeSmart(in, weights)
+	result.Previous = previousSmartScore(r)
 
-	if persist && uc.persister != nil {
-		factorsJSON, mErr := json.Marshal(result.Factors)
-		if mErr == nil {
-			// Best-effort persistence: a write failure must not fail the read.
-			_ = uc.persister.UpdateSmartScore(ctx, riskID, tenantID, result.Score, string(result.Criticality), datatypes.JSON(factorsJSON), time.Now())
-		}
-	}
 	return &result, nil
+}
+
+// previousSmartScore is the last score the risk had under an earlier version of
+// the model: the stored one if it is still that old, else the one kept when it
+// was replaced. Nil when the risk was never scored under another version.
+func previousSmartScore(r *domain.Risk) *scoring.PreviousSmartScore {
+	if r.SmartComputedAt != nil && r.SmartFormulaVersion != scoring.SmartFormulaVersion {
+		return &scoring.PreviousSmartScore{Score: r.SmartScore, Criticality: scoring.CriticalityLevel(r.SmartLevel)}
+	}
+	if r.SmartPreviousScore != nil {
+		return &scoring.PreviousSmartScore{Score: *r.SmartPreviousScore, Criticality: scoring.CriticalityLevel(r.SmartPreviousLevel)}
+	}
+	return nil
 }
 
 // assembleInput gathers every factor signal for a risk. Each source is best-effort:
@@ -226,10 +268,10 @@ func (uc *ComputeSmartScoreUseCase) assembleInput(ctx context.Context, tenantID 
 		}
 	}
 
-	// 7. Financial value — annual loss expectancy via the CRQ engine.
+	// 7. Financial value — annual loss expectancy via the CRQ engine; 0 when the
+	//    risk is not quantified, which leaves the factor out of the score.
 	if uc.quantifier != nil {
-		assessment := uc.quantifier.Assess(financialInputs(r), string(r.Criticality))
-		in.ALEXAF = assessment.ALE.XAF
+		in.ALEXAF, _ = uc.quantifier.AnnualLoss(financialInputs(r))
 	}
 
 	return in

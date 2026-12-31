@@ -67,8 +67,8 @@ func TestIsSupportedAndNormalize(t *testing.T) {
 
 func TestRateFor(t *testing.T) {
 	rt := DefaultRateTable()
-	if rt.RateFor(CurrencyEUR) != 655.96 {
-		t.Fatalf("EUR rate display: got %.2f want 655.96", rt.RateFor(CurrencyEUR))
+	if rt.RateFor(CurrencyEUR) != 655.957 {
+		t.Fatalf("EUR rate display: got %.2f want 655.957", rt.RateFor(CurrencyEUR))
 	}
 	if rt.RateFor(CurrencyXAF) != 1.0 {
 		t.Fatalf("XAF self-rate should be 1")

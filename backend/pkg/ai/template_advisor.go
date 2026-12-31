@@ -55,8 +55,8 @@ func (a *TemplateAdvisor) french(p BoardPosture) BoardNarrative {
 	exec := fmt.Sprintf(
 		"Ce rapport présente au conseil d'administration la posture de risque et de conformité de %s pour la période de %s. "+
 			"La situation d'ensemble est %s. À ce jour, %d risque(s) sont suivis, dont %d de niveau critique et %d de niveau élevé. "+
-			"Le niveau de conformité réglementaire consolidé atteint %.0f %%, et l'exposition financière annuelle estimée s'établit à %s.",
-		org, p.PeriodLabel, gradeFR, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, FormatFCFA(p.FinancialExposureFCFA))
+			"Le niveau de conformité réglementaire consolidé atteint %.0f %%, et %s.",
+		org, p.PeriodLabel, gradeFR, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, exposureClauseFR(p))
 
 	risk := fmt.Sprintf(
 		"Le registre des risques comprend %d risque(s) actif(s) : %d critique(s), %d élevé(s), %d moyen(s) et %d faible(s). ",
@@ -72,17 +72,11 @@ func (a *TemplateAdvisor) french(p BoardPosture) BoardNarrative {
 		p.OverallCompliancePercent)
 	comp += a.frameworkSentenceFR(p.Frameworks)
 
-	fin := fmt.Sprintf(
-		"L'exposition financière annuelle estimée liée aux risques ouverts est de %s. "+
-			"Ce montant est une estimation d'ordre de grandeur, obtenue en pondérant chaque risque par une valeur de référence selon sa criticité ; "+
-			"il vise à donner au conseil une échelle de l'enjeu, non un chiffre comptable.",
-		FormatFCFA(p.FinancialExposureFCFA))
-
 	return BoardNarrative{
 		ExecutiveSummary:     exec,
 		RiskCommentary:       risk,
 		ComplianceCommentary: comp,
-		FinancialCommentary:  fin,
+		FinancialCommentary:  financialFR(p),
 		Recommendations:      a.recommendationsFR(p),
 	}
 }
@@ -97,8 +91,8 @@ func (a *TemplateAdvisor) english(p BoardPosture) BoardNarrative {
 	exec := fmt.Sprintf(
 		"This report presents to the board of directors the risk and compliance posture of %s for the %s period. "+
 			"The overall situation is %s. As of today, %d risk(s) are tracked, including %d critical and %d high. "+
-			"Consolidated regulatory compliance stands at %.0f %%, and the estimated annual financial exposure is %s.",
-		org, p.PeriodLabel, gradeEN, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, FormatFCFA(p.FinancialExposureFCFA))
+			"Consolidated regulatory compliance stands at %.0f %%, and %s.",
+		org, p.PeriodLabel, gradeEN, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, exposureClauseEN(p))
 
 	risk := fmt.Sprintf(
 		"The risk register holds %d active risk(s): %d critical, %d high, %d medium and %d low. ",
@@ -114,19 +108,43 @@ func (a *TemplateAdvisor) english(p BoardPosture) BoardNarrative {
 		p.OverallCompliancePercent)
 	comp += a.frameworkSentenceEN(p.Frameworks)
 
-	fin := fmt.Sprintf(
-		"The estimated annual financial exposure from open risks is %s. "+
-			"This is an order-of-magnitude estimate, obtained by weighting each risk by a reference value based on its criticality; "+
-			"it is meant to give the board a sense of scale, not an accounting figure.",
-		FormatFCFA(p.FinancialExposureFCFA))
-
 	return BoardNarrative{
 		ExecutiveSummary:     exec,
 		RiskCommentary:       risk,
 		ComplianceCommentary: comp,
-		FinancialCommentary:  fin,
+		FinancialCommentary:  financialEN(p),
 		Recommendations:      a.recommendationsEN(p),
 	}
+}
+
+func exposureClauseFR(p BoardPosture) string {
+	if !p.Exposure.Quantified() {
+		return "l'exposition financière n'est pas quantifiée"
+	}
+	return fmt.Sprintf("l'exposition financière annuelle s'établit à %s (%s)", p.Exposure.Label(false), p.Exposure.Coverage(false))
+}
+
+func exposureClauseEN(p BoardPosture) string {
+	if !p.Exposure.Quantified() {
+		return "the financial exposure is not quantified"
+	}
+	return fmt.Sprintf("the annual financial exposure is %s (%s)", p.Exposure.Label(true), p.Exposure.Coverage(true))
+}
+
+func financialFR(p BoardPosture) string {
+	if !p.Exposure.Quantified() {
+		return fmt.Sprintf("Exposition non quantifiée : %s. Aucun risque actif n'a à la fois un montant de perte et une fréquence annuelle. "+
+			"Renseignez-les dans l'onglet Financier de chaque risque pour obtenir une exposition.", p.Exposure.Coverage(false))
+	}
+	return fmt.Sprintf("L'exposition financière annuelle est de %s, pour %s.", p.Exposure.Label(false), p.Exposure.Coverage(false))
+}
+
+func financialEN(p BoardPosture) string {
+	if !p.Exposure.Quantified() {
+		return fmt.Sprintf("Exposure not quantified: %s. No active risk has both a loss amount and an annual frequency. "+
+			"Enter them in the Financial tab of each risk to obtain an exposure.", p.Exposure.Coverage(true))
+	}
+	return fmt.Sprintf("The annual financial exposure is %s, for %s.", p.Exposure.Label(true), p.Exposure.Coverage(true))
 }
 
 // weakestFrameworks returns up to n frameworks with the lowest completion,

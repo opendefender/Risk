@@ -11,6 +11,8 @@
 package crq
 
 import (
+	"math"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -46,6 +48,33 @@ func IsSupportedCurrency(code string) bool {
 		}
 	}
 	return false
+}
+
+// Label is what an amount in this currency is written with. The Central African
+// CFA franc reads as FCFA; every other currency keeps its ISO code.
+func (c Currency) Label() string {
+	if c == CurrencyXAF || c == "" {
+		return "FCFA"
+	}
+	return string(c)
+}
+
+// Format writes a whole amount grouped in thousands with a plain space and the
+// currency after it: "1 500 000 FCFA", "15 245 EUR". A plain space (not U+00A0)
+// keeps it safe for the core-font PDF renderer.
+func (c Currency) Format(amount float64) string {
+	digits := strconv.FormatInt(int64(math.Abs(math.Round(amount))), 10)
+	var b strings.Builder
+	if math.Round(amount) < 0 {
+		b.WriteByte('-')
+	}
+	for i := range len(digits) {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteByte(digits[i])
+	}
+	return b.String() + " " + c.Label()
 }
 
 // NormalizeCurrency returns a supported currency for an arbitrary string,
@@ -116,7 +145,8 @@ func (t *RateTable) Convert(xaf float64, target Currency) float64 {
 	return round2(xaf / t.xafPer(target))
 }
 
-// RateFor returns the "1 <currency> = N XAF" figure for display next to amounts.
+// RateFor returns the "1 <currency> = N XAF" rate, unrounded: clients convert
+// with it, and a rate cut to 655.96 gives other euros than Convert does.
 func (t *RateTable) RateFor(c Currency) float64 {
-	return round2(t.xafPer(c))
+	return t.xafPer(c)
 }

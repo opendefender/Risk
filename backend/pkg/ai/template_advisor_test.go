@@ -9,7 +9,13 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/opendefender/openrisk/pkg/crq"
 )
+
+func exposureOf(amount float64, quantified, total int) crq.Exposure {
+	return crq.Exposure{Amount: &amount, AmountXAF: &amount, Currency: crq.CurrencyXAF, QuantifiedRisks: quantified, TotalRisks: total}
+}
 
 func samplePosture(loc Locale) BoardPosture {
 	return BoardPosture{
@@ -21,27 +27,12 @@ func samplePosture(loc Locale) BoardPosture {
 		RisksMedium:              8,
 		RisksLow:                 3,
 		RisksTotal:               18,
-		FinancialExposureFCFA:    175_000_000,
+		Exposure:                 exposureOf(175_000_000, 7, 18),
 		OverallCompliancePercent: 62,
 		Frameworks: []FrameworkPosture{
 			{Name: "ISO 27001", Version: "2022", Total: 93, Applicable: 93, Implemented: 60, PercentComplete: 64},
 			{Name: "BCEAO", Version: "", Total: 35, Applicable: 35, Implemented: 14, PercentComplete: 40},
 		},
-	}
-}
-
-func TestFormatFCFA(t *testing.T) {
-	cases := map[int64]string{
-		0:         "0 FCFA",
-		500:       "500 FCFA",
-		1500:      "1 500 FCFA",
-		1000000:   "1 000 000 FCFA",
-		175000000: "175 000 000 FCFA",
-	}
-	for in, want := range cases {
-		if got := FormatFCFA(in); got != want {
-			t.Errorf("FormatFCFA(%d) = %q, want %q", in, got, want)
-		}
 	}
 }
 
@@ -113,5 +104,52 @@ func TestNewAdvisor_FallsBackToTemplateWithoutKey(t *testing.T) {
 	}
 	if got := NewAdvisor("sk-test", ""); got.Name() == "template" {
 		t.Errorf("with an API key NewAdvisor should return the Claude advisor")
+	}
+}
+
+// Nothing quantified: not one amount in the narrative, in either language.
+func TestTemplateAdvisor_NotQuantified(t *testing.T) {
+	for loc, want := range map[Locale]string{
+		LocaleFR: "Exposition non quantifiée : 18 risques à chiffrer",
+		LocaleEN: "Exposure not quantified: 18 risks to quantify",
+	} {
+		p := samplePosture(loc)
+		p.Exposure = crq.Exposure{TotalRisks: 18, Currency: crq.CurrencyEUR}
+		n, err := NewTemplateAdvisor().GenerateBoardNarrative(context.Background(), p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(n.FinancialCommentary, want) {
+			t.Errorf("%s: commentary = %q", loc, n.FinancialCommentary)
+		}
+		if n.HasForeignAmount(p) {
+			t.Errorf("%s: an amount appears in %+v", loc, n)
+		}
+	}
+}
+
+func TestHasForeignAmount(t *testing.T) {
+	quantified := samplePosture(LocaleFR)
+	none := samplePosture(LocaleFR)
+	none.Exposure = crq.Exposure{TotalRisks: 18}
+	cases := []struct {
+		text string
+		p    BoardPosture
+		want bool
+	}{
+		{"L'exposition est de 175 000 000 FCFA.", quantified, false},
+		{"L'exposition est de 175\u00a0000\u202f000 FCFA.", quantified, false},
+		{"Soit environ 175 millions de FCFA.", quantified, true},
+		{"L'exposition est de 175 000 000 FCFA.", none, true},
+		{"Un incident moyen coûte 4,5 M€.", none, true},
+		{"About $2 per record.", none, true},
+		{"Budget de 20 k€ à prévoir.", none, true},
+		{"18 risques suivis, conformité à 62 %, sous 3 mois, ISO 27001.", none, false},
+		{"14 mesures en 2026, dont 3 marquées urgentes.", none, false},
+	}
+	for _, tc := range cases {
+		if got := (BoardNarrative{RiskCommentary: tc.text}).HasForeignAmount(tc.p); got != tc.want {
+			t.Errorf("%q: got %v, want %v", tc.text, got, tc.want)
+		}
 	}
 }
