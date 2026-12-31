@@ -17,6 +17,14 @@ export interface Incident {
   description: string;
   incident_type: string;
   severity: IncidentSeverity;
+  /** Highest severity ever reached; the post-mortem obligation follows it (#1964). */
+  peak_severity?: IncidentSeverity;
+  /** The downgrade waiting for a second person, if any (#1964). */
+  downgrade_to?: IncidentSeverity;
+  downgrade_reason?: string;
+  downgrade_requested_by?: string;
+  downgrade_requested_by_name?: string;
+  downgrade_requested_at?: string | null;
   status: IncidentStatus;
   source: string;
   external_id?: string;
@@ -235,6 +243,18 @@ export interface UpdateIncidentInput {
   resolution?: string;
 }
 
+export interface DowngradeRequestInput {
+  severity: IncidentSeverity;
+  reason: string;
+}
+
+export interface DowngradeDecisionInput {
+  decision: 'approve' | 'reject';
+  /** The severity the decider was shown. */
+  severity: IncidentSeverity;
+  comment?: string;
+}
+
 export interface IncidentTimelineEvent {
   id: number;
   incident_id: number;
@@ -272,6 +292,19 @@ export const incidentService = {
 
   update: async (id: number, input: UpdateIncidentInput): Promise<Incident> => {
     const response = await api.put<Incident>(`/incidents/${id}`, input);
+    return response.data;
+  },
+
+  requestDowngrade: async (id: number, input: DowngradeRequestInput): Promise<Incident> => {
+    const response = await api.post<Incident>(`/incidents/${id}/severity-downgrade`, input);
+    return response.data;
+  },
+
+  decideDowngrade: async (id: number, input: DowngradeDecisionInput): Promise<Incident> => {
+    const response = await api.post<Incident>(
+      `/incidents/${id}/severity-downgrade/decision`,
+      input,
+    );
     return response.data;
   },
 

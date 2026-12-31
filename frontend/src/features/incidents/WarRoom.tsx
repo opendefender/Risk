@@ -49,8 +49,8 @@ import {
   postMortemFieldLabel,
   reporterLabel,
   timelineMessage,
+  incidentErrorMessage,
 } from './incidentMeta';
-import { apiErrorMessage } from '../../lib/apiError';
 import { useI18n } from '../../hooks/useI18n';
 
 function elapsedParts(fromISO?: string, toMs?: number): string {
@@ -150,7 +150,7 @@ export function WarRoom() {
               'The incident could not be closed. Try again.',
             ),
             {
-              description: apiErrorMessage(err) || undefined,
+              description: incidentErrorMessage(err, t) || undefined,
             },
           );
           setConfirmClose(false);
@@ -487,8 +487,8 @@ export function WarRoom() {
         description={
           reviewBlocksClosure
             ? tr(
-                'Un incident critique ne peut être clos qu’une fois son post-mortem publié.',
-                'A critical incident can only be closed once its post-mortem is published.',
+                'Un incident qui est ou a été critique ne peut être clos qu’une fois son post-mortem publié.',
+                'An incident that is or has been critical can only be closed once its post-mortem is published.',
               )
             : tr(
                 'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',

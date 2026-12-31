@@ -3201,8 +3201,8 @@
       "titleRequired": "Donnez un titre d’au moins 3 caractères."
     },
     "closureBlock": {
-      "incomplete": "Incident critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : {fields}.",
-      "unpublished": "Incident critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident."
+      "incomplete": "Cet incident est ou a été critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : {fields}.",
+      "unpublished": "Cet incident est ou a été critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident."
     },
     "reporterDeleted": "Utilisateur supprimé",
     "timeline": {
@@ -3218,6 +3218,13 @@
         "risk": "Risque retiré : {name}",
         "asset": "Actif retiré : {name}",
         "control": "Contrôle retiré : {name}"
+      },
+      "downgrade": {
+        "requested": "Déclassement demandé de {from} à {to}",
+        "approved": "Déclassement approuvé de {from} à {to}",
+        "refused": "Déclassement refusé de {from} à {to}",
+        "withdrawn": "Demande de déclassement retirée, de {from} à {to}",
+        "cancelled": "Demande de déclassement annulée : la sévérité a été relevée"
       }
     },
     "type": {
@@ -3273,6 +3280,40 @@
       "error": "Les incidents n’ont pas pu être chargés.",
       "empty": "Aucun incident relié.",
       "open": "Ouvrir l’incident {ref}"
+    },
+    "severity": {
+      "critical": "critique",
+      "high": "élevée",
+      "medium": "moyenne",
+      "low": "faible"
+    },
+    "downgrade": {
+      "askTitle": "Déclasser de {from} à {to}",
+      "pendingTitle": "Déclassement en attente : de {from} à {to}",
+      "peak": "Sévérité maximale atteinte : {severity}",
+      "rule": "Baisser la sévérité demande un motif et l’accord d’une autre personne.",
+      "obligation": "Le post-mortem reste obligatoire avant la clôture, même après un déclassement.",
+      "reason": "Motif du déclassement",
+      "reasonRequired": "Expliquez pourquoi, même en une phrase.",
+      "send": "Demander le déclassement",
+      "cancel": "Annuler",
+      "sent": "Demande de déclassement envoyée",
+      "failed": "Votre action n’a pas pu être enregistrée. Réessayez.",
+      "waiting": "Une autre personne doit approuver ou refuser cette demande.",
+      "withdraw": "Retirer la demande",
+      "withdrawn": "Demande retirée",
+      "comment": "Commentaire (obligatoire pour refuser)",
+      "approve": "Approuver",
+      "approved": "Déclassement approuvé",
+      "refuse": "Refuser",
+      "refused": "Déclassement refusé"
+    },
+    "refusal": {
+      "incident_downgrade_needs_approval": "Baisser la sévérité demande un motif et l’accord d’une autre personne.",
+      "incident_downgrade_self_approval": "Vous avez demandé ce déclassement : une autre personne doit l’approuver.",
+      "incident_downgrade_pending": "Un déclassement de cet incident attend déjà une décision.",
+      "incident_post_mortem_required": "Cet incident est ou a été critique : publiez son post-mortem avant de le clore.",
+      "incident_changed": "L’incident a changé entre-temps. Rechargez-le et réessayez."
     }
   },
   "setup": {

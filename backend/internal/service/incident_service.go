@@ -29,6 +29,8 @@ import (
 type IncidentNotifier interface {
 	NotifyDeclared(ctx context.Context, inc *domain.Incident)
 	NotifySeverityChanged(ctx context.Context, inc *domain.Incident, from, to string)
+	// NotifyDowngradeRequested says a lower severity waits for approval (#1964).
+	NotifyDowngradeRequested(ctx context.Context, inc *domain.Incident)
 }
 
 // PostMortemGate answers whether a critical incident may be closed yet.
@@ -568,13 +570,17 @@ func (s *IncidentService) resolveReporters(incidents ...*domain.Incident) {
 		if inc == nil {
 			continue
 		}
-		id, err := uuid.Parse(strings.TrimSpace(inc.ReportedBy))
-		if err != nil || id == uuid.Nil {
-			continue
-		}
-		if _, dup := seen[id]; !dup {
-			seen[id] = struct{}{}
-			ids = append(ids, id)
+		// downgrade_requested_by is stamped by the server like reported_by, so
+		// the same gate covers it (#1964).
+		for _, raw := range []string{inc.ReportedBy, inc.DowngradeRequestedBy} {
+			id, err := uuid.Parse(strings.TrimSpace(raw))
+			if err != nil || id == uuid.Nil {
+				continue
+			}
+			if _, dup := seen[id]; !dup {
+				seen[id] = struct{}{}
+				ids = append(ids, id)
+			}
 		}
 	}
 	if len(ids) == 0 {
@@ -603,6 +609,9 @@ func (s *IncidentService) resolveReporters(incidents ...*domain.Incident) {
 	for _, inc := range incidents {
 		if inc == nil {
 			continue
+		}
+		if id, err := uuid.Parse(strings.TrimSpace(inc.DowngradeRequestedBy)); err == nil {
+			inc.DowngradeRequestedByName = names[id]
 		}
 		id, err := uuid.Parse(strings.TrimSpace(inc.ReportedBy))
 		if err != nil || id == uuid.Nil {
@@ -646,6 +655,17 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 		}
 	}
 
+	// #1964: an edit never lowers a severity. That takes a reason and a second
+	// person, or anyone could step under the post-mortem obligation.
+	raised := false
+	if req.Severity != "" {
+		from, to := domain.IncidentSeverityRank(oldSeverity), domain.IncidentSeverityRank(req.Severity)
+		if to < from {
+			return nil, downgradeNeedsApprovalError(incident, req.Severity)
+		}
+		raised = to > from
+	}
+
 	updates := map[string]interface{}{
 		"updated_at": time.Now(),
 	}
@@ -672,61 +692,92 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 		}
 	}
 
-	// A CRITICAL incident may not be closed until its review is published. An
-	// incident that closes with nothing learned is how the same incident happens
-	// twice.
-	closing := req.Status == "closed" || req.Status == "resolved"
-	severityNow := incident.Severity
-	if req.Severity != "" {
-		severityNow = req.Severity
+	oldPeak, oldDowngrade := incident.PeakSeverity, incident.DowngradeTo
+	peakBefore := incident.HighestSeverity()
+	peak := domain.MaxIncidentSeverity(peakBefore, req.Severity)
+	updates["peak_severity"] = peak
+
+	// An incident that has been CRITICAL may not be closed until its review is
+	// published. An incident that closes with nothing learned is how the same
+	// incident happens twice. The highest severity reached decides, not the
+	// current one (#1964), and raising a closed incident to critical is held to
+	// the same rule.
+	finalStatus := oldStatus
+	if req.Status != "" {
+		finalStatus = req.Status
 	}
-	if closing && oldStatus != req.Status && domain.RequiresPostMortem(severityNow) && s.gate != nil {
+	closed := finalStatus == "closed" || finalStatus == "resolved"
+	newlyBound := finalStatus != oldStatus || !domain.RequiresPostMortem(peakBefore)
+	if closed && newlyBound && domain.RequiresPostMortem(peak) && s.gate != nil {
 		published, missing := s.gate.PublishedReviewExists(context.Background(), tenantID, incidentID)
 		if !published {
 			detail := "publish its post-mortem first"
 			if missing != "" {
 				detail = missing
 			}
-			return nil, domain.NewValidationError(
-				"a CRITICAL incident cannot be closed without a published post-mortem — " + detail)
+			return nil, domain.WithReason(domain.NewValidationError(
+				"an incident that is or has been CRITICAL cannot be closed without a published post-mortem — "+detail),
+				ReasonPostMortemRequired)
 		}
 	}
 
-	if err := s.db.Model(incident).Where("tenant_id = ?", incident.TenantID).Updates(updates).Error; err != nil {
-		return nil, fmt.Errorf("failed to update incident: %w", err)
+	droppedDowngrade := ""
+	if raised && incident.DowngradeTo != "" {
+		// The request was argued against the severity of the time.
+		droppedDowngrade = incident.DowngradeTo
+		clearDowngrade(updates)
 	}
 
-	// Add timeline entries for status changes
-	if req.Status != "" && req.Status != oldStatus {
-		if err := s.AddTimelineEntry(incidentID, "status_change",
-			fmt.Sprintf("Status changed from %s to %s", oldStatus, req.Status),
-			req.Status, updatedBy); err != nil {
-			log.Printf("Warning: failed to add status_change timeline entry for incident %d: %v", incidentID, err)
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		// The rules above were decided on the row as read. If its severity, peak
+		// or status moved since, they were decided on the wrong one. So does a
+		// downgrade requested since: a raise has to cancel it.
+		res := tx.Model(incident).
+			Where("tenant_id = ? AND severity = ? AND status = ? AND COALESCE(peak_severity, '') = ? AND COALESCE(downgrade_to, '') = ?",
+				tenantID, oldSeverity, oldStatus, oldPeak, oldDowngrade).
+			Updates(updates)
+		if res.Error != nil {
+			return fmt.Errorf("failed to update incident: %w", res.Error)
 		}
-	}
-
-	if req.AssignedTo != "" {
-		if err := s.AddTimelineEntry(incidentID, "assignment",
-			fmt.Sprintf("Assigned to %s", req.AssignedTo),
-			req.AssignedTo, updatedBy); err != nil {
-			log.Printf("Warning: failed to add assignment timeline entry for incident %d: %v", incidentID, err)
+		if res.RowsAffected == 0 {
+			return incidentChangedError()
 		}
+		if req.Status != "" && req.Status != oldStatus {
+			if err := addTimelineEntry(tx, incidentID, "status_change",
+				fmt.Sprintf("Status changed from %s to %s", oldStatus, req.Status),
+				map[string]string{"data": req.Status}, updatedBy); err != nil {
+				return err
+			}
+		}
+		if req.AssignedTo != "" {
+			if err := addTimelineEntry(tx, incidentID, "assignment",
+				fmt.Sprintf("Assigned to %s", req.AssignedTo),
+				map[string]string{"data": req.AssignedTo}, updatedBy); err != nil {
+				return err
+			}
+		}
+		if raised {
+			if err := addTimelineEntry(tx, incidentID, "severity_change",
+				fmt.Sprintf("Severity changed from %s to %s", oldSeverity, req.Severity),
+				map[string]string{"data": req.Severity}, updatedBy); err != nil {
+				return err
+			}
+		}
+		if droppedDowngrade != "" {
+			return addTimelineEntry(tx, incidentID, "severity_downgrade",
+				fmt.Sprintf("Severity downgrade to %s cancelled: the severity was raised", droppedDowngrade),
+				map[string]string{"decision": "cancelled", "to": droppedDowngrade}, updatedBy)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	// A severity change is the moment the audience changes: a medium incident
 	// that becomes critical needs the people who were not watching it.
-	if req.Severity != "" && !strings.EqualFold(req.Severity, oldSeverity) {
-		if err := s.AddTimelineEntry(incidentID, "severity_change",
-			fmt.Sprintf("Severity changed from %s to %s", oldSeverity, req.Severity),
-			req.Severity, updatedBy); err != nil {
-			log.Printf("Warning: failed to add severity timeline entry for incident %d: %v", incidentID, err)
-		}
-		if s.notifier != nil {
-			// Re-read so the alert carries the new values, not the pre-image.
-			if fresh, err := s.GetIncident(tenantID, incidentID); err == nil {
-				s.notifier.NotifySeverityChanged(context.Background(), fresh, oldSeverity, req.Severity)
-			}
-		}
+	if raised {
+		s.notifySeverityChanged(tenantID, incidentID, oldSeverity, req.Severity)
 	}
 
 	return incident, nil
@@ -767,6 +818,16 @@ func (s *IncidentService) ownsIncident(tenantID string, incidentID uint) error {
 
 // AddTimelineEntry adds an event to incident timeline
 func (s *IncidentService) AddTimelineEntry(incidentID uint, eventType, message, metadata, createdBy string) error {
+	var data map[string]string
+	if metadata != "" {
+		data = map[string]string{"data": metadata}
+	}
+	return addTimelineEntry(s.db, incidentID, eventType, message, data, createdBy)
+}
+
+// addTimelineEntry writes one timeline event on db, which may be a transaction.
+// The caller has already read the incident under its tenant.
+func addTimelineEntry(db *gorm.DB, incidentID uint, eventType, message string, metadata map[string]string, createdBy string) error {
 	entry := domain.IncidentTimeline{
 		IncidentID: incidentID,
 		EventType:  eventType,
@@ -774,16 +835,16 @@ func (s *IncidentService) AddTimelineEntry(incidentID uint, eventType, message, 
 		CreatedBy:  createdBy,
 		CreatedAt:  time.Now(),
 	}
-
-	if metadata != "" {
-		entry.Metadata = datatypes.JSON([]byte(fmt.Sprintf(`{"data":"%s"}`, metadata)))
+	if len(metadata) > 0 {
+		raw, err := json.Marshal(metadata)
+		if err != nil {
+			return fmt.Errorf("failed to encode timeline metadata: %w", err)
+		}
+		entry.Metadata = datatypes.JSON(raw)
 	}
-
-	if err := s.db.Create(&entry).Error; err != nil {
-		log.Printf("Error adding timeline entry: %v", err)
+	if err := db.Create(&entry).Error; err != nil {
 		return fmt.Errorf("failed to add timeline entry: %w", err)
 	}
-
 	return nil
 }
 
@@ -1101,30 +1162,6 @@ func (s *IncidentService) GetIncidentMetrics(tenantID string) map[string]interfa
 	metrics["trend_30_days"] = trendData
 
 	return metrics
-}
-
-// BulkUpdateIncidentStatus updates multiple incidents' status
-func (s *IncidentService) BulkUpdateIncidentStatus(tenantID string, incidentIDs []uint, status string) error {
-	if len(incidentIDs) == 0 {
-		return fmt.Errorf("no incident IDs provided")
-	}
-
-	// Validate status value
-	validStatuses := map[string]bool{"open": true, "in_progress": true, "resolved": true, "closed": true}
-	if !validStatuses[status] {
-		return fmt.Errorf("invalid status: %s", status)
-	}
-
-	if err := s.db.Where("tenant_id = ? AND id IN ?", tenantID, incidentIDs).
-		Model(&domain.Incident{}).
-		Updates(map[string]interface{}{
-			"status":     status,
-			"updated_at": time.Now(),
-		}).Error; err != nil {
-		return fmt.Errorf("failed to bulk update incidents: %w", err)
-	}
-
-	return nil
 }
 
 // GetIncidentTrendData returns incidents grouped by time period
