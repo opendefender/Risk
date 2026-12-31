@@ -105,7 +105,10 @@ export function ScanPreviewPage() {
       onError: (e) =>
         toast.error(
           (e as { response?: { data?: { error?: string } } })?.response?.data?.error ??
-            tr('Échec de l’import', 'Import failed'),
+            tr(
+              'Les actifs n’ont pas pu être importés. Votre sélection est conservée.',
+              'The assets could not be imported. Your selection is kept.',
+            ),
         ),
     });
   };
@@ -123,7 +126,7 @@ export function ScanPreviewPage() {
     if (!ok) return;
     ignorePreview.mutate(undefined, {
       onSuccess: () => {
-        toast.success(tr('Preview ignoré', 'Preview discarded'));
+        toast.success(tr('Aperçu ignoré', 'Preview discarded'));
         navigate('/infrastructure');
       },
     });
@@ -144,10 +147,10 @@ export function ScanPreviewPage() {
     return (
       <PageFrame>
         <ErrorState
-          title={tr('Preview indisponible', 'Preview unavailable')}
+          title={tr('Aperçu indisponible', 'Preview unavailable')}
           description={tr(
-            'Il a peut-être expiré (48h) ou a déjà été importé.',
-            'It may have expired (48h) or already been imported.',
+            'Il a peut-être expiré (après 48 h) ou déjà été importé.',
+            'It may have expired (after 48h) or already been imported.',
           )}
           onRetry={() => navigate('/infrastructure')}
           retryLabel={tr('Retour', 'Back')}
@@ -160,7 +163,7 @@ export function ScanPreviewPage() {
   const sourceLabel = preview.agent_name
     ? tr(
         `Scan exécuté par l'Agent ${preview.agent_name} (sur site)`,
-        `Scan run by Agent ${preview.agent_name} (on-prem)`,
+        `Scan run by Agent ${preview.agent_name} (on site)`,
       )
     : tr(`Scan ${m.short} (cloud)`, `${m.short} scan (cloud)`);
 
@@ -169,7 +172,7 @@ export function ScanPreviewPage() {
     { key: 'findings', label: tr('Vulnérabilités', 'Findings'), icon: Bug, n: findings.length },
     {
       key: 'mitigations',
-      label: tr('Traitements détectés', 'Auto-mitigations'),
+      label: tr('Traitements détectés', 'Automatic mitigations'),
       icon: Wrench,
       n: mitigations.length,
     },
@@ -396,10 +399,10 @@ export function ScanPreviewPage() {
             (mitigations.length === 0 ? (
               <EmptyState
                 icon={Wrench}
-                title={tr('Aucun traitement détecté', 'No auto-mitigations')}
+                title={tr('Aucun traitement détecté', 'No automatic mitigations')}
                 description={tr(
-                  'Comparé au scan précédent de cette config.',
-                  'Compared against the previous scan of this config.',
+                  'Comparé au scan précédent de cette configuration.',
+                  'Compared against the previous scan of this configuration.',
                 )}
               />
             ) : (

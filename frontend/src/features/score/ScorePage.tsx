@@ -41,8 +41,8 @@ export function ScorePage() {
       <PageHeader
         title={t('common.orgExposure.name')}
         subtitle={tr(
-          'Un seul score, calculé côté serveur, affiché à l’identique partout dans l’application.',
-          'One score, computed server-side, shown identically everywhere in the app.',
+          'Un seul score, calculé par le serveur et identique partout dans l’application.',
+          'One score, calculated by the server and the same everywhere in the app.',
         )}
       />
 
@@ -52,8 +52,8 @@ export function ScorePage() {
         <ErrorState
           title={tr('Le score n’a pas pu être calculé', 'The score could not be computed')}
           description={tr(
-            'Réessayez dans un instant ; si cela persiste, contactez un administrateur.',
-            'Try again in a moment; if it persists, contact an administrator.',
+            'Si le problème persiste, contactez un administrateur.',
+            'If the problem continues, contact an administrator.',
           )}
           onRetry={() => void refetch()}
           retryLabel={tr('Réessayer', 'Retry')}
@@ -114,8 +114,8 @@ export function ScorePage() {
                 </div>
                 <div className="text-[11.5px] text-ink-muted mt-1 leading-snug">
                   {tr(
-                    'Le score inhérent ne bouge pas quand un plan avance : c’est la taille du problème. Le résiduel est ce qu’il en reste.',
-                    'The inherent score does not move as a plan advances: it is the size of the problem. The residual is what remains of it.',
+                    'Le score inhérent mesure le risque avant traitement : il ne change pas quand un plan avance. Le score résiduel mesure ce qui reste après traitement.',
+                    'The inherent score measures the risk before treatment, so it does not change as a plan advances. The residual score measures what is left after treatment.',
                   )}
                 </div>
               </div>

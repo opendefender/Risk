@@ -145,7 +145,7 @@ function ServerToggleRow({
           }}
         >
           {state === 'error'
-            ? tr('Échec — réessayez', 'Failed — retry')
+            ? tr('Non enregistré. Réessayez.', 'Not saved. Try again.')
             : tr('Enregistré', 'Saved')}
         </span>
         <button
@@ -223,8 +223,8 @@ function Unavailable({ tr }: { tr: Tr }) {
         icon={Database}
         title={tr('Bientôt disponible', 'Not available yet')}
         description={tr(
-          'Ce module nécessite une migration de base de données (tables non provisionnées dans cet environnement).',
-          'This module needs a database migration (tables are not provisioned in this environment).',
+          'Ce module n’est pas disponible ici : la base de données doit d’abord être mise à jour (migration).',
+          'This module is not available here yet: the database needs a migration first.',
         )}
       />
     </Card>
@@ -397,9 +397,10 @@ function GeneralTab({ tr }: { tr: Tr }) {
         <ErrorState
           title={tr("Impossible de charger l'organisation", 'Could not load the organization')}
           description={tr(
-            'Réessayez, ou contactez un administrateur si le problème persiste.',
-            'Retry, or contact an administrator if this persists.',
+            'Si le problème persiste, contactez un administrateur.',
+            'If it keeps happening, contact an administrator.',
           )}
+          retryLabel={tr('Réessayer', 'Retry')}
           onRetry={() => void refetch()}
         />
       </Card>
@@ -566,7 +567,7 @@ function IntegrationsTab({ tr }: { tr: Tr }) {
     chRow(
       'webhook',
       tr('Webhook sortant', 'Outbound webhook'),
-      tr('Charge utile signée (HMAC-SHA256)', 'Signed payload (HMAC-SHA256)'),
+      tr('Envoi signé (HMAC-SHA256)', 'Signed payload (HMAC-SHA256)'),
       ch?.has_webhook,
       ch?.webhook_enabled,
     ),
@@ -619,8 +620,8 @@ function IntegrationsTab({ tr }: { tr: Tr }) {
                   : scannersConfigured > 0
                     ? `${t('common.sources', { count: scannersConfigured })} (Nessus, Qualys, Defender…).`
                     : tr(
-                        'Aucune source connectée. Connectez un scanner pour ingérer des vulnérabilités.',
-                        'No source connected. Connect a scanner to start ingesting vulnerabilities.',
+                        'Aucune source connectée. Connectez un scanner pour importer des vulnérabilités.',
+                        'No source connected. Connect a scanner to start importing vulnerabilities.',
                       )
               }
               action={
@@ -760,9 +761,10 @@ function NotifTab({ tr }: { tr: Tr }) {
         <ErrorState
           title={tr('Préférences indisponibles', 'Preferences unavailable')}
           description={tr(
-            'Impossible de lire vos préférences de notification. Réessayez ; si le problème persiste, contactez un administrateur.',
-            'Could not read your notification preferences. Retry; if it persists, contact an administrator.',
+            'Impossible de lire vos préférences de notification. Si le problème persiste, contactez un administrateur.',
+            'Could not read your notification preferences. If it keeps happening, contact an administrator.',
           )}
+          retryLabel={tr('Réessayer', 'Retry')}
           onRetry={() => void refetch()}
         />
       </Card>
@@ -782,7 +784,7 @@ function NotifTab({ tr }: { tr: Tr }) {
             label={tr('Suspendre toutes les notifications', 'Pause all notifications')}
             sub={tr(
               'Coupe la cloche et les e-mails, quels que soient les réglages ci-dessous.',
-              'Silences the bell and e-mail, whatever the switches below say.',
+              'Silences the bell and email, whatever the switches below say.',
             )}
             checked={muted}
             busy={update.isPending}
@@ -800,11 +802,11 @@ function NotifTab({ tr }: { tr: Tr }) {
             {muted
               ? tr(
                   'La cloche est suspendue. Réactivez les notifications ci-dessus pour la recevoir à nouveau.',
-                  'The bell is paused. Re-enable notifications above to start receiving it again.',
+                  'The bell is paused. Turn notifications back on above to start receiving it again.',
                 )
               : tr(
                   'La cloche reçoit tous les événements de votre organisation qui vous concernent. Le filtrage par type d’événement n’est disponible que pour l’e-mail pour le moment.',
-                  'The bell receives every event in your organisation that concerns you. Filtering by event type is available for e-mail only for now.',
+                  'The bell receives every event in your organisation that concerns you. Filtering by event type is available for email only for now.',
                 )}
           </div>
           <div className="mt-3.5">
@@ -836,7 +838,7 @@ function NotifTab({ tr }: { tr: Tr }) {
         </Card>
       </div>
       <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
-        <Title>{tr('E-mail', 'E-mail')}</Title>
+        <Title>{tr('E-mail', 'Email')}</Title>
         <div className="text-[12.5px] text-ink-soft mb-1">
           {user?.email || tr('Adresse du compte', 'Account address')}
         </div>
@@ -851,8 +853,8 @@ function NotifTab({ tr }: { tr: Tr }) {
               'email_on_mitigation_deadline',
               tr('L’échéance d’un plan de traitement approche', 'A mitigation deadline approaches'),
               tr(
-                'Rappels à J-7, à J-1 et une fois l’échéance dépassée.',
-                'Reminders at D-7, at D-1 and once the deadline has passed.',
+                'Rappels 7 jours avant, la veille, puis une fois l’échéance dépassée.',
+                'Reminders 7 days before, 1 day before and once the deadline has passed.',
               ),
             ],
             [
@@ -864,8 +866,8 @@ function NotifTab({ tr }: { tr: Tr }) {
               'email_on_risk_update',
               tr('Un risque que je suis est modifié', 'A risk I follow is updated'),
               tr(
-                'Hors risques dont vous êtes responsable : leurs changements d’état vous sont envoyés dans tous les cas, sauf la résolution (réglage ci-dessous) et la pause globale.',
-                'Not for risks you own: their state changes are always sent to you, except resolution (setting below) and the global pause.',
+                'Ne concerne pas les risques dont vous êtes responsable : leurs changements d’état vous sont toujours envoyés, sauf la résolution (réglage ci-dessous) et la pause globale.',
+                'This does not cover risks you own: their state changes are always sent to you, except resolution (setting below) and the global pause.',
               ),
             ],
             ['email_on_risk_resolved', tr('Un risque est résolu', 'A risk is resolved'), null],
@@ -951,12 +953,12 @@ function PoliciesTab({ tr }: { tr: Tr }) {
           label={tr('Recalcul automatique des scores', 'Automatic score recalculation')}
           sub={tr(
             'Les scores sont recalculés à chaque changement de criticité d’actif et après chaque scan.',
-            'Scores are recalculated on every asset-criticality change and after every scan.',
+            'Scores are recalculated every time the criticality of an asset changes and after every scan.',
           )}
         />
         <EnforcedPolicyRow
           tr={tr}
-          label={tr('Gardes du cycle de vie', 'Lifecycle guards')}
+          label={tr('Règles du cycle de vie', 'Lifecycle rules')}
           sub={tr(
             'Un risque ne peut être « Atténué » que si toutes les sous-actions sont terminées, ni « Risque résiduel accepté » sans approbation.',
             'A risk can only reach "Mitigated" once every sub-action is complete, and "Residual accepted" only with an approval.',

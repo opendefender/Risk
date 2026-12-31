@@ -93,7 +93,8 @@ export function MissingEvidencePage() {
         <SkeletonRows rows={5} />
       ) : error ? (
         <ErrorState
-          title={tr('Impossible de charger la liste', 'Could not load the worklist')}
+          title={tr('Impossible de charger la liste', 'Could not load the list')}
+          retryLabel={tr('Réessayer', 'Retry')}
           onRetry={() => refetch()}
         />
       ) : !data || data.length === 0 ? (

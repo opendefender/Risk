@@ -69,8 +69,8 @@ export function LeaderboardPage() {
           icon={Trophy}
           title={tr('Le classement n’est pas encore actif', 'Rankings are not live yet')}
           description={tr(
-            'Le classement des Champions du risque récompensera les membres qui réduisent réellement l’exposition de l’organisation. Il s’activera dès que le calcul des points sera déployé — aucun classement n’est affiché tant qu’il n’est pas réel.',
-            'The Risk Champions leaderboard will reward the members who genuinely reduce the organisation’s exposure. It switches on once point scoring ships — no standing is shown until it is a real one.',
+            'Le classement des Champions du risque mettra en avant les membres qui réduisent l’exposition de l’organisation. Il apparaîtra ici quand le calcul des points sera disponible.',
+            'The Risk Champions leaderboard will show the members who reduce the organisation’s exposure. It will appear here once points can be calculated.',
           )}
         />
 

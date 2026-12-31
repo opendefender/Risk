@@ -113,12 +113,12 @@ export function ScoreStep() {
       subtitle={
         target
           ? tr(
-              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs — c’est le score qui sera enregistré sur ce risque.',
-              'Likelihood and impact. The matrix updates as you move the sliders — this is the score that will be saved on this risk.',
+              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs. C’est le score qui sera enregistré sur ce risque.',
+              'Likelihood and impact. The matrix updates as you move the sliders. This is the score that will be saved on this risk.',
             )
           : tr(
-              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs — c’est le score que le moteur calculera.',
-              'Likelihood and impact. The matrix updates as you move the sliders — this is the score the engine will compute.',
+              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs. C’est le score que le moteur calculera.',
+              'Likelihood and impact. The matrix updates as you move the sliders. This is the score the engine will compute.',
             )
       }
       onBack={() => go({ probability, impact }, -1)}
@@ -129,8 +129,8 @@ export function ScoreStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n’est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -155,8 +155,8 @@ export function ScoreStep() {
           data-testid="score-no-target"
         >
           {tr(
-            'Aucun risque n’a encore été adopté, donc cette évaluation ne sera rattachée à aucun risque. Vous pourrez évaluer vos risques depuis le registre.',
-            'No risk has been adopted yet, so this scoring will not be attached to a risk. You can score your risks from the register.',
+            'Vous n’avez retenu aucun des risques proposés : cette évaluation ne sera rattachée à aucun. Vous pourrez évaluer vos risques depuis le registre.',
+            'You did not pick any of the suggested risks, so this score will not be attached to one. You can score your risks from the register.',
           )}
         </div>
       )}
@@ -210,8 +210,8 @@ export function ScoreStep() {
 
           <p className="text-[11.5px] text-ink-muted mt-3 m-0">
             {tr(
-              'La criticité de l’actif est le troisième facteur du moteur ; elle sera appliquée quand vous rattacherez un actif.',
-              'Asset criticality is the engine’s third factor; it is applied once you link an asset.',
+              'La criticité de l’actif est le troisième facteur du score ; elle sera appliquée quand vous rattacherez un actif.',
+              'Asset criticality is the third factor of the score; it is applied once you link an asset.',
             )}
           </p>
         </div>
@@ -381,8 +381,8 @@ export function CoverStep() {
         'Your controls already cover part of this risk. Here is the gap between its inherent score and its residual score, computed by the server from your own controls.',
       )
     : tr(
-        'Le score résiduel baisse dès qu’un contrôle de votre référentiel est rattaché à ce risque et mis en œuvre. Il est calculé par le serveur, jamais estimé.',
-        'The residual score falls as soon as a control from your framework is mapped to this risk and implemented. The server computes it; nothing is estimated.',
+        'Le score résiduel baisse dès qu’un contrôle de votre référentiel est rattaché à ce risque et mis en œuvre. Il est calculé par le serveur.',
+        'The residual score falls as soon as a control from your framework is mapped to this risk and implemented. It is computed by the server.',
       );
 
   return (
@@ -397,8 +397,8 @@ export function CoverStep() {
       onRetry={retry}
       errorLabel={tr("Impossible d'enregistrer cette étape.", 'This step could not be saved.')}
       errorHint={tr(
-        'Vos réponses sont conservées — réessayez, rien n’est perdu.',
-        'Your answers are kept — try again, nothing is lost.',
+        'Vos réponses sont conservées. Vous pouvez réessayer.',
+        'Your answers are kept. You can try again.',
       )}
       retryLabel={tr('Réessayer', 'Try again')}
     >
@@ -415,8 +415,8 @@ export function CoverStep() {
           data-testid="cover-unavailable"
         >
           {tr(
-            'Le résiduel sera calculé dès qu’un référentiel sera importé — nous vous le montrerons à l’écran suivant.',
-            'The residual is computed as soon as a framework is imported — we will show it on the next screen.',
+            'Le score résiduel sera calculé dès qu’un référentiel sera importé. Nous vous le montrerons à l’écran suivant.',
+            'The residual score is calculated as soon as a framework is imported. We will show it on the next screen.',
           )}
         </div>
       )}
@@ -477,8 +477,8 @@ function ResidualCard({
           </div>
           <div className="text-[12px] text-ink-soft mt-3" role="status" aria-live="polite">
             {tr(
-              `${risk.residual.coverage.applicable} contrôle(s) rattaché(s) — réduction de ${risk.residual.reduction}`,
-              `${risk.residual.coverage.applicable} control(s) mapped — down by ${risk.residual.reduction}`,
+              `${risk.residual.coverage.applicable} contrôle(s) rattaché(s), soit une réduction de ${risk.residual.reduction}`,
+              `${risk.residual.coverage.applicable} control(s) mapped, down by ${risk.residual.reduction}`,
             )}
           </div>
         </>
@@ -494,7 +494,7 @@ function ResidualCard({
           <div className="text-[12px] text-ink-soft mt-3" data-testid="cover-next-action">
             {tr(
               'Aucun contrôle n’est encore rattaché à ce risque. À la fin de ce parcours, ouvrez le registre des risques, puis « Risques sans contrôle », et cliquez sur « Rattacher un contrôle ». Le résiduel baissera dès que le contrôle sera mis en œuvre.',
-              'No control is linked to this risk yet. Once you are done here, open the risk register, then “Risks without a control”, and click “Link a control”. The residual falls once the control is implemented.',
+              'No control is linked to this risk yet. Once you are done here, open the risk register, then "Risks without a control", and click "Link a control". The residual falls once the control is implemented.',
             )}
           </div>
         </>

@@ -364,3 +364,124 @@ func TestCollector_NotesMergeIntoTheEntry(t *testing.T) {
 		t.Fatalf("entry = %+v", bare)
 	}
 }
+
+// #1968 — repositories delete with a WHERE on an empty struct. The trail must
+// name the rows that went, not the struct handed to GORM.
+
+// relic is soft-deleted, as risks and vulnerabilities are.
+type relic struct {
+	ID        uuid.UUID      `gorm:"type:uuid;primaryKey" json:"id"`
+	TenantID  uuid.UUID      `gorm:"type:uuid" json:"tenant_id"`
+	Name      string         `json:"name"`
+	DeletedAt gorm.DeletedAt `json:"deleted_at"`
+}
+
+func (relic) AuditEntityType() string { return "relic" }
+func (relic) TableName() string       { return "relics" }
+
+func setupRelics(t *testing.T, tenant uuid.UUID, names ...string) (*gorm.DB, []*relic) {
+	t.Helper()
+	db := setup(t)
+	if err := db.AutoMigrate(&relic{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	rows := make([]*relic, 0, len(names))
+	for _, n := range names {
+		r := &relic{ID: uuid.New(), TenantID: tenant, Name: n}
+		if err := db.Create(r).Error; err != nil {
+			t.Fatalf("create %s: %v", n, err)
+		}
+		rows = append(rows, r)
+	}
+	return db, rows
+}
+
+func TestPlugin_DeleteByWhereNamesTheDeletedRows(t *testing.T) {
+	tenant := uuid.New()
+	db, rows := setupRelics(t, tenant, "one", "two", "kept")
+	col := NewCollector()
+	ctx := WithCollector(WithActor(context.Background(), Actor{TenantID: tenant}), col)
+
+	ids := []uuid.UUID{rows[0].ID, rows[1].ID}
+	if err := db.WithContext(ctx).Where("id IN ? AND tenant_id = ?", ids, tenant).Delete(&relic{}).Error; err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+
+	got := map[string]Mutation{}
+	for _, m := range col.Mutations() {
+		got[m.EntityID] = m
+	}
+	if len(got) != 2 {
+		t.Fatalf("want one observation per deleted row, got %+v", col.Mutations())
+	}
+	for _, r := range rows[:2] {
+		m, ok := got[r.ID.String()]
+		if !ok {
+			t.Fatalf("%s is not named in the trail: %+v", r.Name, col.Mutations())
+		}
+		if m.Action != domain.AuditActionDelete || m.Before["name"] != r.Name || m.After != nil {
+			t.Fatalf("wrong evidence for %s: %+v", r.Name, m)
+		}
+		if m.Summary != "delete relic "+r.Name {
+			t.Fatalf("summary = %q", m.Summary)
+		}
+	}
+}
+
+// The id can come from the struct instead of a WHERE, or from both.
+func TestPlugin_DeleteByPrimaryKeyNamesTheStoredRow(t *testing.T) {
+	cases := map[string]func(*gorm.DB, *relic) *gorm.DB{
+		"struct": func(db *gorm.DB, r *relic) *gorm.DB { return db.Delete(&relic{ID: r.ID}) },
+		"slice":  func(db *gorm.DB, r *relic) *gorm.DB { return db.Delete(&[]relic{{ID: r.ID}}) },
+		"inline": func(db *gorm.DB, r *relic) *gorm.DB { return db.Delete(&relic{}, "id = ?", r.ID) },
+		"model":  func(db *gorm.DB, r *relic) *gorm.DB { return db.Model(&relic{ID: r.ID}).Delete(&relic{}) },
+		"where + key": func(db *gorm.DB, r *relic) *gorm.DB {
+			return db.Where("tenant_id = ?", r.TenantID).Delete(&relic{ID: r.ID})
+		},
+		"unscoped": func(db *gorm.DB, r *relic) *gorm.DB { return db.Unscoped().Where("id = ?", r.ID).Delete(&relic{}) },
+	}
+	for name, del := range cases {
+		t.Run(name, func(t *testing.T) {
+			tenant := uuid.New()
+			db, rows := setupRelics(t, tenant, "target", "bystander")
+			col := NewCollector()
+			ctx := WithCollector(WithActor(context.Background(), Actor{TenantID: tenant}), col)
+			if err := del(db.WithContext(ctx), rows[0]).Error; err != nil {
+				t.Fatalf("delete: %v", err)
+			}
+			muts := col.Mutations()
+			if len(muts) != 1 || muts[0].EntityID != rows[0].ID.String() || muts[0].Before["name"] != "target" {
+				t.Fatalf("want the stored row alone, got %+v", muts)
+			}
+		})
+	}
+}
+
+// A delete that matches nothing deleted nothing, and must not show the caller
+// another tenant's row.
+func TestPlugin_DeleteThatMatchesNoRowIsNotJournaled(t *testing.T) {
+	caller, victim := uuid.New(), uuid.New()
+	db, rows := setupRelics(t, victim, "victim-secret", "gone")
+	if err := db.Where("id = ? AND tenant_id = ?", rows[1].ID, victim).Delete(&relic{}).Error; err != nil {
+		t.Fatalf("first delete: %v", err)
+	}
+
+	cases := map[string]struct{ id, tenant uuid.UUID }{
+		"unknown id":       {uuid.New(), caller},
+		"another tenant's": {rows[0].ID, caller},
+		"already deleted":  {rows[1].ID, victim},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			col := NewCollector()
+			ctx := WithCollector(WithActor(context.Background(), Actor{TenantID: tc.tenant}), col)
+			res := db.WithContext(ctx).Where("id = ? AND tenant_id = ?", tc.id, tc.tenant).Delete(&relic{})
+			if res.Error != nil || res.RowsAffected != 0 {
+				t.Fatalf("rows = %d, err = %v", res.RowsAffected, res.Error)
+			}
+			if muts := col.Mutations(); len(muts) != 0 {
+				t.Fatalf("nothing was deleted, yet the trail got %+v", muts)
+			}
+		})
+	}
+}

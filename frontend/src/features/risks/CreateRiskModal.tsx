@@ -390,7 +390,7 @@ export const CreateRiskModal = ({
             label={
               <>
                 {t('risks.new.descriptionLabel')}{' '}
-                <span className="font-normal text-ink-muted">— {t('risks.new.optional')}</span>
+                <span className="font-normal text-ink-muted">({t('risks.new.optional')})</span>
               </>
             }
             htmlFor="create-risk-description"

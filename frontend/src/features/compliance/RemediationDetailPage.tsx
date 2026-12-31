@@ -43,7 +43,13 @@ export function RemediationDetailPage() {
       { id: plan.id, payload: { status } },
       {
         onSuccess: () => toast.success(tr('Plan mis à jour', 'Plan updated')),
-        onError: () => toast.error(tr('Mise à jour échouée', 'Update failed')),
+        onError: () =>
+          toast.error(
+            tr(
+              'Le plan n’a pas pu être mis à jour. Réessayez.',
+              'The plan could not be updated. Try again.',
+            ),
+          ),
       },
     );
   };
@@ -187,7 +193,13 @@ export function RemediationDetailPage() {
                 toast.success(tr('Plan supprimé', 'Plan deleted'));
                 navigate('/compliance/remediation');
               },
-              onError: () => toast.error(tr('Suppression échouée', 'Delete failed')),
+              onError: () =>
+                toast.error(
+                  tr(
+                    'Le plan n’a pas pu être supprimé. Réessayez.',
+                    'The plan could not be deleted. Try again.',
+                  ),
+                ),
             });
             setConfirmDelete(false);
           }}

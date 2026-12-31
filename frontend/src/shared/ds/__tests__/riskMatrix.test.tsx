@@ -95,7 +95,7 @@ describe('RiskMatrix', () => {
   it('names each marker for assistive tech instead of relying on a title tooltip', () => {
     setup([item()], vi.fn());
     expect(
-      screen.getByRole('button', { name: /Unpatched TLS on the edge gateway — Critical/ }),
+      screen.getByRole('button', { name: /Unpatched TLS on the edge gateway \(Critical\)/ }),
     ).toBeInTheDocument();
   });
 

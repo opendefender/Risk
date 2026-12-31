@@ -172,6 +172,10 @@ beforeEach(() => {
   useAuthStore.setState({ hasPermission: () => true });
 });
 
+// What the API sends: English, with raw field keys. No screen may print it.
+const SERVER_TEXT =
+  'This incident is CRITICAL, so it cannot be closed until its post-mortem is published. Remaining: summary, root_cause';
+
 describe('PostMortemPage (#1941)', () => {
   it('TestPostMortemPage_Typing — a review field keeps its element (and focus) while typing (#1937)', async () => {
     renderPage();
@@ -287,10 +291,55 @@ describe('PostMortemPage (#1941)', () => {
     expect(screen.queryByTestId('pm-autosave')).toBeNull();
     // The converted action says which risk its plan hangs off.
     expect(
-      await screen.findByText(/Suivi comme plan de traitement — Perte des sauvegardes/),
+      await screen.findByText(/Suivi comme plan de traitement · Perte des sauvegardes/),
     ).toBeInTheDocument();
     expect(pmPuts()).toHaveLength(0);
   });
+
+  it.each([
+    [
+      'fr',
+      ['summary', 'root_cause'],
+      'Cet incident est ou a été critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : Résumé · Cause racine.',
+    ],
+    [
+      'en',
+      ['summary', 'root_cause'],
+      'This incident is or has been critical: it can only be closed once its post-mortem is published. Still to fill in: Summary · Root cause.',
+    ],
+    [
+      'fr',
+      [],
+      'Cet incident est ou a été critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident.',
+    ],
+    [
+      'en',
+      [],
+      'This incident is or has been critical: the post-mortem is complete, publish it to be able to close the incident.',
+    ],
+  ] as const)(
+    'TestPostMortemPage_BannerLanguage — the banner reads in %s, missing %j (#1962)',
+    async (lang, missing, text) => {
+      useUIStore.setState({ lang });
+      pmView = { ...view('draft'), missing: [...missing], blocks_closure: SERVER_TEXT };
+      renderPage();
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByText(/This incident is CRITICAL|root_cause/)).toBeNull();
+    },
+  );
+
+  it.each([
+    ['published', true],
+    ['draft', false],
+  ] as const)(
+    'TestPostMortemPage_NoBanner — nothing blocks closure when %s, required=%s (#1962)',
+    async (status, required) => {
+      pmView = { ...view(status), required };
+      renderPage();
+      await screen.findByRole('heading', { name: /INC-42/ });
+      expect(screen.queryByText(/est ou a été critique/)).toBeNull();
+    },
+  );
 
   it('TestPostMortemPage_NotFound — an unknown incident says so', async () => {
     incidentStatus = 404;

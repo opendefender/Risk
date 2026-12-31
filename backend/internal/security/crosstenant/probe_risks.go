@@ -49,6 +49,8 @@ var riskProbes = []Probe{
 	put("/api/v1/incidents/:id", `{"title":"changed by attacker","description":"x","severity":"high","status":"open"}`, KindIncident),
 	del("/api/v1/incidents/:id", KindIncident),
 	put("/api/v1/incidents/:id/links", `{"risk_ids":[]}`, KindIncident),
+	post("/api/v1/incidents/:id/severity-downgrade", `{"severity":"low","reason":"attacker"}`, KindIncident),
+	post("/api/v1/incidents/:id/severity-downgrade/decision", `{"decision":"reject","severity":"low"}`, KindIncidentDowngrade),
 	get("/api/v1/incidents/:id/actions", KindIncident),
 	post("/api/v1/incidents/:id/actions", `{"title":"attacker","description":"x"}`, KindIncident),
 	get("/api/v1/incidents/:id/post-mortem", KindIncident),

@@ -35,7 +35,10 @@ export function organizationProfileSchema(tr: Tr) {
             return false;
           }
         },
-        tr('Adresse complète en https:// attendue.', 'A full https:// address is expected.'),
+        tr(
+          'Saisissez une adresse complète commençant par https://.',
+          'Enter a full address starting with https://.',
+        ),
       ),
     description: optional(500, '500 caractères au plus.', 'At most 500 characters.'),
     timezone: z.string(),

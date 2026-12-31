@@ -48,16 +48,16 @@
         "other": "incl. {count} open incidents: +{points} pt"
       }
     },
-    "themeNotSaved": "Theme not saved to your profile: it was restored."
+    "themeNotSaved": "Your theme could not be saved to your profile, so the previous one is back."
   },
   "risks": {
     "title": "Risk Register",
-    "description": "Manage all your risks, mitigations, and treatments",
+    "description": "Your risks and their treatment plans",
     "createNew": "Create Risk",
     "createRisk": "Create New Risk",
     "editRisk": "Edit Risk",
     "deleteRisk": "Delete Risk",
-    "deleteConfirm": "Are you sure you want to delete this risk? This action cannot be undone.",
+    "deleteConfirm": "Delete this risk? This cannot be undone.",
     "riskName": "Risk Name",
     "riskDescription": "Description",
     "riskScore": "Score",
@@ -122,7 +122,7 @@
     "xlsx": "Excel",
     "importResults": "Import Results",
     "noRisks": "No Risks Found",
-    "noRisksDescription": "Start by creating your first risk to manage it here.",
+    "noRisksDescription": "Create your first risk to fill the register.",
     "createFirstRisk": "Create My First Risk",
     "createRiskSubtitle": "Create a risk with its score computed as you type.",
     "category": "Category",
@@ -133,7 +133,7 @@
     "affectedAssets": "Affected assets",
     "noAssets": "No asset.",
     "updated": "Risk updated",
-    "updateFailed": "Update failed",
+    "updateFailed": "The risk could not be updated",
     "fieldDescription": "Description",
     "band": {
       "critical": "Critical",
@@ -160,7 +160,7 @@
     },
     "new": {
       "title": "New risk",
-      "subtitle": "It will be added to the register with the status “Open”.",
+      "subtitle": "It will be added to the register with the status \"Open\".",
       "titleLabel": "Title",
       "titlePlaceholder": "E.g. Compromise of the executive mailbox",
       "ownerLabel": "Owner",
@@ -177,8 +177,8 @@
       "assetsHint": "The criticality of linked assets feeds the score.",
       "more": "More options",
       "mappingsFailed": {
-        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk and click “Link a control”.",
-        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk and click “Link a control”."
+        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk and click \"Link a control\".",
+        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk and click \"Link a control\"."
       },
       "errors": {
         "titleShort": "The title must be at least 4 characters long.",
@@ -237,39 +237,39 @@
     "soc2": "SOC 2"
   },
   "errors": {
-    "failedToLoadRisks": "Failed to load risks",
-    "failedToCreateRisk": "Failed to create risk",
-    "failedToUpdateRisk": "Failed to update risk",
-    "failedToDeleteRisk": "Failed to delete risk",
-    "failedToExportRisks": "Failed to export risks",
-    "maxFileSizeExceeded": "File size exceeds maximum limit",
-    "validationError": "Validation error",
-    "serverError": "Server error",
-    "networkError": "Network error",
-    "failedToCreateFramework": "Failed to create framework",
-    "failedToCreateControl": "Failed to create control",
-    "failedToUpdateControl": "Failed to update control",
-    "failedToUploadEvidence": "Failed to upload evidence",
-    "failedToDownloadEvidence": "Failed to download evidence",
-    "failedToDeleteEvidence": "Failed to delete evidence",
+    "failedToLoadRisks": "The risks could not be loaded",
+    "failedToCreateRisk": "The risk could not be created",
+    "failedToUpdateRisk": "The risk could not be updated",
+    "failedToDeleteRisk": "The risk could not be deleted",
+    "failedToExportRisks": "The risks could not be exported",
+    "maxFileSizeExceeded": "This file is too large. Choose a smaller one.",
+    "validationError": "Some fields are not valid. Check them and try again.",
+    "serverError": "The server could not complete the request. Try again.",
+    "networkError": "The server is not responding. Check your connection, then try again.",
+    "failedToCreateFramework": "The framework could not be created",
+    "failedToCreateControl": "The control could not be created",
+    "failedToUpdateControl": "The control could not be updated",
+    "failedToUploadEvidence": "The evidence could not be uploaded",
+    "failedToDownloadEvidence": "The evidence could not be downloaded",
+    "failedToDeleteEvidence": "The evidence could not be deleted",
     "evidence_integrity_mismatch": "Integrity check failed: the stored file no longer matches its recorded fingerprint. The download was refused and an integrity alert was raised.",
     "evidence_file_too_large": "This file is larger than 15 MB.",
     "evidence_file_empty": "This file is empty.",
     "evidence_file_type": "This file type is not accepted. Add a PDF, PNG, JPEG, WebP, text or Office (docx, xlsx, pptx) file.",
     "evidence_superseded": "This version has already been replaced by a newer one. Replace the current version instead.",
-    "failedToCreateAsset": "Failed to create asset",
-    "failedToUpdateAsset": "Failed to update asset",
-    "failedToDeleteAsset": "Failed to delete asset"
+    "failedToCreateAsset": "The asset could not be created",
+    "failedToUpdateAsset": "The asset could not be updated",
+    "failedToDeleteAsset": "The asset could not be deleted"
   },
   "messages": {
-    "riskCreatedSuccess": "Risk created successfully",
-    "riskUpdatedSuccess": "Risk updated successfully",
-    "riskDeletedSuccess": "Risk deleted successfully",
-    "riskAcceptedSuccess": "Risk accepted successfully",
-    "riskDuplicatedSuccess": "Risk duplicated successfully",
-    "mitigationAddedSuccess": "Mitigation plan added successfully",
-    "mitigationUpdatedSuccess": "Mitigation plan updated successfully",
-    "mitigationDeletedSuccess": "Mitigation plan deleted successfully",
+    "riskCreatedSuccess": "Risk created",
+    "riskUpdatedSuccess": "Risk updated",
+    "riskDeletedSuccess": "Risk deleted",
+    "riskAcceptedSuccess": "Risk accepted",
+    "riskDuplicatedSuccess": "Risk duplicated",
+    "mitigationAddedSuccess": "Mitigation plan added",
+    "mitigationUpdatedSuccess": "Mitigation plan updated",
+    "mitigationDeletedSuccess": "Mitigation plan deleted",
     "exportCompleted": "Export completed"
   },
   "filters": {
@@ -295,10 +295,10 @@
   },
   "mitigations": {
     "title": "Mitigation Plans",
-    "description": "Manage and track your risk mitigation plans",
+    "description": "Track your mitigation plans",
     "createNew": "New Plan",
     "noMitigations": "No mitigation plans",
-    "noMitigationsDescription": "Create your first plan to start managing your risks",
+    "noMitigationsDescription": "Create a first plan to treat a risk",
     "columns": {
       "todo": "To Do",
       "inProgress": "In Progress",
@@ -324,8 +324,8 @@
       "daysLeft": "{days}d left"
     },
     "progress": "{completed}/{total} actions",
-    "autoDetected": "Auto-detected by scanner",
-    "autoDetectedTooltip": "Automatically detected by scanner on {date} (scan #{scanId})",
+    "autoDetected": "Detected by the scanner",
+    "autoDetectedTooltip": "Detected by the scanner on {date} (scan #{scanId})",
     "subActions": "Sub-actions",
     "evidence": "Evidence",
     "timeline": "Timeline",
@@ -359,7 +359,7 @@
     "deleteFramework": "Delete framework",
     "deleteFrameworkConfirm": "Delete the framework \"{name}\" and all its controls? This cannot be undone.",
     "deleteFrameworkSuccess": "Framework deleted",
-    "deleteFrameworkError": "Failed to delete framework",
+    "deleteFrameworkError": "The framework could not be deleted",
     "controls": "Controls",
     "addControl": "Add control",
     "noControls": "No controls",
@@ -400,25 +400,25 @@
       "description": "Pick a standard framework: its controls are loaded at once, ready to track. Each framework then appears in the list on the left.",
       "controlCount": "{count} controls",
       "comingSoon": "Coming soon",
-      "comingSoonDescription": "Not modeled yet — pending real source documents.",
+      "comingSoonDescription": "Not modeled yet. We are waiting for reliable source documents.",
       "import": "Add",
       "empty": "No frameworks available",
       "importSuccess": "{imported} controls imported ({skipped} already present)",
       "inheritedCoverage": "{percent}% of this framework is already covered by your existing evidence ({covered} of {total} controls)",
-      "importError": "Failed to add framework"
+      "importError": "The framework could not be added"
     },
     "report": {
       "buttonLabel": "PDF report",
-      "hint": "Generate an official compliance report (PDF) for this framework",
+      "hint": "Generate a self-assessment report (PDF) for this framework",
       "generating": "Generating…",
-      "success": "Compliance report generated",
-      "error": "Failed to generate report"
+      "success": "Self-assessment report generated",
+      "error": "The report could not be generated"
     },
     "export": {
       "button": "Export (JSON)",
       "generating": "Preparing the JSON export…",
       "success": "Framework exported",
-      "error": "Failed to export the framework"
+      "error": "The framework could not be exported"
     },
     "customImport": {
       "entry": "Import (JSON)",
@@ -428,7 +428,7 @@
       "dropHere": "Drop a JSON file here or click to choose one",
       "limits": ".json file, 2 MB maximum, 2000 controls maximum",
       "emptyTitle": "No file chosen",
-      "emptyHint": "Choose a framework JSON file, for example one exported from OpenDefender Risk with « Export (JSON) ».",
+      "emptyHint": "Choose a framework JSON file, for example one exported from OpenDefender Risk with \"Export (JSON)\".",
       "choose": "Choose a file",
       "onlyJson": "Only .json files are accepted",
       "fileEmpty": "The file is empty",
@@ -467,10 +467,10 @@
       "seePlans": "See plans",
       "forbidden": "You do not have permission to import a framework.",
       "unauthorized": "Your session has expired. Sign in again.",
-      "serverFailed": "The import failed. Try again.",
+      "serverFailed": "The framework could not be imported. Try again.",
       "problems": {
         "notJson": "The file is not valid JSON",
-        "notObject": "Expected an object here",
+        "notObject": "This must be a JSON object",
         "schemaVersion": "schema_version must be 1",
         "required": "This field is required",
         "notText": "This field must be text",
@@ -489,7 +489,7 @@
     },
     "progressState": {
       "unavailable": "Progress unavailable",
-      "unavailableShort": "— (progress unavailable)",
+      "unavailableShort": "Progress unavailable",
       "controlStatus": "Status of control {code}"
     }
   },
@@ -519,7 +519,7 @@
     "noAssetsDescription": "Add one or sync OpenAsset.",
     "activeRisks": "Active risks",
     "history": "History",
-    "historyTitle": "History — {name}",
+    "historyTitle": "History: {name}",
     "noHistory": "No history yet",
     "noHistoryDescription": "Changes to this asset will appear here.",
     "historyReason": {
@@ -599,9 +599,9 @@
     "emptyTitle": "You are all clear",
     "emptyDescription": "Nothing is outstanding for you right now. Items appear here on their own as work falls due, and disappear once it is done.",
     "errorTitle": "The action list could not be loaded",
-    "errorDescription": "Nothing is shown rather than a partial list, so you are not acting on an incomplete picture. Try again.",
+    "errorDescription": "Nothing is shown, so that you do not work from an incomplete list.",
     "retry": "Try again",
-    "viewAll": "View all — {count} more outstanding",
+    "viewAll": "View all ({count} more outstanding)",
     "range": "{from}–{to} of {total}",
     "pageOf": "{page}/{pageCount}",
     "previousPage": "Previous page",
@@ -617,7 +617,7 @@
       "overdue_remediation": "Overdue remediation",
       "unknown": "Action required",
       "vulnerability_sla": "Vulnerability deadline",
-      "vendor_followup": "Vendor follow-up",
+      "vendor_followup": "Vendor reminder",
       "mitigation_review": "Mitigation to validate",
       "expired_acceptance": "Risk acceptance expired"
     },
@@ -668,7 +668,7 @@
       "vulnerability_sla": "Open",
       "vendor_followup": "Follow up",
       "unknown": "Open",
-      "expired_acceptance": "Re-assess"
+      "expired_acceptance": "Reassess"
     },
     "fact": {
       "kev": "KEV",
@@ -684,7 +684,7 @@
         "one": "no answer for {count} day",
         "other": "no answer for {count} days"
       },
-      "acceptanceExpired": "acceptance expired, re-assess"
+      "acceptanceExpired": "acceptance expired, reassess"
     },
     "done": "Mark as done",
     "doneToast": "Action done: {title}",
@@ -704,7 +704,7 @@
     "sharedBy": "Shared by {email}",
     "makeShared": "Share this view",
     "makePersonal": "Make this view personal",
-    "mutationError": "That change could not be saved. Try again.",
+    "mutationError": "The change to your view could not be saved. Try again.",
     "nameRequired": "Name this view.",
     "nameTooLong": "120 characters maximum.",
     "nameUnreadable": "Use at least one letter or digit."
@@ -721,10 +721,10 @@
     "previewFailedHelp": "Nothing was changed. Try again, or narrow the selection.",
     "previewAgain": "Preview again",
     "applyFailed": "The action did not run",
-    "applyFailedHelp": "The batch is applied in full or not at all, so nothing was changed. The list has been put back as it was.",
+    "applyFailedHelp": "The changes are applied all together or not at all, so nothing was changed. The list has been put back as it was.",
     "refused": "The selection changed since the preview",
     "refusedMissing": "Some of the selected rows no longer exist. Nothing was changed.",
-    "refusedMoved": "Someone else edited these rows while you were reading the preview, so the action was refused rather than applied to rows you did not see. Nothing was changed.",
+    "refusedMoved": "Someone else edited these rows while you were reading the preview, so the action was stopped. Nothing was changed.",
     "confirmApply": "Apply",
     "confirmDelete": "Delete",
     "selected": "Selected",
@@ -772,7 +772,7 @@
     "loadFailed": "The questionnaires could not be loaded.",
     "retry": "Try again",
     "emptyTitle": "No questionnaire yet",
-    "emptyBody": "Create the questionnaire you will send to your vendors. None is pre-filled: its questions are yours to write.",
+    "emptyBody": "Create the questionnaire you will send to your vendors. None is prefilled: its questions are yours to write.",
     "emptyReadOnly": "No questionnaire yet. Ask someone who can manage vendors to create one.",
     "columns": {
       "name": "Name",
@@ -812,7 +812,7 @@
       "weight": "Weight (0–10)",
       "weightHelp": "How much this question counts in the vendor score. A free-text answer never scores.",
       "required": "Required",
-      "naAllowed": "Allow “not applicable”",
+      "naAllowed": "Allow \"not applicable\"",
       "controlRef": "Control reference (optional)",
       "controlRefHelp": "A citation you write yourself, for example a control identifier. It is never generated.",
       "options": "Answers offered",
@@ -916,7 +916,7 @@
     },
     "chain": {
       "title": "Assets and their risks",
-      "subtitle": "What this vendor touches, one hop deep, and the risks recorded on those assets.",
+      "subtitle": "The assets directly linked to this vendor, and the risks recorded on them.",
       "empty": "No asset is linked to this vendor yet. Link one below.",
       "emptyReadOnly": "No asset is linked to this vendor yet.",
       "noRisk": "No risk recorded on this asset.",
@@ -1028,7 +1028,7 @@
       "notSubmitted": "Not submitted yet. The score is computed when the vendor submits.",
       "notScorable": "Submitted, but no answer could be scored.",
       "scoringVersion": "Formula {version}",
-      "selfAttested": "Answers are self-attested by the vendor.",
+      "selfAttested": "Answers are declared by the vendor.",
       "formula": "Each contribution is 100 × weight × (1 − points) ÷ the total weight of the scored questions. The contributions add up to the score.",
       "contact": "Contact",
       "sent": "Sent",
@@ -1157,7 +1157,7 @@
     "keepEditing": "Keep editing",
     "missingRequired": "Answer the required questions before submitting: {positions}.",
     "tooLong": "Question {position}: this text is too long.",
-    "submittedTitle": "Thank you — your answers were sent",
+    "submittedTitle": "Thank you, your answers were sent",
     "submittedBody": "{organization} has received your answers. They can no longer be changed.",
     "readOnly": "This questionnaire was submitted and can no longer be changed.",
     "errors": {
@@ -1170,7 +1170,7 @@
       "unavailableTitle": "The questionnaire could not be loaded",
       "unavailable": "Check your connection and try again.",
       "retry": "Try again",
-      "saveFailed": "Your answers could not be saved. They are still on this page — try again.",
+      "saveFailed": "Your answers could not be saved. They are still on this page. Try again.",
       "saveRejected": "Some answers were refused. Check them and try again.",
       "saveRateLimited": "Too many saves in a short time. Wait a few minutes, then try again."
     }
@@ -1183,7 +1183,7 @@
       "saving": "Saving…",
       "saveFailed": "This step could not be saved.",
       "retry": "Try again",
-      "answersKept": "Your answers are kept — try again, nothing is lost.",
+      "answersKept": "Your answers are kept. You can try again.",
       "loading": "Loading your setup…",
       "loadFailed": "Your setup could not be loaded.",
       "switchToLight": "Switch to light theme",
@@ -1195,7 +1195,7 @@
         "sector": "Sector",
         "country": "Country",
         "returns": "{count} controls in the matching framework",
-        "returnsNone": "No regional framework matches — ISO 27001 will serve as the baseline."
+        "returnsNone": "No regional framework matches. ISO 27001 will serve as the baseline."
       },
       "goal": {
         "heading": "Your objective",
@@ -1215,14 +1215,14 @@
       },
       "score": {
         "heading": "Score this risk",
-        "lead": "Likelihood and impact — the matrix updates as you go.",
+        "lead": "Set likelihood and impact. The matrix updates as you go.",
         "probability": "Likelihood",
         "impact": "Impact",
         "cell": "Score {score}, level {level}"
       },
       "cover": {
         "heading": "Cover this risk",
-        "lead": "Accept the proposed control and watch the residual risk fall.",
+        "lead": "Accept the proposed control to lower the residual risk.",
         "accept": "Accept this control",
         "inherent": "Inherent risk",
         "residual": "Residual risk",
@@ -1263,7 +1263,7 @@
       "topRisks": "Your largest exposures",
       "inherent": "Inherent",
       "residual": "Residual",
-      "noResidual": "No control mapped — the residual equals the inherent score.",
+      "noResidual": "No control mapped, so the residual equals the inherent score.",
       "formulaVersion": "Formula {version}",
       "loading": "Computing your posture…",
       "empty": {
@@ -1273,7 +1273,7 @@
       },
       "error": {
         "heading": "Your posture could not be computed",
-        "body": "Nothing was recorded and nothing was measured. Try again.",
+        "body": "The risks you already saved are kept.",
         "action": "Try again"
       },
       "invite": {
@@ -1295,12 +1295,12 @@
       "action": "See my posture",
       "loading": "Reading your data…",
       "error": "Your data could not be read.",
-      "completeFailed": "Could not finish. Try again."
+      "completeFailed": "The setup could not be finished. Try again."
     },
     "checklist": {
-      "close": "Hide the getting-started list",
+      "close": "Hide the setup list",
       "closed": "List hidden. You will find it again in settings.",
-      "reopen": "Show the getting-started list"
+      "reopen": "Show the setup list"
     }
   },
   "accountSecurity": {
@@ -1319,10 +1319,10 @@
     "sameAsCurrent": "Choose a password different from the current one.",
     "managedByIdp": "This account signs in through your identity provider: its password is changed there.",
     "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
-    "failed": "Could not change the password"
+    "failed": "Your password could not be changed"
   },
   "orgSwitcher": {
-    "trigger": "Switch organization — current organization: {name}",
+    "trigger": "Switch organization (current: {name})",
     "title": "Your organizations",
     "loading": "Loading your organizations…",
     "loadError": "Your organizations could not be loaded.",
@@ -1340,13 +1340,13 @@
     "limits": "CSV, up to 2 MB and 1000 rows",
     "removeFile": "Remove the file",
     "import": "Import",
-    "invalidFile": "Invalid file.",
+    "invalidFile": "This file cannot be used. Choose a CSV file.",
     "onlyCsv": "Only CSV files are accepted.",
     "fileEmpty": "The file is empty.",
     "tooLarge": "The file is larger than 2 MB. Split it into several files.",
-    "unexpectedResponse": "Unexpected response from the server.",
+    "unexpectedResponse": "The server sent an answer that could not be read. Check your list before importing again.",
     "serverFailed": "The server could not process the file. Try again in a moment.",
-    "nothingImported": "Nothing was imported.",
+    "nothingImported": "The import did not complete.",
     "rejectedRows": "Nothing was imported: {errors} error(s) on {rows} row(s).",
     "fileRefused": "Nothing was imported: the file was refused.",
     "fixRows": "Fix these rows in your file, then import it again.",
@@ -1358,7 +1358,7 @@
     "errors": {
       "file_empty": "The file is empty.",
       "not_utf8": "The file is not UTF-8 text: save it as \"CSV UTF-8\".",
-      "header_unreadable": "The header cannot be read.",
+      "header_unreadable": "The first line (the column names) cannot be read.",
       "unknown_column": "Unknown column \"{column}\". Accepted columns: {accepted}.",
       "duplicate_column": "Column \"{column}\" appears twice.",
       "missing_column": "Required column \"{column}\" is missing.",
@@ -1368,7 +1368,7 @@
       "required": "A value is required.",
       "too_long": "At most {max} characters.",
       "not_a_number": "\"{value}\" is not a number.",
-      "out_of_range": "Must be between {min} and {max} (got {value}).",
+      "out_of_range": "Must be between {min} and {max} (value: {value}).",
       "no_rows": "The file has a header but no rows.",
       "unknown_asset": "No asset named \"{value}\" in the inventory.",
       "ambiguous_asset": "{count} assets are named \"{value}\": use its id instead.",
@@ -1390,8 +1390,8 @@
       "note": "The template holds the common risks for your sector, to keep, edit or delete. Excel exports using \";\" and a decimal comma are accepted. Files on the old 1–5 scale are refused: convert them (probability 3/5 → 0.6, impact 4/5 → 8).",
       "open": "Open the register",
       "created": "{count} risk(s) imported",
-      "emptyFile": "The file contained no risks.",
-      "forbidden": "You are not allowed to create risks.",
+      "emptyFile": "The file contained no risks. Nothing was imported.",
+      "forbidden": "You are not allowed to create risks. Nothing was imported.",
       "limitTitle": "Nothing was imported: this file exceeds your plan’s risk limit.",
       "limitDetail": "The file has {requested} risk(s); your plan allows {remaining} more."
     },
@@ -1405,8 +1405,8 @@
       "note": "Excel exports using \";\" are accepted. Typed attributes are filled in afterwards in the inventory. Once imported, the risk file can name these assets in its assets column.",
       "open": "Open the inventory",
       "created": "{count} asset(s) imported",
-      "emptyFile": "The file contained no assets.",
-      "forbidden": "You are not allowed to add assets.",
+      "emptyFile": "The file contained no assets. Nothing was imported.",
+      "forbidden": "You are not allowed to add assets. Nothing was imported.",
       "limitTitle": "Nothing was imported: this file exceeds your plan’s asset limit.",
       "limitDetail": "The file has {requested} asset(s); your plan allows {remaining} more."
     }
@@ -1424,7 +1424,7 @@
       "detail": "Details",
       "of100": "/100",
       "delta": "{delta} pts in 30 d",
-      "noDelta": "30-day change from next month",
+      "noDelta": "30-day change available next month",
       "weights": {
         "one": "{count} factor measured, weights Σ = 1.00",
         "other": "{count} factors measured, weights Σ = 1.00"
@@ -1549,7 +1549,7 @@
       "system": "OpenDefender Risk"
     },
     "retry": "Retry",
-    "loadError": "Could not load this block.",
+    "loadError": "This part of the page could not be loaded.",
     "queue": {
       "title": "To do",
       "count": {
@@ -1582,9 +1582,9 @@
           "other": "Enable MFA: {count} days left"
         },
         "expiringDetail": "After that, access is blocked until MFA is enabled.",
-        "expiringDetailImminent": "Access to OpenDefender Risk will be blocked shortly until MFA is enabled.",
+        "expiringDetailImminent": "Your access to OpenDefender Risk will be blocked soon unless you enable MFA.",
         "requiredTitle": "MFA required",
-        "requiredDetail": "The grace period has ended. Enroll an authenticator to restore access.",
+        "requiredDetail": "The deadline has passed. Set up an authenticator app to get access back.",
         "cta": "Enable MFA",
         "dismiss": "Dismiss this reminder"
       },
@@ -1594,7 +1594,7 @@
           "one": "The step",
           "other": "All {count} steps"
         },
-        "hide": "Hide the getting-started list",
+        "hide": "Hide the setup list",
         "progress": "Onboarding progress",
         "now": "Do this next",
         "tour": "Replay the product tour"
@@ -1632,11 +1632,11 @@
     },
     "fw": {
       "title": "Compliance by framework",
-      "note": "Implemented controls over applicable controls · not-applicable excluded",
+      "note": "Implemented controls over applicable controls · excluding those that do not apply",
       "empty": "No framework imported."
     },
     "decisions": {
-      "title": "Decisions the committee owes",
+      "title": "Decisions awaiting the committee",
       "pending": {
         "exact": {
           "0": "none pending"
@@ -1654,7 +1654,7 @@
       "done": "Decision recorded and timestamped in the audit trail",
       "deferred": "Deferred to the next committee",
       "forbidden": "You cannot sign this step.",
-      "failed": "The decision could not be recorded."
+      "failed": "The decision could not be recorded. Try again."
     }
   },
   "financial": {
@@ -1662,7 +1662,7 @@
     "subtitle": "Annualised amounts in millions of {currency} · ",
     "method": "simplified FAIR method, {iterations} draws",
     "currencyLabel": "Display currency",
-    "loadError": "Could not load the financial posture.",
+    "loadError": "The financial figures could not be loaded.",
     "emptyRegister": "No risk to quantify. Add risks and fill in their losses (SLE, ARO, downtime cost) to see your exposure in money.",
     "unquantified": {
       "one": "Insufficient data: no risk in your register has its own loss figures yet, so any amount here would come from the reference model alone. Quantify at least {count} risk (single loss and yearly frequency) to see your exposure in money.",
@@ -1690,20 +1690,20 @@
       "rosiNone": "no costed plan"
     },
     "lec": {
-      "title": "Loss-exceedance curve",
+      "title": "Loss exceedance curve",
       "sub": "Probability that a year's loss exceeds a given amount",
       "appetite": "Risk appetite",
       "appetiteUnset": "not set",
       "appetiteReadOnly": "Set by an administrator",
       "saved": "Risk appetite saved",
-      "saveFailed": "The risk appetite could not be saved.",
+      "saveFailed": "The risk appetite could not be saved. Try again.",
       "forbidden": "Only an administrator can set the risk appetite.",
       "inherent": "Inherent:",
       "exceed": "of exceeding {amount} M",
       "residual": "After plan:",
       "xAxis": "Annual loss (M {currency})",
       "yAxis": "Probability of exceedance",
-      "aria": "Loss-exceedance curve, inherent and after plan; appetite at {amount} M {currency}",
+      "aria": "Loss exceedance curve, inherent and after plan; appetite at {amount} M {currency}",
       "empty": "The curve appears once a risk is quantified."
     },
     "exposure": {
@@ -1747,19 +1747,19 @@
     },
     "sim": {
       "title": "Investment simulator",
-      "sub": "Three settings, one decision sentence. Nothing is saved.",
+      "sub": "Change the settings to estimate the return on an investment. Nothing is saved.",
       "risk": "Risk",
       "measure": "Planned measure",
       "measurePh": "e.g. MFA on privileged accounts",
       "budget": "Budget",
       "effectiveness": "Measure effectiveness",
       "run": "Compute return",
-      "failed": "Simulation failed",
+      "failed": "The return could not be calculated. Try again.",
       "thisMeasure": "this measure",
       "sentence": "Investing {cost} in {measure}{forRisk} would cut its expected annual exposure from {before} to {after}{rosi}{payback}.",
       "forRisk": " for the \"{title}\" risk",
       "rosiPart": ", a {rosi} return",
-      "paybackPart": " — paying for itself in ~{months} months",
+      "paybackPart": ", and the investment would pay for itself in ~{months} months",
       "currentAle": "Current ALE",
       "residualAle": "Residual ALE",
       "avoided": "Loss avoided / yr:"
@@ -1912,7 +1912,7 @@
     },
     "delete": {
       "done": "Asset deleted",
-      "failed": "Delete failed",
+      "failed": "The asset could not be deleted",
       "entity": "assets",
       "title": "Delete this asset?",
       "description": "This cannot be undone. Here is what will be removed:",
@@ -1962,7 +1962,7 @@
         "other": "{count} critical or high vulnerabilities open."
       },
       "internet_facing": "Reachable from outside (zone: {zone}).",
-      "internet_facing_flag": "Declared internet-exposed.",
+      "internet_facing_flag": "Declared exposed to the internet.",
       "business_critical": "Asset of {level} criticality for the business.",
       "linked_risks": {
         "one": "{count} linked risk, score {score}.",
@@ -2029,7 +2029,7 @@
     "exportSvg": "Export as SVG",
     "exportPng": "Export as PNG",
     "exported": "{format} export downloaded.",
-    "exportFailed": "The export failed.",
+    "exportFailed": "The topology could not be exported. Try another format.",
     "search": "Search an asset…",
     "searchLabel": "Search and centre on an asset",
     "noMatch": "No asset matches.",
@@ -2102,7 +2102,7 @@
       "low": "Low criticality"
     },
     "legendExposure": {
-      "exposed": "Internet-exposed",
+      "exposed": "Exposed to the internet",
       "internal": "Internal"
     },
     "rel": {
@@ -2126,12 +2126,12 @@
     "pathsTitle": "Exposure paths",
     "pathsSummary": {
       "exact": {
-        "0": "No path links the internet to a critical asset in {max} hops or fewer."
+        "0": "No path links the internet to a critical asset in {max} steps or fewer."
       },
-      "one": "One path links the internet to a critical asset in at most {hops} hops.",
-      "other": "{count} paths link the internet to a critical asset in at most {hops} hops."
+      "one": "One path links the internet to a critical asset in at most {hops} steps.",
+      "other": "{count} paths link the internet to a critical asset in at most {hops} steps."
     },
-    "pathsNoExposed": "No asset is declared internet-exposed (\"Internet exposed\" attribute). Fill it in to compute the paths.",
+    "pathsNoExposed": "No asset is declared exposed to the internet (\"Internet exposed\" attribute). Fill it in to compute the paths.",
     "internet": "Internet",
     "pathShow": "Isolate this path",
     "pathsRule": "Computed by following dependencies the way an attacker moves, like the compromise chain.",
@@ -2153,7 +2153,7 @@
       "one": "{count} open vulnerability",
       "other": "{count} open vulnerabilities"
     },
-    "exposed": "Internet-exposed",
+    "exposed": "Exposed to the internet",
     "internal": "Not exposed",
     "chain": "If this asset is compromised…",
     "chainHide": "Hide the chain",
@@ -2172,8 +2172,8 @@
     "addDeps": "Add dependencies",
     "pathN": "Path {n}",
     "hops": {
-      "one": "{count} hop",
-      "other": "{count} hops"
+      "one": "{count} step",
+      "other": "{count} steps"
     },
     "kevOnTarget": {
       "one": "{count} KEV",
@@ -2182,7 +2182,7 @@
     "legendEntry": "Internet entry point",
     "declare": {
       "cta": "Declare exposed assets",
-      "title": "Internet-exposed assets",
+      "title": "Assets exposed to the internet",
       "sub": "Exposure paths start from assets declared exposed. Tick those reachable from the internet.",
       "likely": "zone {zone}",
       "none": "No server, application, network or cloud asset is left to declare.",
@@ -2326,7 +2326,7 @@
     },
     "toast": {
       "status": "Status updated",
-      "statusFailed": "The status could not be changed.",
+      "statusFailed": "The status could not be changed. The previous status is back.",
       "ticket": "Ticket opened",
       "ticketFailed": "The ticket could not be opened. Is the ITSM integration set up?",
       "deleted": "Vulnerability \"{title}\" deleted",
@@ -2388,7 +2388,7 @@
     "restore": "Restore",
     "riskTitle": "{title} ({cve})",
     "toast": {
-      "dismissFailed": "The change was not saved."
+      "dismissFailed": "Your choice was not saved. The threat is back as it was."
     },
     "empty": "No catalogue threat touches your assets.",
     "emptyNoCpe": "No threat can be related to your assets yet: add their CPEs or import scan results.",
@@ -2419,7 +2419,7 @@
     "matched": "checked {date}",
     "error": {
       "osquery_missing": "osquery required: install it on the host to list its packages.",
-      "source_unreachable": "Vulnerability source unreachable (OSV, NVD): nothing was closed, the next scan tries again.",
+      "source_unreachable": "Vulnerability sources (OSV, NVD) could not be reached, so no vulnerability was closed. The next scan will try again.",
       "lookup_disabled": "Online lookup is turned off for your organization: packages are listed but not checked.",
       "unknown": "The last check failed."
     }
@@ -2451,9 +2451,9 @@
       "failed": "The scan could not be started",
       "created": "Source added",
       "deleted": "Source deleted",
-      "deleteFailed": "Could not delete",
+      "deleteFailed": "The source could not be deleted. Try again.",
       "revoked": "Agent revoked",
-      "revokeFailed": "Revoke failed"
+      "revokeFailed": "The agent could not be revoked"
     },
     "status": {
       "queued": "Queued",
@@ -2516,13 +2516,13 @@
       "scanNow": "Scan {name} now",
       "delete": "Delete {name}",
       "deleteTitle": "Delete this source?",
-      "deleteBody": "Scheduled scans of “{name}” stop. Assets already imported stay in the inventory.",
+      "deleteBody": "Scheduled scans of \"{name}\" stop. Assets already imported stay in the inventory.",
       "deleteConfirm": "Delete"
     }
   },
   "automation": {
     "channels": {
-      "saveFailed": "Failed",
+      "saveFailed": "The channels were not saved",
       "saveRejected": "Channels not saved: {reason}",
       "testFailed": "The test could not run",
       "testRejected": "Test refused: {reason}"
@@ -2535,7 +2535,7 @@
     "fallbackTitle": "Paid feature",
     "features": {
       "financial_quantification": {
-        "title": "Monte-Carlo financial quantification",
+        "title": "Monte Carlo financial quantification",
         "description": "Put a figure on your exposure and justify your security budget to leadership."
       },
       "ai_advisor": {
@@ -2544,15 +2544,15 @@
       },
       "smart_score": {
         "title": "Smart risk score",
-        "description": "A multi-factor score (exposure, vulnerabilities, threats, financial value) instead of P×I alone."
+        "description": "A score built on several factors (exposure, vulnerabilities, threats, financial value) instead of P×I alone."
       },
       "executive_dashboard": {
         "title": "Executive dashboard",
-        "description": "Your whole posture (cyber score, financial exposure, KRIs) on one screen for the board."
+        "description": "Cyber score, financial exposure and KRIs on one screen, for the board."
       },
       "cti": {
         "title": "Threat intelligence (CTI)",
-        "description": "Enrich your vulnerabilities with NVD, CISA-KEV and MITRE ATT&CK."
+        "description": "Enrich your vulnerabilities with NVD, CISA KEV and MITRE ATT&CK."
       },
       "vendor_risk": {
         "title": "Vendor risk management (TPRM)",
@@ -2572,9 +2572,9 @@
       "expires_at_too_far": "The expiry date is too far away (366 days maximum). Renew the exception instead.",
       "starts_at_in_past": "The start date cannot be in the past.",
       "revoke_reason_too_long": "The revocation reason is too long (2000 characters maximum).",
-      "invalid_body": "The request body is invalid.",
-      "invalid_control_id": "The control identifier is invalid.",
-      "invalid_exception_id": "The exception identifier is invalid.",
+      "invalid_body": "The server could not read the form. Reload the page and try again.",
+      "invalid_control_id": "This control was not recognised. Reload the page and try again.",
+      "invalid_exception_id": "This exception was not recognised. Reload the page and try again.",
       "control_not_found": "Control not found.",
       "not_found": "Exception not found.",
       "already_revoked": "This exception has already been revoked.",
@@ -2596,7 +2596,7 @@
       "unauthorized": "You must be signed in to read a control status.",
       "forbidden": "You do not have permission to read control statuses.",
       "not_found": "Control not found.",
-      "invalid_control_id": "The control identifier is invalid.",
+      "invalid_control_id": "This control was not recognised. Reload the page and try again.",
       "unavailable": "The control status is temporarily unavailable. Please try again."
     }
   },
@@ -2736,7 +2736,7 @@
       "status": "Status",
       "owner": "Owner",
       "ale": "ALE",
-      "aleUnsortable": "Not sortable: the ALE is computed after the page is read, so the server cannot sort on it.",
+      "aleUnsortable": "This column cannot be sorted: the ALE is only calculated for the rows shown.",
       "trend": "Trend",
       "review": "Review",
       "phase": "Phase",
@@ -2782,7 +2782,7 @@
       "reset": "reset the filters"
     },
     "error": {
-      "title": "Could not load",
+      "title": "Could not load the register",
       "body": "The register could not be read. Check your connection and try again."
     },
     "row": {
@@ -2802,7 +2802,7 @@
       "exportFirstHint": "Keep an offline record before deleting.",
       "confirm": "Delete permanently",
       "done": "Risk deleted",
-      "failed": "Delete failed"
+      "failed": "The risk could not be deleted"
     },
     "miti": {
       "linked": "Mitigation plan linked to the risk"
@@ -2822,8 +2822,8 @@
       },
       "undo": "Undo",
       "undone": "Change undone",
-      "undoFailed": "Undo failed: reload the page to check the state of the risks.",
-      "failed": "No risk was changed: the request failed.",
+      "undoFailed": "The change could not be undone. Reload the page to check the risks.",
+      "failed": "No risk was changed: the request did not go through. Try again.",
       "stale": "No risk was changed: the selection has changed. Reload and try again.",
       "deleted": {
         "one": "{count} risk deleted",
@@ -2832,7 +2832,7 @@
       "entity": "risks"
     },
     "matrix": {
-      "caption": "Risk matrix — probability by impact",
+      "caption": "Risk matrix: probability by impact",
       "probability": "Probability",
       "impact": "Impact",
       "ranking": "Ranking by score",
@@ -2847,9 +2847,9 @@
         "one": "Probability {p}, {pName}; impact {i}, {iName}; {count} risk",
         "other": "Probability {p}, {pName}; impact {i}, {iName}; {count} risks"
       },
-      "markerAria": "{title} — P×I×C score {score}, level {band}",
+      "markerAria": "{title}, P×I×C score {score}, level {band}",
       "truncated": "Matrix limited to the first {limit} risks of {total}. Narrow the filters to see the others.",
-      "markerTitle": "{title} — P×I×C score {score}"
+      "markerTitle": "{title} · P×I×C score {score}"
     },
     "drawer": {
       "sections": "Risk sections",
@@ -2862,15 +2862,23 @@
       "export": "Export as CSV",
       "tab": {
         "overview": "Overview",
-        "miti": "Mitigations",
-        "history": "History",
-        "ownership": "Responsibilities and controls",
+        "treatment": "Treatment",
+        "score": "Score",
+        "context": "Context",
+        "history": "History"
+      },
+      "section": {
         "lifecycle": "Lifecycle",
+        "miti": "Mitigations",
+        "ai": "AI suggestion",
         "score": "P×I×C score working",
         "smart": "Priority (SmartScore)",
         "financial": "Financial",
-        "cti": "Threat Intel (CTI)",
-        "ai": "AI treatment plan"
+        "ownership": "Responsibilities",
+        "assets": "Affected assets",
+        "controls": "Linked controls",
+        "incidents": "Incidents",
+        "cti": "Threat Intel (CTI)"
       },
       "probability": "Probability",
       "impact": "Impact",
@@ -2886,9 +2894,7 @@
       "saveFailed": "Saving failed. The previous value has been restored.",
       "scenario": "Scenario",
       "noScenario": "No scenario recorded.",
-      "assets": "Affected assets",
       "noAssets": "No linked asset",
-      "controls": "Linked controls",
       "noControls": "No linked control",
       "controlsError": "The controls could not be loaded.",
       "nextReview": "Next review",
@@ -2896,7 +2902,7 @@
       "acceptRequested": "Acceptance requested",
       "closeRisk": "Close the risk",
       "closed": "Risk closed",
-      "transitionRefused": "The transition was refused.",
+      "transitionRefused": "This step change was refused.",
       "transitionsError": "The lifecycle actions could not be loaded.",
       "transitionNone": "This action is not available at the risk’s current step.",
       "transitionBlocked": "This action is blocked at the risk’s current step.",
@@ -2913,11 +2919,17 @@
       "financialErrorTitle": "Figures unavailable",
       "financialErrorBody": "This risk’s financial assessment could not be loaded.",
       "financialRetry": "Retry",
-      "financialBand": "Monte-Carlo band (P10 · P50 · P90)",
+      "financialBand": "Monte Carlo band (P10 · P50 · P90)",
       "financialBandLegend": "Annual loss: good year · median · bad year.",
       "financialMethodology": "Methodology",
-      "financialBandLocked": "Your plan quantifies this risk with the closed form (ALE = SLE × ARO). The Monte-Carlo loss band and its detailed methodology need the simulation.",
-      "financialBandUnlock": "Unlock with the {plan} plan"
+      "financialBandLocked": "Your plan quantifies this risk with a direct formula (ALE = SLE × ARO). The Monte Carlo loss band and its detailed methodology need the simulation.",
+      "financialBandUnlock": "Upgrade to {plan}",
+      "smartMore": "See all {count} factors",
+      "smartLess": "Show less",
+      "financialEdit": "Edit the assumptions",
+      "tags": "Tags",
+      "modified": "Modified",
+      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again."
     },
     "owner": {
       "none": "Unassigned"
@@ -2929,7 +2941,7 @@
     "exportAbout": "A complete JSON archive of your organization: risks, assets, compliance, incidents.",
     "export": "Export my organization",
     "title": "Delete the organization",
-    "confirmName": "Type “{name}” to confirm",
+    "confirmName": "Type \"{name}\" to confirm",
     "mfa": "MFA code",
     "mfaHint": "If MFA is on for your account.",
     "reason": "Reason (optional)",
@@ -2937,9 +2949,9 @@
     "scheduled": "Deletion scheduled. You have 30 days to cancel it.",
     "mfaBad": "Invalid or missing MFA code.",
     "nameBad": "The name does not match the organization.",
-    "failed": "Could not delete.",
+    "failed": "The deletion could not be requested. Try again.",
     "cancelled": "Deletion cancelled.",
-    "cancelFailed": "Could not cancel.",
+    "cancelFailed": "The deletion could not be cancelled. Try again.",
     "pendingTitle": "Deletion scheduled",
     "pendingBody": "{name} will be permanently deleted on {date}. A full export was made beforehand.",
     "daysLeft": {
@@ -2989,8 +3001,8 @@
       "copyFingerprint": "Copy the full fingerprint",
       "fingerprintCopied": "Fingerprint copied",
       "fingerprintCopyFailed": "Could not copy the fingerprint",
-      "integrityUnhashed": "No fingerprint recorded (legacy file).",
-      "integrityNone": "No file attached, nothing to fingerprint.",
+      "integrityUnhashed": "No fingerprint recorded (older file).",
+      "integrityNone": "No file attached, so there is no fingerprint.",
       "signature": "Signature",
       "signatureNone": "Not signed",
       "signatureNoneHint": "Without a signature, the assurance of this evidence is lowered.",
@@ -3088,7 +3100,7 @@
       },
       "security": {
         "label": "Sign-in and security",
-        "about": "What protects your account: MFA, password and signed-in devices."
+        "about": "What protects your account: MFA, password and connected devices."
       },
       "notif": {
         "label": "Notifications",
@@ -3212,8 +3224,8 @@
       "one": "{count} framework imported, {controls} controls added.",
       "other": "{count} frameworks imported, {controls} controls added."
     },
-    "renumbered": "“{name}” updated: {count} control(s) renumbered, {added} added. Statuses and evidence kept. Please check: {codes}.",
-    "failed": "Import failed.",
+    "renumbered": "\"{name}\" updated: {count} control(s) renumbered, {added} added. Statuses and evidence kept. Please check: {codes}.",
+    "failed": "The framework could not be imported. Try again.",
     "error": "Could not load the frameworks.",
     "retry": "Retry",
     "none": "No framework available.",
@@ -3229,7 +3241,7 @@
   "incidents": {
     "declare": {
       "assets": "Assets affected",
-      "risks": "Risks this realises",
+      "risks": "Risks that materialised",
       "risksHint": "The post-mortem’s corrective actions will attach to it.",
       "searchAssets": "Search assets",
       "searchRisks": "Search risks",
@@ -3246,6 +3258,10 @@
       "descriptionRequired": "Say what is known, even in one sentence.",
       "titleRequired": "Give a title of at least 3 characters."
     },
+    "closureBlock": {
+      "incomplete": "This incident is or has been critical: it can only be closed once its post-mortem is published. Still to fill in: {fields}.",
+      "unpublished": "This incident is or has been critical: the post-mortem is complete, publish it to be able to close the incident."
+    },
     "reporterDeleted": "Deleted user",
     "timeline": {
       "created": "Incident declared",
@@ -3260,6 +3276,13 @@
         "risk": "Unlinked risk: {name}",
         "asset": "Unlinked asset: {name}",
         "control": "Unlinked control: {name}"
+      },
+      "downgrade": {
+        "requested": "Downgrade requested from {from} to {to}",
+        "approved": "Downgrade approved from {from} to {to}",
+        "refused": "Downgrade refused from {from} to {to}",
+        "withdrawn": "Downgrade request withdrawn, from {from} to {to}",
+        "cancelled": "Downgrade request cancelled: the severity was raised"
       }
     },
     "type": {
@@ -3315,11 +3338,45 @@
       "error": "The incidents could not be loaded.",
       "empty": "No linked incident.",
       "open": "Open incident {ref}"
+    },
+    "severity": {
+      "critical": "critical",
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "downgrade": {
+      "askTitle": "Lower from {from} to {to}",
+      "pendingTitle": "Downgrade pending: from {from} to {to}",
+      "peak": "Highest severity reached: {severity}",
+      "rule": "Lowering the severity takes a reason and another person’s approval.",
+      "obligation": "The post-mortem stays mandatory before closing, even after a downgrade.",
+      "reason": "Reason for the downgrade",
+      "reasonRequired": "Say why, even in one sentence.",
+      "send": "Request the downgrade",
+      "cancel": "Cancel",
+      "sent": "Downgrade request sent",
+      "failed": "Your action could not be saved. Try again.",
+      "waiting": "Another person has to approve or refuse this request.",
+      "withdraw": "Withdraw the request",
+      "withdrawn": "Request withdrawn",
+      "comment": "Comment (required to refuse)",
+      "approve": "Approve",
+      "approved": "Downgrade approved",
+      "refuse": "Refuse",
+      "refused": "Downgrade refused"
+    },
+    "refusal": {
+      "incident_downgrade_needs_approval": "Lowering the severity takes a reason and another person’s approval.",
+      "incident_downgrade_self_approval": "You requested this downgrade: another person has to approve it.",
+      "incident_downgrade_pending": "A downgrade of this incident is already waiting for a decision.",
+      "incident_post_mortem_required": "This incident is or has been critical: publish its post-mortem before closing it.",
+      "incident_changed": "The incident changed in the meantime. Reload it and try again."
     }
   },
   "setup": {
     "title": "Create your administrator account",
-    "subtitle": "This install has no administrator yet. Create the first one with the one-time setup token. This page closes for good once the account exists.",
+    "subtitle": "This install has no administrator yet. Create the first one with the single-use setup token. This page closes for good once the account exists.",
     "checking": "Checking whether setup is open",
     "statusError": {
       "title": "Setup status unavailable",

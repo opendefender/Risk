@@ -60,7 +60,7 @@ func TestGenerateComplianceReport_Success(t *testing.T) {
 		},
 		countEvidencesByFwFunc: func(_ context.Context, tid, fid uuid.UUID) (map[uuid.UUID]int, error) {
 			assert.Equal(t, tenantID, tid)
-			return map[uuid.UUID]int{c1: 2}, nil
+			return map[uuid.UUID]int{c1: 2, c3: 1}, nil
 		},
 	}
 	orgs := fakeOrgLookup{org: &domain.Organization{ID: tenantID, Name: "Banque Atlantique"}}
@@ -78,6 +78,7 @@ func TestGenerateComplianceReport_Success(t *testing.T) {
 
 	assert.Equal(t, 4, data.Total)
 	assert.Equal(t, 1, data.Implemented)
+	assert.Equal(t, 1, data.ImplementedWithEvidence, "evidence on a control that is not implemented does not count")
 	assert.Equal(t, 1, data.InProgress)
 	assert.Equal(t, 1, data.NotImplemented)
 	assert.Equal(t, 1, data.NotApplicable)
