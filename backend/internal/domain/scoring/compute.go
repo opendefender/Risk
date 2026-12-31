@@ -206,8 +206,12 @@ type TenantInput struct {
 	// CriticalRisks / HighRisks / TotalRisks describe the register.
 	CriticalRisks int
 	HighRisks     int
-	TotalRisks    int
-	HasRiskData   bool
+	// CriticalSeverity is how far into the critical band those risks sit: each
+	// one adds 0 at the threshold (7) and 1 at the top of the scale (30), so the
+	// sum goes from 0 to CriticalRisks. See SeverityOf.
+	CriticalSeverity float64
+	TotalRisks       int
+	HasRiskData      bool
 
 	// ImplementedControls / ApplicableControls describe compliance coverage.
 	// The factor measures the GAP (100 − coverage), because on this scale 100
@@ -238,7 +242,7 @@ func ComputeTenant(in TenantInput, at time.Time) Result {
 		{
 			key:    FactorRiskExposure,
 			weight: tenantWeights[FactorRiskExposure],
-			raw:    riskExposure(in.CriticalRisks, in.HighRisks, in.TotalRisks),
+			raw:    riskExposure(in.CriticalRisks, in.HighRisks, in.TotalRisks, in.CriticalSeverity),
 			// An empty register is not a measured absence of exposure: it is an
 			// organisation that has not assessed anything yet.
 			available: in.HasRiskData && in.TotalRisks > 0,
@@ -269,6 +273,7 @@ func ComputeTenant(in TenantInput, at time.Time) Result {
 
 	inputs := map[string]any{
 		"critical_risks":           in.CriticalRisks,
+		"critical_severity":        Round1(clampSeverity(in.CriticalSeverity, in.CriticalRisks)),
 		"high_risks":               in.HighRisks,
 		"total_risks":              in.TotalRisks,
 		"implemented_controls":     in.ImplementedControls,
@@ -353,7 +358,12 @@ func applyCriticalIncidentFloor(r *Result) {
 // high one, and the result is the share of the register that is severe, floored
 // by an absolute term so that "3 critical risks out of 3" and "3 out of 300" are
 // not scored identically — a small register full of critical risks is not safe.
-func riskExposure(critical, high, total int) float64 {
+//
+// severity makes a critical risk that gets worse count (D-180): the band runs
+// from 7 to 30, so counting alone read 8.1 and 24.2 as the same risk. A critical
+// risk weighs 2 at the threshold, as it always did, and up to 4 at the top. The
+// term only adds, so no register scores lower than it did by counting.
+func riskExposure(critical, high, total int, severity float64) float64 {
 	if total <= 0 {
 		return MinScore
 	}
@@ -364,13 +374,28 @@ func riskExposure(critical, high, total int) float64 {
 		high = 0
 	}
 
-	severity := float64(2*critical+high) / float64(2*total)
-	share := Clamp(severity * MaxScore)
+	weight := float64(2*critical+high) + 2*clampSeverity(severity, critical)
+	share := Clamp(weight / float64(2*total) * MaxScore)
 
 	// Absolute pressure: saturates at 10 critical-equivalents.
-	absolute := Clamp(float64(2*critical+high) / 10 * MaxScore)
+	absolute := Clamp(weight / 10 * MaxScore)
 
 	return math.Max(share, absolute)
+}
+
+// The critical band of Risk.Score (pkg/scoring): its threshold and the top of
+// the scale, 1.0 × 10.0 × 3.0.
+const (
+	CriticalRiskThreshold = 7.0
+	MaxRiskScore          = MaxProbability * MaxImpact * MaxAssetCriticality
+)
+
+// clampSeverity keeps the sum within what `critical` risks can add up to.
+func clampSeverity(severity float64, critical int) float64 {
+	if math.IsNaN(severity) || severity < 0 || critical <= 0 {
+		return 0
+	}
+	return math.Min(severity, float64(critical))
 }
 
 // controlGap is the inverse of coverage: 100 means nothing is implemented.

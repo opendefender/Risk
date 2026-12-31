@@ -163,7 +163,7 @@ func skipAudit(path string) bool {
 // the layers below observed (collector).
 func buildAuditEvent(c *fiber.Ctx, mw *RequestContext, col *audittrail.Collector) *domain.AuditEvent {
 	resType, resID, verb := resourceFromRoute(c)
-	action := actionFor(c.Method(), verb)
+	action := actionFor(c.Method(), verb, resID)
 
 	var actorID *uuid.UUID
 	if mw.UserID != uuid.Nil {
@@ -398,7 +398,12 @@ func singular(s string) string {
 // actionFor maps an HTTP method + trailing verb onto the trail's action verbs.
 // Unknown verbs fall back to the method's natural verb, so the filter list stays
 // finite while the verb itself survives in the summary.
-func actionFor(method, verb string) domain.AuditAction {
+//
+// A POST below a record (/risks/:id/control-mappings) changes that record: it
+// did not create it, and journalling it as a creation put "created the risk" in
+// the trail each time a control was linked (#1976). When the request did create
+// a row of its own, the row layer observed it and its action wins.
+func actionFor(method, verb, resID string) domain.AuditAction {
 	switch strings.ToLower(verb) {
 	case "approve":
 		return domain.AuditActionApprove
@@ -419,6 +424,9 @@ func actionFor(method, verb string) domain.AuditAction {
 	case fiber.MethodPut, fiber.MethodPatch:
 		return domain.AuditActionUpdate
 	default:
+		if verb != "" && resID != "" {
+			return domain.AuditActionUpdate
+		}
 		return domain.AuditActionCreate
 	}
 }

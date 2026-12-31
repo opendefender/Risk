@@ -274,3 +274,33 @@ func contains(haystack, needle string) bool {
 		return false
 	})()
 }
+
+// #1976: every problem in one answer, each under its attribute's key, and no
+// label (French here) inside the English message.
+func TestValidateAttributes_ReportsEveryFieldAtOnce(t *testing.T) {
+	defs := []AttributeDef{
+		{Key: "hostname", Label: "Nom d'hôte", Type: AttrHostname, Required: true},
+		{Key: "environment", Label: "Environnement", Type: AttrEnum, Enum: []string{"production"}, Required: true},
+		{Key: "ips", Label: "Adresses", Type: AttrIPList, Required: true},
+		{Key: "port", Label: "Port", Type: AttrInteger, Max: f(65535)},
+	}
+	_, err := ValidateAttributes(defs, map[string]any{"ips": " , ", "port": 70000})
+	want := []FieldError{
+		{Field: "hostname", Code: AttributeRequired, Message: "is required"},
+		{Field: "environment", Code: AttributeRequired, Message: "is required"},
+		{Field: "ips", Code: AttributeRequired, Message: "is required"},
+		{Field: "port", Code: AttributeInvalid, Message: "must be at most 65535"},
+	}
+	got := FieldErrorsFromError(err)
+	if len(got) != len(want) {
+		t.Fatalf("fields = %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("field %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+	if contains(err.Error(), "Nom d'hôte") {
+		t.Errorf("message mixes languages: %q", err.Error())
+	}
+}

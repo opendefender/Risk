@@ -204,3 +204,38 @@ func TestJournal_ActorsReadByName(t *testing.T) {
 		t.Fatalf("actor = %+v", a)
 	}
 }
+
+// #1976: a control linked to a risk reads as a link, with both names, and the
+// entries written before that no longer read as the creation of the risk.
+func TestJournal_ControlLink(t *testing.T) {
+	w := newWorld(t)
+	id := w.riskA.ID.String()
+	link := auditEvent(w.tenantA, "risk", id, domain.AuditActionUpdate, at(3))
+	link.After = domain.JSONMap{"title": "Panne", domain.AuditFieldLinkedControl: "COBAC · 3.2"}
+	link.ChangedFields = domain.StringList{domain.AuditFieldLinkedControl}
+	unlink := auditEvent(w.tenantA, "risk", id, domain.AuditActionUpdate, at(2))
+	unlink.After = domain.JSONMap{"title": "Panne", domain.AuditFieldUnlinkedControl: "COBAC · 3.2"}
+	unlink.ChangedFields = domain.StringList{domain.AuditFieldUnlinkedControl}
+	old := auditEvent(w.tenantA, "risk", id, domain.AuditActionCreate, at(1))
+	old.Summary = "control-mappings risk " + id
+	w.audit.events = []domain.AuditEvent{link, unlink, old}
+
+	page, err := w.svc.TenantTimeline(context.Background(), w.admin(w.tenantA), "", TimelineFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct{ kind, object, related string }{
+		{KindLinkControl, "Panne", "COBAC · 3.2"},
+		{KindUnlinkControl, "Panne", "COBAC · 3.2"},
+		{KindLinkControl, "", ""},
+	}
+	if len(page.Events) != len(want) {
+		t.Fatalf("got %d events, want %d", len(page.Events), len(want))
+	}
+	for i, x := range want {
+		e := page.Events[i]
+		if e.Kind != x.kind || e.Object != x.object || e.Related != x.related {
+			t.Errorf("event %d = %q %q %q, want %+v", i, e.Kind, e.Object, e.Related, x)
+		}
+	}
+}

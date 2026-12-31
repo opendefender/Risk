@@ -349,6 +349,9 @@ type TimelineEvent struct {
 	// part of the product the event belongs to, and the object's name.
 	Domain string `json:"domain,omitempty"`
 	Object string `json:"object,omitempty"`
+	// Related names the other record of an entry about two: the control linked
+	// to the risk (#1976).
+	Related string `json:"related,omitempty"`
 }
 
 // TimelinePage is one cursor-paginated slice, newest first.
