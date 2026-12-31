@@ -133,6 +133,23 @@ func (uc *TransitionRiskStateUseCase) CheckStatusWrite(ctx context.Context, tena
 	return nil
 }
 
+// CheckResolved is the condition an automation rule meets before it marks a
+// risk mitigated: no mitigation left open. A confirmed remediation needs no
+// mitigation plan, so a risk without any passes.
+func (uc *TransitionRiskStateUseCase) CheckResolved(ctx context.Context, tenantID, riskID uuid.UUID) error {
+	if uc.mitigations == nil {
+		return errNoStatusGate
+	}
+	plans, err := uc.mitigations.SnapshotForRisk(ctx, tenantID, riskID)
+	if err != nil {
+		return err
+	}
+	if reason := unsettledReason(plans, true); reason != "" {
+		return domain.NewValidationError(reason)
+	}
+	return nil
+}
+
 // CheckBulkStatus is CheckStatusWrite over a selection. The refusal names the
 // first risk in the way. An id that does not resolve is left to the store,
 // which refuses the whole batch.

@@ -365,3 +365,15 @@ func TestAvailableTransitions_ListsConditions(t *testing.T) {
 	}
 	t.Fatal("no mitigated option")
 }
+
+// An automation rule marks a risk mitigated on a confirmed remediation, but not
+// over a mitigation that is still open.
+func TestCheckResolved(t *testing.T) {
+	f := newClosureFixture(domain.StateInTreatment)
+	ctx := context.Background()
+	require.ErrorIs(t, f.uc.CheckResolved(ctx, f.tenant, f.risk), domain.ErrValidation)
+	f.plans.plans = []MitigationSnapshot{donePlan()}
+	require.NoError(t, f.uc.CheckResolved(ctx, f.tenant, f.risk))
+	f.plans.plans = nil
+	require.NoError(t, f.uc.CheckResolved(ctx, f.tenant, f.risk))
+}

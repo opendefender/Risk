@@ -3783,7 +3783,8 @@ func main() {
 	// Multi-channel dispatcher (in-app + email + Slack + Teams) with owner/role
 	// recipient resolution, and the concrete risk/ticket/scan action adapters.
 	automationNotifier := autoinfra.NewNotifier(automationChannelRepo, notificationUseCase, emailTransport, userRepo, database.DB, zeroLogger)
-	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger, openSystemRiskUseCase)
+	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger, openSystemRiskUseCase).
+		WithResolveGate(transitionStateUseCase)
 	automationTicketer := autoinfra.NewTicketer(vulnIntegRepo, vulnIntegCipher)
 	automationScanAction := autoinfra.NewScanAction(scanConfigRepo, triggerScanUC, zeroLogger)
 

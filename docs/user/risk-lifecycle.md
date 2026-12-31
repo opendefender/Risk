@@ -131,7 +131,9 @@ Le motif, les deux personnes, les dates et le score à la clôture restent affic
 le risque clôturé et sont inscrits dans la piste d'audit.
 
 La même règle s'applique à `PATCH /risks/:id` et aux actions groupées : un statut
-« Traité » ou « Clôturé » y passe les mêmes contrôles.
+« Traité » ou « Clôturé » y passe les mêmes contrôles. `POST /bulk-operations` refuse ces
+statuts. Une règle d'automatisation ne marque pas « Traité » un risque dont une mitigation
+est encore ouverte.
 
 ### Une garde non vérifiable **bloque**
 
