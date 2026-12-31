@@ -1932,7 +1932,8 @@
   },
   "topology": {
     "title": "Topology",
-    "subtitle": "Dependencies between assets. Select a node to isolate its neighbourhood.",
+    "subtitle": "From workstations down to data. Select an asset to see what stops with it.",
+    "subtitleUniverse": "Your data sits at the centre. The further out an asset is, the closer it is to people.",
     "paths": "Paths from the internet",
     "export": "Export",
     "exportSvg": "Export as SVG",
@@ -1942,13 +1943,10 @@
     "search": "Search an asset…",
     "searchLabel": "Search and centre on an asset",
     "noMatch": "No asset matches.",
-    "graph": "Graph",
-    "list": "List",
+    "layers": "Layers",
+    "universe": "Universe",
     "viewLabel": "Presentation",
     "display": "Display",
-    "layout": "Layout",
-    "layoutZones": "Topology",
-    "layoutUniverse": "Universe",
     "color": "Colour",
     "colorCrit": "Criticality",
     "colorExposure": "Internet exposure",
@@ -1961,13 +1959,52 @@
     },
     "countFiltered": "{shown} / {total} assets",
     "truncated": "The graph is capped at {limit} nodes: the most critical and most connected assets are shown. Filter by zone to see the rest. Exposure paths cover the whole estate.",
-    "loadError": "The topology could not be loaded.",
     "empty": "No asset to map.",
     "emptyHint": "Add assets and their dependencies to see the topology.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fit": "Fit to screen",
-    "canvasLabel": "Graph of the dependencies between assets. The list gives the same information by keyboard.",
+    "canvasLabel": "Graph of dependencies between assets. The Layers view gives the same information by keyboard.",
+    "legendHit": "stops with it",
+    "legendNeeds": "what it needs",
+    "legendMoon": "one moon per linked risk, two at most",
+    "legendRoute": "chain or path shown",
+    "layer": {
+      "user": "Workstations",
+      "network": "Network",
+      "platform": "Servers and platform",
+      "application": "Applications",
+      "data": "Data and storage",
+      "misc": "Others"
+    },
+    "assetLabel": {
+      "one": "{name}, {type}, {crit} criticality, {count} link",
+      "other": "{name}, {type}, {crit} criticality, {count} links"
+    },
+    "showMore": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    },
+    "showLess": "Show less",
+    "impact": {
+      "exact": {
+        "0": "No other asset stops with it."
+      },
+      "one": "asset stops with it",
+      "other": "assets stop with it"
+    },
+    "impactUnknown": "No other loaded asset stops with it. The estate is too large to load in full.",
+    "atLeast": "at least {count}",
+    "firstTitle": "Protect these first",
+    "firstSub": "The assets whose stop touches the most others.",
+    "touchedAtLeast": {
+      "one": "at least {count} touched",
+      "other": "at least {count} touched"
+    },
+    "touched": {
+      "one": "{count} touched",
+      "other": "{count} touched"
+    },
     "legendCrit": {
       "critical": "Critical criticality",
       "high": "High criticality",
@@ -2037,19 +2074,10 @@
     "noDeps": "No dependency recorded.",
     "target": "Target…",
     "add": "Add",
-    "adding": "Working…",
     "remove": "Remove",
     "depAdded": "Dependency added.",
     "depAddFailed": "The dependency could not be added.",
     "depRemoveFailed": "The dependency could not be removed.",
-    "listCaption": "Assets and dependencies",
-    "colAsset": "Asset",
-    "colCrit": "Criticality",
-    "colExposed": "Exposed",
-    "colUp": "Depends on",
-    "colDown": "Feeds",
-    "yes": "Yes",
-    "no": "No",
     "pathsNoEdges": "No dependency is mapped yet: a path follows dependencies between assets. Add them from an asset.",
     "addDeps": "Add dependencies",
     "pathN": "Path {n}",

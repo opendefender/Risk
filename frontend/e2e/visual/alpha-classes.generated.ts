@@ -32,6 +32,7 @@ export const ALPHA_CLASSES = [
   'bg-surface-0/40',
   'bg-surface-1/10',
   'bg-surface-1/30',
+  'bg-surface-1/70',
   'bg-surface-3/10',
   'bg-surface-3/60',
   'border-border-strong/20',

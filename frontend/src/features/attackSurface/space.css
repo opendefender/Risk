@@ -1,0 +1,79 @@
+/* Copyright (c) 2026 OpenDefender Contributors
+   SPDX-License-Identifier: AGPL-3.0-only */
+
+/* The sky behind both topology views (#1946): night in the dark theme, day in
+   the light one. It carries its own values for the semantic tokens drawn on it.
+   `__tests__/space.test.ts` measures every text on every shade of both. */
+.space-sky {
+  --sky-1: #1d2352;
+  --sky-2: #131738;
+  --sky-3: #0b0d1e;
+  --surface-1: #12152f;
+  --surface-2: #1b1f42;
+  --surface-3: #282d5a;
+  --fg-primary: #f6f4ef;
+  --fg-secondary: #c9cbe2;
+  --fg-muted: #a3a7cb;
+  --border-subtle: #282d55;
+  --border-default: #4a5088;
+  --border-strong: #8c93cf;
+  --accent: #7f9bff;
+  --graph-edge: #747bb8;
+  --graph-edge-active: #7f9bff;
+  --graph-edge-needs: #6fd3c7;
+  --critical: #ff7463;
+  --high: #ffa03a;
+  --medium: #f2d74e;
+  --low: #62cb7d;
+  --risk-critical: var(--critical);
+  --risk-low: var(--low);
+  --warning-text: #ffc46b;
+  --dust: #c9cbe2;
+
+  /* A planet keeps its colour in both themes; its outline is the ring colour. */
+  --planet-critical: #ff7463;
+  --planet-high: #ffa03a;
+  --planet-medium: #f2d74e;
+  --planet-low: #62cb7d;
+  --planet-risk-critical: var(--planet-critical);
+  --planet-risk-low: var(--planet-low);
+  /* Drawn over that colour, to make a disc read as a sphere. */
+  --planet-shine: rgb(255 255 255 / 0.6);
+  --planet-clear: rgb(255 255 255 / 0);
+  --planet-shade: rgb(0 0 0 / 0.6);
+  --planet-icon: #14100f;
+
+  color: var(--fg-primary);
+  background: radial-gradient(
+    ellipse 75% 80% at 50% 46%,
+    var(--sky-1),
+    var(--sky-2) 45%,
+    var(--sky-3)
+  );
+}
+
+:root[data-theme='light'] .space-sky {
+  --sky-1: #fbfbff;
+  --sky-2: #eaedfb;
+  --sky-3: #d9dff5;
+  --surface-1: #f8f9ff;
+  --surface-2: #ffffff;
+  --surface-3: #e3e7f8;
+  --fg-primary: #111322;
+  --fg-secondary: #3f4360;
+  --fg-muted: #50557a;
+  --border-subtle: #cfd5ee;
+  --border-default: #8d94bd;
+  --border-strong: #5b628f;
+  --accent: #1b3ae0;
+  --graph-edge: #6a71a6;
+  --graph-edge-active: #1b3ae0;
+  --graph-edge-needs: #0b6b62;
+  --critical: #b31b12;
+  --high: #885000;
+  --medium: #6b5300;
+  --low: #166b32;
+  --warning-text: #7a4a00;
+  --dust: #6a71a6;
+  --planet-shade: rgb(0 0 0 / 0.32);
+}
