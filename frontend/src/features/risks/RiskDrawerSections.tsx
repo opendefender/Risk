@@ -967,7 +967,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
         <>
           <div className="grid grid-cols-3 gap-2 mb-3">
             {stat('SLE', fmtAmount(display?.sle, fin.sle.xaf))}
-            {stat(tr('Coût interruptions', 'Downtime cost'), fmtXAF(fin.downtime_cost.xaf))}
+            {stat(tr('Coût interruptions', 'Downtime cost'), fmtXAF(fin.downtime_cost.xaf || null))}
             {stat(
               tr('Pire cas (ALE)', 'Worst-case ALE'),
               fmtAmount(display?.ale_worst, fin.ale_worst.xaf),

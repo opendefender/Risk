@@ -178,7 +178,7 @@ function KpiTiles({ data }: { data: FinancialSummary | undefined }) {
     {
       key: 'plan',
       label: t('financial.kpi.plan'),
-      value: data ? m(data.total_remediation.xaf) : '',
+      value: !data ? '' : data.total_remediation.xaf > 0 ? m(data.total_remediation.xaf) : '—',
       sub: data ? t('financial.kpi.planSub', { currency: cur, count: data.treated_risks }) : '',
       color: 'var(--fg-primary)',
     },

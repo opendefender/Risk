@@ -137,7 +137,7 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
         {buckets.map((b) => (
           <span
             key={b.key}
-            title={`${t(`dashboard.band.${b.key}`)} : ${millions(b.value, locale)} M`}
+            title={`${t(`dashboard.band.${b.key}`)} : ${b.value > 0 ? `${millions(b.value, locale)} M` : '—'}`}
             style={{ flex: Math.max(b.value, 1), background: b.color }}
           />
         ))}
@@ -148,7 +148,10 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
             <span className="w-2 h-2 rounded-[2px]" style={{ background: b.color }} />
             {t(`dashboard.band.${b.key}`)}
             <span className="mono text-ink ml-auto">
-              {t('dashboard.exposure.millions', { value: millions(b.value, locale) })}
+              {/* A band nobody has quantified has no amount, not an amount of zero. */}
+              {b.value > 0
+                ? t('dashboard.exposure.millions', { value: millions(b.value, locale) })
+                : '—'}
             </span>
           </span>
         ))}
