@@ -1,6 +1,8 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { auditSentence } from '../auditLabels';
 
@@ -45,5 +47,111 @@ describe('auditSentence', () => {
     expect(auditSentence({ summary: '', action: 'delete', entityType: 'asset' }, 'fr')).toBe(
       'Suppression · Actif',
     );
+  });
+
+  it('keeps the event when the first word is not the action', () => {
+    const risk = (summary: string) => ({ summary, action: 'update', entityType: 'risk' });
+    expect(auditSentence(risk('residual risk accepted: DB'), 'fr')).toBe(
+      'Risque résiduel accepté : DB',
+    );
+    expect(auditSentence(risk('residual risk accepted: DB'), 'en')).toBe(
+      'residual risk accepted: DB',
+    );
+    expect(auditSentence(risk('residual risk acceptance renewed: DB'), 'fr')).toBe(
+      'Acceptation du risque résiduel renouvelée : DB',
+    );
+    expect(
+      auditSentence(risk('residual risk acceptance expired: risk re-opened (x)'), 'fr'),
+    ).toMatch(/^Acceptation du risque résiduel expirée/);
+    expect(
+      auditSentence(
+        {
+          summary: `registration-token scanner_config ${ID}`,
+          action: 'create',
+          entityType: 'scanner_config',
+        },
+        'en',
+      ),
+    ).toBe('registration token · Scan configuration');
+  });
+
+  it('translates the membership and bulk sentences', () => {
+    const fr = (summary: string) => auditSentence({ summary, action: 'update' }, 'fr');
+    expect(fr("Changed Jane's role from user to admin")).toBe(
+      'Rôle de Jane : membre → administrateur',
+    );
+    expect(fr('Membership of Jane moved from active to deactivated')).toBe(
+      'Accès de Jane : actif → désactivé',
+    );
+    expect(fr('bulk status change to "in_progress" on risk — revue annuelle')).toBe(
+      'Modification groupée : statut « en cours » (Risque) (revue annuelle)',
+    );
+  });
+});
+
+/** Every sentence the server can put in the trail, read from its sources. */
+function serverSentences(): string[] {
+  const root = join(process.cwd(), '../backend/internal');
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      // integration_handler.go records in the administrators' own journal.
+      else if (/(?<!_test)\.go$/.test(name) && name !== 'integration_handler.go') files.push(path);
+    }
+  };
+  for (const dir of ['application', 'domain', 'handler']) walk(join(root, dir));
+
+  const text = '(?:fmt\\.Sprintf\\()?"((?:[^"\\\\\\n]|\\\\.)+)"(?!\\s*\\+)';
+  const inTrail = [
+    // Summary: "…", summary = "…" and the closures of the lifecycle changes
+    new RegExp(`\\b[sS]ummary(?::| :?=)\\s+${text}`, 'g'),
+    // record(ctx, …, domain.AuditActionX, "entity", id, "…")
+    new RegExp(`\\brecord\\([^\\n]*,\\s*${text}`, 'g'),
+    // auditEvent(c, domain.AuditActionX, "…")
+    new RegExp(`auditEvent(?:Of)?\\([^"\\n]*,\\s*${text}`, 'g'),
+    // the bulk engine names its changes with a "bulk …" sentence
+    /"(bulk (?:status|assignment|add|remove|delete|owner)(?:[^"\\\n]|\\.)*)"/g,
+    /"(organization\.[a-z_]+|user\.[a-z_]+)"/g,
+  ];
+  const found = new Set<string>();
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    if (!/domain\.Audit|\bAuditEvent\b|package (?:profile|membership)/.test(source)) continue;
+    for (const pattern of inTrail) {
+      for (const m of source.matchAll(pattern)) found.add(m[1]);
+    }
+  }
+  return [...found];
+}
+
+describe('sentences written by the server', () => {
+  const sentences = serverSentences()
+    // A layout made only of other parts ("%s: %s") has no words of its own.
+    .filter((s) => /[a-z]{3}/.test(s.replace(/%./g, '')))
+    // An entity type, passed before the sentence.
+    .filter((s) => /[ .]/.test(s))
+    .map((s) =>
+      s
+        .replace(/%q/g, '"Bail"')
+        .replace(/%v/g, '[a b]')
+        .replace(/%d/g, '3')
+        .replace(/%s/g, 'admin')
+        .replace(/\\"/g, '"'),
+    );
+
+  it('finds them', () => {
+    expect(sentences.length).toBeGreaterThan(40);
+    expect(sentences).toEqual(
+      expect.arrayContaining(['control created', 'Invited admin as admin', 'user.avatar_updated']),
+    );
+  });
+
+  it('has a French text for each of them', () => {
+    const missing = sentences.filter(
+      (summary) => auditSentence({ summary, action: 'none' }, 'fr') === summary,
+    );
+    expect(missing).toEqual([]);
   });
 });

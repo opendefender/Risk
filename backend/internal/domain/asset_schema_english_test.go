@@ -63,3 +63,13 @@ func TestAttribute_OwnWordingIsLeftAlone(t *testing.T) {
 	assert.NotContains(t, got, "group_en")
 	assert.NotContains(t, got, "help_en")
 }
+
+// An attribute the organisation created keeps its English even when it reads
+// like one of ours.
+func TestAttribute_OwnAttributeKeepsItsEnglish(t *testing.T) {
+	shipped := DefaultAttributes(AssetCategories[0])[0]
+	got := servedAttribute(t, AttributeDef{
+		Key: "own_attribute", Label: "Nom interne", LabelEN: shipped.LabelEN, Type: AttrString,
+	})
+	assert.Equal(t, shipped.LabelEN, got["label_en"])
+}

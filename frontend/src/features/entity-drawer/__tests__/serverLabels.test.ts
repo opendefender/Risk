@@ -59,4 +59,21 @@ describe('record panel labels', () => {
     expect(serverLabel('High', 'fr', true)).toBe('Élevée');
     expect(serverLabel('Open', 'fr', true)).toBe('Ouverte');
   });
+
+  it('has a French text for the codes the server turns into labels', () => {
+    const domain = (file: string) =>
+      readFileSync(join(process.cwd(), '../backend/internal/domain', file), 'utf8');
+    const codes = (source: string, type: string) =>
+      [...source.matchAll(new RegExp(`\\b${type}\\s*=\\s*"([^"]+)"`, 'g'))].map((m) => m[1]);
+    // The shape chips.go gives a code: spaces, and a capital first.
+    const title = (code: string) => {
+      const spaced = code.replace(/_/g, ' ');
+      return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+    };
+    const states = codes(domain('risk_state.go'), 'RiskState');
+    const types = codes(domain('scanner.go'), 'AssetType');
+    expect(states.length).toBeGreaterThan(5);
+    expect(types.length).toBeGreaterThan(8);
+    expect([...states, ...types].map(title).filter((text) => !(text in FRENCH))).toEqual([]);
+  });
 });

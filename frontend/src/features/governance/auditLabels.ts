@@ -7,6 +7,7 @@
 // change, so the words are chosen here, when the row is shown.
 
 import type { LocaleCode } from '../../i18n/locales';
+import { serverLabel } from '../entity-drawer/serverLabels';
 
 type Pair = [string, string];
 
@@ -41,6 +42,10 @@ const ENTITY_LABEL: Record<string, Pair> = {
   compliance_control: ['Contrôle', 'Control'],
   compliance_framework: ['Référentiel', 'Framework'],
   control: ['Contrôle', 'Control'],
+  control_exception: ['Exception à un contrôle', 'Control exception'],
+  control_implementation: ["Mise en œuvre d'un contrôle", 'Control implementation'],
+  control_test: ['Test de contrôle', 'Control test'],
+  control_test_result: ['Résultat de test', 'Control test result'],
   delegation: ['Délégation', 'Delegation'],
   evidence: ['Preuve', 'Evidence'],
   incident: ['Incident', 'Incident'],
@@ -49,6 +54,7 @@ const ENTITY_LABEL: Record<string, Pair> = {
   mfa_policy: ['Règle de double authentification', 'Two-factor policy'],
   mitigation: ['Mitigation', 'Mitigation'],
   notice_email_policy: ["E-mails d'information", 'Notice emails'],
+  organization: ['Organisation', 'Organisation'],
   organization_member: ['Membre', 'Member'],
   password_reset_token: ['Réinitialisation du mot de passe', 'Password reset'],
   pat: ['Jeton API', 'API token'],
@@ -65,6 +71,8 @@ const ENTITY_LABEL: Record<string, Pair> = {
   subscription: ['Abonnement', 'Subscription'],
   user: ['Utilisateur', 'User'],
   vendor: ['Fournisseur', 'Vendor'],
+  vendor_assessment: ['Évaluation de fournisseur', 'Vendor assessment'],
+  vendor_questionnaire_template: ['Modèle de questionnaire', 'Questionnaire template'],
   vulnerability: ['Vulnérabilité', 'Vulnerability'],
 };
 
@@ -104,8 +112,184 @@ const STATUS: Record<string, string> = {
   expired: 'expirée',
 };
 
+const ROLE: Record<string, string> = {
+  root: 'propriétaire',
+  admin: 'administrateur',
+  user: 'membre',
+};
+const role = (raw: string) => ROLE[raw] ?? raw;
+const MEMBERSHIP: Record<string, string> = {
+  invited: 'invité',
+  active: 'actif',
+  deactivated: 'désactivé',
+  revoked: 'révoqué',
+};
+const membership = (raw: string) => MEMBERSHIP[raw] ?? raw;
+const DELIVERY: Record<string, string> = {
+  sent: 'envoyée',
+  mail_failed: "échec de l'envoi",
+  mail_unavailable: 'e-mail non configuré',
+  skipped_no_entitlement: "non envoyée, l'offre ne le permet pas",
+  raced: 'déjà envoyée',
+  error: 'erreur',
+};
+
+/** "in_progress" as the panel writes it, inside a sentence. */
+function word(raw: string): string {
+  const spaced = raw.toLowerCase().replace(/_/g, ' ');
+  const label = spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  return serverLabel(label, 'fr').toLowerCase();
+}
+const on = (type?: string) => (type ? ` (${auditEntityLabel(type, 'fr')})` : '');
+
+/** Codes the server records in place of a sentence. */
+const CODE: Record<string, Pair> = {
+  'organization.updated': ['Organisation : informations modifiées', 'Organisation details updated'],
+  'organization.logo_uploaded': ['Organisation : logo ajouté', 'Organisation logo added'],
+  'organization.logo_replaced': ['Organisation : logo remplacé', 'Organisation logo replaced'],
+  'organization.logo_removed': ['Organisation : logo retiré', 'Organisation logo removed'],
+  'user.profile_updated': ['Profil modifié', 'Profile updated'],
+  'user.avatar_updated': ['Photo de profil modifiée', 'Profile picture updated'],
+  'user.avatar_removed': ['Photo de profil retirée', 'Profile picture removed'],
+  'evidence.custody: ingested': ['Preuve : fichier reçu', 'Evidence file received'],
+  'evidence.custody: re_collected': ['Preuve : nouvelle collecte', 'Evidence collected again'],
+  'evidence.custody: transferred': ['Preuve : fichier transféré', 'Evidence file transferred'],
+  'evidence.custody: accessed': ['Preuve : fichier consulté', 'Evidence file accessed'],
+  'evidence.custody: integrity_alert': ["Preuve : alerte d'intégrité", 'Evidence integrity alert'],
+  'control created': ['Contrôle créé', 'Control created'],
+  'control updated': ['Contrôle modifié', 'Control updated'],
+  'control deleted': ['Contrôle supprimé', 'Control deleted'],
+  'control linked to a requirement': [
+    'Contrôle rattaché à une exigence',
+    'Control linked to a requirement',
+  ],
+  'control unlinked from a requirement': [
+    "Contrôle détaché d'une exigence",
+    'Control unlinked from a requirement',
+  ],
+  'control implementation created': [
+    "Mise en œuvre d'un contrôle créée",
+    'Control implementation created',
+  ],
+  'control implementation updated': [
+    "Mise en œuvre d'un contrôle modifiée",
+    'Control implementation updated',
+  ],
+  'control implementation deleted': [
+    "Mise en œuvre d'un contrôle supprimée",
+    'Control implementation deleted',
+  ],
+  'control test created': ['Test de contrôle créé', 'Control test created'],
+  'control test updated': ['Test de contrôle modifié', 'Control test updated'],
+  'control test deleted': ['Test de contrôle supprimé', 'Control test deleted'],
+  'control test deleted with its implementation': [
+    'Test de contrôle supprimé avec la mise en œuvre',
+    'Control test deleted with its implementation',
+  ],
+  'control test result recorded': [
+    'Résultat de test de contrôle enregistré',
+    'Control test result recorded',
+  ],
+  'evidence attached to a control test result': [
+    'Preuve jointe à un résultat de test',
+    'Evidence attached to a control test result',
+  ],
+  'control exception created': ['Exception à un contrôle créée', 'Control exception created'],
+  'control exception revoked': ['Exception à un contrôle révoquée', 'Control exception revoked'],
+  'Revoked the questionnaire link': [
+    'Lien du questionnaire révoqué',
+    'Revoked the questionnaire link',
+  ],
+  'The vendor contact submitted the questionnaire': [
+    'Questionnaire envoyé par le contact du fournisseur',
+    'The vendor contact submitted the questionnaire',
+  ],
+};
+
 /** Sentences the server writes, with their French. */
 const FRENCH: [RegExp, (...groups: string[]) => string][] = [
+  [
+    /^Changed (.*)'s role from (\w+) to (\w+)$/,
+    (who, from, to) => `Rôle de ${who} : ${role(from)} → ${role(to)}`,
+  ],
+  [
+    /^Membership of (.*) moved from (\w+) to (\w+)$/,
+    (who, from, to) => `Accès de ${who} : ${membership(from)} → ${membership(to)}`,
+  ],
+  [/^Invited (\S+) as (\w+)$/, (who, as) => `Invitation envoyée à ${who} (${role(as)})`],
+  [
+    /^Re-sent the invitation to (\S+) \(send (\d+)\)$/,
+    (who, n) => `Invitation renvoyée à ${who} (envoi n° ${n})`,
+  ],
+  [/^Revoked the invitation to (\S+)$/, (who) => `Invitation de ${who} révoquée`],
+  [
+    /^(\S+) accepted the invitation and joined as (\w+)$/,
+    (who, as) => `${who} a accepté l'invitation (${role(as)})`,
+  ],
+  [
+    /^(\S+) accepted the invitation with (\S+) and joined as (\w+)$/,
+    (who, provider, as) => `${who} a accepté l'invitation avec ${provider} (${role(as)})`,
+  ],
+  [
+    /^(\S+) rejoined via invitation \(was (\w+)\)$/,
+    (who, was) =>
+      `${who} est de retour après une invitation (accès précédent : ${membership(was)})`,
+  ],
+  [
+    /^(\S+) joined as (\w+) at first sign-in with (\S+) \(allowed domain\)$/,
+    (who, as, provider) =>
+      `${who} a rejoint l'organisation (${role(as)}) à la première connexion avec ${provider}, domaine autorisé`,
+  ],
+  [
+    /^bulk status change to "([^"]*)"(?: on (\w+))?$/,
+    (status, type) => `Modification groupée : statut « ${word(status)} »${on(type)}`,
+  ],
+  [
+    /^bulk add tags \[(.*)\](?: on (\w+))?$/,
+    (tags, type) => `Modification groupée : étiquettes ajoutées, ${tags}${on(type)}`,
+  ],
+  [
+    /^bulk remove tags \[(.*)\](?: on (\w+))?$/,
+    (tags, type) => `Modification groupée : étiquettes retirées, ${tags}${on(type)}`,
+  ],
+  [
+    /^bulk (?:assignment|owner change) to (\S+)(?: on (\w+))?$/,
+    (who, type) => `Modification groupée : responsable ${who}${on(type)}`,
+  ],
+  [/^bulk set_owner on (\w+)$/, (type) => `Modification groupée : responsable retiré${on(type)}`],
+  [/^bulk delete(?: on (\w+))?$/, (type) => `Suppression groupée${on(type)}`],
+  [/^bulk \w+(?: on (\w+))?$/, (type) => `Modification groupée${on(type)}`],
+  [
+    /^plan changed by the operator: (.*) -> (.*)$/,
+    (from, to) => `Offre changée par l'exploitant : ${from} → ${to}`,
+  ],
+  [
+    /^Created questionnaire "(.*)" \((\d+) questions\)$/,
+    (name, n) => `Questionnaire « ${name} » créé (${n} ${n === '1' ? 'question' : 'questions'})`,
+  ],
+  [
+    /^Updated questionnaire "(.*)" to version (\d+)$/,
+    (name, n) => `Questionnaire « ${name} » modifié, version ${n}`,
+  ],
+  [/^Archived questionnaire "(.*)"$/, (name) => `Questionnaire « ${name} » archivé`],
+  [
+    /^Sent questionnaire "(.*)" to (.*) \((\S+)\)$/,
+    (name, vendor, who) => `Questionnaire « ${name} » envoyé à ${vendor} (${who})`,
+  ],
+  [
+    /^Resent the questionnaire link to (\S+); the previous link no longer works$/,
+    (who) => `Lien du questionnaire renvoyé à ${who} ; le lien précédent ne fonctionne plus`,
+  ],
+  [
+    /^Reminder J-(-?\d+) for the questionnaire sent to (\S+): (\w+)$/,
+    (days, who, status) =>
+      `Relance J-${days} pour le questionnaire envoyé à ${who} : ${DELIVERY[status] ?? status}`,
+  ],
+  [
+    /^The vendor contact saved (\d+) answer\(s\)$/,
+    (n) =>
+      `${n} ${n === '1' ? 'réponse enregistrée' : 'réponses enregistrées'} par le contact du fournisseur`,
+  ],
   [
     /^submitted (\w+) for approval: (.*)$/,
     (type, name) => `Soumis pour approbation (${auditEntityLabel(type, 'fr')}) : ${name}`,
@@ -126,7 +310,11 @@ const FRENCH: [RegExp, (...groups: string[]) => string][] = [
     /^exported the audit trail \((\d+) entries.*\)$/,
     (n) => `Piste d'audit exportée (${n} entrées)`,
   ],
-  [/^audit retention set to (.*)$/, (v) => `Durée de conservation de l'audit : ${v}`],
+  [
+    /^audit retention set to (.*)$/,
+    (v) =>
+      `Durée de conservation de l'audit : ${v === 'keep forever' ? 'sans limite' : v.replace(/ days$/, ' jours')}`,
+  ],
   [
     /^residual risk acceptance renewed: (.*)$/,
     (name) => `Acceptation du risque résiduel renouvelée : ${name}`,
@@ -189,27 +377,39 @@ export function auditSentence(row: AuditSentenceInput, locale: LocaleCode): stri
   const text = affected ? summary.slice(0, affected.index) : summary;
   const suffix = affected ? ` (${affected[1]} ${locale === 'fr' ? 'éléments' : 'records'})` : '';
 
-  // "create organization_member 6f1c…": two codes and maybe a name.
+  // "create organization_member 6f1c…": the action, the record type, maybe a name.
   const raw = RAW.exec(text);
   const type = raw && (raw[2] === row.entityType || raw[2] in ENTITY_LABEL) ? raw[2] : null;
-  if (!text || (raw && type && (raw[1].toLowerCase() === row.action || row.entityType === type))) {
-    const name = raw?.[3]?.trim();
+  const name = raw?.[3]?.trim();
+  if (!text || (raw && type && raw[1].toLowerCase() === row.action)) {
     const entity = type ?? row.entityType;
-    return (
-      [auditActionLabel(row.action, locale), entity && auditEntityLabel(entity, locale)]
-        .filter(Boolean)
-        .join(' · ') +
-      (name && !IDENTIFIER.test(name)
-        ? ` : ${name}`.replace(' :', locale === 'fr' ? ' :' : ':')
-        : '') +
-      suffix
-    );
+    const label = [auditActionLabel(row.action, locale), entity && auditEntityLabel(entity, locale)]
+      .filter(Boolean)
+      .join(' · ');
+    const colon = locale === 'fr' ? ' :' : ':';
+    return (name && !IDENTIFIER.test(name) ? `${label}${colon} ${name}` : label) + suffix;
   }
+  // "registration-token scanner_config 6f1c…": the route says more than the
+  // action, which is only "create" here, so its word is kept.
+  if (raw && type && type === row.entityType && (!name || IDENTIFIER.test(name))) {
+    return `${raw[1].replace(/[-_]/g, ' ')} · ${auditEntityLabel(type, locale)}${suffix}`;
+  }
+  const code = CODE[text];
+  if (code) return pick(code, locale) + suffix;
   if (locale === 'fr') {
+    // A bulk change may carry the reason the person typed after the dash.
+    const reason = /^(bulk .*?) — ([\s\S]*)$/.exec(text);
+    if (reason) {
+      return `${auditSentence({ ...row, summary: reason[1] }, locale)} (${reason[2]})${suffix}`;
+    }
     for (const [pattern, write] of FRENCH) {
       const m = pattern.exec(text);
       if (m) return write(...m.slice(1)) + suffix;
     }
   }
-  return text + suffix;
+  return (
+    text
+      .replace(/^Reminder J-(\d+) for/, 'Reminder ($1 days left) for')
+      .replace('answer(s)', 'answers') + suffix
+  );
 }

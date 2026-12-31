@@ -154,26 +154,27 @@ var helpEN = map[string]string{
 	"Article 28 RGPD.":         "GDPR Article 28.",
 }
 
-// shippedLabels gives, for each English label the shipped schemas carry, the
-// French labels it translates.
-var shippedLabels = sync.OnceValue(func() map[string]map[string]bool {
-	out := map[string]map[string]bool{}
+// shippedLabels gives, for each key of the shipped schemas, the French label of
+// each English one.
+var shippedLabels = sync.OnceValue(func() map[string]map[string]string {
+	out := map[string]map[string]string{}
 	for _, cat := range AssetCategories {
 		for _, d := range DefaultAttributes(cat) {
-			if out[d.LabelEN] == nil {
-				out[d.LabelEN] = map[string]bool{}
+			if out[d.Key] == nil {
+				out[d.Key] = map[string]string{}
 			}
-			out[d.LabelEN][d.Label] = true
+			out[d.Key][d.LabelEN] = d.Label
 		}
 	}
 	return out
 })
 
 // servedLabelEN is the English label to serve. Renaming a shipped attribute
-// changes its label and leaves the English one behind: serving that one would
-// hide the organisation's own name from English readers.
+// changes its label and leaves our English one behind: serving that one would
+// hide the organisation's own name from English readers. An attribute the
+// organisation created has another key and keeps both of its labels.
 func servedLabelEN(d AttributeDef) string {
-	if french, shipped := shippedLabels()[d.LabelEN]; shipped && !french[d.Label] {
+	if french, shipped := shippedLabels()[d.Key][d.LabelEN]; shipped && french != d.Label {
 		return ""
 	}
 	return d.LabelEN

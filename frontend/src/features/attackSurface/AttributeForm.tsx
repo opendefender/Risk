@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { useI18n } from '../../hooks/useI18n';
 import type { AttributeBag, AttributeDef, AttributeValue } from './schemaTypes';
-import { attributeLabel, isListType } from './schemaTypes';
+import { attributeLabel, enumOptionLabel, isListType } from './schemaTypes';
 
 /**
  * AttributeForm GENERATES the asset form from a schema. It renders exactly the
@@ -29,16 +29,6 @@ interface AttributeFormProps {
   disabled?: boolean;
   /** Field-level errors keyed by attribute key, if the caller can map them. */
   errors?: Record<string, string>;
-}
-
-/**
- * The text shown for an enum value. The stored value is an unaccented machine
- * key ("developpement"); the server ships its display labels in `enum_labels`.
- * A value without a label (a tenant-defined one) falls back to the key.
- */
-function enumOptionLabel(def: AttributeDef, value: string, lang: string): string {
-  const l = def.enum_labels?.[value];
-  return (lang === 'fr' ? l?.fr : l?.en) || value;
 }
 
 /**

@@ -63,7 +63,7 @@ import type {
   ApprovalWorkflow,
   WorkflowStep,
 } from './governanceService';
-import { useI18n } from '../../hooks/useI18n';
+import { useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { usePermissions } from '../../hooks/usePermissions';
 import { UserPicker } from '../../shared/UserPicker';
 import { permissionLabel } from '../rbac/access';
@@ -122,12 +122,6 @@ const STATUS_COLOR: Record<string, string> = {
   revoked: 'var(--danger)',
   expired: 'var(--fg-secondary)',
 };
-
-function fmt(ts?: string | null): string {
-  if (!ts) return '—';
-  const d = new Date(ts);
-  return isNaN(d.getTime()) ? '—' : d.toLocaleString();
-}
 
 export function GovernancePage() {
   const lang = useUIStore((s) => s.lang);
@@ -217,6 +211,7 @@ export function GovernancePage() {
 // a drawer: <DataTable> owns the row, the drawer owns the detail. Server-side
 // paging (limit/offset), facets and search all round-trip to the API.
 function AuditView({ isAdmin }: { isAdmin: boolean }) {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const [detail, setDetail] = useState<AuditEvent | null>(null);
@@ -370,7 +365,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         exportValue: (e) => e.created_at,
         render: (e) => (
           <span className="text-[12px] mono" style={{ color: 'var(--fg-secondary)' }}>
-            {fmt(e.created_at)}
+            {when.dateTime(e.created_at)}
           </span>
         ),
       },
@@ -440,6 +435,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
 
 // Before → After, field by field.
 function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void }) {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const changed = e.changed_fields ?? [];
@@ -450,7 +446,7 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
       onClose={onClose}
       size="lg"
       title={eventTitle(e, lang)}
-      subtitle={`${auditEntityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
+      subtitle={`${auditEntityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${when.dateTime(e.created_at)}`}
       closeLabel={tr('Fermer', 'Close')}
     >
       {e.ip_address && (
@@ -578,6 +574,7 @@ function ApprovalsView() {
 }
 
 function ApprovalCard({ req }: { req: ApprovalRequest }) {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { decideApproval, cancelApproval } = useGovernanceMutations();
@@ -860,7 +857,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                 ]}
                 size={18}
               />{' '}
-              · {fmt(d.decided_at)}
+              · {when.dateTime(d.decided_at)}
               {d.comment ? ` · “${d.comment}”` : ''}
             </div>
           ))}
@@ -960,6 +957,7 @@ export function SubmitModal({ onClose }: { onClose: () => void }) {
 // Delegations
 // ---------------------------------------------------------------------------
 function DelegationsView() {
+  const when = usePreferredDate();
   const { t, locale } = useI18n();
   const { data: catalog } = useRbacCatalog();
   /** What was lent, in the catalogue's words; a long list is counted. */
@@ -1064,7 +1062,8 @@ function DelegationsView() {
                   </span>
                 </div>
                 <div className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-                  {delegatedRights(d.permissions)} · {fmt(d.starts_at)} → {fmt(d.ends_at)}
+                  {delegatedRights(d.permissions)} · {when.dateTime(d.starts_at)} →{' '}
+                  {when.dateTime(d.ends_at)}
                   {d.reason ? ` · ${d.reason}` : ''}
                 </div>
               </div>

@@ -7,6 +7,9 @@
 import { useI18n, usePreferredDate } from '../../../hooks/useI18n';
 import { formatCurrency, formatNumber, formatPercent } from '../../../i18n/format';
 import type { LocaleCode } from '../../../i18n/locales';
+import { useAssetSchemas } from '../../attackSurface/useAssetSchemas';
+import type { AssetCategory } from '../../attackSurface/schemaTypes';
+import { presentField } from '../presentField';
 import { levelIsFeminine, serverLabel, statusIsFeminine } from '../serverLabels';
 import type { ReactNode } from 'react';
 import { People } from '../../../shared/people/People';
@@ -137,7 +140,7 @@ function FieldValue({ field }: { field: EntityField }): ReactNode {
     case 'badge':
       return (
         <Badge intent={intentOf(field.tone)} size="sm">
-          {serverLabel(field.value, locale, field.key === 'review')}
+          {field.value}
         </Badge>
       );
     case 'link':
@@ -173,25 +176,30 @@ function FieldValue({ field }: { field: EntityField }): ReactNode {
       return (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg-primary">{field.value}</p>
       );
-    case 'boolean':
-      return <span className="text-sm text-fg-primary">{serverLabel(field.value, locale)}</span>;
     default:
-      return (
-        <span className="text-sm text-fg-primary">
-          {/* A type is one of ours or the scanner's own word; free text stays. */}
-          {field.key === 'type' ? serverLabel(field.value, locale) : field.value}
-        </span>
-      );
+      return <span className="text-sm text-fg-primary">{field.value}</span>;
   }
+}
+
+/** The schema behind the typed attributes, asked for only when there are some. */
+function useAttributeDefs(summary: EntitySummary) {
+  const wanted = summary.fields.some((f) => f.key.startsWith('attr:'));
+  const { defsFor } = useAssetSchemas(wanted);
+  const category = summary.fields.find((f) => f.key === 'category')?.value;
+  return wanted ? defsFor(category as AssetCategory | undefined) : [];
 }
 
 export function SummarySection({ summary }: { summary: EntitySummary }) {
   const { t, locale } = useI18n();
   const when = usePreferredDate();
+  const attributes = useAttributeDefs(summary);
   // Long-form fields get their own full-width row; short ones pair up. A
   // description squeezed into half a drawer is unreadable.
-  const wide = summary.fields.filter((f) => f.kind === 'multiline' || f.kind === 'tags');
-  const compact = summary.fields.filter((f) => f.kind !== 'multiline' && f.kind !== 'tags');
+  const fields = summary.fields.map((f) =>
+    presentField(f, { type: summary.type, locale, t, attributes }),
+  );
+  const wide = fields.filter((f) => f.kind === 'multiline' || f.kind === 'tags');
+  const compact = fields.filter((f) => f.kind !== 'multiline' && f.kind !== 'tags');
 
   return (
     <div className="flex flex-col gap-4">
@@ -213,7 +221,7 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
         <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
           {compact.map((f) => (
             <div key={f.key} className="min-w-0">
-              <dt className="text-2xs text-fg-muted">{serverLabel(f.label, locale)}</dt>
+              <dt className="text-2xs text-fg-muted">{f.label}</dt>
               <dd className="mt-0.5 wrap-break-word">
                 <FieldValue field={f} />
               </dd>
@@ -224,7 +232,7 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
 
       {wide.map((f) => (
         <div key={f.key} className="min-w-0">
-          <div className="text-2xs text-fg-muted">{serverLabel(f.label, locale)}</div>
+          <div className="text-2xs text-fg-muted">{f.label}</div>
           <div className="mt-1">
             <FieldValue field={f} />
           </div>
