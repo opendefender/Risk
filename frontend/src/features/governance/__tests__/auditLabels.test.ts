@@ -72,7 +72,13 @@ describe('auditSentence', () => {
         },
         'en',
       ),
-    ).toBe('registration token · Scan configuration');
+    ).toBe('Registration token issued · Scan configuration');
+    const verb = (summary: string) =>
+      auditSentence({ summary, action: 'update', entityType: 'risk' }, 'fr');
+    expect(verb(`restore risk ${ID}`)).toBe('Restauration · Risque');
+    expect(verb(`severity-downgrade risk ${ID}`)).toBe(
+      'Modification · Risque (severity downgrade)',
+    );
   });
 
   it('translates the membership and bulk sentences', () => {
@@ -101,7 +107,7 @@ function serverSentences(): string[] {
       else if (/(?<!_test)\.go$/.test(name) && name !== 'integration_handler.go') files.push(path);
     }
   };
-  for (const dir of ['application', 'domain', 'handler']) walk(join(root, dir));
+  for (const dir of ['application', 'domain', 'handler', 'infrastructure']) walk(join(root, dir));
 
   const text = '(?:fmt\\.Sprintf\\()?"((?:[^"\\\\\\n]|\\\\.)+)"(?!\\s*\\+)';
   const inTrail = [

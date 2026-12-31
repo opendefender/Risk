@@ -1,12 +1,14 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '../../../locales/en.json';
 import fr from '../../../locales/fr.json';
 import { translate } from '../../../i18n/translate';
 import type { AttributeDef } from '../../attackSurface/schemaTypes';
-import { presentField, type FieldContext } from '../presentField';
+import { CODED, presentField, type FieldContext } from '../presentField';
 import type { EntityField, EntityType } from '../types';
 
 const ATTRIBUTES = [
@@ -80,5 +82,30 @@ describe('presentField', () => {
       'Élevée',
     );
     expect(show({ key: 'incident_type', label: 'Type', value: 'Other' }, 'fr')[1]).toBe('Autre');
+  });
+
+  it('reads the evidence type and the scanner names', () => {
+    const type = { key: 'evidence_type', label: 'Artifact type', value: 'Log' };
+    expect(show(type, 'fr', 'evidence')[1]).toBe('Journal');
+    const source = { key: 'source', label: 'Source' };
+    expect(show({ ...source, value: 'Ms defender' }, 'fr', 'vulnerability')[1]).toBe(
+      'Microsoft Defender',
+    );
+    expect(show({ ...source, value: 'DEMO' }, 'fr')[1]).toBe('Données de démonstration');
+  });
+
+  // A badge holds a word of ours unless it is listed here. A new one that is
+  // neither would reach a French reader in English.
+  it('knows every badge the server sends', () => {
+    const own = ['category', 'framework', 'tier'];
+    const dir = join(process.cwd(), '../backend/internal/application/entity');
+    const keys = readdirSync(dir)
+      .filter((name) => name.startsWith('resolver_') && !name.endsWith('_test.go'))
+      .flatMap((name) => [
+        ...readFileSync(join(dir, name), 'utf8').matchAll(/field\("(\w+)",.*FieldBadge\)/g),
+      ])
+      .map((m) => m[1]);
+    expect(keys).toContain('evidence_type');
+    expect(keys.filter((key) => !CODED.has(key) && !own.includes(key))).toEqual([]);
   });
 });

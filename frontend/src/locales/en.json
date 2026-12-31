@@ -3761,7 +3761,8 @@
       "risk_history": "Score engine",
       "incident_timeline": "Incident log",
       "asset_snapshot": "Asset history"
-    }
+    },
+    "demoData": "Demo data"
   },
   "smartScore": {
     "none": "Priority {score}/100. No aggravating factor.",

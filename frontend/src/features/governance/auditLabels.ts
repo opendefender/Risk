@@ -28,6 +28,37 @@ const ACTION_LABEL: Record<string, Pair> = {
   integrity_alert: ["Alerte d'intégrité", 'Integrity alert'],
 };
 
+/** What a route did when the recorded action is only "create" or "update". */
+const ROUTE_VERB: Record<string, Pair> = {
+  analyze: ['Analyse', 'Analysed'],
+  apply: ['Application', 'Applied'],
+  archive: ['Archivage', 'Archived'],
+  cancel: ['Annulation', 'Cancelled'],
+  complete: ['Clôture', 'Completed'],
+  decide: ['Décision', 'Decided'],
+  enable: ['Activation', 'Enabled'],
+  ignore: ["Mise à l'écart", 'Ignored'],
+  import: ['Import', 'Imported'],
+  'import-catalog': ['Import du catalogue', 'Catalogue imported'],
+  pull: ['Récupération', 'Pulled'],
+  'registration-token': ["Jeton d'enregistrement émis", 'Registration token issued'],
+  replay: ['Relance', 'Replayed'],
+  resend: ['Renvoi', 'Resent'],
+  restore: ['Restauration', 'Restored'],
+  revert: ['Retour en arrière', 'Reverted'],
+  review: ['Revue', 'Reviewed'],
+  role: ['Changement de rôle', 'Role changed'],
+  run: ['Exécution', 'Run'],
+  scan: ['Scan', 'Scan started'],
+  simulate: ['Simulation', 'Simulated'],
+  status: ['Changement de statut', 'Status changed'],
+  suspend: ['Suspension', 'Suspended'],
+  test: ['Test', 'Tested'],
+  'transfer-owner': ['Changement de responsable', 'Owner changed'],
+  transition: ["Changement d'étape", 'Stage changed'],
+  validate: ['Validation', 'Validated'],
+};
+
 const ENTITY_LABEL: Record<string, Pair> = {
   access_request: ["Demande d'accès", 'Access request'],
   approval_request: ['Demande d’approbation', 'Approval request'],
@@ -392,7 +423,11 @@ export function auditSentence(row: AuditSentenceInput, locale: LocaleCode): stri
   // "registration-token scanner_config 6f1c…": the route says more than the
   // action, which is only "create" here, so its word is kept.
   if (raw && type && type === row.entityType && (!name || IDENTIFIER.test(name))) {
-    return `${raw[1].replace(/[-_]/g, ' ')} · ${auditEntityLabel(type, locale)}${suffix}`;
+    const entity = auditEntityLabel(type, locale);
+    const verb = pick(ROUTE_VERB[raw[1]], locale);
+    if (verb) return `${verb} · ${entity}${suffix}`;
+    const word = raw[1].replace(/[-_]/g, ' ');
+    return `${auditActionLabel(row.action, locale)} · ${entity} (${word})${suffix}`;
   }
   const code = CODE[text];
   if (code) return pick(code, locale) + suffix;

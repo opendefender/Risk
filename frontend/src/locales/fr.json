@@ -3761,7 +3761,8 @@
       "risk_history": "Moteur de score",
       "incident_timeline": "Journal de l'incident",
       "asset_snapshot": "Historique de l'actif"
-    }
+    },
+    "demoData": "Données de démonstration"
   },
   "smartScore": {
     "none": "Priorité {score}/100. Aucun facteur aggravant.",

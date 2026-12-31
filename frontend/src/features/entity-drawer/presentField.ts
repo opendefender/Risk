@@ -14,8 +14,9 @@ import type { EntityField, EntityType } from './types';
 const ATTRIBUTE = /^attr:(.+)$/;
 
 /** Fields whose value is a word of ours. `category` depends on the record. */
-const CODED = new Set([
+export const CODED: ReadonlySet<string> = new Set([
   'type',
+  'evidence_type',
   'source',
   'review',
   'provenance',
@@ -26,10 +27,20 @@ const CODED = new Set([
 ]);
 const FEMININE = new Set(['review', 'exploit']);
 
+/** Scanner names, once the server has put a capital on their code. */
+const PRODUCTS: Record<string, string> = {
+  Openvas: 'OpenVAS',
+  'Ms defender': 'Microsoft Defender',
+  'Aws inspector': 'AWS Inspector',
+  'Azure defender': 'Microsoft Defender for Cloud',
+  Crowdstrike: 'CrowdStrike',
+};
+
 /** Codes stored in capitals ("MANUAL"), and one whose title case says little. */
 function readable(field: EntityField): string {
   const { value } = field;
   if (value === 'THEHIVE') return 'TheHive';
+  if (field.key === 'source' && value in PRODUCTS) return PRODUCTS[value];
   if (field.key === 'source' && /^[A-Z_]+$/.test(value)) {
     const words = value.replace(/_/g, ' ').toLowerCase();
     return words.charAt(0).toUpperCase() + words.slice(1);
@@ -64,6 +75,9 @@ export function presentField(field: EntityField, ctx: FieldContext): EntityField
   const label = serverLabel(field.label, locale);
   if (field.key === 'category' && (ctx.type === 'asset' || ctx.type === 'vendor')) {
     return { ...field, label, value: t(`assetSchemas.category.${field.value}`, field.value) };
+  }
+  if (field.key === 'source' && field.value === 'DEMO') {
+    return { ...field, label, value: t('entityDrawer.demoData', 'Demo data') };
   }
   if (field.kind === 'boolean' || CODED.has(field.key)) {
     return {

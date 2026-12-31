@@ -70,10 +70,29 @@ describe('record panel labels', () => {
       const spaced = code.replace(/_/g, ' ');
       return spaced.charAt(0).toUpperCase() + spaced.slice(1);
     };
-    const states = codes(domain('risk_state.go'), 'RiskState');
-    const types = codes(domain('scanner.go'), 'AssetType');
-    expect(states.length).toBeGreaterThan(5);
-    expect(types.length).toBeGreaterThan(8);
-    expect([...states, ...types].map(title).filter((text) => !(text in FRENCH))).toEqual([]);
+    const all: Record<string, string[]> = {
+      states: codes(domain('risk_state.go'), 'RiskState'),
+      riskSources: codes(domain('risk.go'), 'RiskSource'),
+      assetTypes: codes(domain('scanner.go'), 'AssetType'),
+      evidenceTypes: codes(domain('evidence.go'), 'EvidenceType'),
+      evidenceSources: codes(domain('evidence.go'), 'EvidenceSource'),
+      reviews: codes(domain('evidence.go'), 'EvidenceReview'),
+      origins: codes(domain('incident_postmortem.go'), 'Origin[A-Z]\\w*'),
+      exploit: ['none', 'proof_of_concept', 'functional', 'high'],
+      incidentSources: ['internal', 'external', 'third_party'],
+      assetSources: ['manual', 'import', 'scanner'],
+      // A scanner is a product and keeps its name.
+      findings: codes(domain('vulnerability.go'), 'VulnSource').filter(
+        (code) =>
+          !/^(nessus|openvas|qualys|ms_defender|aws_inspector|azure_defender|crowdstrike)$/.test(
+            code,
+          ),
+      ),
+    };
+    for (const [name, list] of Object.entries(all)) {
+      expect(list.length, name).toBeGreaterThan(2);
+    }
+    const missing = Object.values(all).flat().map(title);
+    expect(missing.filter((text) => !(text in FRENCH))).toEqual([]);
   });
 });
