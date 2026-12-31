@@ -228,7 +228,9 @@ export function ProductTour() {
           width: rect.width + 8,
           height: rect.height + 8,
           border: '2px solid var(--accent)',
-          transition: 'all .2s ease',
+          transition: ['top', 'left', 'width', 'height']
+            .map((p) => `${p} var(--dur-slow) var(--ease-out)`)
+            .join(', '),
         }}
       />
 

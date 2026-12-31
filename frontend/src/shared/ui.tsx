@@ -50,7 +50,7 @@ export const Card = ({
 export const PageFrame = ({ children }: { children: React.ReactNode }) => (
   <div className="flex-1 overflow-y-auto">
     <div
-      className="mx-auto px-5 sm:px-8 pt-6 pb-8 motion-safe:animate-or-fadeup"
+      className="mx-auto px-5 sm:px-8 pt-6 pb-8 or-scene"
       style={{ maxWidth: 'var(--content-max)' }}
     >
       {children}
@@ -81,7 +81,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={`flex items-end justify-between flex-wrap gap-4 mb-[18px] ${className}`}>
+    <div className={`flex items-start justify-between flex-wrap gap-4 mb-[18px] ${className}`}>
       <div className="min-w-0 max-w-full">
         {eyebrow != null && (
           <div className="text-[12.5px] text-ink-muted whitespace-nowrap mb-0.5">{eyebrow}</div>
@@ -89,7 +89,7 @@ export function PageHeader({
         {/* Wraps: on a phone the title takes the full width and the count and
             badge go under it, instead of squeezing the title (#1846). */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5" data-testid="page-title-row">
-          <h1 className="disp text-[28px] leading-[1.15] font-medium tracking-display text-ink m-0 min-w-0 break-words">
+          <h1 className="disp text-[28px] leading-[1.15] font-title tracking-display text-ink m-0 min-w-0 break-words">
             {title}
           </h1>
           {count != null && (
@@ -243,13 +243,7 @@ export function CritBadge({ crit }: { crit: Criticality }) {
       className="inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full"
       style={{ color: col, background: softFill(col, 15) }}
     >
-      <span
-        className="w-1.5 h-1.5 rounded-full"
-        style={{
-          background: col,
-          animation: crit === 'critical' ? 'or-pulsedot 1.5s infinite' : 'none',
-        }}
-      />
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: col }} />
       {label}
     </span>
   );
@@ -448,7 +442,7 @@ export function RingGauge({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
-          style={{ transition: 'stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)' }}
+          style={{ transition: 'stroke-dashoffset var(--dur-panel) var(--ease-out)' }}
         />
       </svg>
       {children && (

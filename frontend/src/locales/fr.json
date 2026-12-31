@@ -127,7 +127,7 @@
     "fieldTitle": "Titre",
     "tags": "Étiquettes (séparées par des virgules)",
     "frameworks": "Référentiels",
-    "affectedAssets": "Actifs affectés",
+    "affectedAssets": "Actifs concernés",
     "noAssets": "Aucun actif.",
     "updated": "Risque mis à jour",
     "updateFailed": "Erreur lors de la mise à jour",
@@ -160,7 +160,7 @@
       "subtitle": "Il sera ajouté au registre avec le statut « Ouvert ».",
       "titleLabel": "Intitulé",
       "titlePlaceholder": "Ex. Compromission de la messagerie de la direction",
-      "ownerLabel": "Propriétaire",
+      "ownerLabel": "Responsable",
       "ownerNone": "Non assigné",
       "descriptionLabel": "Description",
       "optional": "facultatif",
@@ -318,12 +318,17 @@
     "save": "Sauvegarder",
     "dragHint": "Glissez des plans ici",
     "reviewPending": "en retard",
-    "createTitle": "Créer un plan d'atténuation",
+    "createTitle": "Créer une mitigation",
     "createSubtitle": "Créez un plan pour atténuer un risque",
     "fieldTitle": "Titre",
     "fieldDescription": "Description",
     "fieldDeadline": "Échéance",
-    "fieldPriority": "Priorité"
+    "fieldPriority": "Priorité",
+    "fieldRisk": "Risque à traiter",
+    "riskRequired": "Choisissez le risque que cette mitigation traite.",
+    "created": "Mitigation créée",
+    "createFailed": "La mitigation n’a pas pu être créée",
+    "risksFailed": "Les risques n’ont pas pu être chargés."
   },
   "compliance": {
     "title": "Conformité",
@@ -658,9 +663,9 @@
   },
   "bulk": {
     "title": {
-      "delete": "Supprimer {n} {entity} ?",
-      "changeStatus": "Changer le statut de {n} {entity} ?",
-      "setOwner": "Changer le responsable de {n} {entity} ?"
+      "delete": "Supprimer {what} ?",
+      "changeStatus": "Changer le statut de {what} ?",
+      "setOwner": "Changer le responsable de {what} ?"
     },
     "subtitle": "Rien n'a encore changé. Voici ce qui changerait.",
     "previewing": "Calcul de ce qui changerait…",
@@ -674,13 +679,13 @@
     "refusedMoved": "Quelqu'un a modifié ces lignes pendant que vous lisiez l'aperçu : l'action a été refusée plutôt qu'appliquée à des lignes que vous n'avez pas vues. Rien n'a été modifié.",
     "confirmApply": "Appliquer",
     "confirmDelete": "Supprimer",
-    "selected": "Sélectionnées",
-    "willChange": "Seront modifiées",
-    "alreadyThere": "Déjà conformes",
+    "selected": "Sélection",
+    "willChange": "À modifier",
+    "alreadyThere": "Déjà à jour",
     "missing": "{n} des {total} lignes sélectionnées n'existent plus et seront refusées.",
-    "nothingToDo": "Aucune des {entity} sélectionnées ne changerait — elles portent déjà cette valeur.",
+    "nothingToDo": "Rien ne changerait : la sélection porte déjà cette valeur.",
     "noneFound": "Aucune des lignes sélectionnées n'existe encore. Rien ne changerait.",
-    "willBeDeleted": "supprimée",
+    "willBeDeleted": "à supprimer",
     "justification": "Motif (facultatif)",
     "justificationHelp": "Enregistré sur chaque entrée d'audit produite par cette action.",
     "entity": {
@@ -694,7 +699,21 @@
     "applied": "{n} {entity} mises à jour",
     "deleted": "{n} {entity} supprimées",
     "changesTitle": "Ce qui change",
-    "changesMore": "…et {n} de plus."
+    "changesMore": "…et {n} de plus.",
+    "noun": {
+      "risks": {
+        "one": "{count} risque",
+        "other": "{count} risques"
+      },
+      "assets": {
+        "one": "{count} actif",
+        "other": "{count} actifs"
+      },
+      "vulnerabilities": {
+        "one": "{count} vulnérabilité",
+        "other": "{count} vulnérabilités"
+      }
+    }
   },
   "vendorTemplates": {
     "title": "Questionnaires fournisseurs",
@@ -1061,7 +1080,8 @@
       "attNone": "Rien d'urgent sur les fournisseurs affichés.",
       "close": "Fermer",
       "noMatch": "Aucun fournisseur ne correspond à cette recherche."
-    }
+    },
+    "nameLabel": "Nom du fournisseur"
   },
   "vendorQuestionnaire": {
     "pageTitle": "Questionnaire de sécurité",
@@ -1210,7 +1230,7 @@
       },
       "invite": {
         "heading": "Invitez votre équipe",
-        "body": "Partagez ce lien. Les rôles se choisissent dans Paramètres › Membres.",
+        "body": "Partagez ce lien. Les rôles se choisissent dans Paramètres › Membres et accès.",
         "copy": "Copier le lien",
         "copied": "Copié"
       },
@@ -1348,7 +1368,7 @@
     "eyebrow": "{date} · données à {time}",
     "incident": {
       "running": "en cours depuis {elapsed}",
-      "join": "Rejoindre la war room",
+      "join": "Rejoindre la cellule",
       "elapsed": "{h} h {m}",
       "elapsedMin": "{m} min"
     },
@@ -1735,7 +1755,8 @@
       "evidence": "la preuve",
       "compliance": "l'élément de conformité",
       "report": "le rapport",
-      "asset": "l'actif"
+      "asset": "l'actif",
+      "item": "un élément"
     },
     "nounAfterDe": {
       "risk": "du risque",
@@ -1745,7 +1766,8 @@
       "evidence": "de la preuve",
       "compliance": "de l'élément de conformité",
       "report": "du rapport",
-      "asset": "de l'actif"
+      "asset": "de l'actif",
+      "item": "d'un élément"
     },
     "loadMore": "Afficher les entrées plus anciennes",
     "loadingMore": "Chargement…",
@@ -1754,7 +1776,17 @@
     "retry": "Réessayer",
     "empty": "Rien encore. Ce qui est fait dans l'organisation apparaît ici.",
     "emptyFiltered": "Rien dans cette catégorie pour l'instant.",
-    "showAll": "Tout afficher"
+    "showAll": "Tout afficher",
+    "nounUnnamed": {
+      "risk": "un risque",
+      "incident": "un incident",
+      "vulnerability": "une vulnérabilité",
+      "mitigation": "une mitigation",
+      "evidence": "une preuve",
+      "compliance": "un élément de conformité",
+      "report": "un rapport",
+      "asset": "un actif"
+    }
   },
   "inventory": {
     "title": "Inventaire",
@@ -2108,8 +2140,12 @@
         "one": "{count} actif déclaré exposé.",
         "other": "{count} actifs déclarés exposés."
       },
-      "failed": "Non enregistré pour : {names}. Le schéma de ces actifs n'a peut-être pas l'attribut « Exposé sur Internet »."
-    }
+      "failed": "Non déclarés : {names}. Complétez d’abord leurs attributs obligatoires dans leur fiche."
+    },
+    "flowPause": "Arrêter le flux",
+    "flowPlay": "Animer le flux",
+    "legendFlow": "va vers les actifs qui s’en servent, volume non mesuré",
+    "legendFlowRoute": "sens de la propagation"
   },
   "vulns": {
     "title": "Vulnérabilités",
@@ -2332,16 +2368,15 @@
   },
   "infra": {
     "title": "Infrastructure",
-    "subtitle": "Agents de collecte et scans planifiés.",
+    "subtitle": "Scannez votre réseau et vos clouds, puis choisissez ce qui entre dans l’inventaire.",
     "topology": "Topologie",
-    "newConfig": "Nouvelle config",
+    "newConfig": "Ajouter une source",
     "launch": {
       "title": "Lancer un scan",
       "target": "Cible",
       "type": "Type",
       "start": "Démarrer",
-      "noTarget": "Choisissez une configuration",
-      "empty": "Aucune configuration de scan pour l’instant. Ajoutez-en une plus bas, la cible apparaîtra ici.",
+      "noTarget": "Choisissez une source",
       "providerType": "Défini par le fournisseur",
       "typeHint": {
         "discovery": "Hôtes actifs et versions des services, sans test de vulnérabilité",
@@ -2356,8 +2391,8 @@
       "started": "Scan lancé sur {name}",
       "queued": "Aucun agent en ligne : le scan est mis en file et part dès qu’un agent se connecte.",
       "failed": "Le scan n’a pas pu être lancé",
-      "created": "Configuration créée",
-      "deleted": "Configuration supprimée",
+      "created": "Source ajoutée",
+      "deleted": "Source supprimée",
       "deleteFailed": "Suppression impossible",
       "revoked": "Agent révoqué",
       "revokeFailed": "Échec de la révocation"
@@ -2368,7 +2403,8 @@
       "running": "En cours",
       "completed": "Terminé",
       "failed": "Échec",
-      "timeout": "Délai dépassé"
+      "timeout": "Délai dépassé",
+      "noAgent": "Attend un agent"
     },
     "scans": {
       "title": "Scans",
@@ -2386,7 +2422,7 @@
     },
     "agents": {
       "title": "Agents",
-      "empty": "Aucun agent connecté. Déployez-en un depuis une configuration réseau.",
+      "empty": "Aucun agent. Il en faut un pour scanner un réseau interne.",
       "version": "agent {version}",
       "lastSeen": "Vu {when}",
       "revoke": "Révoquer {name}",
@@ -2399,25 +2435,21 @@
         "scanning": "Scan en cours",
         "error": "Erreur",
         "revoked": "Révoqué"
+      },
+      "waiting": {
+        "one": "{count} scan attend un agent en ligne.",
+        "other": "{count} scans attendent un agent en ligne."
       }
     },
     "providers": {
-      "title": "Fournisseurs",
-      "onPrem": "Sur site (Agent)",
-      "configs": {
-        "exact": {
-          "0": "Aucune configuration"
-        },
-        "one": "{count} configuration",
-        "other": "{count} configurations"
-      },
-      "add": "ajouter",
-      "online": "{count} en ligne"
+      "title": "Ajouter une première source",
+      "intro": "Que voulez-vous scanner ? Rien n’entre dans l’inventaire sans votre accord.",
+      "readOnly": "Aucune source de scan. Un administrateur peut en ajouter une.",
+      "onPrem": "Réseau interne (agent)",
+      "onPremShort": "Sur site"
     },
     "configs": {
-      "title": "Configurations de scan",
-      "emptyTitle": "Aucune configuration",
-      "emptyBody": "Ajoutez un cloud ou un scan sur site pour commencer.",
+      "title": "Sources",
       "noTargets": "aucune cible",
       "allRegions": "toutes régions",
       "next": "Prochain : {date}",
@@ -2425,7 +2457,7 @@
       "scan": "Scanner",
       "scanNow": "Scanner {name} maintenant",
       "delete": "Supprimer {name}",
-      "deleteTitle": "Supprimer cette configuration ?",
+      "deleteTitle": "Supprimer cette source ?",
       "deleteBody": "Les scans planifiés de « {name} » s’arrêtent. Les actifs déjà importés restent dans l’inventaire.",
       "deleteConfirm": "Supprimer"
     }
@@ -2600,7 +2632,7 @@
     "filter": {
       "bands": "Niveau",
       "status": "Statut",
-      "owner": "Propriétaire",
+      "owner": "Responsable",
       "allStatuses": "Tous les statuts",
       "allOwners": "Tous les propriétaires",
       "reset": "Réinitialiser"
@@ -2789,7 +2821,7 @@
       "inherentAle": "ALE inhérente",
       "residualScore": "Score P×I×C résiduel",
       "status": "Statut",
-      "owner": "Propriétaire",
+      "owner": "Responsable",
       "unassigned": "Non assigné",
       "statusSet": "Statut : {status}",
       "ownerSet": "Propriétaire mis à jour",
@@ -2977,6 +3009,10 @@
       "frozen": "Ce rapport est approuvé et ne peut plus être modifié.",
       "by": "Approuvé par {name} le {date}.",
       "on": "Approuvé le {date}."
+    },
+    "remove": {
+      "title": "Supprimer ce rapport ?",
+      "body": "Son texte et ses chiffres sont supprimés. Cette action est définitive."
     }
   },
   "settings": {
@@ -3076,7 +3112,7 @@
     "all": "Tous mes droits",
     "some": "Certains droits seulement",
     "pick": "Choisissez les droits à confier",
-    "other": "Autre droit",
+    "unlisted": "Autre droit",
     "more": "{count} droits",
     "required": "Choisissez une personne, au moins un droit et une date de fin."
   },
@@ -3182,7 +3218,10 @@
       "data_loss": "Perte de données",
       "phishing": "Hameçonnage",
       "malware": "Logiciel malveillant",
-      "unspecified": "Autre"
+      "unspecified": "Autre",
+      "unauthorized_access": "Accès non autorisé",
+      "system_failure": "Panne système",
+      "security_breach": "Violation de sécurité"
     },
     "role": {
       "admin": "Administrateur",
@@ -3350,7 +3389,82 @@
       "missingTitle": "Lien incomplet",
       "missingBody": "Cette page a besoin du lien de l’e-mail de confirmation. Rouvrez-le depuis votre boîte de réception.",
       "errorTitle": "Confirmation impossible",
-      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien."
+      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien.",
+      "backToSettings": "Retour aux paramètres"
     }
+  },
+  "assetSchemas": {
+    "saveFailed": "Le schéma n’a pas pu être enregistré.",
+    "saved": "Schéma enregistré.",
+    "resetTitle": "Restaurer le schéma par défaut de « {category} » ?",
+    "resetBody": "Vos attributs personnalisés quittent le formulaire. Les valeurs déjà saisies restent sur les actifs, mais un actif qui en porte ne pourra plus être modifié tant que ces attributs n’existent pas dans le schéma.",
+    "resetConfirm": "Restaurer",
+    "resetDone": "Schéma par défaut restauré.",
+    "resetFailed": "Le schéma par défaut n’a pas pu être restauré.",
+    "loadFailed": "Les schémas n’ont pas pu être chargés.",
+    "retry": "Réessayer",
+    "title": "Attributs par catégorie d’actif",
+    "intro": "Ces attributs composent le formulaire de saisie des actifs de la catégorie. Le serveur vérifie les valeurs saisies.",
+    "categoryName": "Nom affiché de la catégorie",
+    "customized": "personnalisé",
+    "default": "par défaut",
+    "defaults": "Valeurs par défaut",
+    "readOnly": "Lecture seule : seul un administrateur peut modifier un schéma.",
+    "key": "cle_technique",
+    "label": "Libellé affiché",
+    "group": "Groupe",
+    "required": "requis",
+    "moveUp": "Monter l’attribut",
+    "moveDown": "Descendre l’attribut",
+    "remove": "Retirer l’attribut",
+    "values": "valeurs autorisées, séparées par des virgules",
+    "help": "Aide affichée sous le champ",
+    "fingerprintHelp": "Cet attribut sert à identifier l’actif pour lui rattacher des vulnérabilités",
+    "fingerprint": "Empreinte",
+    "none": "aucune",
+    "general": "Général",
+    "add": "Ajouter un attribut",
+    "category": {
+      "server": "Serveur",
+      "workstation": "Poste de travail",
+      "application": "Application",
+      "database": "Base de données",
+      "network": "Équipement réseau",
+      "cloud": "Ressource cloud",
+      "vendor": "Fournisseur / tiers",
+      "data_processing": "Données / traitement"
+    },
+    "type": {
+      "string": "Texte court",
+      "text": "Texte long",
+      "number": "Nombre",
+      "integer": "Nombre entier",
+      "boolean": "Oui / non",
+      "enum": "Liste de choix",
+      "multi_enum": "Choix multiples",
+      "date": "Date",
+      "ip": "Adresse IP",
+      "ip_list": "Liste d’adresses IP",
+      "hostname": "Nom d’hôte",
+      "cidr": "Plage CIDR",
+      "url": "URL",
+      "email": "Adresse e-mail",
+      "string_list": "Liste de valeurs"
+    }
+  },
+  "people": {
+    "group": "{count} personnes : {names}",
+    "suggestions": "Membres",
+    "role": {
+      "owner": "Responsable",
+      "assignee": "Exécutant",
+      "reviewer": "Validateur",
+      "reporter": "Déclarant"
+    }
+  },
+  "impact": {
+    "consequences": "Conséquences",
+    "alternatives": "Autres possibilités",
+    "none": "Rien d’autre n’est lié à cet élément."
   }
 }

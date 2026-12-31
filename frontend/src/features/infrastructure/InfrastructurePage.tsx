@@ -2,22 +2,23 @@
 // SPDX-License-Identifier: LicenseRef-OpenRisk-Commercial
 //
 // Infrastructure (#912, the redesign blended with the scanner console). On top,
-// "Lancer un scan" picks a configuration and, for an on-prem agent one, a scan
+// "Lancer un scan" picks a source and, for an on-prem agent one, a scan
 // type (#1164), and starts it; below, the scans with
 // their progress and counts next to the agents with their last heartbeat; then
-// what the old screen already did and the design leaves out: the provider
-// cards, the scan configurations with their schedule, agent deployment, and
-// the preview a completed scan opens. Everything is wired to /scanner/*; the
+// what the old screen already did and the design leaves out: the sources with
+// their schedule, agent deployment, and the preview a completed scan opens. The
+// provider cards fill the page until there is a source, then they are the menu of
+// "Ajouter une source" (#1948). Everything is wired to /scanner/*; the
 // pipeline never writes assets or risks, results wait in a preview.
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { ChevronRight, Clock, DownloadCloud, Play, Plus, Radar, ShieldOff } from 'lucide-react';
+import { ChevronRight, Clock, DownloadCloud, Network, Play, Plus, ShieldOff } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { AlertDialog, Button, DeleteButton, Listbox } from '../../shared/ds';
+import { AlertDialog, Button, DeleteButton, Listbox, Menu } from '../../shared/ds';
 import { PageFrame, PageHeader } from '../../shared/ui';
 import { BlockEmpty, BlockError, BlockSkeleton } from '../dashboard/console/Panel';
 import { ScanConfigDrawer } from './ScanConfigDrawer';
@@ -152,8 +153,18 @@ export function InfrastructurePage() {
   // The picked target falls back to the first configuration.
   const target = configs.find((c) => c.id === targetId) ?? configs[0];
 
-  const countFor = (p: ScannerProvider) =>
-    configs.filter((c) => (p === 'nmap' ? isOnPrem(c.provider) : c.provider === p)).length;
+  const firstUse = !configsQ.isLoading && !configsQ.error && configs.length === 0;
+  const providerName = (p: ScannerProvider, title: string) => title || t('infra.providers.onPrem');
+  // An on-site scan runs on an agent: without one online, it only waits.
+  const waiting =
+    !agentsQ.isLoading && !agentsQ.error && onlineAgents.length === 0
+      ? jobsQ.jobs.filter((j) => j.status === 'queued' && isOnPrem(j.provider)).length
+      : 0;
+  const deployAgent = () => {
+    const onPrem = configs.find((c) => isOnPrem(c.provider));
+    if (onPrem) setDeployConfig(onPrem);
+    else setDrawerProvider('nmap');
+  };
 
   const handleCreate = async (input: CreateScanConfigInput) => {
     await createConfig.mutateAsync(input);
@@ -201,13 +212,24 @@ export function InfrastructurePage() {
         subtitle={t('infra.subtitle')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="secondary" icon={Radar} onClick={() => navigate('/assets/topology')}>
+            <Button variant="secondary" icon={Network} onClick={() => navigate('/assets/topology')}>
               {t('infra.topology')}
             </Button>
-            {canWrite && (
-              <Button variant="primary" icon={Plus} onClick={() => setDrawerProvider('aws')}>
-                {t('infra.newConfig')}
-              </Button>
+            {canWrite && configs.length > 0 && (
+              <Menu
+                label={t('infra.newConfig')}
+                placement="bottom-end"
+                trigger={
+                  <Button variant="secondary" icon={Plus}>
+                    {t('infra.newConfig')}
+                  </Button>
+                }
+                items={PROVIDER_CARDS.map(({ provider, title }) => ({
+                  label: providerName(provider, title),
+                  icon: PROVIDERS[provider].icon,
+                  onSelect: () => setDrawerProvider(provider),
+                }))}
+              />
             )}
           </div>
         }
@@ -219,15 +241,47 @@ export function InfrastructurePage() {
         <PlanCapNotice limitKey="scans_per_month" showUsage />
       </div>
 
-      {canWrite && (
+      {firstUse && (
+        <Section title={t('infra.providers.title')} className="mb-4">
+          <p className="m-0 px-[18px] pb-3 text-[13px] text-ink-soft">
+            {t(canWrite ? 'infra.providers.intro' : 'infra.providers.readOnly')}
+          </p>
+          {canWrite && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 px-[18px] pb-[18px]">
+              {PROVIDER_CARDS.map(({ provider, title }) => {
+                const m = PROVIDERS[provider];
+                return (
+                  <button
+                    key={provider}
+                    type="button"
+                    onClick={() => setDrawerProvider(provider)}
+                    className="flex items-center gap-3 text-left rounded-[12px] p-3 border border-border-subtle bg-surface-2 hover:bg-hover transition-colors"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-ink-soft bg-hover"
+                    >
+                      <m.icon size={16} strokeWidth={1.8} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-[13px] font-medium text-ink">
+                      {providerName(provider, title)}
+                    </span>
+                    <Plus size={15} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Section>
+      )}
+
+      {canWrite && !firstUse && (
         <section aria-label={t('infra.launch.title')} className="or-card px-[18px] py-4 mb-4">
           <h2 className="m-0 mb-3 text-[13.5px] font-medium text-ink">{t('infra.launch.title')}</h2>
           {configsQ.isLoading ? (
             <BlockSkeleton lines={1} height={36} />
           ) : configsQ.error ? (
             <BlockError onRetry={() => void configsQ.refetch()} />
-          ) : configs.length === 0 ? (
-            <BlockEmpty>{t('infra.launch.empty')}</BlockEmpty>
           ) : (
             <div className="flex gap-2 flex-wrap items-end">
               <div className="grid gap-1.5 flex-[1_1_260px] min-w-0">
@@ -248,7 +302,7 @@ export function InfrastructurePage() {
                   }))}
                 />
               </div>
-              <div className="grid gap-1.5 flex-[0_1_220px] min-w-0">
+              <div className="grid gap-1.5 flex-[1_1_220px] sm:flex-[0_1_220px] min-w-0">
                 <span className="text-[12px] font-medium text-ink-soft">
                   {t('infra.launch.type')}
                 </span>
@@ -300,6 +354,7 @@ export function InfrastructurePage() {
                   key={j.id}
                   job={j}
                   configName={configById.get(j.config_id)?.name}
+                  noAgent={waiting > 0}
                   onOpen={() => navigate(`/infrastructure/scans/${j.id}`)}
                 />
               ))}
@@ -321,6 +376,15 @@ export function InfrastructurePage() {
             ) : undefined
           }
         >
+          {waiting > 0 && (
+            <p
+              role="status"
+              className="m-0 px-[18px] pb-2.5 text-[13px]"
+              style={{ color: 'var(--warning-text)' }}
+            >
+              {t('infra.agents.waiting', { count: waiting })}
+            </p>
+          )}
           <BlockState
             loading={agentsQ.isLoading}
             error={agentsQ.error}
@@ -372,176 +436,121 @@ export function InfrastructurePage() {
               })}
             </ul>
           </BlockState>
+          {canWrite && !agentsQ.isLoading && !agentsQ.error && onlineAgents.length === 0 && (
+            <div className="px-[18px] pb-4 pt-1">
+              <Button
+                size="sm"
+                variant={waiting > 0 ? 'primary' : 'secondary'}
+                icon={DownloadCloud}
+                onClick={deployAgent}
+              >
+                {t('infra.configs.deploy')}
+              </Button>
+            </div>
+          )}
         </Section>
       </div>
 
-      <Section title={t('infra.providers.title')} className="mb-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 px-[18px] pb-4">
-          {PROVIDER_CARDS.map(({ provider, title }) => {
-            const m = PROVIDERS[provider];
-            const n = countFor(provider);
-            return (
-              <button
-                key={provider}
-                type="button"
-                onClick={() => setDrawerProvider(provider)}
-                disabled={!canWrite}
-                className="text-left rounded-[12px] p-3 border border-border-subtle bg-surface-2 transition-[filter] enabled:hover:brightness-[1.06] disabled:cursor-default"
-              >
-                <span className="flex items-center justify-between mb-2">
-                  <span
-                    aria-hidden="true"
-                    className="w-8 h-8 rounded-lg flex items-center justify-center"
-                    style={{
-                      background: `color-mix(in srgb,${m.color} 15%,transparent)`,
-                      color: m.color,
-                    }}
+      {!firstUse && (
+        <Section title={t('infra.configs.title')}>
+          {configsQ.isLoading ? (
+            <div className="px-[18px] pb-4">
+              <BlockSkeleton lines={3} height={22} />
+            </div>
+          ) : configsQ.error ? (
+            <div className="px-[18px]">
+              <BlockError onRetry={() => void configsQ.refetch()} />
+            </div>
+          ) : (
+            <ul className="m-0 p-0 list-none">
+              {configs.map((c) => {
+                const m = PROVIDERS[c.provider];
+                const scanning = triggerScan.isPending && triggerScan.variables?.id === c.id;
+                return (
+                  <li
+                    key={c.id}
+                    className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-[18px] py-3 border-t border-border-subtle"
                   >
-                    <m.icon size={16} strokeWidth={1.8} />
-                  </span>
-                  {provider === 'nmap' && (
                     <span
-                      className="text-[11px] font-medium"
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                       style={{
-                        color: onlineAgents.length ? 'var(--success)' : 'var(--fg-muted)',
+                        background: `color-mix(in srgb,${m.color} 14%,transparent)`,
+                        color: m.color,
                       }}
                     >
-                      {t('infra.providers.online', { count: onlineAgents.length })}
+                      <m.icon size={16} strokeWidth={1.8} />
                     </span>
-                  )}
-                </span>
-                <span className="block text-[13px] font-medium text-ink leading-tight">
-                  {title || t('infra.providers.onPrem')}
-                </span>
-                <span className="block text-[11.5px] text-ink-muted mt-0.5">
-                  {configsQ.isLoading ? '…' : t('infra.providers.configs', { count: n })}
-                  {canWrite && (
-                    <span className="ml-1" style={{ color: m.color }}>
-                      · {t('infra.providers.add')}
+                    <span className="min-w-0 flex-[1_1_60%] sm:flex-1">
+                      <span className="block text-[13px] font-medium text-ink truncate">
+                        {c.name}
+                      </span>
+                      <span className="block text-[11.5px] text-ink-muted truncate">
+                        {targetSummary(c, t)}
+                      </span>
                     </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Section>
-
-      <Section title={t('infra.configs.title')}>
-        {configsQ.isLoading ? (
-          <div className="px-[18px] pb-4">
-            <BlockSkeleton lines={3} height={22} />
-          </div>
-        ) : configsQ.error ? (
-          <div className="px-[18px]">
-            <BlockError onRetry={() => void configsQ.refetch()} />
-          </div>
-        ) : configs.length === 0 ? (
-          <div className="px-[18px] pb-4 grid gap-2 justify-items-start">
-            <BlockEmpty>
-              <strong className="font-medium text-ink">{t('infra.configs.emptyTitle')}</strong>{' '}
-              {t('infra.configs.emptyBody')}
-            </BlockEmpty>
-            {canWrite && (
-              <Button
-                variant="primary"
-                size="sm"
-                icon={Plus}
-                onClick={() => setDrawerProvider('aws')}
-              >
-                {t('infra.newConfig')}
-              </Button>
-            )}
-          </div>
-        ) : (
-          <ul className="m-0 p-0 list-none">
-            {configs.map((c) => {
-              const m = PROVIDERS[c.provider];
-              const scanning = triggerScan.isPending && triggerScan.variables?.id === c.id;
-              return (
-                <li
-                  key={c.id}
-                  className="flex items-center gap-3 px-[18px] py-3 border-t border-border-subtle"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{
-                      background: `color-mix(in srgb,${m.color} 14%,transparent)`,
-                      color: m.color,
-                    }}
-                  >
-                    <m.icon size={16} strokeWidth={1.8} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-medium text-ink truncate">
-                      {c.name}
-                    </span>
-                    <span className="block text-[11.5px] text-ink-muted truncate">
-                      {targetSummary(c, t)}
-                    </span>
-                  </span>
-                  {c.schedule_minutes > 0 && (
-                    <span
-                      title={
-                        c.next_run_at
-                          ? t('infra.configs.next', { date: fmt.dateTime(c.next_run_at) })
-                          : undefined
-                      }
-                      className="text-[11px] font-medium px-2 py-[3px] rounded-md shrink-0 inline-flex items-center gap-1"
-                      style={{
-                        color: 'var(--info)',
-                        background: 'color-mix(in srgb,var(--info) 12%,transparent)',
-                      }}
-                    >
-                      <Clock size={11} aria-hidden="true" />
-                      {scheduleLabel(c.schedule_minutes, locale)}
-                    </span>
-                  )}
-                  <span
-                    className="text-[11px] font-medium px-2 py-[3px] rounded-md shrink-0"
-                    style={{
-                      color: m.color,
-                      background: `color-mix(in srgb,${m.color} 13%,transparent)`,
-                    }}
-                  >
-                    {m.short}
-                  </span>
-                  {canWrite && (
-                    <span className="flex items-center gap-1.5 shrink-0">
-                      {isOnPrem(c.provider) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={DownloadCloud}
-                          aria-label={t('infra.configs.deploy')}
-                          title={t('infra.configs.deploy')}
-                          onClick={() => setDeployConfig(c)}
-                        />
-                      )}
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={Play}
-                        loading={scanning}
-                        aria-label={t('infra.configs.scanNow', { name: c.name })}
-                        onClick={() => startScan(c)}
+                    {c.schedule_minutes > 0 && (
+                      <span
+                        title={
+                          c.next_run_at
+                            ? t('infra.configs.next', { date: fmt.dateTime(c.next_run_at) })
+                            : undefined
+                        }
+                        className="text-[11px] font-medium px-2 py-[3px] rounded-md shrink-0 inline-flex items-center gap-1"
+                        style={{
+                          color: 'var(--info)',
+                          background: 'color-mix(in srgb,var(--info) 12%,transparent)',
+                        }}
                       >
-                        {t('infra.configs.scan')}
-                      </Button>
-                      <DeleteButton
-                        size="sm"
-                        aria-label={t('infra.configs.delete', { name: c.name })}
-                        onClick={() => setToDelete(c)}
-                      />
+                        <Clock size={11} aria-hidden="true" />
+                        {scheduleLabel(c.schedule_minutes, locale)}
+                      </span>
+                    )}
+                    <span
+                      className="text-[11px] font-medium px-2 py-[3px] rounded-md shrink-0"
+                      style={{
+                        color: m.color,
+                        background: `color-mix(in srgb,${m.color} 13%,transparent)`,
+                      }}
+                    >
+                      {isOnPrem(c.provider) ? t('infra.providers.onPremShort') : m.short}
                     </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
+                    {canWrite && (
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {isOnPrem(c.provider) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={DownloadCloud}
+                            aria-label={t('infra.configs.deploy')}
+                            title={t('infra.configs.deploy')}
+                            onClick={() => setDeployConfig(c)}
+                          />
+                        )}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon={Play}
+                          loading={scanning}
+                          aria-label={t('infra.configs.scanNow', { name: c.name })}
+                          onClick={() => startScan(c)}
+                        >
+                          {t('infra.configs.scan')}
+                        </Button>
+                        <DeleteButton
+                          size="sm"
+                          aria-label={t('infra.configs.delete', { name: c.name })}
+                          onClick={() => setToDelete(c)}
+                        />
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+      )}
 
       <AlertDialog
         open={toDelete !== null}
@@ -583,10 +592,13 @@ export function InfrastructurePage() {
 function ScanRow({
   job,
   configName,
+  noAgent,
   onOpen,
 }: {
   job: ScanJob;
   configName: string | undefined;
+  /** No agent is online, so an on-site scan in the queue is stuck. */
+  noAgent: boolean;
   onOpen: () => void;
 }) {
   const { t, fmt } = useI18n();
@@ -594,15 +606,16 @@ function ScanRow({
   const pct = jobProgress(job.status);
   const done = job.status === 'completed';
   const color = jobStatusColor(job.status);
-  const label = configName ?? (job.targets?.join(', ') || m.short);
+  const place = isOnPrem(job.provider) ? t('infra.providers.onPremShort') : m.short;
+  const label = configName ?? (job.targets?.join(', ') || place);
+  const stuck = noAgent && job.status === 'queued' && isOnPrem(job.provider);
 
   const body = (
     <>
       <span className="min-w-0">
         <span className="block text-[13px] font-medium text-ink truncate">{label}</span>
         <span className="block text-[11.5px] text-ink-muted truncate">
-          <span className="mono">{job.id.slice(0, 8)}</span> · {m.short} ·{' '}
-          {isOnPrem(job.provider) && <>{t(`infra.scanType.${job.scan_type}`)} · </>}
+          {place} · {isOnPrem(job.provider) && <>{t(`infra.scanType.${job.scan_type}`)} · </>}
           {fmt.relative(job.started_at ?? job.created_at)} ·{' '}
           {t('infra.scans.assets', { count: job.assets_found })}
         </span>
@@ -612,7 +625,7 @@ function ScanRow({
           </span>
         )}
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-2 max-sm:order-last max-sm:col-span-2">
         <span
           role="progressbar"
           aria-label={t('infra.scans.progress')}
@@ -629,7 +642,7 @@ function ScanRow({
             />
           ) : (
             <span
-              className="block h-full transition-[width] duration-[400ms]"
+              className="block h-full transition-[width] duration-panel"
               style={{ width: `${pct}%`, background: color }}
             />
           )}
@@ -645,14 +658,14 @@ function ScanRow({
       >
         {done
           ? t('infra.scans.findings', { count: job.findings_found })
-          : t(`infra.status.${job.status}`)}
+          : t(stuck ? 'infra.status.noAgent' : `infra.status.${job.status}`)}
         {done && <ChevronRight size={14} aria-hidden="true" className="text-ink-muted" />}
       </span>
     </>
   );
 
   const grid =
-    'grid grid-cols-[minmax(0,1fr)_120px_100px] sm:grid-cols-[minmax(0,1fr)_160px_110px] gap-3.5 items-center px-[18px] py-3 w-full text-left';
+    'grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_140px_130px] gap-x-3.5 gap-y-2 items-center px-[18px] py-3 w-full text-left';
 
   return (
     <li className="border-t border-border-subtle">

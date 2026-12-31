@@ -8,6 +8,7 @@ package risk
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
@@ -107,6 +108,7 @@ func (uc *CreateRiskUseCase) WithOwnership(m OwnershipManager) *CreateRiskUseCas
 // Execute creates a new risk within the specified organization.
 func (uc *CreateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, input CreateRiskInput) (*domain.Risk, error) {
 	// 1. Validate input
+	input.Title = strings.TrimSpace(input.Title)
 	if err := uc.validate(input); err != nil {
 		return nil, err
 	}

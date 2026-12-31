@@ -7,6 +7,7 @@
 // multifactor smart-risk model (spec §8). Weights are relative; the panel shows
 // the live-normalised effective share of each factor. Read-only for non-admins.
 
+import { useI18n } from '../../hooks/useI18n';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -67,6 +68,7 @@ const DEFAULT_WEIGHTS: FactorWeightsInput = {
 
 export function RiskWeightsSettings() {
   const lang = useUIStore((s) => s.lang);
+  const { fmt } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
   const isAdmin = useAuthStore((s) => s.hasRole('admin'));
@@ -217,7 +219,7 @@ export function RiskWeightsSettings() {
                     </span>
                   </div>
                   <span className="mono text-[12.5px] text-ink-soft shrink-0">
-                    {(w[k] || 0).toFixed(2)}
+                    {fmt.fixed(w[k] || 0, 2)}
                     <span className="text-ink-muted"> · {Math.round(share * 100)}%</span>
                   </span>
                 </div>

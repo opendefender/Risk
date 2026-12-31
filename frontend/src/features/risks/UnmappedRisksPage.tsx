@@ -15,7 +15,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { ArrowRight, BookOpen, Link2, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleCheck, Link2, Loader2 } from 'lucide-react';
 import { PageFrame, PageHeader, Card, CritBadge, SkeletonRows, EmptyState } from '../../shared/ui';
 import type { Criticality } from '../../shared/riskColors';
 import { critColor } from '../../shared/riskColors';
@@ -66,7 +66,7 @@ export function UnmappedRisksPage() {
       ) : sorted.length === 0 ? (
         <Card>
           <EmptyState
-            icon={ShieldCheck}
+            icon={CircleCheck}
             title={tr('Tous les risques sont mappés', 'Every risk is mapped')}
             description={tr(
               'Chaque risque ouvert est rattaché à au moins un contrôle. Rien à rattraper.',

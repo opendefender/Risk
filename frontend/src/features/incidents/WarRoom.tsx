@@ -23,11 +23,17 @@
 // Everything on this screen is real; the Preview badge is gone with the fixtures
 // that justified it.
 
+import { AlertDialog } from '../../shared/ds';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
-import { Check, Send, AlertTriangle, ArrowLeft, ClipboardList } from 'lucide-react';
-import { Avatar, SkeletonRows, EmptyState } from '../../shared/ui';
+import { Check, Send, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { People } from '../../shared/people/People';
+import { PersonInput } from '../../shared/people/PersonInput';
+import { UserAvatar } from '../../shared/UserAvatar';
+import { resolvePeople } from '../../shared/people/people';
+import { useDirectory } from '../../shared/people/useDirectory';
+import { SkeletonRows, EmptyState } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
 import {
@@ -86,6 +92,7 @@ export function WarRoom() {
     setStatus,
     refetch: refetchActions,
   } = useIncidentActions(incidentId);
+  const { members } = useDirectory();
   const [newAction, setNewAction] = useState('');
   const [newAssignee, setNewAssignee] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -183,29 +190,16 @@ export function WarRoom() {
   // participants table yet (see docs/ENDPOINTS.md "Planned"), so the roster shows
   // who is really on the record rather than a cast of invented responders — it
   // previously listed four hardcoded names on every incident in every tenant.
-  const initialsOf = (v: string) =>
-    v
-      .split(/[\s@._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('') || '?';
-  const parts = [
-    incident.assigned_to
-      ? {
-          name: incident.assigned_to,
-          role: tr('Assigné', 'Assignee'),
-          init: initialsOf(incident.assigned_to),
-        }
-      : null,
-    reporterLabel(incident, t)
-      ? {
-          name: reporterLabel(incident, t),
-          role: tr('Déclarant', 'Reporter'),
-          init: initialsOf(reporterLabel(incident, t)),
-        }
-      : null,
-  ].filter((x): x is { name: string; role: string; init: string } => x !== null);
+  const reporter = reporterLabel(incident, t);
+  const parts = resolvePeople(members, [
+    { name: incident.assigned_to, role: tr('Assigné', 'Assignee') },
+    {
+      // Only a resolved name proves that reported_by is an account id.
+      id: incident.reported_by_name ? incident.reported_by : undefined,
+      name: reporter,
+      role: tr('Déclarant', 'Reporter'),
+    },
+  ]);
 
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 58px)' }}>
@@ -227,7 +221,7 @@ export function WarRoom() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5 mb-1 flex-wrap">
             <span
-              className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-[9px] py-[3px] rounded-full"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-[9px] py-[3px] rounded-full"
               style={{
                 color: st.color,
                 background: `color-mix(in srgb,${st.color} 14%,transparent)`,
@@ -249,19 +243,19 @@ export function WarRoom() {
           <div className="disp tabular-nums text-[22px] font-medium text-ink leading-none">
             {elapsedParts(incident.created_at, frozenMs)}
           </div>
-          <div className="text-[10.5px] text-ink-muted mt-[3px]">{tr('Durée', 'Elapsed')}</div>
+          <div className="text-[11px] text-ink-muted mt-[3px]">{tr('Durée', 'Elapsed')}</div>
         </div>
         <div className="text-center">
           <div className="text-[13px] font-medium" style={{ color: sev.color }}>
             {tr(sev.fr, sev.en)}
           </div>
-          <div className="text-[10.5px] text-ink-muted mt-[3px]">{tr('Sévérité', 'Severity')}</div>
+          <div className="text-[11px] text-ink-muted mt-[3px]">{tr('Sévérité', 'Severity')}</div>
         </div>
         <div className="flex gap-2.5">
           {!closed && (
             <button
               onClick={() => setConfirmClose(true)}
-              className="h-9 px-[15px] rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all hover:brightness-110"
+              className="h-9 px-[15px] rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition hover:brightness-110"
               style={{ background: 'var(--danger-solid)' }}
             >
               <Check size={16} /> {tr('Clore l’incident', 'Close incident')}
@@ -290,10 +284,10 @@ export function WarRoom() {
           ) : (
             parts.map((pp) => (
               <div
-                key={pp.role}
+                key={pp.id ?? pp.name}
                 className="flex items-center gap-2.5 px-2 py-2 rounded-[10px] mb-0.5"
               >
-                <Avatar initials={pp.init} size={34} />
+                <UserAvatar userId={pp.id} name={pp.name} hasAvatar={pp.hasAvatar} size={34} />
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-medium text-ink truncate">{pp.name}</div>
                   <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
@@ -369,19 +363,12 @@ export function WarRoom() {
                 }}
                 data-testid="warroom-action-title"
               />
-              <input
+              <PersonInput
                 value={newAssignee}
-                onChange={(e) => setNewAssignee(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void addAction();
-                }}
+                onChange={setNewAssignee}
+                onSubmit={() => void addAction()}
                 placeholder={tr('Assignée à (facultatif)', 'Assignee (optional)')}
                 aria-label={tr('Assignée à', 'Assignee')}
-                className="h-9 px-3 rounded-[10px] text-[13px] text-ink outline-none"
-                style={{
-                  border: '1px solid var(--border-strong)',
-                  background: 'var(--bg-elevated)',
-                }}
               />
               <button
                 onClick={() => void addAction()}
@@ -456,7 +443,11 @@ export function WarRoom() {
                           {a.title}
                         </div>
                         <div className="text-[11px] text-ink-muted mt-0.5">
-                          {a.assigned_to || tr('Non assignée', 'Unassigned')}
+                          <People
+                            of={[{ name: a.assigned_to }]}
+                            size={18}
+                            empty={tr('Non assignée', 'Unassigned')}
+                          />
                           {' · '}
                           {a.status === 'in_progress'
                             ? tr('en cours', 'in progress')
@@ -474,103 +465,51 @@ export function WarRoom() {
         </div>
       </div>
 
-      {confirmClose && (
-        <div
-          className="fixed inset-0 z-90 flex items-center justify-center"
-          style={{
-            background: 'var(--surface-overlay)',
-            backdropFilter: 'blur(var(--overlay-blur))',
-            animation: 'or-fadein var(--motion-enter)',
-          }}
-          onClick={() => setConfirmClose(false)}
-        >
-          {/* alertdialog, not dialog: a question with exactly two answers is
-              announced whole on open rather than waiting to be explored. */}
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="warroom-close-title"
-            aria-describedby="warroom-close-body"
-            onClick={(e) => e.stopPropagation()}
-            className="bg-surface-2 border border-border-default rounded-[18px] shadow-card-lg p-[26px]"
-            style={{ width: 'min(90vw,420px)', animation: 'or-scalein var(--motion-enter)' }}
-          >
-            <div
-              className="w-[46px] h-[46px] rounded-[13px] flex items-center justify-center mb-4"
-              style={{
-                background: 'color-mix(in srgb,var(--critical) 14%,transparent)',
-                color: 'var(--critical)',
-              }}
-            >
-              <AlertTriangle size={24} />
-            </div>
-            <h2 id="warroom-close-title" className="disp text-[18px] font-medium text-ink mb-2">
-              {tr('Clore cet incident ?', 'Close this incident?')}
-            </h2>
-            <div
-              id="warroom-close-body"
-              className="text-[13.5px] text-ink-soft leading-relaxed mb-[22px]"
-            >
-              {!reviewBlocksClosure &&
-                tr(
-                  'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
-                  'The status will be set to "Closed" and it will leave the active incidents.',
-                )}
-              {reviewBlocksClosure && (
-                <>
-                  <p>
-                    {tr(
-                      'Un incident qui est ou a été critique ne peut être clos qu’une fois son post-mortem publié.',
-                      'An incident that is or has been critical can only be closed once its post-mortem is published.',
-                    )}
-                  </p>
-                  <p className="mt-2" data-testid="warroom-review-missing">
-                    {reviewMissing.length > 0 ? (
-                      <>
-                        {tr('Reste à remplir : ', 'Still to fill in: ')}
-                        <strong className="text-ink">{reviewMissing.join(' · ')}</strong>
-                      </>
-                    ) : (
-                      tr(
-                        'Le post-mortem est complet mais pas encore publié.',
-                        'The post-mortem is complete but not published yet.',
-                      )
-                    )}
-                  </p>
-                </>
-              )}
-            </div>
-            <div className="flex gap-2.5">
-              <button
-                onClick={() => setConfirmClose(false)}
-                className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-ink"
-                style={{ border: '1px solid var(--border-strong)' }}
-              >
-                {tr('Annuler', 'Cancel')}
-              </button>
-              {reviewBlocksClosure ? (
-                <button
-                  onClick={openPostMortem}
-                  className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid inline-flex items-center justify-center gap-1.5"
-                  style={{ background: 'var(--accent-solid)' }}
-                >
-                  <ClipboardList size={15} />
-                  {tr('Compléter le post-mortem', 'Complete the post-mortem')}
-                </button>
-              ) : (
-                <button
-                  onClick={closeIncident}
-                  disabled={updateIncident.isPending}
-                  className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid disabled:opacity-60"
-                  style={{ background: 'var(--danger-solid)' }}
-                >
-                  {tr('Clore', 'Close')}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog
+        open={confirmClose}
+        tone={reviewBlocksClosure ? 'default' : 'destructive'}
+        title={
+          reviewBlocksClosure
+            ? tr('Publiez d’abord le post-mortem', 'Publish the post-mortem first')
+            : tr('Clore cet incident ?', 'Close this incident?')
+        }
+        description={
+          reviewBlocksClosure
+            ? tr(
+                'Un incident qui est ou a été critique ne peut être clos qu’une fois son post-mortem publié.',
+                'An incident that is or has been critical can only be closed once its post-mortem is published.',
+              )
+            : tr(
+                'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
+                'The status will be set to "Closed" and it will leave the active incidents.',
+              )
+        }
+        confirmLabel={
+          reviewBlocksClosure
+            ? tr('Compléter le post-mortem', 'Complete the post-mortem')
+            : tr('Clore', 'Close')
+        }
+        cancelLabel={tr('Annuler', 'Cancel')}
+        busy={updateIncident.isPending}
+        onCancel={() => setConfirmClose(false)}
+        onConfirm={reviewBlocksClosure ? openPostMortem : closeIncident}
+      >
+        {reviewBlocksClosure && (
+          <p className="m-0 text-[13px] text-ink-soft" data-testid="warroom-review-missing">
+            {reviewMissing.length > 0 ? (
+              <>
+                {tr('Reste à remplir : ', 'Still to fill in: ')}
+                <strong className="font-medium text-ink">{reviewMissing.join(' · ')}</strong>
+              </>
+            ) : (
+              tr(
+                'Le post-mortem est complet mais pas encore publié.',
+                'The post-mortem is complete but not published yet.',
+              )
+            )}
+          </p>
+        )}
+      </AlertDialog>
     </div>
   );
 }

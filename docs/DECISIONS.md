@@ -69,6 +69,27 @@ A new right would leave existing organisations with nobody able to approve.
 **Consequence** — An organisation with one member cannot lower a severity. It can still close the incident,
 with the post-mortem when it applies.
 
+### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
+
+The owner asked for Red Hat Display on titles, 2026-12-29. The text face and the icons:
+Decided (agent, 2026-12-29).
+
+**Question.** Titles were in DM Sans and text in Inter, two families that do not belong
+together. Which face goes with Red Hat Display?
+
+**Options.** Keep Inter under the new titles; IBM Plex Sans everywhere, the November
+choice on #1336; Red Hat Text, drawn with Red Hat Display for small sizes.
+
+**Choice.** Red Hat Text. The two are one design at two sizes, so the screen has one
+voice. Compared live on the risk register and the dashboard, no label is cut with any of
+the options. JetBrains Mono stays for identifiers. This replaces the IBM Plex choice.
+
+- The fonts still come from Google. Serving them ourselves stays with #1336.
+- An icon keeps one meaning: the wrench is a mitigation, the globe is exposure to the
+  internet, the ticked shield is something verified. No atom, robot, wand, bolt or emoji
+  stands for a feature.
+- Icons share one line weight, 1.75. Ticks inside small boxes stay heavier.
+
 ### D-174 — Topology has two views, layers and universe, and no list (#1946) · decided 2026-12-29
 
 Decided by the owner on a mockup, 2026-12-29.

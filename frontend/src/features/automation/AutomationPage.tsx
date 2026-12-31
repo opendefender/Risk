@@ -7,35 +7,37 @@
 //  - History: the execution audit trail with per-step outcomes.
 //  - Channels: the tenant Slack/Teams/email alert configuration.
 
+import { SuspendRuleDialog } from './SuspendRuleDialog';
+import { useConfirm } from '../../shared/useConfirm';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Workflow,
-  Plus,
-  Pencil,
-  Trash2,
-  Timer,
   AlertTriangle,
-  Siren,
-  Activity,
-  ChevronRight,
   ArrowRight,
   Bell,
-  MessageSquare,
-  Mail,
-  FlaskConical,
-  Pause,
-  PlayCircle,
-  RotateCcw,
-  Webhook,
-  Smartphone,
   CheckCircle2,
-  XCircle,
-  Loader2,
+  ChevronRight,
+  FlaskConical,
+  History,
   LayoutTemplate,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Pause,
+  Pencil,
+  PlayCircle,
+  Plus,
+  RotateCcw,
+  Siren,
+  Smartphone,
+  Timer,
+  Trash2,
+  Webhook,
+  Workflow,
+  XCircle,
 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, SkeletonRows, EmptyState } from '../../shared/ui';
-import { Collapse, TabPanel, Tabs } from '../../shared/ds';
+import { Collapse, TabPanel, Tabs, Modal } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import {
@@ -215,6 +217,8 @@ function RulesView({
   const { data: state } = useAutomationState();
   const [testing, setTesting] = useState<AutomationRule | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const { ask, dialog } = useConfirm();
+  const [suspending, setSuspending] = useState<AutomationRule | null>(null);
 
   if (loading && rules.length === 0)
     return (
@@ -255,24 +259,20 @@ function RulesView({
 
   const stateOf = (id: string) => state?.rules.find((r) => r.rule_id === id);
 
+  const suspend = async (r: AutomationRule, reason: string) => {
+    try {
+      await suspendRule.mutateAsync({ id: r.id, reason });
+      setSuspending(null);
+      toast.success(tr('Règle suspendue', 'Rule suspended'));
+    } catch (err) {
+      toast.error(planCapErrorMessage(err, lang) ?? tr('Échec', 'Failed'));
+    }
+  };
+
   const toggle = async (r: AutomationRule) => {
     try {
       if (r.enabled) {
-        // Suspending demands a reason: the next person needs to know why before
-        // switching it back on.
-        const reason = window.prompt(
-          tr(
-            'Pourquoi suspendre cette règle ? (visible par toute l’équipe)',
-            'Why are you suspending this rule? (visible to the whole team)',
-          ),
-        );
-        if (reason === null) return;
-        if (!reason.trim()) {
-          toast.error(tr('Une raison est requise', 'A reason is required'));
-          return;
-        }
-        await suspendRule.mutateAsync({ id: r.id, reason: reason.trim() });
-        toast.success(tr('Règle suspendue', 'Rule suspended'));
+        setSuspending(r);
       } else {
         await enableRule.mutateAsync(r.id);
         toast.success(tr('Règle activée', 'Rule enabled'));
@@ -283,7 +283,15 @@ function RulesView({
   };
 
   const remove = async (r: AutomationRule) => {
-    if (!confirm(tr(`Supprimer « ${r.name} » ?`, `Delete "${r.name}"?`))) return;
+    const ok = await ask({
+      title: tr(`Supprimer « ${r.name} » ?`, `Delete "${r.name}"?`),
+      description: tr(
+        'La règle ne se déclenchera plus. Son historique est conservé.',
+        'The rule will no longer fire. Its history is kept.',
+      ),
+      confirmLabel: tr('Supprimer', 'Delete'),
+    });
+    if (!ok) return;
     try {
       await deleteRule.mutateAsync(r.id);
       toast.success(tr('Supprimée', 'Deleted'));
@@ -294,6 +302,15 @@ function RulesView({
 
   return (
     <div className="space-y-3">
+      {dialog}
+      {suspending && (
+        <SuspendRuleDialog
+          name={suspending.name}
+          busy={suspendRule.isPending}
+          onClose={() => setSuspending(null)}
+          onSuspend={(reason) => void suspend(suspending, reason)}
+        />
+      )}
       {/* Live state strip — the "indicateur d'état temps réel". */}
       {state && (
         <div className="flex items-center gap-2 flex-wrap text-[12px]">
@@ -353,7 +370,7 @@ function RulesView({
                   {health && (
                     <span
                       title={live?.health_detail}
-                      className="h-5 px-2 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1.5"
+                      className="h-5 px-2 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5"
                       style={{
                         background: `color-mix(in srgb, ${health.color} 14%, transparent)`,
                         color: health.color,
@@ -368,7 +385,7 @@ function RulesView({
                   )}
                   {r.trigger_count > 0 && (
                     <span className="text-[11px] text-ink-muted inline-flex items-center gap-1">
-                      <Activity size={11} /> {r.trigger_count}×
+                      <History size={11} /> {r.trigger_count}×
                     </span>
                   )}
                 </div>
@@ -465,7 +482,13 @@ function RulesView({
                 style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
               >
                 {tr('Suspendue : ', 'Suspended: ')}
-                {r.suspended_reason}
+                {/* The server writes this one in English for every adopted template. */}
+                {r.suspended_reason.startsWith('created from a template')
+                  ? tr(
+                      'Créée depuis un modèle. Testez-la, puis activez-la.',
+                      'Created from a template. Test it, then enable it.',
+                    )
+                  : r.suspended_reason}
               </div>
             )}
           </Card>
@@ -504,86 +527,62 @@ function TemplateGallery({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'var(--surface-overlay)', backdropFilter: 'blur(var(--overlay-blur))' }}
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title={tr('Modèles prêts à l’emploi', 'Ready-made templates')}
+      subtitle={tr(
+        'Ajoutées suspendues : testez-les sur vos données avant qu’elles ne se déclenchent.',
+        'Added suspended: test them against your data before they ever fire.',
+      )}
+      closeLabel={tr('Fermer', 'Close')}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="automation-templates-title"
-        className="w-full max-w-[720px] max-h-[85vh] flex flex-col rounded-[14px] or-scalein"
-        style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
-      >
-        <div
-          className="px-5 py-4 flex items-center justify-between"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <div>
-            <h2
-              id="automation-templates-title"
-              className="text-[15px] font-medium text-ink inline-flex items-center gap-2"
-            >
-              <LayoutTemplate size={16} style={{ color: 'var(--accent-500)' }} aria-hidden="true" />
-              {tr('Modèles prêts à l’emploi', 'Ready-made templates')}
-            </h2>
-            <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-              {tr(
-                'Ajoutées suspendues : testez-les sur vos données avant qu’elles ne se déclenchent.',
-                'Added suspended: test them against your data before they ever fire.',
-              )}
-            </p>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-full">
-            <XCircle size={18} />
-          </button>
-        </div>
-        <div className="p-5 space-y-3 overflow-y-auto">
-          {isLoading && <SkeletonRows rows={3} />}
-          {templates.map(({ template, sentence }) => (
-            <Card key={template.key} style={{ padding: '14px 16px' }}>
-              <div className="flex items-start gap-3 flex-wrap">
-                <div className="flex-1 min-w-[240px]">
-                  <div className="text-[13.5px] font-medium text-ink">
-                    {lang === 'fr' ? template.name : template.name_en}
-                  </div>
-                  <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-                    {lang === 'fr' ? template.use_case : template.use_case_en}
-                  </p>
-                  <p className="text-[12.5px] mt-1.5" style={{ color: 'var(--fg-primary)' }}>
-                    {sentence}
-                  </p>
-                  {(template.requires_channels || template.requires_ticketing) && (
-                    <p
-                      className="text-[11.5px] mt-1.5 inline-flex items-center gap-1.5"
-                      style={{ color: 'var(--medium)' }}
-                    >
-                      <AlertTriangle size={12} />
-                      {tr('Nécessite : ', 'Needs: ')}
-                      {[
-                        template.requires_channels && tr('un canal d’alerte', 'an alert channel'),
-                        template.requires_ticketing &&
-                          tr('une intégration ITSM', 'an ITSM integration'),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
+      <div className="space-y-3">
+        {isLoading && <SkeletonRows rows={3} />}
+        {templates.map(({ template, sentence }) => (
+          <Card key={template.key} style={{ padding: '14px 16px' }}>
+            <div className="flex items-start gap-3 flex-wrap">
+              <div className="flex-1 min-w-[240px]">
+                <div className="text-[13.5px] font-medium text-ink">
+                  {lang === 'fr' ? template.name : template.name_en}
                 </div>
-                <Btn
-                  label={tr('Ajouter', 'Add')}
-                  icon={Plus}
-                  primary
-                  onClick={() =>
-                    adopt(template.key, lang === 'fr' ? template.name : template.name_en)
-                  }
-                />
+                <p className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
+                  {lang === 'fr' ? template.use_case : template.use_case_en}
+                </p>
+                <p className="text-[12.5px] mt-1.5" style={{ color: 'var(--fg-primary)' }}>
+                  {sentence}
+                </p>
+                {(template.requires_channels || template.requires_ticketing) && (
+                  <p
+                    className="text-[11.5px] mt-1.5 inline-flex items-center gap-1.5"
+                    style={{ color: 'var(--medium)' }}
+                  >
+                    <AlertTriangle size={12} />
+                    {tr('Nécessite : ', 'Needs: ')}
+                    {[
+                      template.requires_channels && tr('un canal d’alerte', 'an alert channel'),
+                      template.requires_ticketing &&
+                        tr('une intégration ITSM', 'an ITSM integration'),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
               </div>
-            </Card>
-          ))}
-        </div>
+              <Btn
+                label={tr('Ajouter', 'Add')}
+                icon={Plus}
+                primary
+                onClick={() =>
+                  adopt(template.key, lang === 'fr' ? template.name : template.name_en)
+                }
+              />
+            </div>
+          </Card>
+        ))}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -670,7 +669,7 @@ function SLAView() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className="h-5 px-2 rounded-full text-[10.5px] font-medium capitalize"
+                          className="h-5 px-2 rounded-full text-[11px] font-medium capitalize"
                           style={{
                             background: 'var(--bg-hover)',
                             color: SEVERITY_COLOR[t.severity] ?? 'var(--fg-secondary)',
@@ -681,7 +680,7 @@ function SLAView() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className="h-5 px-2 rounded-full text-[10.5px] font-medium inline-flex items-center"
+                          className="h-5 px-2 rounded-full text-[11px] font-medium inline-flex items-center"
                           style={{ background: 'var(--bg-hover)', color: sm.color }}
                         >
                           {pick(sm.label, lang)}
@@ -739,7 +738,7 @@ function HistoryView() {
   if (execs.length === 0)
     return (
       <EmptyState
-        icon={Activity}
+        icon={History}
         title={tr('Aucune exécution', 'No runs yet')}
         description={tr(
           'Chaque fois qu’une règle se déclenche, sa trace apparaît ici : ce qui l’a déclenchée, chaque étape avec sa durée, le résultat, et qui l’a lancée. Vous pourrez rejouer une exécution à l’identique.',
@@ -786,7 +785,7 @@ function HistoryView() {
                   style={{ transform: open ? 'rotate(90deg)' : 'none' }}
                 />
                 <span
-                  className="h-5 px-2 rounded-full text-[10.5px] font-medium"
+                  className="h-5 px-2 rounded-full text-[11px] font-medium"
                   style={{ background: 'var(--bg-hover)', color: sm.color }}
                 >
                   {pick(sm.label, lang)}
@@ -796,7 +795,7 @@ function HistoryView() {
                   <span className="text-[11px] text-ink-muted shrink-0">{e.step_summary}</span>
                 )}
                 <span
-                  className="text-[10.5px] px-1.5 py-0.5 rounded shrink-0"
+                  className="text-[11px] px-1.5 py-0.5 rounded shrink-0"
                   style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
                 >
                   {modeLabel(e.mode)}
@@ -866,7 +865,7 @@ function HistoryView() {
               <div className="space-y-1">
                 {(e.steps ?? []).map((st, i) => (
                   <div key={i} className="flex items-start gap-2 text-[12px]">
-                    <span className="mono text-[10.5px] w-4 text-ink-muted">{i + 1}</span>
+                    <span className="mono text-[11px] w-4 text-ink-muted">{i + 1}</span>
                     <span
                       className="font-medium shrink-0"
                       style={{ color: stepColor(st.status), minWidth: 96 }}
@@ -874,7 +873,7 @@ function HistoryView() {
                       {st.action}
                     </span>
                     <span className="text-ink-muted flex-1">{st.detail}</span>
-                    <span className="mono text-[10.5px] text-ink-muted shrink-0">
+                    <span className="mono text-[11px] text-ink-muted shrink-0">
                       {st.duration_ms} ms
                     </span>
                   </div>
@@ -1233,7 +1232,7 @@ export function ChannelsView({ canWrite }: { canWrite: boolean }) {
               <Icon size={16} className="text-ink-soft" />
               <span className="text-[13px] font-medium text-ink">{title}</span>
               <span
-                className="h-5 px-2 rounded-full text-[10.5px] font-medium"
+                className="h-5 px-2 rounded-full text-[11px] font-medium"
                 style={{
                   background: configured(key)
                     ? 'color-mix(in srgb, var(--low) 14%, transparent)'

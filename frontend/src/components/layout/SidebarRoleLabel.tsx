@@ -56,7 +56,7 @@ export function SidebarRoleLabel() {
   if (!label) return null;
 
   return (
-    <div className="text-[10.5px] text-ink-soft truncate" data-testid="sidebar-role">
+    <div className="text-[11px] text-ink-soft truncate" data-testid="sidebar-role">
       {label}
     </div>
   );

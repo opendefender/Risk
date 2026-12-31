@@ -35,6 +35,8 @@ export interface Assignee {
   email: string;
   full_name: string;
   initials: string;
+  /** An uploaded picture exists; read it through GET /users/:id/avatar. */
+  has_avatar?: boolean;
   org_role: string;
   business_role?: string;
   business_role_label?: string;

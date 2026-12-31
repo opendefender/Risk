@@ -7,10 +7,10 @@
 // the old zinc-styled modals so the redesigned Compliance screens stay visually
 // consistent.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { X, Loader2, Plus, ClipboardPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button, Modal } from '../../shared/ds';
 import { useUIStore } from '../../store/uiStore';
 import { useFrameworks, useControls } from './useCompliance';
 import { planCapErrorMessage, useLimit } from '../billing/useEntitlements';
@@ -40,102 +40,39 @@ function createErrMsg(err: unknown, fallback: string, lang: string): string {
 
 export function ModalShell({
   title,
-  icon,
   onClose,
   children,
   footer,
   onSubmit,
 }: {
   title: string;
-  icon: ReactNode;
   onClose: () => void;
   children: ReactNode;
-  footer: ReactNode;
+  /** `formId` ties the submit button to the form, which sits outside the footer. */
+  footer: (formId: string) => ReactNode;
   onSubmit?: () => void;
 }) {
-  // Esc to close — matches the drawer's expectations.
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
-
-  // Focus contract: move focus into the dialog on open (unless a field already
-  // took it via autoFocus) and hand it back to the trigger on close, so Escape
-  // does not drop a keyboard user at the top of the page.
-  const formRef = useRef<HTMLFormElement>(null);
-  // Read before commit: a field's autoFocus fires before this component's
-  // effects, so by then activeElement is already inside the dialog.
-  const [trigger] = useState<HTMLElement | null>(() =>
-    document.activeElement instanceof HTMLElement ? document.activeElement : null,
-  );
-  useEffect(() => {
-    const form = formRef.current;
-    if (form && !form.contains(document.activeElement)) form.focus();
-    return () => {
-      if (trigger && trigger.isConnected) trigger.focus();
-    };
-  }, [trigger]);
-
+  const tr = useTr();
+  const formId = useId();
   return (
-    <div
-      className="fixed inset-0 z-70 flex items-center justify-center p-4"
-      style={{
-        background: 'var(--surface-overlay)',
-        backdropFilter: 'blur(var(--overlay-blur))',
-        animation: 'or-fadein var(--motion-enter)',
-      }}
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      title={title}
+      closeLabel={tr('Fermer', 'Close')}
+      footer={footer(formId)}
     >
       <form
-        ref={formRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
+        id={formId}
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit?.();
         }}
-        className="w-full max-w-[480px] max-h-[90vh] flex flex-col rounded-[16px] overflow-hidden outline-none"
-        style={{
-          background: 'var(--surface-2)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-lg)',
-          animation: 'or-scalein var(--motion-enter)',
-        }}
+        className="flex flex-col gap-4"
       >
-        <div
-          className="px-[22px] pt-5 pb-4 flex items-center gap-3"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
-          <div
-            className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
-            style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
-          >
-            {icon}
-          </div>
-          <div className="disp text-[17px] font-medium text-ink flex-1">{title}</div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
-            style={{ background: 'var(--bg-hover)' }}
-            aria-label="Close"
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-[22px] flex flex-col gap-4">{children}</div>
-        <div
-          className="px-[22px] py-4 flex justify-end gap-2.5"
-          style={{ borderTop: '1px solid var(--border)' }}
-        >
-          {footer}
-        </div>
+        {children}
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -246,10 +183,12 @@ export function TextArea({
 }
 
 export function FooterButtons({
+  formId,
   onCancel,
   submitLabel,
   pending,
 }: {
+  formId: string;
   onCancel: () => void;
   submitLabel: string;
   pending: boolean;
@@ -257,23 +196,12 @@ export function FooterButtons({
   const tr = useTr();
   return (
     <>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
-        style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-      >
+      <Button variant="secondary" onClick={onCancel}>
         {tr('Annuler', 'Cancel')}
-      </button>
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
-        style={{ border: 'none', background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-      >
-        {pending && <Loader2 size={15} className="animate-spin" />}
+      </Button>
+      <Button variant="primary" type="submit" form={formId} loading={pending}>
         {submitLabel}
-      </button>
+      </Button>
     </>
   );
 }
@@ -338,16 +266,16 @@ export function CreateFrameworkDialog({
   return (
     <ModalShell
       title={tr('Nouveau référentiel', 'New framework')}
-      icon={<Plus size={18} />}
       onClose={onClose}
       onSubmit={submit}
-      footer={
+      footer={(formId) => (
         <FooterButtons
+          formId={formId}
           onCancel={onClose}
           submitLabel={tr('Créer', 'Create')}
           pending={createFramework.isPending}
         />
-      }
+      )}
     >
       <PlanCapNotice limitKey="frameworks" />
       <Field
@@ -429,16 +357,16 @@ export function CreateControlDialog({
   return (
     <ModalShell
       title={tr('Nouveau contrôle', 'New control')}
-      icon={<ClipboardPlus size={18} />}
       onClose={onClose}
       onSubmit={submit}
-      footer={
+      footer={(formId) => (
         <FooterButtons
+          formId={formId}
           onCancel={onClose}
           submitLabel={tr('Ajouter', 'Add')}
           pending={createControl.isPending}
         />
-      }
+      )}
     >
       <Field
         label={tr('Code de référence', 'Reference code')}

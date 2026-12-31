@@ -7,9 +7,10 @@
 // there was nothing to link to and nothing to come back from. It is now a route
 // with a declared parent, which is what makes Back and the breadcrumb work.
 
+import { People } from '../../shared/people/People';
 import { useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
-import { Wand2, Trash2, FileText } from 'lucide-react';
+import { FileText, Trash2, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { DetailPage, DetailField } from '../../shared/DetailPage';
 import { Btn, Card } from '../../shared/ui';
@@ -115,7 +116,7 @@ export function AuditDetailPage() {
             {canRemediate && audit.framework_id && (
               <Btn
                 label={tr('Générer les plans', 'Generate plans')}
-                icon={Wand2}
+                icon={Wrench}
                 onClick={remediate}
               />
             )}
@@ -134,7 +135,9 @@ export function AuditDetailPage() {
       {audit && (
         <>
           <Card style={{ padding: '4px 18px 14px' }}>
-            <DetailField label={tr('Auditeur', 'Auditor')}>{audit.auditor}</DetailField>
+            <DetailField label={tr('Auditeur', 'Auditor')}>
+              <People of={[{ name: audit.auditor }]} />
+            </DetailField>
             <DetailField label={tr('Périmètre', 'Scope')}>{audit.scope}</DetailField>
             <DetailField label={tr('Synthèse', 'Summary')}>{audit.summary}</DetailField>
             <DetailField label={tr('Référentiel', 'Framework')}>

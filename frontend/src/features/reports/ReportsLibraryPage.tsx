@@ -7,6 +7,8 @@
 // Every row is a real document with a real hash. Nothing here is a tile that
 // navigates somewhere else to do the work.
 
+import { People } from '../../shared/people/People';
+import { useConfirm } from '../../shared/useConfirm';
 import { localeTag } from '../../i18n/locales';
 import { useState } from 'react';
 import {
@@ -71,6 +73,7 @@ export function ReportsLibraryPage() {
   const remove = useDeleteReport();
   const verify = useVerifyReport();
 
+  const { ask, dialog } = useConfirm();
   async function handleDownload(r: Report) {
     try {
       const { contentHash } = await reportService.download(r.id, r.filename);
@@ -85,6 +88,22 @@ export function ReportsLibraryPage() {
     } catch {
       toast.error(tr('Téléchargement impossible', 'Could not download'));
     }
+  }
+
+  async function handleDelete(r: Report) {
+    const ok = await ask({
+      title: tr('Supprimer ce rapport ?', 'Delete this report?'),
+      description: tr(
+        'Le fichier est supprimé. Vous pourrez générer un nouveau rapport.',
+        'The file is deleted. You can generate a new report.',
+      ),
+      confirmLabel: tr('Supprimer', 'Delete'),
+    });
+    if (!ok) return;
+    remove.mutate(r.id, {
+      onSuccess: () => toast.success(tr('Rapport supprimé', 'Report deleted')),
+      onError: (e) => toast.error(e instanceof Error ? e.message : tr('Refusé', 'Refused')),
+    });
   }
 
   async function handleVerify(r: Report) {
@@ -103,6 +122,7 @@ export function ReportsLibraryPage() {
 
   return (
     <PageFrame>
+      {dialog}
       <PageHeader
         title={tr('Rapports', 'Reports')}
         count={data ? `${data.total}` : null}
@@ -111,6 +131,7 @@ export function ReportsLibraryPage() {
             icon={Plus}
             onClick={() => setConfiguring(true)}
             label={tr('Générer un rapport', 'Generate a report')}
+            primary
           />
         }
       />
@@ -185,7 +206,9 @@ export function ReportsLibraryPage() {
 
                     <div className="text-[12px] text-ink-muted mt-1 flex items-center gap-2 flex-wrap">
                       <span>{new Date(r.created_at).toLocaleString(localeTag(lang))}</span>
-                      {r.requested_by_email ? <span>· {r.requested_by_email}</span> : null}
+                      {r.requested_by_email ? (
+                        <People showEmail of={[{ email: r.requested_by_email }]} size={18} />
+                      ) : null}
                       <span>
                         · {r.template_key} v{r.template_version}
                       </span>
@@ -207,7 +230,7 @@ export function ReportsLibraryPage() {
                       <div className="mt-2 flex items-center gap-2">
                         <div className="h-1.5 rounded-full bg-surface-3 flex-1 max-w-[240px] overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-[width] duration-500"
+                            className="h-full rounded-full transition-[width] duration-panel"
                             style={{ width: `${r.progress}%`, background: 'var(--accent)' }}
                           />
                         </div>
@@ -275,14 +298,8 @@ export function ReportsLibraryPage() {
                       <button
                         className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
                         title={tr('Supprimer', 'Delete')}
-                        onClick={() =>
-                          remove.mutate(r.id, {
-                            onSuccess: () =>
-                              toast.success(tr('Rapport supprimé', 'Report deleted')),
-                            onError: (e) =>
-                              toast.error(e instanceof Error ? e.message : tr('Refusé', 'Refused')),
-                          })
-                        }
+                        aria-label={tr('Supprimer', 'Delete')}
+                        onClick={() => void handleDelete(r)}
                       >
                         <Trash2 size={15} />
                       </button>

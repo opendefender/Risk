@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useNavigate } from 'react-router';
-import { Compass, ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft, Home, SearchX } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { SystemMessage } from './SystemMessage';
 
@@ -12,7 +12,7 @@ export function NotFound() {
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
     <SystemMessage
-      icon={Compass}
+      icon={SearchX}
       code="404"
       title={tr('Page introuvable', 'Page not found')}
       message={tr(

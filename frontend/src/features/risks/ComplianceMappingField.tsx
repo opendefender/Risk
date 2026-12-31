@@ -68,7 +68,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
   const remove = (i: number) => onChange(value.filter((_, idx) => idx !== i));
 
   if (isLoading) {
-    return <div className="h-20 animate-pulse rounded-3xl bg-app" aria-busy />;
+    return <div className="h-20 or-skeleton rounded-3xl" aria-busy />;
   }
 
   if (isError) {

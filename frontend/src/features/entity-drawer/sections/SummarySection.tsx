@@ -5,6 +5,7 @@
 // has (W1-02 §12-§13).
 
 import type { ReactNode } from 'react';
+import { People } from '../../../shared/people/People';
 import { Badge, severityIntent, type BadgeIntent, type SeverityValue } from '../../../shared/ds';
 import type { Chip, EntityField, EntityScore, EntitySummary } from '../types';
 
@@ -207,7 +208,16 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
           <div className="col-span-2">
             <dt className="text-2xs text-fg-muted">Owner</dt>
             <dd className="mt-0.5 text-sm text-fg-primary">
-              {summary.owner.email || summary.owner.label || shortId(summary.owner.id)}
+              <People
+                showEmail
+                of={[
+                  {
+                    id: summary.owner.id,
+                    email: summary.owner.email,
+                    name: summary.owner.email || summary.owner.label || shortId(summary.owner.id),
+                  },
+                ]}
+              />
             </dd>
           </div>
         )}

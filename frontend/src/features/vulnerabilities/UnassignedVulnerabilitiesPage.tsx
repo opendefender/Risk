@@ -224,7 +224,7 @@ function VulnRow({
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
       >
         <span
-          className="rounded px-1.5 py-0.5 text-[10px] font-medium capitalize"
+          className="rounded px-1.5 py-0.5 text-[11px] font-medium capitalize"
           style={{ background: sev, color: 'var(--fg-inverse)' }}
         >
           {vuln.severity}

@@ -39,7 +39,7 @@ export function AccessDenied({ permission, adminOnly, pathname }: AccessDeniedPr
         <div className="w-14 h-14 rounded-full flex items-center justify-center mb-5 mx-auto bg-surface-3 text-ink-muted">
           <Lock size={24} strokeWidth={1.75} aria-hidden="true" />
         </div>
-        <h1 className="text-lg font-medium text-ink mb-2">{t('accessDenied.title')}</h1>
+        <h1 className="disp text-lg font-title text-ink mb-2">{t('accessDenied.title')}</h1>
         <p className="text-sm text-ink-soft leading-relaxed mb-2">
           {adminOnly ? t('accessDenied.adminOnly') : t('accessDenied.role')}
         </p>

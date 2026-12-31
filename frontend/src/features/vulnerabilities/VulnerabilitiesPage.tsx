@@ -270,7 +270,7 @@ export function VulnerabilitiesPage() {
             <span className="sr-only">{t(`vulns.sev.${v.severity}`)}</span>
             <span className="truncate font-medium text-ink">{v.title}</span>
             {v.kev && (
-              <span className="shrink-0 px-1.5 rounded text-[10.5px] font-medium leading-[18px] bg-danger-surface text-danger-text">
+              <span className="shrink-0 px-1.5 rounded text-[11px] font-medium leading-[18px] bg-danger-surface text-danger-text">
                 <Term term="KEV">{t('vulns.kev')}</Term>
               </span>
             )}
@@ -610,7 +610,7 @@ export function VulnerabilitiesPage() {
         }
       />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('vulns.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="vulnerabilities" />
       <IngestModal isOpen={ingestOpen} onClose={() => setIngestOpen(false)} />
       <IntegrationsPanel
         isOpen={connectorsOpen}
@@ -707,7 +707,7 @@ function KpiStrip({
           } ${i >= 2 ? 'border-t lg:border-t-0' : ''}`}
           data-testid={`vuln-kpi-${tile.key}`}
         >
-          <div className="text-[10.5px] font-medium text-ink-muted" title={tile.hint}>
+          <div className="text-[11px] font-medium text-ink-muted" title={tile.hint}>
             {tile.label}
           </div>
           {tile.value === null ? (
@@ -804,7 +804,7 @@ function VulnDetail({
         return t('vulns.signal.affected', { count: s.count });
     }
   };
-  const label = 'text-[10.5px] font-medium text-ink-muted';
+  const label = 'text-[11px] font-medium text-ink-muted';
   const actionIcon: Partial<Record<VulnStatus, typeof Wrench>> = {
     in_remediation: Wrench,
     remediated: CheckCircle2,
@@ -995,7 +995,7 @@ function VulnDetail({
  *  installed and the fixed version, and how sure the match is. */
 function PackageFacts({ raw }: { raw: VulnRawData }) {
   const { t } = useI18n();
-  const label = 'text-[10.5px] font-medium text-ink-muted';
+  const label = 'text-[11px] font-medium text-ink-muted';
   return (
     <div data-testid="vuln-package">
       <div className={label}>{t('vulns.pkg.title')}</div>

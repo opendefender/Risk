@@ -146,7 +146,7 @@ function ServerToggleRow({
         >
           {state === 'error'
             ? tr('Échec — réessayez', 'Failed — retry')
-            : tr('Enregistré ✓', 'Saved ✓')}
+            : tr('Enregistré', 'Saved')}
         </span>
         <button
           onClick={toggle}
@@ -157,7 +157,7 @@ function ServerToggleRow({
             height: 24,
             borderRadius: 20,
             background: checked ? 'var(--accent)' : 'var(--bg-hover)',
-            transition: 'background .2s',
+            transition: 'background-color var(--motion-hover)',
           }}
           aria-pressed={checked}
           aria-label={label}
@@ -169,8 +169,9 @@ function ServerToggleRow({
               width: 20,
               height: 20,
               top: 2,
-              left: checked ? 20 : 2,
-              transition: 'left .2s',
+              left: 2,
+              transform: checked ? 'translateX(18px)' : 'none',
+              transition: 'transform var(--dur-base) var(--ease-out)',
               boxShadow: 'var(--elev-1)',
             }}
           />

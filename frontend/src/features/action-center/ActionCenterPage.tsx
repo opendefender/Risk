@@ -194,7 +194,7 @@ export function ActionCenterPage() {
           <section key={g} className="mb-[22px]" data-testid={`action-group-${g}`}>
             <div className="flex items-center gap-2 mb-2">
               <h2
-                className="m-0 text-[10.5px] font-medium"
+                className="m-0 text-[11px] font-medium"
                 style={{ color: g === 'late' ? 'var(--danger-text)' : 'var(--fg-muted)' }}
               >
                 {t(`actionCenter.groups.${g}`)}
