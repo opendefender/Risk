@@ -732,9 +732,10 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 	return incident, nil
 }
 
-// DeleteIncident soft deletes an incident
-func (s *IncidentService) DeleteIncident(tenantID string, incidentID uint) error {
-	res := s.db.Where("tenant_id = ? AND id = ?", tenantID, incidentID).
+// DeleteIncident soft deletes an incident. ctx carries the caller to the audit
+// trail: without it the deletion is journaled twice, once unattributed (#1968).
+func (s *IncidentService) DeleteIncident(ctx context.Context, tenantID string, incidentID uint) error {
+	res := s.db.WithContext(ctx).Where("tenant_id = ? AND id = ?", tenantID, incidentID).
 		Delete(&domain.Incident{})
 	if res.Error != nil {
 		return fmt.Errorf("failed to delete incident: %w", res.Error)

@@ -36,6 +36,8 @@ import (
 //     explicit Recorder when a diff matters.
 //   - A delete is journaled from the rows it matched, read just before it runs,
 //     one observation per row. The struct handed to Delete is usually empty.
+//     The read takes no lock: a row changed between the two statements is
+//     journaled with the values it had at the read.
 //   - The plugin is strictly best-effort: any panic or write error is swallowed
 //     so an audit failure can never break the underlying business write.
 type Plugin struct {
@@ -183,8 +185,11 @@ func (p *Plugin) beforeDelete(db *gorm.DB) {
 		tx = tx.Clauses(clause.Where{Exprs: []clause.Expression{in}})
 		restricted = true
 	}
-	if !restricted && !db.AllowGlobalUpdate {
-		return // GORM refuses this delete: ErrMissingWhereClause.
+	if !restricted {
+		// GORM refuses this delete (ErrMissingWhereClause). With AllowGlobalUpdate
+		// it would run, over every tenant's rows: those must not be read into the
+		// caller's trail. No code does that.
+		return
 	}
 	if db.Statement.Unscoped {
 		tx = tx.Unscoped()
