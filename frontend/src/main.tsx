@@ -21,7 +21,7 @@ import { loadCatalog } from './i18n/catalog';
 import { lazyScreen } from './i18n/lazyScreen';
 import { useUIStore } from './store/uiStore';
 import { ListboxI18nProvider } from './shared/ListboxI18n';
-import { retryUnlessPlanRefusal, retryWrite } from './lib/retryPolicy';
+import { retryUnlessPlanRefusal, writeDefaults } from './lib/retryPolicy';
 
 // Unstable-connectivity tolerance (task §2). Queries are offline-first: they serve
 // the cached value immediately and revalidate when the network allows (SWR), and
@@ -39,13 +39,7 @@ const queryClient = new QueryClient({
       retry: retryUnlessPlanRefusal(2),
       refetchOnReconnect: true,
     },
-    mutations: {
-      networkMode: 'online',
-      // Never a 4xx either (#783, #1937): a refused write would wait ~9-14 s
-      // before the user reads why. Nor a POST that may already be stored (#1987).
-      retry: retryWrite(3),
-      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 15_000),
-    },
+    mutations: writeDefaults,
   },
 });
 

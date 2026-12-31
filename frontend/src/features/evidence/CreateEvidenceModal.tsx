@@ -21,6 +21,7 @@ import { focusFirstInvalid } from '../../shared/focusFirstInvalid';
 import type { EvidenceUploadOptions } from '../../services/evidenceService';
 import { EVIDENCE_TYPE_META } from './evidenceMeta';
 import { EvidenceFilePicker } from './EvidenceFilePicker';
+import { missingEvidenceFields } from './evidenceFields';
 import { titleFor } from './uploadItems';
 import { useFileUploads } from './useFileUploads';
 import type { CreateEvidenceInput, EvidenceType } from '../../types/evidence';
@@ -58,15 +59,15 @@ export function CreateEvidenceModal({
   const { frameworks } = useFrameworks();
   const { controls } = useControls(frameworkId || undefined);
 
-  const substance = Boolean(externalUrl.trim() || description.trim());
   // A file carries its own name and is proof enough. Without one, the window
   // says what is missing when asked to save, rather than greying the button (#1987).
   const canSubmit = items.length > 0 ? uploads.ready : !pending;
   const [attempted, setAttempted] = useState(false);
   const form = useRef<HTMLDivElement>(null);
   const ids = useId();
-  const titleMissing = items.length === 0 && !title.trim();
-  const substanceMissing = items.length === 0 && !substance;
+  const missing = missingEvidenceFields({ title, externalUrl, description });
+  const titleMissing = items.length === 0 && missing.has('title');
+  const substanceMissing = items.length === 0 && missing.has('substance');
   const showTitleError = attempted && titleMissing;
   const showSubstanceError = attempted && substanceMissing;
 
@@ -219,6 +220,7 @@ export function CreateEvidenceModal({
           <Field label={tr('Description', 'Description')} htmlFor={`${ids}-description`}>
             <textarea
               id={`${ids}-description`}
+              aria-describedby={substanceMissing ? `${ids}-substance` : undefined}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}

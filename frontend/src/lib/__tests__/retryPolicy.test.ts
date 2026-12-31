@@ -6,7 +6,7 @@
 
 import { afterEach, describe, it, expect } from 'vitest';
 import { QueryClient, onlineManager } from '@tanstack/react-query';
-import { retryUnlessPlanRefusal, retryWrite } from '../retryPolicy';
+import { retryUnlessPlanRefusal, writeDefaults } from '../retryPolicy';
 
 const refusal = {
   response: { status: 402, data: { code: 'limit_reached', limit_key: 'frameworks' } },
@@ -17,7 +17,8 @@ function client() {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: retryUnlessPlanRefusal(2), retryDelay: 0 },
-      mutations: { retry: retryWrite(3), retryDelay: 0 },
+      // The app's own defaults, only without the wait.
+      mutations: { ...writeDefaults, retryDelay: 0 },
     },
   });
 }
@@ -93,7 +94,7 @@ describe('retryUnlessPlanRefusal', () => {
   });
 });
 
-describe('retryWrite: a create is never sent twice on its own (#1987)', () => {
+describe('writeDefaults: a create is never sent twice on its own (#1987)', () => {
   /** Runs a write that always fails this way, and counts how often it left. */
   async function attempts(failure: unknown): Promise<number> {
     let calls = 0;

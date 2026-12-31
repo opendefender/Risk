@@ -45,3 +45,14 @@ export function retryWrite(max: number) {
 export function retryUnlessPlanRefusal(max: number) {
   return (failures: number, err: unknown): boolean => !isDefinitiveRefusal(err) && failures < max;
 }
+
+/**
+ * The app-wide defaults for writes, used by main.tsx and tested from here.
+ * Never a 4xx (#783, #1937): a refused write would wait ~9-14 s before the user
+ * reads why. Nor a POST that may already be stored (#1987).
+ */
+export const writeDefaults = {
+  networkMode: 'online' as const,
+  retry: retryWrite(3),
+  retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 15_000),
+};

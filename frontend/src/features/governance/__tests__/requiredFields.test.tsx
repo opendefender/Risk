@@ -88,7 +88,7 @@ describe('the delegation window', () => {
       'Choisissez au moins un droit.',
       'Indiquez la date de fin.',
     ]);
-    const person = screen.getByRole('button', { name: /Responsable|Assigné|Exécutant/i });
+    const person = screen.getByRole('button', { name: 'Exécutant' });
     expect(person).toHaveAccessibleDescription('Choisissez la personne qui reçoit les droits.');
     await waitFor(() => expect(person).toHaveFocus());
     expect(send.delegation).not.toHaveBeenCalled();
@@ -139,5 +139,20 @@ describe('the workflow window', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     press('Create');
     await waitFor(() => expect(send.workflow).toHaveBeenCalledTimes(1));
+  });
+
+  it('points at the first step when the steps are there but blank', async () => {
+    render(<CreateWorkflowModal onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Politique' } });
+    for (const n of [1, 2]) {
+      fireEvent.change(screen.getByLabelText(`Nom de l’étape ${n}`), { target: { value: '' } });
+      fireEvent.change(screen.getByLabelText(`Rôle de l’étape ${n}`), { target: { value: '' } });
+    }
+    press('Créer');
+    const step = screen.getByLabelText('Nom de l’étape 1');
+    expect(step).toBeInvalid();
+    expect(step).toHaveAccessibleDescription('Ajoutez au moins une étape.');
+    await waitFor(() => expect(step).toHaveFocus());
+    expect(send.workflow).not.toHaveBeenCalled();
   });
 });

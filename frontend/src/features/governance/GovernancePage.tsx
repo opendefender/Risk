@@ -1188,7 +1188,7 @@ export function CreateDelegationModal({ onClose }: { onClose: () => void }) {
         />
         <FieldError id={errorId('delegateId')} message={missing.delegateId} />
       </div>
-      <fieldset className="m-0 p-0 border-0">
+      <fieldset className="p-0 border-0">
         <legend className="text-[12px] font-medium p-0 mb-1.5">{t('delegation.scope')}</legend>
         {[true, false].map((all) => (
           <label key={String(all)} className="flex items-center gap-2 h-8 text-[13px]">
@@ -1550,7 +1550,7 @@ export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         role="group"
         aria-labelledby={`${stepsErrorId}-label`}
         aria-describedby={stepsMissing ? stepsErrorId : undefined}
-        data-invalid={stepsMissing || undefined}
+        data-invalid={stepsMissing && steps.length === 0 ? true : undefined}
       >
         <div className="flex items-center justify-between">
           <span id={`${stepsErrorId}-label`} className="text-[12px] font-medium">
@@ -1579,7 +1579,12 @@ export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
                 onChange={(e) => setStep(i, { name: e.target.value })}
                 placeholder={tr('Nom de l’étape', 'Step name')}
                 aria-label={tr(`Nom de l’étape ${i + 1}`, `Name of step ${i + 1}`)}
-                className={controlClasses('default', 'flex-1 h-(--control-h-md) text-sm')}
+                aria-invalid={(stepsMissing && i === 0) || undefined}
+                aria-describedby={stepsMissing && i === 0 ? stepsErrorId : undefined}
+                className={controlClasses(
+                  stepsMissing && i === 0 ? 'invalid' : 'default',
+                  'flex-1 h-(--control-h-md) text-sm',
+                )}
               />
               <input
                 value={s.approver_role}
