@@ -3200,6 +3200,10 @@
       "descriptionRequired": "Décrivez ce que l’on sait, même en une phrase.",
       "titleRequired": "Donnez un titre d’au moins 3 caractères."
     },
+    "closureBlock": {
+      "incomplete": "Incident critique : il ne pourra être clos qu’une fois son post-mortem publié. Reste à remplir : {fields}.",
+      "unpublished": "Incident critique : le post-mortem est complet, publiez-le pour pouvoir clore l’incident."
+    },
     "reporterDeleted": "Utilisateur supprimé",
     "timeline": {
       "created": "Incident déclaré",
