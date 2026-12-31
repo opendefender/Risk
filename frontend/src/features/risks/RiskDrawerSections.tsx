@@ -38,6 +38,7 @@ import { useRiskFinancial } from '../financial/useFinancial';
 import { useRiskSmartScore } from './useSmartScore';
 import { SmartRiskRadar } from './components/SmartRiskRadar';
 import { useAIStatus, useTreatmentPlan } from '../ai/useAi';
+import { ClosurePanel } from './ClosurePanel';
 import { LifecycleStepper } from './LifecycleStepper';
 import { useRiskMappings, useCreateMapping, useDeleteMapping } from './useTaxonomy';
 import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
@@ -74,6 +75,7 @@ export function DrawerTimeline({ r }: { r: UiRisk }) {
 
   return (
     <div className="py-5 px-[22px]">
+      {r.statusValue === 'closed' && <ClosurePanel riskId={r.id} className="mb-5" />}
       <HistoryTimeline
         entries={entries}
         isLoading={isLoading}
@@ -717,9 +719,13 @@ export function PhasePill({ phase, lang }: { phase: RiskPhase; lang: LocaleCode 
 export function DrawerLifecycle({
   r,
   onOpenMitigations,
+  onChanged,
+  revealClosure,
 }: {
   r: UiRisk;
   onOpenMitigations?: () => void;
+  onChanged?: () => void;
+  revealClosure?: number;
 }) {
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
@@ -735,6 +741,8 @@ export function DrawerLifecycle({
       <LifecycleStepper
         riskId={r.id}
         onOpenMitigations={onOpenMitigations}
+        onChanged={onChanged}
+        revealClosure={revealClosure}
         onOpenGovernance={() => navigate('/governance?tab=approvals')}
       />
     </div>

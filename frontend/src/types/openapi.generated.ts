@@ -1190,6 +1190,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/risks/{id}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the closure of a risk stands
+         * @description Says whether the risk can only close through a request, who is missing before one can be made, the pending request if there is one, and what the caller may do. On a closed risk, the request that closed it.
+         */
+        get: operations["getRiskClosure"];
+        put?: never;
+        /**
+         * Ask to close an untreated risk
+         * @description A risk whose treatment is not finished closes with a reason and the agreement of two people, its owner and the CISO. One of them asks here, the other approves with /closure/decide. The risk stays open meanwhile. A treated risk closes directly with /transition.
+         */
+        post: operations["requestRiskClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risks/{id}/closure/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, reject or withdraw a closure request
+         * @description An approval closes the risk. It must come from a different person than the request, and ownership and roles are checked again. Only the person who asked can withdraw.
+         */
+        post: operations["decideRiskClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/risks/{id}/acceptance/renew": {
         parameters: {
             query?: never;
@@ -3578,6 +3622,42 @@ export interface components {
                 [key: string]: string;
             };
         };
+        RiskClosurePerson: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+        };
+        RiskClosure: {
+            /** @description The risk can only close through a request. */
+            required: boolean;
+            /** @enum {string} */
+            blocker?: "no_owner" | "owner_cannot_act" | "no_ciso";
+            /** @description Who to name first, in the requested language. */
+            blocker_text?: string;
+            /** @description The owner is also the only CISO, the request names one of candidates. */
+            needs_second_approver: boolean;
+            candidates: components["schemas"]["RiskClosurePerson"][];
+            /** @description Who may approve the pending request. */
+            approvers: components["schemas"]["RiskClosurePerson"][];
+            can_request: boolean;
+            can_decide: boolean;
+            can_withdraw: boolean;
+            request?: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "pending" | "approved" | "rejected" | "cancelled";
+                reason: string;
+                requested_by: components["schemas"]["RiskClosurePerson"];
+                /** Format: date-time */
+                requested_at: string;
+                decided_by?: components["schemas"]["RiskClosurePerson"];
+                /** Format: date-time */
+                decided_at?: string;
+                decision_comment?: string;
+                score_at_closure?: number;
+            };
+        };
         ActionCenterResponse: {
             /** @description Always an array. Empty when nothing is outstanding. */
             data: components["schemas"]["ActionItem"][];
@@ -3824,6 +3904,10 @@ export interface components {
         };
         UpdateMitigationInput: {
             title?: string;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "DONE" | "CANCELLED";
+            /** @description Required when status is CANCELLED, ignored otherwise. */
+            cancel_reason?: string;
             assignee?: string;
             progress?: number;
             cost?: string;
@@ -3994,7 +4078,8 @@ export interface components {
             risk_id?: string;
             title?: string;
             /** @enum {string} */
-            status?: "PLANNED" | "IN_PROGRESS" | "DONE";
+            status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "DONE" | "CANCELLED";
+            cancel_reason?: string;
             assignee?: string;
             progress?: number;
             cost?: string;
@@ -9704,6 +9789,183 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getRiskClosure: {
+        parameters: {
+            query?: {
+                /** @description Language of the messages (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The closure as the caller sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskClosure"];
+                };
+            };
+            /** @description Risk not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestRiskClosure: {
+        parameters: {
+            query?: {
+                /** @description Language of the messages (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    /**
+                     * Format: uuid
+                     * @description Required when the owner is also the only CISO, refused otherwise.
+                     */
+                    second_approver_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The request is recorded and waits for the other person */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskClosure"];
+                };
+            };
+            /** @description No reason, nobody to approve (the message says who to name), or a risk that needs no request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is neither the owner nor the CISO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Risk not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A request is already pending (code closure_pending), or the risk changed (code risk_changed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decideRiskClosure: {
+        parameters: {
+            query?: {
+                /** @description Language of the messages (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    request_id: string;
+                    /** @enum {string} */
+                    decision: "approve" | "reject" | "withdraw";
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The closure after the decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskClosure"];
+                };
+            };
+            /** @description Unknown decision or invalid comment */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller asked for the closure, or is not the person it waits for */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Risk or request not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request no longer stands (code closure_stale), or the risk changed (code risk_changed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

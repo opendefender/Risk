@@ -7,6 +7,7 @@
 // prefix, so this client is parameterised by the prefix rather than duplicated
 // per module. Types come from openapi.generated.ts; nothing here is hand-written.
 
+import { useUIStore } from '../store/uiStore';
 import { api } from '../lib/api';
 import type { components } from '../types/openapi.generated';
 
@@ -49,6 +50,13 @@ export interface BulkApplyInput {
   fingerprint?: string;
 }
 
+/** A refused status names what is missing, so it comes in the reader's language. */
+function inLanguage(action: BulkActionKind) {
+  return action === 'change_status'
+    ? { params: { locale: useUIStore.getState().lang } }
+    : undefined;
+}
+
 export const bulkService = {
   /**
    * What this register can actually do. Read from the server rather than
@@ -72,7 +80,7 @@ export const bulkService = {
     const { data } = await api.post<BulkPreview>(
       `/${register}/bulk/preview`,
       { action, ids, status, owner_id: ownerId },
-      { signal },
+      { signal, ...inLanguage(action) },
     );
     return data;
   },
@@ -83,7 +91,11 @@ export const bulkService = {
     action: BulkActionKind,
     input: BulkApplyInput,
   ): Promise<BulkResult> {
-    const { data } = await api.post<BulkResult>(`/${register}/bulk/${ACTION_PATH[action]}`, input);
+    const url = `/${register}/bulk/${ACTION_PATH[action]}`;
+    const config = inLanguage(action);
+    const { data } = await (config
+      ? api.post<BulkResult>(url, input, config)
+      : api.post<BulkResult>(url, input));
     return data;
   },
 };

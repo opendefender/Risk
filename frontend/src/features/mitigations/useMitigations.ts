@@ -25,6 +25,9 @@ export interface UiMiti {
   column: Column;
   /** Raw backend status (domain.MitigationStatus) for the drawer's status control. */
   rawStatus: string;
+  /** Cancelled plans sit in the last column, labelled as such. */
+  cancelled: boolean;
+  cancelReason?: string;
   description?: string;
   /** Raw ISO dates for the Gantt view (may be undefined). */
   startISO?: string;
@@ -38,6 +41,7 @@ const COL: Record<string, Column> = {
   IN_PROGRESS: 'progress',
   REVIEW: 'review',
   DONE: 'done',
+  CANCELLED: 'done',
 };
 const CRIT: Record<string, Criticality> = {
   critical: 'critical',
@@ -77,6 +81,8 @@ export function mapMitigation(m: Mitigation, locale: LocaleCode = DEFAULT_LOCALE
     overdue,
     column,
     rawStatus: m.status,
+    cancelled: m.status === 'CANCELLED',
+    cancelReason: m.cancel_reason,
     description: m.description,
     startISO: mm.created_at,
     dueISO: m.due_date,

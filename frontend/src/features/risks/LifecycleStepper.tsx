@@ -12,11 +12,12 @@
 // hidden, because a user who cannot see the next step has no way to learn what
 // to do about it.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Check,
+  Circle,
   Loader2,
   Lock,
   RotateCcw,
@@ -25,6 +26,8 @@ import {
 import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
+import { useI18n } from '../../hooks/useI18n';
+import { ClosurePanel } from './ClosurePanel';
 import {
   useRiskTransitions,
   useTransitionRisk,
@@ -38,6 +41,7 @@ const GUARD_ACTION: Record<TransitionGuard, { icon: typeof ShieldCheck }> = {
   active_mitigation: { icon: ShieldCheck },
   subactions_complete: { icon: ShieldCheck },
   governance_approval: { icon: Lock },
+  closure_agreement: { icon: Lock },
 };
 
 interface Props {
@@ -46,9 +50,19 @@ interface Props {
   onOpenMitigations?: () => void;
   /** Opens Governance — the way out of the residual-acceptance guard. */
   onOpenGovernance?: () => void;
+  /** The risk moved: the register around the drawer reloads. */
+  onChanged?: () => void;
+  /** Raised each time the reader asks to close: brings the request into view. */
+  revealClosure?: number;
 }
 
-export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }: Props) {
+export function LifecycleStepper({
+  riskId,
+  onOpenMitigations,
+  onOpenGovernance,
+  onChanged,
+  revealClosure,
+}: Props) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
@@ -84,6 +98,7 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
       await transition.mutateAsync({ to, comment: comment.trim() || undefined });
       setComment('');
       toast.success(tr('Cycle de vie mis à jour', 'Lifecycle updated'));
+      onChanged?.();
     } catch (err) {
       // The server's refusal IS the explanation — surfacing our own generic
       // message here would throw away the only actionable part.
@@ -98,6 +113,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
 
   const wayOut = (guard: TransitionGuard) => {
     if (guard === 'governance_approval') return onOpenGovernance;
+    // The way out of the closure guard is the panel inside the row.
+    if (guard === 'closure_agreement') return undefined;
     return onOpenMitigations;
   };
 
@@ -156,6 +173,9 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
         </div>
       ) : null}
 
+      {/* On a closed risk: who agreed to close it, why, and at what score. */}
+      {data.current === 'closed' ? <ClosurePanel riskId={riskId} onChanged={onChanged} /> : null}
+
       {/* Comment — the "why", carried into the audit trail -------------- */}
       {canUpdate ? (
         <input
@@ -181,7 +201,11 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
             onRun={() => run(opt.to)}
             wayOut={opt.guard ? wayOut(opt.guard) : undefined}
             wayOutLabel={opt.guard ? wayOutLabel(opt.guard) : ''}
-          />
+          >
+            {opt.guard === 'closure_agreement' ? (
+              <ClosurePanel riskId={riskId} onChanged={onChanged} reveal={revealClosure} />
+            ) : null}
+          </TransitionRow>
         ))}
         {data.options.length === 0 ? (
           <p className="text-[13px] text-ink-muted">
@@ -212,6 +236,7 @@ function TransitionRow({
   onRun,
   wayOut,
   wayOutLabel,
+  children,
 }: {
   opt: TransitionOption;
   disabled: boolean;
@@ -219,7 +244,9 @@ function TransitionRow({
   onRun: () => void;
   wayOut?: () => void;
   wayOutLabel: string;
+  children?: ReactNode;
 }) {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const GuardIcon = opt.guard ? (GUARD_ACTION[opt.guard]?.icon ?? Lock) : Lock;
@@ -231,7 +258,7 @@ function TransitionRow({
         borderColor: opt.allowed
           ? 'var(--border)'
           : 'color-mix(in srgb, var(--border) 70%, transparent)',
-        opacity: opt.allowed ? 1 : 0.78,
+        opacity: opt.allowed || children ? 1 : 0.78,
       }}
     >
       <div className="flex items-center gap-2.5">
@@ -257,31 +284,57 @@ function TransitionRow({
 
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-medium text-ink">{opt.label}</span>
-          {!opt.allowed && opt.reason ? (
+          {!opt.allowed && opt.reason && !opt.conditions?.length ? (
             <span className="mt-0.5 block text-[12px] text-ink-soft">{opt.reason}</span>
           ) : null}
         </span>
 
-        <button
-          type="button"
-          onClick={onRun}
-          disabled={disabled || !opt.allowed || pending}
-          className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium transition disabled:cursor-not-allowed"
-          style={{
-            background: opt.allowed ? 'var(--accent-solid)' : 'transparent',
-            color: opt.allowed ? 'var(--fg-on-solid)' : 'var(--ink-muted)',
-            border: opt.allowed ? 'none' : '1px solid var(--border)',
-          }}
-        >
-          {pending ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : opt.allowed ? (
-            tr('Passer', 'Move')
-          ) : (
-            tr('Bloqué', 'Blocked')
-          )}
-        </button>
+        {/* A step whose conditions are listed has no button until they are met. */}
+        {opt.allowed ? (
+          <button
+            type="button"
+            onClick={onRun}
+            disabled={disabled || pending}
+            className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium transition disabled:cursor-not-allowed"
+            style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
+          >
+            {pending ? <Loader2 size={13} className="animate-spin" /> : tr('Passer', 'Move')}
+          </button>
+        ) : opt.conditions?.length ? null : (
+          <span className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-muted">
+            {tr('Bloqué', 'Blocked')}
+          </span>
+        )}
       </div>
+
+      {!opt.allowed && opt.conditions?.length ? (
+        <ul
+          className="m-0 mt-2 ml-9 list-none space-y-1 p-0"
+          aria-label={t('riskClosure.conditions')}
+          data-testid={`conditions-${opt.to}`}
+        >
+          {opt.conditions.map((c) => (
+            <li key={c.label} className="flex items-start gap-1.5 text-[12px] text-ink-soft">
+              {c.met ? (
+                <Check
+                  size={14}
+                  className="mt-0.5 shrink-0 text-accent"
+                  aria-label={t('riskClosure.met')}
+                />
+              ) : (
+                <Circle
+                  size={14}
+                  className="mt-0.5 shrink-0 text-ink-muted"
+                  aria-label={t('riskClosure.unmet')}
+                />
+              )}
+              <span>{c.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {children ? <div className="mt-3 ml-9">{children}</div> : null}
 
       {/* A blocked step offers the way OUT, not just the bad news. */}
       {!opt.allowed && wayOut ? (
