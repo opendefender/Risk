@@ -2965,6 +2965,7 @@
     "extendValidityDate": "New validity date",
     "upload": {
       "files": "Files",
+      "titleMissing": "Give the evidence a title.",
       "nothingAttached": "Add a file, a link or a description. Without one, this evidence proves nothing.",
       "controlsSelected": {
         "one": "{count} control selected",
@@ -3118,6 +3119,17 @@
     "ask": "If you need it, ask an administrator to change your role.",
     "back": "Go back"
   },
+  "governance": {
+    "missing": {
+      "approvalTitle": "Give the request a title.",
+      "delegate": "Choose who receives the rights.",
+      "permissions": "Choose at least one right.",
+      "endsAt": "Enter the end date.",
+      "endsAtPast": "The end date must be in the future.",
+      "workflowName": "Give the workflow a name.",
+      "steps": "Add at least one step."
+    }
+  },
   "delegation": {
     "who": "Hand over to",
     "scope": "Rights handed over",
@@ -3125,8 +3137,7 @@
     "some": "Only some rights",
     "pick": "Choose the rights to hand over",
     "unlisted": "Other right",
-    "more": "{count} rights",
-    "required": "Choose a person, at least one right and an end date."
+    "more": "{count} rights"
   },
   "telemetry": {
     "title": "Anonymous telemetry",

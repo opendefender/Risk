@@ -2965,6 +2965,7 @@
     "extendValidityDate": "Nouvelle date de validité",
     "upload": {
       "files": "Fichiers",
+      "titleMissing": "Donnez un intitulé à la preuve.",
       "nothingAttached": "Ajoutez un fichier, un lien ou une description : sans quoi cette preuve ne prouve rien.",
       "controlsSelected": {
         "one": "{count} contrôle sélectionné",
@@ -3118,6 +3119,17 @@
     "ask": "Si vous en avez besoin, demandez à un administrateur de changer votre rôle.",
     "back": "Retour"
   },
+  "governance": {
+    "missing": {
+      "approvalTitle": "Donnez un titre à la demande.",
+      "delegate": "Choisissez la personne qui reçoit les droits.",
+      "permissions": "Choisissez au moins un droit.",
+      "endsAt": "Indiquez la date de fin.",
+      "endsAtPast": "La date de fin doit être dans le futur.",
+      "workflowName": "Donnez un nom au workflow.",
+      "steps": "Ajoutez au moins une étape."
+    }
+  },
   "delegation": {
     "who": "Confier à",
     "scope": "Droits confiés",
@@ -3125,8 +3137,7 @@
     "some": "Certains droits seulement",
     "pick": "Choisissez les droits à confier",
     "unlisted": "Autre droit",
-    "more": "{count} droits",
-    "required": "Choisissez une personne, au moins un droit et une date de fin."
+    "more": "{count} droits"
   },
   "telemetry": {
     "title": "Télémétrie anonyme",
