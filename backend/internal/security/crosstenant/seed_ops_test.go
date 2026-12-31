@@ -234,17 +234,13 @@ func (h *harness) cisoFor(p *principal) *principal {
 	return c
 }
 
-// closableRisk is a fresh identified risk owned by p.
+// closableRisk is a fresh identified risk. Its creator, p, owns it.
 func (h *harness) closableRisk(p *principal) map[Kind]string {
 	r := h.seedFresh(p, KindRisk)
 	if r == nil {
 		return nil
 	}
 	id := r[KindRisk]
-	if st, b := h.do(p, "POST", "/api/v1/risks/"+id+"/transfer-owner", jb(map[string]any{"new_owner_id": p.userID})); st != 200 {
-		h.t.Logf("seed: transfer-owner as %s answered %d %.200s", p.name, st, b)
-		return nil
-	}
 	if st, b := h.do(p, "POST", "/api/v1/risks/"+id+"/transition", `{"to":"identified"}`); st != 200 {
 		h.t.Logf("seed: transition to identified as %s answered %d %.200s", p.name, st, b)
 		return nil
