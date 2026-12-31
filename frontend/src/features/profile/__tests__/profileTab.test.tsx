@@ -98,6 +98,27 @@ describe('ProfileTab', () => {
     );
   });
 
+  it('sends everything typed again after a refusal', async () => {
+    getMe.mockResolvedValue(me());
+    updateMe.mockRejectedValueOnce(new Error('400'));
+    renderTab();
+    const name = await screen.findByLabelText(/^Full name/);
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Alice Mbarga');
+    await userEvent.type(screen.getByLabelText('Phone'), '+237699000000');
+    await userEvent.click(screen.getByTestId('profile-save'));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(name).toHaveValue('Alice Mbarga');
+
+    const typed = { full_name: 'Alice Mbarga', phone: '+237699000000' };
+    updateMe.mockResolvedValue(me(typed));
+    await waitFor(() => expect(screen.getByTestId('profile-save')).toBeEnabled());
+    await userEvent.click(screen.getByTestId('profile-save'));
+    await waitFor(() => expect(updateMe).toHaveBeenCalledTimes(2));
+    expect(updateMe).toHaveBeenLastCalledWith(typed);
+    await waitFor(() => expect(screen.getByTestId('profile-save')).toBeDisabled());
+  });
+
   it('leaves alone a language switched in the header while the form is being edited', async () => {
     getMe.mockResolvedValue(me({ locale: 'fr' }));
     updateMe.mockImplementation(async (patch: Partial<MyProfile>) =>

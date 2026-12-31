@@ -194,8 +194,8 @@ export function isSyncingFromOtherTab(): boolean {
 function switchLang(lang: Lang, by: LangSource | 'browser' | 'keep') {
   const apply = () => {
     try {
-      if (by === 'browser') localStorage.removeItem(LANG_CHOICE_KEY);
-      else if (by !== 'keep') localStorage.setItem(LANG_CHOICE_KEY, `${by}:${lang}`);
+      if (by === 'switch' || by === 'profile')
+        localStorage.setItem(LANG_CHOICE_KEY, `${by}:${lang}`);
     } catch {
       // Storage refused (private mode, quota): the language still changes here.
     }
@@ -208,6 +208,15 @@ function switchLang(lang: Lang, by: LangSource | 'browser' | 'keep') {
   };
   latestLangRequest = lang;
   pendingChoice = null;
+  if (by === 'browser') {
+    // At once: were the words never to load, the old choice would reach the
+    // next person to sign in here.
+    try {
+      localStorage.removeItem(LANG_CHOICE_KEY);
+    } catch {
+      // Storage refused: there is nothing recorded either.
+    }
+  }
   // A loaded language switches synchronously, as it always has.
   if (isCatalogLoaded(lang)) {
     apply();

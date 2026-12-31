@@ -263,8 +263,11 @@ describe('PreferencesSync — the language (#1923)', () => {
     await new Promise((r) => setTimeout(r, 150));
     expect(useUIStore.getState().lang).toBe('en');
 
+    getMe.mockResolvedValue(profile({ locale: 'en', theme_mode: 'dark' }));
     langAnswer(profile({ locale: 'en', theme_mode: 'dark' }));
     await new Promise((r) => setTimeout(r, 50));
     expect(useUIStore.getState()).toMatchObject({ lang: 'en', themeMode: 'dark' });
+    // One answer was left out, so the profile is read again.
+    await waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
   });
 });

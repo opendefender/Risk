@@ -20,6 +20,9 @@ export function useMyProfile(enabled = true) {
   });
 }
 
+/** An answer was left out of the cache: read the profile again once all is quiet. */
+let skipped = false;
+
 /** Optimistic: the edited values show at once and are put back on refusal. */
 export function useUpdateMyProfile() {
   const qc = useQueryClient();
@@ -51,9 +54,15 @@ export function useUpdateMyProfile() {
     },
     onSuccess: (profile) => {
       // This answer may predate the other save, so the last one writes the cache.
-      if (!othersInFlight()) qc.setQueryData(MY_PROFILE_KEY, profile);
+      if (othersInFlight()) skipped = true;
+      else qc.setQueryData(MY_PROFILE_KEY, profile);
       // Saving a name ticks the "complete your profile" checklist step.
       void qc.invalidateQueries({ queryKey: ACTIVATION_QUERY_KEY });
+    },
+    onSettled: () => {
+      if (!skipped || othersInFlight()) return;
+      skipped = false;
+      void qc.invalidateQueries({ queryKey: MY_PROFILE_KEY });
     },
   });
 }

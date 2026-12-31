@@ -195,7 +195,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty, dirtyFields },
+    formState: { errors, dirtyFields },
   } = useForm<ProfileValues>({ resolver: zodResolver(schema), defaultValues: valuesOf(profile) });
 
   useEffect(() => {
@@ -213,8 +213,8 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
         reset(valuesOf(saved));
         toast.success(tr('Profil enregistré', 'Profile saved'));
       },
+      // The effect above puts the saved values back around what was typed.
       onError: (err) => {
-        reset(valuesOf(profile), { keepValues: true });
         toast.error(
           apiErrorMessage(err) ||
             tr(
@@ -226,6 +226,8 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     });
   };
 
+  // Not `isDirty`: a reset that keeps the typed fields turns it off.
+  const edited = Object.keys(dirtyFields).length > 0;
   const status = (k: keyof ProfileValues) => (errors[k] ? 'invalid' : 'default');
   const zoneOptions =
     profile.timezone && !zones.includes(profile.timezone) ? [profile.timezone, ...zones] : zones;
@@ -343,7 +345,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
         <Button
           type="button"
           variant="ghost"
-          disabled={!isDirty || update.isPending}
+          disabled={!edited || update.isPending}
           onClick={() => reset(valuesOf(profile))}
         >
           {tr('Annuler', 'Cancel')}
@@ -351,7 +353,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
         <Button
           type="submit"
           variant="primary"
-          disabled={!isDirty || update.isPending}
+          disabled={!edited || update.isPending}
           data-testid="profile-save"
         >
           {update.isPending ? tr('Enregistrement…', 'Saving…') : tr('Enregistrer', 'Save')}
