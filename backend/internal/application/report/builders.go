@@ -239,24 +239,35 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 	c.Title = fmt.Sprintf("%s — %s", req.Template.Title(l), fw.Name)
 	c.Subtitle = strings.TrimSpace(fw.Name + " " + fw.Version)
 
+	// The figures are what the organisation declared. Meta is the block every
+	// format prints, so the limit travels with the PDF, DOCX and XLSX (#1975).
+	c.Meta = append(c.Meta, KeyValue{
+		Label: Localise(l, "Portée", "Scope"),
+		Value: Localise(l,
+			"Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
+			"Based on the organization's own declarations. This is not a certification."),
+	})
+
+	// evidenced counts implemented controls only: evidence on a control that is
+	// not implemented must not hide an implemented one that has none.
 	var implemented, inProgress, notApplicable, notImplemented, evidenced int
 	rows := make([][]string, 0, len(controls))
 
 	progress(60, "assembling")
 	for _, ctrl := range controls {
+		n := evCounts[ctrl.ID]
 		switch ctrl.Status {
 		case domain.ControlStatusImplemented:
 			implemented++
+			if n > 0 {
+				evidenced++
+			}
 		case domain.ControlStatusInProgress:
 			inProgress++
 		case domain.ControlStatusNotApplicable:
 			notApplicable++
 		default:
 			notImplemented++
-		}
-		n := evCounts[ctrl.ID]
-		if n > 0 {
-			evidenced++
 		}
 		rows = append(rows, []string{
 			ctrl.ReferenceCode,
@@ -277,8 +288,8 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 		{Label: Localise(l, "Contrôles", "Controls"), Value: fmt.Sprintf("%d", len(controls))},
 		{Label: Localise(l, "Conformité", "Compliance"), Value: Percent(coverage),
 			Status: coverageStatus(coverage)},
-		{Label: Localise(l, "Contrôles avec preuve valide", "Controls with valid evidence"),
-			Value: fmt.Sprintf("%d / %d", evidenced, applicable)},
+		{Label: Localise(l, "Déclarés implémentés avec preuve valide", "Declared implemented with valid evidence"),
+			Value: fmt.Sprintf("%d / %d", evidenced, implemented)},
 	}
 
 	// The gap between "implemented" and "evidenced" is the sentence an auditor

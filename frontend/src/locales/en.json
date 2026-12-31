@@ -391,9 +391,9 @@
     },
     "report": {
       "buttonLabel": "PDF report",
-      "hint": "Generate an official compliance report (PDF) for this framework",
+      "hint": "Generate a self-assessment report (PDF) for this framework",
       "generating": "Generating…",
-      "success": "Compliance report generated",
+      "success": "Self-assessment report generated",
       "error": "Failed to generate report"
     },
     "export": {

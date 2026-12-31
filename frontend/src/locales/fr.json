@@ -391,9 +391,9 @@
     },
     "report": {
       "buttonLabel": "Rapport PDF",
-      "hint": "Générer un rapport de conformité officiel (PDF) pour ce référentiel",
+      "hint": "Générer un rapport d'auto-évaluation (PDF) pour ce référentiel",
       "generating": "Génération…",
-      "success": "Rapport de conformité généré",
+      "success": "Rapport d'auto-évaluation généré",
       "error": "Échec de la génération du rapport"
     },
     "export": {

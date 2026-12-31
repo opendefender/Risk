@@ -74,6 +74,7 @@ func tint(c rgb) rgb {
 type labels struct {
 	docTitle     string
 	subtitle     string
+	notice       string
 	organization string
 	framework    string
 	version      string
@@ -84,6 +85,7 @@ type labels struct {
 	ofApplicable string
 	total        string
 	applicable   string
+	evidenced    string // two %d: with valid evidence, declared implemented
 	detailTitle  string
 	colRef       string
 	colControl   string
@@ -100,8 +102,9 @@ type labels struct {
 func labelsFor(l Locale) labels {
 	if l == LocaleEN {
 		return labels{
-			docTitle:     "COMPLIANCE REPORT",
-			subtitle:     "Official compliance statement",
+			docTitle:     "SELF-ASSESSMENT REPORT",
+			subtitle:     "Internal compliance status",
+			notice:       "Based on the organization's own declarations. This is not a certification.",
 			organization: "Organization",
 			framework:    "Framework",
 			version:      "Version",
@@ -112,6 +115,7 @@ func labelsFor(l Locale) labels {
 			ofApplicable: "of applicable controls implemented",
 			total:        "Total controls",
 			applicable:   "Applicable",
+			evidenced:    "Controls declared implemented with valid evidence: %d of %d",
 			detailTitle:  "Controls detail",
 			colRef:       "Ref.",
 			colControl:   "Control",
@@ -131,8 +135,9 @@ func labelsFor(l Locale) labels {
 		}
 	}
 	return labels{
-		docTitle:     "RAPPORT DE CONFORMITÉ",
-		subtitle:     "Attestation de conformité officielle",
+		docTitle:     "RAPPORT D'AUTO-ÉVALUATION",
+		subtitle:     "État des lieux interne de la conformité",
+		notice:       "Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
 		organization: "Organisation",
 		framework:    "Référentiel",
 		version:      "Version",
@@ -143,6 +148,7 @@ func labelsFor(l Locale) labels {
 		ofApplicable: "des contrôles applicables mis en œuvre",
 		total:        "Contrôles au total",
 		applicable:   "Applicables",
+		evidenced:    "Contrôles déclarés mis en œuvre avec une preuve valide : %d sur %d",
 		detailTitle:  "Détail des contrôles",
 		colRef:       "Réf.",
 		colControl:   "Contrôle",
@@ -162,7 +168,9 @@ func labelsFor(l Locale) labels {
 	}
 }
 
-// RenderCompliancePDF renders an official compliance report to PDF bytes.
+// RenderCompliancePDF renders a compliance self-assessment to PDF bytes. The
+// figures are what the organization declared, so the document never presents
+// itself as an attestation or a certification (#1975).
 // It is pure: no I/O beyond building the in-memory document.
 func RenderCompliancePDF(data ComplianceReportData) ([]byte, error) {
 	lbl := labelsFor(data.Locale.normalize())
@@ -262,6 +270,12 @@ func drawIdentity(pdf *fpdf.Fpdf, tr func(string) string, lbl labels, data Compl
 	line(lbl.framework, fw)
 	line(lbl.generatedAt, genAt.Format(lbl.dateLayout))
 	line(lbl.generatedBy, by)
+
+	pdf.Ln(2)
+	pdf.SetX(pageMarginLeft)
+	pdf.SetFont("Arial", "B", 10)
+	setText(pdf, textDark)
+	pdf.MultiCell(usableWidth, 5, tr(lbl.notice), "", "L", false)
 	pdf.Ln(3)
 }
 
@@ -326,6 +340,11 @@ func drawSummary(pdf *fpdf.Fpdf, tr func(string) string, lbl labels, data Compli
 		pdf.CellFormat(w, 5, tr(txt), "", 0, "L", false, 0, "")
 		chipX += w + 4
 	}
+
+	// Declared is not proven: say how much of the figure above has evidence.
+	pdf.SetXY(barX, chipY+6)
+	setText(pdf, textDark)
+	pdf.CellFormat(barW, 5, tr(fmt.Sprintf(lbl.evidenced, data.ImplementedWithEvidence, data.Implemented)), "", 0, "L", false, 0, "")
 
 	pdf.SetY(cardY + cardH + 6)
 }

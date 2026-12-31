@@ -28,7 +28,7 @@ type UserLookup interface {
 }
 
 // GenerateComplianceReportUseCase assembles all tenant-scoped data needed to
-// render an official compliance report for one framework: the framework
+// render a compliance self-assessment for one framework: the framework
 // identity, every control (tenant-scoped) with its status, per-control evidence
 // counts, and the compliance tally. It returns render-ready data — the PDF
 // rendering itself lives in pkg/report and is done by the caller, keeping this
@@ -94,6 +94,9 @@ func (uc *GenerateComplianceReportUseCase) Execute(
 		switch c.Status {
 		case domain.ControlStatusImplemented:
 			data.Implemented++
+			if evidenceCounts[c.ID] > 0 {
+				data.ImplementedWithEvidence++
+			}
 		case domain.ControlStatusInProgress:
 			data.InProgress++
 		case domain.ControlStatusNotApplicable:
