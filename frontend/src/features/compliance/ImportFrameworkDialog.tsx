@@ -116,7 +116,7 @@ export function ImportFrameworkDialog({
                   controls: chosen.reduce((n, c) => n + c.control_count, 0),
                 })}
           </span>
-          <Button variant="ghost" onClick={onClose} disabled={importing}>
+          <Button variant="secondary" onClick={onClose} disabled={importing}>
             {t('frameworkPicker.cancel')}
           </Button>
           <Button

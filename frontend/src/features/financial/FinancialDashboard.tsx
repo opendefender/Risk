@@ -189,7 +189,7 @@ function KpiTiles({ data }: { data: FinancialSummary | undefined }) {
     <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 mb-4">
       {tiles.map((k) => (
         <Panel key={k.key} testId={`fin-kpi-${k.key}`} className="px-[18px] py-4">
-          <div className="text-[10.5px] font-medium text-ink-muted">{k.label}</div>
+          <div className="text-[11px] font-medium text-ink-muted">{k.label}</div>
           {data ? (
             <>
               <div
@@ -239,7 +239,7 @@ function ExposureTable({
       ) : (
         <table className="w-full border-collapse text-[13px] table-fixed">
           <thead>
-            <tr className="text-left text-ink-muted text-[10.5px]">
+            <tr className="text-left text-ink-muted text-[11px]">
               <th className={`${th} px-5`}>{t('financial.exposure.risk')}</th>
               <th className={`${th} px-2 text-right w-[84px]`}>
                 {t('financial.exposure.inherent')}

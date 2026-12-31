@@ -120,7 +120,7 @@ export function RiskMatrixPanel({
                           count: items.length,
                         })}
                         data-testid={`risk-cell-${p}-${i}`}
-                        className="tabular-nums block w-full text-left text-[10.5px] text-ink-muted rounded-md hover:text-ink"
+                        className="tabular-nums block w-full text-left text-[11px] text-ink-muted rounded-md hover:text-ink"
                       >
                         {items.length > 0 ? items.length : '·'}
                       </button>
@@ -143,7 +143,7 @@ export function RiskMatrixPanel({
                                 : t('risks.band.unknown'),
                             })}
                             data-testid={`risk-marker-${r.id}`}
-                            className={`tabular-nums h-[22px] px-1.5 rounded-full text-[10.5px] font-medium motion-safe:hover:scale-105 transition-transform ${
+                            className={`tabular-nums h-[22px] px-1.5 rounded-full text-[11px] font-medium hover:brightness-95 transition-[filter] ${
                               r.bandKnown ? 'text-fg-inverse' : 'bg-surface-3 text-ink'
                             }`}
                             // The band's own fill with the inverse text token: dark on
@@ -155,7 +155,7 @@ export function RiskMatrixPanel({
                           </button>
                         ))}
                         {more > 0 && (
-                          <span className="self-center text-[10.5px] font-medium text-ink-soft">
+                          <span className="self-center text-[11px] font-medium text-ink-soft">
                             +{more}
                           </span>
                         )}

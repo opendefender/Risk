@@ -14,14 +14,15 @@ import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  X,
-  ShieldCheck,
-  Route as RouteIcon,
-  Coins,
-  SlidersHorizontal,
-  Loader2,
   Bug,
+  Calculator,
   ListChecks,
+  Loader2,
+  Route as RouteIcon,
+  ShieldCheck,
+  SlidersHorizontal,
+  X,
+  Wrench,
 } from 'lucide-react';
 import { Btn, SkeletonRows, EmptyState, ErrorState } from '../../shared/ui';
 import { ProgressState } from '../../shared/ProgressState';
@@ -605,7 +606,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       {mitiCount > 0 ? (
         <button
           onClick={() => navigate(`/risks/mitigations?risk_id=${r.id}`)}
-          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium transition-all hover:brightness-110"
+          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium transition hover:brightness-110"
           style={{
             background: 'var(--bg-elevated)',
             border: '1px solid var(--border-strong)',
@@ -618,10 +619,10 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       ) : (
         <button
           onClick={onCreateMiti}
-          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid transition-all hover:brightness-110"
+          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid transition hover:brightness-110"
           style={{ background: 'var(--accent-solid)' }}
         >
-          <ShieldCheck size={16} /> {L.createMiti}
+          <Wrench size={16} /> {L.createMiti}
         </button>
       )}
     </div>
@@ -669,7 +670,7 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
       <SmartRiskRadar data={data} lang={lang} />
       <button
         onClick={() => navigate('/risks/weighting')}
-        className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition-all hover:bg-hover"
+        className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition hover:bg-hover"
         style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
       >
         <SlidersHorizontal size={15} /> {tr('Configurer les pondérations', 'Configure weights')}
@@ -1053,7 +1054,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
             className="w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
-            <Coins size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}
+            <Calculator size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}
           </button>
           <div className="text-[11px] text-ink-muted mt-2">
             {tr(

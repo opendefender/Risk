@@ -35,7 +35,12 @@ func CreateRiskIfNotExists(ctx context.Context, risk *domain.Risk) error {
 		// Risque trouvé: Mettre à jour l'enregistrement existant
 		// Pour l'instant, on se contente de mettre à jour le score et le statut
 		risk.ID = existingRisk.ID
-		return database.DB.WithContext(ctx).Model(&existingRisk).Updates(risk).Error
+		// Updates runs the save hook on existingRisk, not on these values, so the
+		// name is aligned here (#1972).
+		risk.Name = risk.Title
+		return database.DB.WithContext(ctx).Model(&existingRisk).
+			Where("organization_id = ?", risk.OrganizationID).
+			Updates(risk).Error
 	}
 
 	if result.Error != gorm.ErrRecordNotFound {

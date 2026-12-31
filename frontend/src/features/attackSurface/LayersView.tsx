@@ -7,7 +7,7 @@
 // Assets are buttons over an SVG of links, not a canvas: this view is also how a
 // keyboard or a screen reader goes through the topology.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   AppWindow,
@@ -27,11 +27,14 @@ import {
   kindOf,
   layerOf,
   layoutLayers,
+  linkCurve,
   linkPath,
   type Layer,
   type Light,
   type PlacedNode,
 } from './layerModel';
+import { FlowCanvas, type FlowHandle, type FlowScene } from './FlowCanvas';
+import { flowLink } from './linkFlow';
 import type { TopologyEdge, TopologyNode } from './topologyTypes';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -63,6 +66,10 @@ interface LayersViewProps {
   light: Light;
   colorOf: (n: TopologyNode) => string;
   exposedMark: string;
+  /** The lights on the links move. */
+  playing: boolean;
+  /** Links whose light goes from source to target, along an attack path. */
+  forward: ReadonlySet<string>;
   onSelect: (id: string | null) => void;
 }
 
@@ -74,6 +81,8 @@ export function LayersView({
   light,
   colorOf,
   exposedMark,
+  playing,
+  forward,
   onSelect,
 }: LayersViewProps) {
   const { t } = useI18n();
@@ -118,6 +127,22 @@ export function LayersView({
     }
     return out;
   }, [layout, edges, light]);
+
+  const flowRef = useRef<FlowHandle | null>(null);
+  const scene = useRef<FlowScene>({ links: [], x: 0, y: 0, k: 1 });
+  useLayoutEffect(() => {
+    const at = new Map(layout.placed.map((p) => [p.node.id, p]));
+    scene.current.links = edges.flatMap((e) => {
+      const tone = light.edge(e);
+      const source = at.get(e.source);
+      const target = at.get(e.target);
+      if (!source || !target || tone === 'dim') return [];
+      const [a, b] = forward.has(e.id) ? [source, target] : [target, source];
+      const { c1, c2 } = linkCurve(a, b);
+      return [flowLink(e.id, tone, a, c1, c2, b)];
+    });
+    flowRef.current?.redraw();
+  }, [layout, edges, light, forward]);
 
   const toggle = (layer: Layer) =>
     setOpened((prev) => {
@@ -223,6 +248,13 @@ export function LayersView({
           />
           <path d={links.hit} stroke="var(--graph-edge-active)" strokeWidth={2} />
         </svg>
+        <FlowCanvas
+          ref={flowRef}
+          scene={scene}
+          width={width}
+          height={layout.height}
+          playing={playing}
+        />
 
         {layout.bands.map((b) => (
           <div key={b.layer} role="group" aria-labelledby={`${uid}-${b.layer}`}>

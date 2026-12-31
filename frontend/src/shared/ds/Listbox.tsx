@@ -46,6 +46,7 @@ import {
   useState,
   type KeyboardEvent,
   type Ref,
+  type ReactNode,
 } from 'react';
 import {
   FloatingPortal,
@@ -59,6 +60,7 @@ import {
 } from '@floating-ui/react';
 import { Check, ChevronDown, Loader2, Search } from 'lucide-react';
 import { cn } from './cn';
+import { PopLayer } from './PopLayer';
 import { controlClasses, useControlWiring } from './fieldContext';
 import { useEscapeLayer } from './useDismissableLayer';
 import { ListboxLabelsContext } from './listboxLabels';
@@ -68,6 +70,8 @@ export interface ListboxOption<V extends string = string> {
   label: string;
   /** A second, muted line under the label. */
   description?: string;
+  /** Drawn before the label, in the list and on the trigger. Decorative. */
+  leading?: ReactNode;
   disabled?: boolean;
 }
 
@@ -433,12 +437,13 @@ export function Listbox<V extends string = string>({
             controlSize === 'sm' ? 'h-(--control-h-sm) text-xs' : 'h-(--control-h-md) text-sm',
           ),
           // A button matches :read-only; it must not look like a read-only input.
-          'read-only:bg-surface-1 read-only:text-fg-primary',
+          '[&:read-only:not(select)]:bg-surface-1 [&:read-only:not(select)]:text-fg-primary',
           'inline-flex items-center gap-2 text-left',
           open && 'border-accent',
           className,
         )}
       >
+        {selected?.leading}
         <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-fg-muted')}>
           {selected?.label ?? placeholder ?? labels.placeholder}
         </span>
@@ -464,7 +469,7 @@ export function Listbox<V extends string = string>({
 
       {open && (
         <FloatingPortal>
-          <div
+          <PopLayer
             ref={(node) => {
               floatingNode.current = node;
               setFloating(node);
@@ -475,7 +480,6 @@ export function Listbox<V extends string = string>({
             className={cn(
               'z-tooltip flex max-w-[min(28rem,calc(100vw-16px))] flex-col overflow-hidden',
               'rounded-md border border-default bg-surface-2 shadow-overlay',
-              'motion-safe:animate-or-fadein',
               // Its trigger scrolled out of a scrolling panel: don't float over the rest.
               'data-hidden:invisible',
             )}
@@ -548,6 +552,7 @@ export function Listbox<V extends string = string>({
                         aria-hidden="true"
                         className={cn('mt-0.5 shrink-0 text-accent', !isSelected && 'invisible')}
                       />
+                      {option.leading}
                       <span className="min-w-0">
                         <span className="block truncate">{option.label}</span>
                         {option.description && (
@@ -559,7 +564,7 @@ export function Listbox<V extends string = string>({
                 })}
               </ul>
             )}
-          </div>
+          </PopLayer>
         </FloatingPortal>
       )}
     </>

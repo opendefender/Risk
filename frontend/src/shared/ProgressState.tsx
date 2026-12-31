@@ -48,7 +48,7 @@ export function ProgressState({
               style={{
                 width: `${Math.min(100, Math.max(0, percent))}%`,
                 background: 'var(--accent)',
-                transition: 'width .4s var(--ease-out, ease)',
+                transition: 'width var(--motion-panel)',
               }}
             />
           )}
@@ -72,7 +72,7 @@ export function ProgressState({
                   }}
                 >
                   <span
-                    className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0"
+                    className="w-4 h-4 rounded-full flex items-center justify-center text-[11px] shrink-0"
                     style={{
                       background: done
                         ? 'var(--low)'

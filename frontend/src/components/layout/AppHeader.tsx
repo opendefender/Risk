@@ -263,7 +263,7 @@ function NotifBadge({ count, armed }: { count: number; armed: boolean }) {
       aria-hidden="true"
       data-armed={armed}
       data-visible={visible}
-      className="notif-badge absolute top-[5px] right-[5px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center text-[9.5px] font-medium tabular-nums"
+      className="notif-badge absolute top-[5px] right-[5px] min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center text-[11px] font-medium tabular-nums"
       style={{
         background: 'var(--danger-solid)',
         color: 'var(--fg-on-solid)',

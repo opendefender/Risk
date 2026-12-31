@@ -9,7 +9,7 @@
 @import './styles/tokens.css' layer(base);
 @import './styles/components.css' layer(base);
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap')
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..700&display=swap')
 layer(base);
 
 @import 'tailwindcss';
@@ -48,17 +48,23 @@ layer(base);
   body {
     background: var(--bg-app);
     color: var(--fg-primary);
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
   /* display + mono helpers (match dc.html .disp / .mono) */
   .disp {
-    font-family: var(--font-display), 'Inter', sans-serif;
+    font-family: var(--font-display);
   }
   .mono {
     font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* One line weight for every icon. Marks drawn heavier on purpose (2.5 and 3,
+     the ticks inside small boxes) keep theirs. */
+  .lucide:where([stroke-width^='1.'], [stroke-width='2']) {
+    stroke-width: 1.75;
   }
 
   ::selection {
@@ -82,6 +88,67 @@ layer(base);
   ::-webkit-scrollbar-thumb:hover {
     background: var(--fg-muted);
     background-clip: padding-box;
+  }
+}
+
+/* Every control answers a pointer and a press the same way (#1948): colours ease
+   on --motion-hover, a press sinks a little and springs back. :where() keeps the
+   weight at zero, so a component that needs its own motion only has to say so. */
+@layer base {
+  :where(button, a, summary, input, select, textarea, [role='button'], tbody tr) {
+    transition:
+      color var(--motion-hover),
+      background-color var(--motion-hover),
+      border-color var(--motion-hover),
+      box-shadow var(--motion-hover),
+      opacity var(--motion-hover),
+      filter var(--motion-hover),
+      scale var(--motion-hover);
+  }
+
+  :root {
+    accent-color: var(--accent-solid);
+  }
+
+  /* Native selects wear the look of the shared Listbox: same height feel, one
+     chevron, no browser arrow. Important, because many carry an inline background. */
+  select:not([multiple], [size]) {
+    appearance: none;
+    padding-inline-end: 30px !important;
+    background-image: var(--select-chevron) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 11px center !important;
+    background-size: 12px !important;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Not on rows, options and tabs: a wide or joined surface that shrinks reads
+       as the layout moving. */
+    :where(button, [role='button']):where(
+        :not(:disabled, [aria-disabled='true'], [role='option'], [role^='menuitem'], [role='tab'])
+      ):active {
+      scale: 0.97;
+      transition-duration: var(--dur-instant);
+    }
+    :where(button.w-full, button.text-left):active {
+      scale: 0.99;
+    }
+
+    /* A disclosure opens to its content's height instead of jumping to it. */
+    :root {
+      interpolate-size: allow-keywords;
+    }
+    details::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size var(--dur-slow) var(--ease-out),
+        content-visibility var(--dur-slow) allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+    }
   }
 }
 
@@ -115,19 +182,30 @@ layer(base);
       transform: scale(1.35);
     }
   }
-  /* The route transition. 6px rather than or-fadeup's 14px: this moves the
-     WHOLE page, and a large travel on a full-viewport element reads as the
-     layout settling rather than as content arriving. Matches, exactly, the
-     framer-motion transition it replaces — opacity 0->1, y 6->0, --dur-base
-     (180ms), --ease-out. See #462. */
-  @keyframes or-route {
+  @keyframes or-page-in {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translate3d(var(--move-x, 0px), var(--move-y, 0px), 0) scale(0.985);
     }
-    to {
+    /* The old page is gone before the words of the new one show. */
+    14% {
+      opacity: 0;
+    }
+    55% {
       opacity: 1;
-      transform: translateY(0);
+    }
+  }
+  @keyframes or-settle {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+  }
+  /* The galaxy opens: a slow turn as it comes towards the reader. */
+  @keyframes or-universe-in {
+    from {
+      opacity: 0;
+      transform: rotate(-7deg) scale(0.86);
     }
   }
 
@@ -498,7 +576,10 @@ layer(base);
   /* Dense "console" table — density-aware, sticky header, frozen first column. */
   .or-table {
     width: 100%;
-    border-collapse: collapse;
+    /* Not collapse: a collapsed line belongs to the table, and the frozen column
+       paints over it. */
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: var(--den-font);
   }
   .or-table thead th {
@@ -736,36 +817,77 @@ html.vt-theme::view-transition-new(root) {
 @layer components {
   .or-scrim {
     opacity: 0;
-    transition: opacity var(--motion-exit);
+    pointer-events: none;
+    transition: opacity var(--dur-slow) var(--ease-in);
   }
   .or-scrim[data-state='open'] {
     opacity: 1;
-    transition: opacity var(--motion-enter);
+    pointer-events: auto;
+    transition: opacity var(--dur-slow) var(--ease-out);
   }
 
+  /* A dialog opens as a macOS window does: one solid object, content included,
+     that grows out of the control pressed and goes back into it. Modal.tsx sets
+     --from-x/--from-y/--from-scale. Opened from the keyboard, it grows from its
+     own centre. It is opaque almost at once going in, and fades only as it
+     reaches the control going out, so the eye follows a thing and not a fade. */
   .or-modal-panel {
     opacity: 0;
     pointer-events: none;
-    transform: translateY(8px);
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0) scale(var(--from-scale, 0.9));
     transition:
-      opacity var(--motion-exit),
-      transform var(--motion-exit);
+      opacity var(--dur-base) var(--ease-in) 90ms,
+      transform var(--dur-panel) var(--ease-window-back);
   }
   .or-modal-panel[data-state='open'] {
     opacity: 1;
     pointer-events: auto;
-    transform: translateY(0);
+    transform: none;
     transition:
-      opacity var(--motion-enter),
-      transform var(--motion-enter);
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-window) var(--ease-window);
   }
-
-  /* Drawer exit is --dur-base/--ease-in, not --motion-exit (--dur-fast) — see
-     the MOTION comment in Drawer.tsx for why the two directions differ. */
+  /* On a phone a dialog is a sheet: up from the bottom edge, and down again. */
+  @media (max-width: 639px) {
+    .or-scrim:has(> .or-modal-panel) {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .or-modal-panel {
+      opacity: 1;
+      max-width: none;
+      max-height: 92dvh;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      transform: translate3d(0, 100%, 0);
+    }
+    .or-modal-panel[data-state='open'] {
+      transition: transform var(--dur-window) var(--ease-window);
+    }
+  }
+  /* A drawer is one solid sheet too, content included: it starts from rest at its
+     edge, settles without a bounce, and goes back the way it came. */
   .or-drawer-panel {
     pointer-events: none;
+    will-change: transform;
     transform: translateX(100%);
-    transition: transform var(--dur-base) var(--ease-in);
+    transition: transform var(--dur-panel) var(--ease-window-back);
+  }
+  /* The spring goes a fraction of a pixel past the edge: nothing shows behind it. */
+  .or-drawer-panel::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 100%;
+    width: 2px;
+    background: inherit;
+  }
+  .or-drawer-panel[data-side='left']::after {
+    left: auto;
+    right: 100%;
+  }
+  .or-scrim:has(> .or-drawer-panel) {
+    transition: opacity var(--dur-panel) var(--ease-window-back);
   }
   .or-drawer-panel[data-side='left'] {
     transform: translateX(-100%);
@@ -776,15 +898,118 @@ html.vt-theme::view-transition-new(root) {
   .or-drawer-panel[data-state='open'] {
     pointer-events: auto;
     transform: translateX(0);
-    transition: transform var(--motion-panel);
+    transition: transform var(--dur-window) var(--ease-window);
+  }
+
+  .or-nav-marker {
+    transition:
+      transform var(--motion-surface),
+      opacity var(--motion-enter);
+  }
+
+  /* An empty page-level state stands on the same sheet as a table would. */
+  .or-scene [data-testid='empty-state']:not(.or-card *, [role='dialog'] *) {
+    background: var(--surface-2);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Put back in the document, its rows must not enter a second time. */
+  .or-page-leaving * {
+    transition: none !important;
+  }
+  .or-page-leaving {
+    animation: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* A page comes from where you went: from below when you move down the menu,
+     from above when you move up, from the right when you go deeper. PageScene
+     sets --move-x/--move-y, and the page that leaves goes the other way. */
+  .or-page {
+    animation: or-page-in var(--motion-scene) backwards;
+  }
+  /* Its blocks follow, a beat apart. Only while the page arrives. */
+  [data-arriving] .or-scene > * {
+    animation: or-settle var(--motion-scene) backwards;
+    animation-delay: calc(var(--arrive, 5) * 35ms + 60ms);
+  }
+  .or-scene > :nth-child(1) {
+    --arrive: 0;
+  }
+  .or-scene > :nth-child(2) {
+    --arrive: 1;
+  }
+  .or-scene > :nth-child(3) {
+    --arrive: 2;
+  }
+  .or-scene > :nth-child(4) {
+    --arrive: 3;
+  }
+  .or-scene > :nth-child(5) {
+    --arrive: 4;
+  }
+
+  /* What the server sends lands softly too. Before this, a table took the place
+     of its skeleton in a single frame, long after the page had arrived. These
+     are entry transitions: they play when a node is added, never on an update. */
+  .or-scene .or-card,
+  .or-scene [data-testid='empty-state'] {
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      translate var(--motion-scene);
+  }
+  .or-scene tbody > tr {
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      translate var(--motion-scene),
+      background-color var(--motion-hover);
+    transition-delay: calc(var(--row, 9) * 28ms), calc(var(--row, 9) * 28ms), 0s;
+  }
+  .or-scene tbody > tr:nth-child(1) {
+    --row: 0;
+  }
+  .or-scene tbody > tr:nth-child(2) {
+    --row: 1;
+  }
+  .or-scene tbody > tr:nth-child(3) {
+    --row: 2;
+  }
+  .or-scene tbody > tr:nth-child(4) {
+    --row: 3;
+  }
+  .or-scene tbody > tr:nth-child(5) {
+    --row: 4;
+  }
+  .or-scene tbody > tr:nth-child(6) {
+    --row: 5;
+  }
+  .or-scene tbody > tr:nth-child(7) {
+    --row: 6;
+  }
+  .or-scene tbody > tr:nth-child(8) {
+    --row: 7;
+  }
+  .or-scene tbody > tr:nth-child(9) {
+    --row: 8;
+  }
+  @starting-style {
+    .or-scene .or-card,
+    .or-scene [data-testid='empty-state'],
+    .or-scene tbody > tr {
+      opacity: 0;
+      translate: 0 14px;
+    }
   }
 }
 
 /* Toasts. Sonner injects its own unlayered stylesheet at runtime, so these
    rules are unlayered too: anything inside an @layer would lose to it. The
    repeated `.or-toast` lifts them above sonner's dark-theme selectors, whatever
-   order the two sheets load in. `transform` is left alone: sonner uses it for
-   the stack. themedToasterStyles.test.ts fails if this block goes missing, which
+   order the two sheets load in. `transform` carries sonner's stack, so the slide
+   from the edge is on `translate`. themedToasterStyles.test.ts fails if this block goes missing, which
    has already happened once. */
 [data-sonner-toast][data-styled='true'].or-toast.or-toast {
   padding: 14px 48px 14px 16px;
@@ -795,12 +1020,49 @@ html.vt-theme::view-transition-new(root) {
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-3);
   font-family: var(--font-sans);
-  transition-duration: var(--dur-base);
-  transition-timing-function: var(--ease-out);
+  /* As a macOS notification: it slides in from the edge of the screen, whole and
+     opaque, the ones above make room on the same spring, and it leaves by the
+     edge it came from. */
+  --toast-edge: calc(100% + 40px) 0;
+  translate: 0 0;
+  transition:
+    translate var(--dur-window) var(--ease-window),
+    transform var(--dur-window) var(--ease-window),
+    height var(--dur-window) var(--ease-window),
+    opacity var(--dur-fast) var(--ease-out),
+    box-shadow var(--motion-hover);
 }
-[data-sonner-toast][data-removed='true'].or-toast.or-toast {
-  transition-duration: var(--dur-fast);
-  transition-timing-function: var(--ease-in);
+[data-sonner-toast][data-mounted='false'].or-toast.or-toast {
+  --y: translateY(0);
+  translate: var(--toast-edge);
+}
+/* Sonner takes the node away after 200ms: the way out has to fit in --dur-base. */
+[data-sonner-toast][data-removed='true'][data-swipe-out='false'].or-toast.or-toast {
+  translate: var(--toast-edge);
+  opacity: 0;
+  /* Sonner forgets the height of the card it removes; the delay keeps it level. */
+  transition:
+    transform 0s 1s,
+    translate var(--dur-base) var(--ease-in),
+    opacity var(--dur-fast) var(--ease-in) 60ms;
+}
+/* On a phone the toast is as wide as the screen: up from the bottom, and back. */
+@media (max-width: 600px) {
+  [data-sonner-toast][data-styled='true'].or-toast.or-toast {
+    --toast-edge: 0 calc(100% + 40px);
+  }
+}
+/* The mark lands once the card has stopped. */
+[data-sonner-toast][data-mounted='true'].or-toast.or-toast
+  [data-icon].or-toast-icon
+  svg:not(.animate-spin) {
+  animation: or-toast-mark var(--dur-panel) var(--ease-window) 200ms backwards;
+}
+@keyframes or-toast-mark {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
 }
 .or-toast.or-toast [data-title].or-toast-title {
   font-size: var(--text-sm);
@@ -843,4 +1105,120 @@ html.vt-theme::view-transition-new(root) {
 [data-sonner-toast][data-styled='true'].or-toast.or-toast
   :is([data-button], [data-close-button]):focus-visible {
   box-shadow: 0 0 0 2px var(--accent);
+}
+
+@layer utilities {
+  /* `transition-colors` lists colours only; on a control the press must ease too. */
+  button.transition-colors,
+  a.transition-colors {
+    transition-property:
+      color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      box-shadow, opacity, filter, scale;
+  }
+
+  /* Small floating layers (popover, listbox, tooltip) grow a little from where
+     they open and fade out when they leave. useExitGhost sets data-leaving. */
+  .or-pop {
+    opacity: 1;
+    scale: 1;
+    transform-origin: top;
+    transition:
+      opacity var(--motion-enter),
+      scale var(--dur-panel) var(--ease-spring);
+  }
+  .or-pop[data-leaving] {
+    pointer-events: none;
+  }
+  .or-pop[data-state='closed'] {
+    opacity: 0;
+    scale: 0.96;
+    transition:
+      opacity var(--motion-exit),
+      scale var(--motion-exit);
+  }
+  @starting-style {
+    .or-pop:not([data-leaving]) {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+  /* A layer on its way out must not replay the entrances inside it. */
+  [data-leaving],
+  [data-leaving] * {
+    animation: none !important;
+  }
+}
+
+/* People on an item (#1949). The bubbles overlap by an eighth, which leaves the
+   initials whole; they land one after
+   the other, then part on hover or focus. The outer slot carries the parting and
+   the inner bubble the landing and the lift, so the two never fight. */
+@layer components {
+  .or-people {
+    display: inline-flex;
+    vertical-align: middle;
+    border-radius: 999px;
+  }
+  .or-people-slot {
+    display: inline-flex;
+    position: relative;
+    transition: transform var(--dur-panel) var(--ease-window-back);
+  }
+  .or-people-slot + .or-people-slot {
+    margin-left: calc(var(--bubble) / -8);
+  }
+  .or-people-bubble {
+    display: inline-flex;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px var(--surface-1);
+    transition: transform var(--dur-panel) var(--ease-window-back);
+  }
+  .or-people-more {
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-3);
+    color: var(--fg-secondary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .or-people-bubble {
+      animation: or-people-land var(--dur-window) var(--ease-window) backwards;
+      animation-delay: calc(var(--i) * 45ms);
+    }
+    .or-people-pop {
+      animation: or-people-pop var(--dur-panel) var(--ease-window) backwards;
+    }
+    .or-people-list {
+      transform-origin: top;
+      animation: or-people-list 200ms var(--ease-glide) backwards;
+    }
+    .or-people:is(:hover, :focus-visible) .or-people-slot {
+      z-index: 1;
+      transform: translateX(calc(var(--i) * var(--bubble) / 4));
+    }
+    .or-people-slot:hover > .or-people-bubble {
+      transform: translateY(-3px) scale(1.12);
+    }
+  }
+}
+
+@keyframes or-people-land {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--bubble) / -1.5)) scale(0.5);
+  }
+}
+@keyframes or-people-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes or-people-list {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }

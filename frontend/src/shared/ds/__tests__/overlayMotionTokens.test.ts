@@ -22,11 +22,11 @@ function tokenMs(name: string): number {
 }
 
 describe('overlay exit-timer constants track their CSS tokens (#751 phase 5)', () => {
-  it('MODAL_EXIT_MS equals --dur-fast, which .or-modal-panel exits on', () => {
-    expect(MODAL_EXIT_MS).toBe(tokenMs('dur-fast'));
+  it('MODAL_EXIT_MS equals --dur-panel, which .or-modal-panel exits on', () => {
+    expect(MODAL_EXIT_MS).toBe(tokenMs('dur-panel'));
   });
 
-  it('DRAWER_EXIT_MS equals --dur-base, which .or-drawer-panel exits on', () => {
-    expect(DRAWER_EXIT_MS).toBe(tokenMs('dur-base'));
+  it('DRAWER_EXIT_MS equals --dur-panel, which .or-drawer-panel exits on', () => {
+    expect(DRAWER_EXIT_MS).toBe(tokenMs('dur-panel'));
   });
 });

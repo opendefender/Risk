@@ -667,8 +667,8 @@ var decisions = []Decision{
 		"the caller's own devices, keyed on mwCtx.UserID from the token; 401 when absent. The revoke sibling is already recorded SelfScoped with its cross-user test (TestRevoke_CrossUser_IsNotFound)"},
 	{"/api/v1/auth/pat", SelfScoped,
 		"ListUserTokens(callerTenantID, callerUserID) — the tokens the caller minted in the session's organisation, filtered on tenant_id AND user_id; 401 when either is absent. Pinned by TestPATRepo_TenantIsolation (#782)"},
-	{"/api/v1/ownership/assignable", Pending,
-		"assessed, not pinned: ListAssignableUseCase refuses uuid.Nil with ErrValidation and reads members.ListMembers(ctx, tenantID); the search, permission and only_capable filters narrow that set in memory afterwards. Unresolved: this is a DIFFERENT ListMembers from the paginated one covered by TestMembershipRepo_ListMembers_TenantIsolationAndFilters, so that test does not reach it. Settled by a two-tenant assertion on the unpaginated ListMembers"},
+	{"/api/v1/ownership/assignable", Covered,
+		"ListAssignableUseCase refuses uuid.Nil with ErrValidation and reads the members through memberDirectory (cmd/server/main.go), which calls the repository ListMembers proved by gorm_membership_repository_test TestMembershipRepo_ListMembers_TenantIsolationAndFilters; the search, permission and only_capable filters only narrow that set in memory. has_avatar is a boolean, and TestListAssignable_SaysWhoHasAPicture asserts the storage key stays out of the answer (#1949)"},
 
 	// --- Public / pre-authentication (3) ----------------------------------
 	{"/api/v1/invitations/preview", PublicByDesign,

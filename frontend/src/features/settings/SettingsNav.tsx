@@ -136,7 +136,7 @@ export default function SettingsNav({
                   {!collapsed && k === 'members' && pendingInvitations > 0 && (
                     <span
                       data-testid="settings-members-badge"
-                      className="tabular-nums text-[10.5px] min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center bg-info-surface text-info-text"
+                      className="tabular-nums text-[11px] min-w-[18px] h-[18px] px-[5px] rounded-[9px] flex items-center justify-center bg-info-surface text-info-text"
                     >
                       {pendingInvitations}
                     </span>

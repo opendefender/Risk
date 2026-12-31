@@ -7,7 +7,7 @@
 // badge (documentary-compliance status) + rationale/gaps/suggestions — the
 // "indicateur visuel du statut d'analyse IA" the spec asks for.
 
-import { Loader2, ScanSearch } from 'lucide-react';
+import { FileSearch, Loader2 } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAnalyzeEvidence } from './useAi';
 
@@ -41,7 +41,7 @@ export function AiEvidenceAnalysis({ evidenceId }: { evidenceId: string }) {
         {analyze.isPending ? (
           <Loader2 size={13} className="animate-spin" />
         ) : (
-          <ScanSearch size={13} />
+          <FileSearch size={13} />
         )}
         {analyze.isPending
           ? tr('Analyse…', 'Analysing…')
@@ -69,9 +69,7 @@ export function AiEvidenceAnalysis({ evidenceId }: { evidenceId: string }) {
             <span className="text-ink-muted text-[11px]">
               {tr('Confiance', 'Confidence')} {(res.confidence * 100).toFixed(0)}%
             </span>
-            <span className="text-ink-muted text-[10.5px] ml-auto">
-              {analyze.data?.generated_by}
-            </span>
+            <span className="text-ink-muted text-[11px] ml-auto">{analyze.data?.generated_by}</span>
           </div>
           <div className="text-ink-soft leading-relaxed">{res.rationale}</div>
           {res.gaps.length > 0 && (

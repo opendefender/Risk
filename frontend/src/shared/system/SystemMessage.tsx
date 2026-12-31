@@ -60,7 +60,7 @@ export function SystemMessage({
           </div>
         )}
 
-        <h1 className="text-[18px] font-medium text-ink mb-2">{title}</h1>
+        <h1 className="disp text-[18px] font-title text-ink mb-2">{title}</h1>
         <div className="text-[13.5px] text-ink-soft leading-relaxed mb-5">{message}</div>
 
         {children}

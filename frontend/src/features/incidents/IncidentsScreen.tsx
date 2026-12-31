@@ -9,10 +9,12 @@
 // incident context, the timeline, the responders, the persisted response task
 // board and the Close action.
 
+import { People } from '../../shared/people/People';
+import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { Siren, Trash2, Radio, ShieldAlert, CheckCircle2, Activity, Download } from 'lucide-react';
+import { CheckCircle2, Download, Eye, MessagesSquare, Siren, Trash2 } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, EmptyState, softFill } from '../../shared/ui';
 import {
   DataTable,
@@ -134,28 +136,20 @@ export function IncidentsScreen() {
 
   const kpis = [
     {
-      icon: Siren,
       label: tr('Total', 'Total'),
       value: stats?.total_incidents ?? 0,
-      color: 'var(--accent-500)',
     },
     {
-      icon: Radio,
       label: tr('Ouverts', 'Open'),
       value: stats?.open_incidents ?? 0,
-      color: 'var(--critical)',
     },
     {
-      icon: ShieldAlert,
       label: tr('Critiques', 'Critical'),
       value: stats?.critical_incidents ?? 0,
-      color: 'var(--high)',
     },
     {
-      icon: CheckCircle2,
       label: tr('Taux de résolution', 'Resolution rate'),
       value: `${Math.round(stats?.resolution_rate ?? 0)}%`,
-      color: 'var(--low)',
     },
   ];
 
@@ -297,7 +291,11 @@ export function IncidentsScreen() {
           <>
             <div className="text-[12.5px] text-ink-soft">{relTime(inc.created_at, lang)}</div>
             {reporterLabel(inc, t) && (
-              <div className="text-[11.5px] text-ink-muted">{reporterLabel(inc, t)}</div>
+              <People
+                of={[{ id: inc.reported_by_name && inc.reported_by, name: reporterLabel(inc, t) }]}
+                size={18}
+                className="mt-1 max-w-[180px] text-[11.5px] text-ink-muted"
+              />
             )}
           </>
         ),
@@ -312,13 +310,13 @@ export function IncidentsScreen() {
       {
         key: 'open',
         label: tr('Ouvrir', 'Open'),
-        icon: Activity,
+        icon: Eye,
         onSelect: (inc) => setSelected(inc),
       },
       {
         key: 'warroom',
-        label: tr('War Room', 'War Room'),
-        icon: Radio,
+        label: tr('Cellule de crise', 'War room'),
+        icon: MessagesSquare,
         onSelect: (inc) => navigate(`/incidents/${inc.id}/war-room`),
       },
       {
@@ -334,6 +332,7 @@ export function IncidentsScreen() {
     [lang, canDelete, navigate],
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const { ask, dialog } = useConfirm();
   const bulkActions: BulkAction<Incident>[] = useMemo(
     () => [
       {
@@ -361,15 +360,35 @@ export function IncidentsScreen() {
         hidden: !canDelete,
         selectionOnly: true,
         run: async ({ rows }) => {
+          const n = rows.length;
+          const ok = await ask({
+            title:
+              n === 1
+                ? tr('Supprimer cet incident ?', 'Delete this incident?')
+                : tr(`Supprimer ${n} incidents ?`, `Delete ${n} incidents?`),
+            description:
+              n === 1
+                ? tr(
+                    `« ${rows[0].title} » et sa chronologie seront supprimés. Vous pourrez annuler pendant 5 secondes.`,
+                    `"${rows[0].title}" and its timeline will be deleted. You can undo for 5 seconds.`,
+                  )
+                : tr(
+                    'Leurs chronologies seront supprimées aussi. Vous pourrez annuler pendant 5 secondes.',
+                    'Their timelines will be deleted too. You can undo for 5 seconds.',
+                  ),
+            confirmLabel: tr('Supprimer', 'Delete'),
+          });
+          if (!ok) return;
           rows.forEach((inc) => remove(inc));
         },
       },
     ],
-    [lang, canUpdate, canDelete, updateIncident],
+    [lang, canUpdate, canDelete, updateIncident, ask],
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <PageFrame>
+      {dialog}
       <PageHeader
         title={tr('Incidents', 'Incidents')}
         count={stats ? `${stats.open_incidents} ${tr('ouverts', 'open')}` : undefined}
@@ -380,7 +399,11 @@ export function IncidentsScreen() {
               icon={Download}
               onClick={exportCsv}
             />
-            <Btn label={tr('War Room', 'War Room')} icon={Activity} onClick={openWarRoom} />
+            <Btn
+              label={tr('Cellule de crise', 'War room')}
+              icon={MessagesSquare}
+              onClick={openWarRoom}
+            />
             {canCreate && (
               <Btn
                 label={tr('Déclarer un incident', 'Declare an incident')}
@@ -396,31 +419,17 @@ export function IncidentsScreen() {
       {/* KPI header */}
       <div
         className="grid gap-3.5 mb-4"
-        style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}
+        style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}
       >
-        {kpis.map((k, i) => (
+        {kpis.map((k) => (
           <Card
             key={k.label}
             style={{
               padding: '16px 18px',
-              animation: 'or-fadeup var(--dur-slow) var(--ease-out) both',
-              animationDelay: `${i * 0.05}s`,
             }}
           >
-            <div className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0"
-                style={{ background: softFill(k.color, 14), color: k.color }}
-              >
-                <k.icon size={19} strokeWidth={1.9} />
-              </div>
-              <div>
-                <div className="disp tabular-nums text-[22px] font-medium text-ink leading-none">
-                  {k.value}
-                </div>
-                <div className="text-[12px] text-ink-muted mt-1">{k.label}</div>
-              </div>
-            </div>
+            <div className="text-[12.5px] text-ink-soft">{k.label}</div>
+            <div className="mt-1 text-[28px] leading-none text-ink tabular-nums">{k.value}</div>
           </Card>
         ))}
       </div>
@@ -479,6 +488,14 @@ export function IncidentsScreen() {
         <IncidentDrawer
           incident={selected}
           canWrite={canUpdate}
+          onDelete={
+            canDelete
+              ? () => {
+                  remove(selected);
+                  setSelected(null);
+                }
+              : undefined
+          }
           onClose={() => setSelected(null)}
         />
       )}

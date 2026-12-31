@@ -57,7 +57,9 @@ function PostureReveal({ summary }: { summary: PostureSummary }) {
   return (
     <div className="w-full px-5 sm:px-8 py-8" data-testid="posture-reveal">
       <header className="mb-7">
-        <h1 className="text-[26px] font-medium text-ink m-0">{t('onboarding.posture.title')}</h1>
+        <h1 className="disp text-[26px] font-title text-ink m-0">
+          {t('onboarding.posture.title')}
+        </h1>
         <p className="text-[13.5px] text-ink-soft mt-1.5 m-0">{t('onboarding.posture.lead')}</p>
       </header>
 
@@ -322,7 +324,7 @@ function PostureError() {
     <div className="w-full px-5 sm:px-8 py-16 flex justify-center">
       <div className="max-w-[440px] text-center" role="alert" data-testid="posture-error">
         <AlertTriangle size={28} className="mx-auto mb-3" style={{ color: 'var(--high)' }} />
-        <h1 className="text-[19px] font-medium text-ink m-0">
+        <h1 className="disp text-[19px] font-title text-ink m-0">
           {t('onboarding.posture.error.heading')}
         </h1>
         <p className="text-[13.5px] text-ink-soft mt-2 m-0">{t('onboarding.posture.error.body')}</p>

@@ -228,7 +228,7 @@ export function AcceptInvitationPage() {
               >
                 <AlertTriangle size={24} />
               </span>
-              <h1 className="text-[17px] font-medium text-ink mb-2">
+              <h1 className="disp text-[17px] font-title text-ink mb-2">
                 {tr('Invitation indisponible', 'Invitation unavailable')}
               </h1>
               <p role="alert" className="text-[13.5px] text-ink-soft leading-relaxed mb-5">
@@ -256,7 +256,7 @@ export function AcceptInvitationPage() {
               >
                 <CheckCircle2 size={24} />
               </span>
-              <h1 className="text-[17px] font-medium text-ink mb-2">
+              <h1 className="disp text-[17px] font-title text-ink mb-2">
                 {tr('Bienvenue !', 'Welcome!')}
               </h1>
               <p className="text-[13.5px] text-ink-soft leading-relaxed mb-5">
@@ -286,7 +286,7 @@ export function AcceptInvitationPage() {
                   <Building2 size={21} />
                 </span>
                 <div className="min-w-0">
-                  <h1 className="text-[16px] font-medium text-ink truncate">
+                  <h1 className="disp text-[16px] font-title text-ink truncate">
                     {preview.organization_name}
                   </h1>
                   <div className="text-[12.5px] text-ink-soft">

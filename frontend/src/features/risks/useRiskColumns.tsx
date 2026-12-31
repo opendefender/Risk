@@ -19,9 +19,9 @@ import { formatDate } from '../../i18n/format';
 import { critColor } from '../../shared/riskColors';
 import type { Column } from '../../shared/datatable';
 import { FwBadge } from '../../shared/ui';
-import type { Assignee } from '../../services/ownershipService';
+import { People } from '../../shared/people/People';
+import type { Ownership } from '../../services/ownershipService';
 import { millions } from '../financial/money';
-import { memberName } from './riskMembers';
 import { PhasePill } from './RiskDrawerSections';
 import { formatPI, formatScoreOf30 } from './riskFormat';
 import type { UiRisk } from './riskMap';
@@ -33,21 +33,15 @@ import { TrendCell } from './TrendCell';
 const muted = <span className="text-ink-muted text-[12px]">—</span>;
 
 export function useRiskColumns({
-  members,
   money,
   now,
 }: {
-  members: readonly Assignee[];
   money: RegisterMoney;
   now: Date;
 }): Column<UiRisk>[] {
   const { t, locale } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
-
-  const names = useMemo(() => new Map(members.map((m) => [m.user_id, memberName(m)])), [members]);
-  const ownerOf = (r: UiRisk): string =>
-    (r.ownerId ? names.get(r.ownerId) : undefined) ?? (r.ownerName === '—' ? '' : r.ownerName);
 
   return useMemo<Column<UiRisk>[]>(() => {
     const cols: Column<UiRisk>[] = [
@@ -135,13 +129,25 @@ export function useRiskColumns({
         header: t('riskRegister.col.owner'),
         width: 160,
         render: (r) => {
-          const name = ownerOf(r);
-          return name ? (
-            <span className="block text-[13px] text-ink-soft truncate max-w-[150px]" title={name}>
-              {name}
-            </span>
-          ) : (
-            <span className="text-[13px] text-ink-muted">{t('riskRegister.owner.none')}</span>
+          const o: Ownership = r.raw;
+          const role = (k: string) => t(`people.role.${k}`);
+          return (
+            <People
+              className="max-w-[150px] text-[13px] text-ink-soft"
+              of={[
+                {
+                  id: r.ownerId,
+                  // With no owner id, the name may be the assignee's or free text.
+                  name: r.ownerId || !o.assignee_id ? r.ownerName.replace(/^—$/, '') : '',
+                  role: role('owner'),
+                },
+                { id: o.assignee_id, email: o.assignee_email, role: role('assignee') },
+                { id: o.reviewer_id, email: o.reviewer_email, role: role('reviewer') },
+              ]}
+              empty={
+                <span className="text-[13px] text-ink-muted">{t('riskRegister.owner.none')}</span>
+              }
+            />
           );
         },
       },
@@ -165,7 +171,7 @@ export function useRiskColumns({
                     {millions(money.toDisplay(r.ale), locale)}
                     {/* #1863: a reference value, not this risk's own quantification. */}
                     {r.aleFromReference ? (
-                      <span className="ml-1 text-[10.5px] font-normal text-ink-muted">
+                      <span className="ml-1 text-[11px] font-normal text-ink-muted">
                         {t('riskRegister.col.aleReference')}
                       </span>
                     ) : null}
@@ -295,7 +301,5 @@ export function useRiskColumns({
       },
     ];
     return cols;
-    // `ownerOf` closes over `names`; both change together.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, locale, lang, money, names, now, navigate]);
+  }, [t, locale, lang, money, now, navigate]);
 }

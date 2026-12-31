@@ -17,7 +17,7 @@ export const CriticalityBadge = ({ level }: { level: string }) => {
   const { t } = useI18n();
   return (
     <span
-      className={`px-2 py-0.5 rounded text-[10px] font-medium border ${COLORS[level] ?? 'bg-surface-3/10 border-border-strong/20 text-fg-secondary'}`}
+      className={`px-2 py-0.5 rounded text-[11px] font-medium border ${COLORS[level] ?? 'bg-surface-3/10 border-border-strong/20 text-fg-secondary'}`}
     >
       {assetCriticalityLabel(t, level)}
     </span>

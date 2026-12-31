@@ -24,7 +24,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, Database, X, Lightbulb } from 'lucide-react';
+import { BookOpen, ChevronDown, Database, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAssetStore } from '../../hooks/useAssetStore';
@@ -57,6 +57,7 @@ import { ScoreRangeFields } from './ScoreRangeFields';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import { useRegisterMembers } from './useRiskRegisterData';
 import { memberName } from './riskMembers';
+import { UserAvatar } from '../../shared/UserAvatar';
 
 const NONE = 'none';
 
@@ -224,7 +225,13 @@ export const CreateRiskModal = ({
   ];
   const ownerOptions: ListboxOption[] = [
     { value: NONE, label: t('risks.new.ownerNone') },
-    ...members.map((m) => ({ value: m.user_id, label: memberName(m) })),
+    ...members.map((m) => ({
+      value: m.user_id,
+      label: memberName(m),
+      leading: (
+        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
+      ),
+    })),
   ];
   const pickableAssets: ListboxOption[] = assets
     .filter((a) => !assetIds.includes(a.id))
@@ -558,7 +565,7 @@ function SuggestionPicker({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-2 text-left"
       >
-        <Lightbulb size={15} className="text-accent" aria-hidden="true" />
+        <BookOpen size={15} className="text-accent" aria-hidden="true" />
         <span className="flex-1 text-[13px] font-medium text-ink">
           {tr(
             'Partir d’un risque courant de votre secteur',

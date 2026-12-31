@@ -12,10 +12,12 @@ import { CreateMitigationModal } from '../CreateMitigationModal';
 
 const createMock = vi.hoisted(() => vi.fn());
 const navigateMock = vi.hoisted(() => vi.fn());
+const getMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../../../services/mitigationService', () => ({
   mitigationService: { createMitigation: createMock },
 }));
+vi.mock('../../../lib/api', () => ({ api: { get: getMock } }));
 vi.mock('react-router', async () => ({
   ...(await vi.importActual<typeof import('react-router')>('react-router')),
   useNavigate: () => navigateMock,
@@ -59,8 +61,19 @@ describe('CreateMitigationModal navigation', () => {
     expect(screen.queryByText('Revenir au risque')).toBeNull();
   });
 
-  it('lands on the new plan when opened without a risk', async () => {
+  // The API refuses a plan without a risk: the board used to send an empty one.
+  it('asks for the risk when opened from the board, then lands on the new plan', async () => {
+    getMock.mockResolvedValue({ data: { items: [{ id: 'r7', title: 'VPN obsolète' }], total: 1 } });
     setup();
+    expect(
+      await screen.findByText(/riskRequired|Choisissez le risque|Choose the risk/),
+    ).toBeTruthy();
+    expect(createMock).not.toHaveBeenCalled();
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'VPN obsolète' }));
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(createMock).toHaveBeenCalled());
+    expect(createMock.mock.calls[0][0]).toMatchObject({ risk_id: 'r7' });
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/risks/mitigations/m1'));
   });
 });

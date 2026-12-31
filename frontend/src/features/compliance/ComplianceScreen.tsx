@@ -323,8 +323,8 @@ export function ComplianceScreen() {
             detail: String(toDelete?.total ?? 0),
           },
           {
-            label: tr('Preuves rattachées perdues', 'Attached evidence lost'),
-            detail: tr('toutes', 'all'),
+            label: tr('Preuves rattachées', 'Attached evidence'),
+            detail: tr('gardées dans la bibliothèque', 'kept in the library'),
           },
         ]}
         alternatives={[

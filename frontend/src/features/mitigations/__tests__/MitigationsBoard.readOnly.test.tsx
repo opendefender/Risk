@@ -62,12 +62,12 @@ describe('MitigationsBoard — create control follows mitigations:create', () =>
   it('TestAddPlan_Success — a member who may create sees it', () => {
     signInWith(['mitigations:read', 'mitigations:create']);
     renderBoard();
-    expect(screen.getByRole('button', { name: /Add plan/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Add plan/ })[0]).toBeInTheDocument();
   });
 
   it('an administrator (wildcard) sees it', () => {
     signInWith(['*']);
     renderBoard();
-    expect(screen.getByRole('button', { name: /Add plan/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Add plan/ })[0]).toBeInTheDocument();
   });
 });
