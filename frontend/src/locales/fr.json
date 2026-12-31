@@ -3356,7 +3356,7 @@
     "saveFailed": "Le schéma n’a pas pu être enregistré.",
     "saved": "Schéma enregistré.",
     "resetTitle": "Restaurer le schéma par défaut de « {category} » ?",
-    "resetBody": "Vos attributs personnalisés quittent le formulaire. Les actifs déjà enregistrés ne sont pas modifiés.",
+    "resetBody": "Vos attributs personnalisés quittent le formulaire. Les valeurs déjà saisies restent sur les actifs, mais un actif qui en porte ne pourra plus être modifié tant que ces attributs n’existent pas dans le schéma.",
     "resetConfirm": "Restaurer",
     "resetDone": "Schéma par défaut restauré.",
     "resetFailed": "Le schéma par défaut n’a pas pu être restauré.",
@@ -3420,5 +3420,10 @@
       "reviewer": "Validateur",
       "reporter": "Déclarant"
     }
+  },
+  "impact": {
+    "consequences": "Conséquences",
+    "alternatives": "Autres possibilités",
+    "none": "Rien d’autre n’est lié à cet élément."
   }
 }

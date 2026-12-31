@@ -9,7 +9,7 @@
 // those, and nothing that could be derived later.
 
 import { Modal } from '../../shared/ds';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Siren, Plus, Trash2, AlertTriangle } from 'lucide-react';
@@ -39,6 +39,23 @@ const declareSchema = z.object({
   title: z.string().trim().min(3, 'title'),
   description: z.string().trim().min(3, 'description'),
 });
+
+/**
+ * The line under a required field. It keeps its height while empty: the message
+ * appears on blur, between the mousedown and the mouseup of a click further
+ * down, and a form that moves there loses the click.
+ */
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <span
+      id={id}
+      className="block text-[11.5px] leading-[17px] min-h-[17px] mt-1"
+      style={{ color: 'var(--critical)' }}
+    >
+      {children}
+    </span>
+  );
+}
 
 export function DeclareIncidentModal({
   onClose,
@@ -206,15 +223,10 @@ export function DeclareIncidentModal({
               'e.g. suspected exfiltration from the billing server',
             )}
           />
-          {showTitleError && (
-            <span
-              id="declare-title-error"
-              className="block text-[11.5px] mt-1"
-              style={{ color: 'var(--critical)' }}
-            >
-              {t('incidents.declare.titleRequired', 'Donnez un titre d’au moins 3 caractères.')}
-            </span>
-          )}
+          <FieldError id="declare-title-error">
+            {showTitleError &&
+              t('incidents.declare.titleRequired', 'Donnez un titre d’au moins 3 caractères.')}
+          </FieldError>
         </label>
 
         <label className="block">
@@ -235,18 +247,13 @@ export function DeclareIncidentModal({
               'Facts, not theories. Those belong in the post-mortem.',
             )}
           />
-          {showDescriptionError && (
-            <span
-              id="declare-description-error"
-              className="block text-[11.5px] mt-1"
-              style={{ color: 'var(--critical)' }}
-            >
-              {t(
+          <FieldError id="declare-description-error">
+            {showDescriptionError &&
+              t(
                 'incidents.declare.descriptionRequired',
                 'Décrivez ce que l’on sait, même en une phrase.',
               )}
-            </span>
-          )}
+          </FieldError>
         </label>
 
         <div className="grid grid-cols-2 gap-3">
