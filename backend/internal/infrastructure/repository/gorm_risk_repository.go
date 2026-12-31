@@ -873,6 +873,7 @@ func (r *GormRiskRepository) BulkApply(
 		// Reset on every attempt: GORM retries nothing here today, but a closure
 		// that appends to an outer slice must not accumulate across invocations.
 		mutations = mutations[:0]
+		var moved []uuid.UUID
 
 		for _, id := range ids {
 			var risk domain.Risk
@@ -916,8 +917,11 @@ func (r *GormRiskRepository) BulkApply(
 				After:         after,
 				ChangedFields: changedKeys(before, after),
 			})
+			if before["lifecycle_state"] != after["lifecycle_state"] {
+				moved = append(moved, id)
+			}
 		}
-		return nil
+		return retireClosures(tx, tenantID, moved, time.Now().UTC())
 	})
 	if err != nil {
 		return nil, err

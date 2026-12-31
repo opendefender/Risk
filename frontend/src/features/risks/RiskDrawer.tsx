@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Database, Download, Link2, Pencil, Plus, X } from 'lucide-react';
+import { apiErrorMessage } from '../../lib/apiError';
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useRiskStore } from '../../hooks/useRiskStore';
@@ -115,6 +116,7 @@ export function RiskDrawer({
   const { t, locale } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
   const [tab, setTab] = useState<DrawerTab>(initialTarget.tab);
+  const [revealClosure, setRevealClosure] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
@@ -304,7 +306,12 @@ export function RiskDrawer({
               <>
                 {section(
                   'lifecycle',
-                  <DrawerLifecycle r={r} onOpenMitigations={goToMitigations} />,
+                  <DrawerLifecycle
+                    r={r}
+                    onOpenMitigations={goToMitigations}
+                    onChanged={onChanged}
+                    revealClosure={revealClosure}
+                  />,
                 )}
                 {section('miti', <Mitigations r={r} onCreateMiti={onCreateMiti} />)}
                 {section('ai', <DrawerAI r={r} />, true)}
@@ -334,7 +341,15 @@ export function RiskDrawer({
           </div>
         </TabPanel>
 
-        <Footer r={r} onChanged={onChanged} onClose={onClose} />
+        <Footer
+          r={r}
+          onChanged={onChanged}
+          onClose={onClose}
+          onOpenLifecycle={() => {
+            changeTab('treatment');
+            setRevealClosure((n) => n + 1);
+          }}
+        />
       </div>
     </div>,
     document.body,
@@ -347,10 +362,12 @@ function Footer({
   r,
   onChanged,
   onClose,
+  onOpenLifecycle,
 }: {
   r: UiRisk;
   onChanged: () => void;
   onClose: () => void;
+  onOpenLifecycle: () => void;
 }) {
   const { t } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
@@ -389,6 +406,8 @@ function Footer({
   const acceptReason = reasonOf(accept);
   const closeReason = reasonOf(close);
   const busy = pending !== null;
+  // Closing takes a reason and two people: the lifecycle section holds the request.
+  const needsAgreement = close?.allowed === false && close.guard === 'closure_agreement';
 
   return (
     <div className="shrink-0 flex flex-wrap items-center gap-2 px-5 py-3.5 border-t border-border-subtle">
@@ -418,12 +437,16 @@ function Footer({
       <span title={closeReason}>
         <Button
           variant="primary"
-          disabled={!close?.allowed || busy}
+          disabled={!(close?.allowed || needsAgreement) || busy}
           loading={pending === 'closed'}
-          onClick={() => void run('closed', 'riskRegister.drawer.closed', true)}
+          onClick={() =>
+            needsAgreement
+              ? onOpenLifecycle()
+              : void run('closed', 'riskRegister.drawer.closed', true)
+          }
           data-testid="risk-close"
         >
-          {t('riskRegister.drawer.closeRisk')}
+          {t(needsAgreement ? 'riskClosure.open' : 'riskRegister.drawer.closeRisk')}
         </Button>
       </span>
       {(acceptReason || closeReason) && (
@@ -476,8 +499,10 @@ function Overview({
       toast.success(okMessage);
       // The PATCH answer carries neither the trend nor the ALE: re-read the page.
       onChanged();
-    } catch {
-      toast.error(t('riskRegister.drawer.saveFailed'));
+    } catch (err) {
+      // A refused status says what is missing (#1965).
+      const refusal = field === 'status' ? apiErrorMessage(err) : '';
+      toast.error(refusal || t('riskRegister.drawer.saveFailed'));
     } finally {
       setSaving(null);
     }
@@ -699,6 +724,8 @@ function Mitigations({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void 
         return t('riskRegister.drawer.miti.inProgress');
       case 'planned':
         return t('riskRegister.drawer.miti.planned');
+      case 'cancelled':
+        return t('mitigationCancel.cancelled');
       default:
         return status;
     }

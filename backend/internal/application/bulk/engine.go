@@ -35,6 +35,8 @@ import (
 type Caller struct {
 	TenantID uuid.UUID
 	UserID   uuid.UUID
+	// Locale words the refusals of a SelectionValidator.
+	Locale string
 }
 
 // Validate fails closed on a zero identity rather than running unscoped.
@@ -142,6 +144,18 @@ type Engine struct {
 	journal    Journal
 	afterApply AfterApply
 	validator  ChangeValidator
+	selection  SelectionValidator
+}
+
+// SelectionValidator refuses a change on the rows it names, on preview and on
+// apply alike (#1965). Ids that do not resolve are not its business: the store
+// refuses them.
+type SelectionValidator func(ctx context.Context, caller Caller, ids []uuid.UUID, change domain.BulkChange) error
+
+// WithSelectionValidator attaches a SelectionValidator. Nil-safe.
+func (e *Engine) WithSelectionValidator(v SelectionValidator) *Engine {
+	e.selection = v
+	return e
 }
 
 // WithChangeValidator attaches a context-aware validator. Nil-safe.
@@ -314,6 +328,11 @@ func (e *Engine) validate(ctx context.Context, caller Caller, req Request) ([]uu
 	}
 	if e.validator != nil {
 		if err := e.validator(ctx, caller, req.Change); err != nil {
+			return nil, err
+		}
+	}
+	if e.selection != nil {
+		if err := e.selection(ctx, caller, ids, req.Change); err != nil {
 			return nil, err
 		}
 	}

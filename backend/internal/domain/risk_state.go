@@ -59,7 +59,9 @@ var riskStateTransitions = map[RiskState][]RiskState{
 	StateIdentified:       {StateAssessed, StateClosed},
 	StateAssessed:         {StateTreatmentPlanned, StateClosed},
 	StateTreatmentPlanned: {StateInTreatment, StateAssessed, StateClosed},
-	StateInTreatment:      {StateMitigated, StateResidualAccepted, StateTreatmentPlanned},
+	// → CLOSED (#1965) is a duplicate or a risk without object found out during
+	// treatment. Like every early closure it needs GuardClosureAgreement.
+	StateInTreatment: {StateMitigated, StateResidualAccepted, StateTreatmentPlanned, StateClosed},
 	// → ASSESSED (#811) is where an expired acceptance goes: the context it was
 	// given in may have changed, so the risk is re-assessed. IN_TREATMENT would
 	// demand an active mitigation (GuardActiveMitigation) that an accepted risk
@@ -277,13 +279,17 @@ const (
 	// GuardActiveMitigation — IN_TREATMENT requires at least one active
 	// mitigation. Without it "in treatment" is a claim with nothing behind it.
 	GuardActiveMitigation TransitionGuard = "active_mitigation"
-	// GuardSubActionsComplete — MITIGATED requires every sub-action of every
-	// active mitigation to be done. This is what makes the lifecycle and the
-	// mitigation plan one flow rather than two things a user keeps in sync.
+	// GuardSubActionsComplete — MITIGATED requires every mitigation to be
+	// finished, or cancelled with a reason (#1965). A plan is finished at 100 %:
+	// every sub-action done, or marked done when it has none. The wire value
+	// predates the rule on plans without sub-actions.
 	GuardSubActionsComplete TransitionGuard = "subactions_complete"
 	// GuardGovernanceApproval — RESIDUAL_ACCEPTED requires an approved
 	// Governance request. Accepting residual risk is a decision, not a dropdown.
 	GuardGovernanceApproval TransitionGuard = "governance_approval"
+	// GuardClosureAgreement — CLOSED requires the risk to be treated, or the
+	// agreement of its owner and of the CISO (#1965, risk_closure.go).
+	GuardClosureAgreement TransitionGuard = "closure_agreement"
 )
 
 // GuardsFor returns the preconditions a target state imposes.
@@ -295,9 +301,17 @@ func GuardsFor(target RiskState) []TransitionGuard {
 		return []TransitionGuard{GuardSubActionsComplete}
 	case StateResidualAccepted:
 		return []TransitionGuard{GuardGovernanceApproval}
+	case StateClosed:
+		return []TransitionGuard{GuardClosureAgreement}
 	default:
 		return nil
 	}
+}
+
+// TransitionCondition is one thing a step requires, met or not.
+type TransitionCondition struct {
+	Label string `json:"label"`
+	Met   bool   `json:"met"`
 }
 
 // TransitionOption is one entry of GET /risks/:id/transitions: a reachable
@@ -314,6 +328,9 @@ type TransitionOption struct {
 	// Guard names the failed precondition, so the UI can offer the right way
 	// out (open the mitigation, submit the approval) instead of a dead end.
 	Guard TransitionGuard `json:"guard,omitempty"`
+	// Conditions lists what the step requires, met or not. Empty when it
+	// requires nothing.
+	Conditions []TransitionCondition `json:"conditions,omitempty"`
 	// IsForward marks progress along the spine, for styling.
 	IsForward bool `json:"is_forward"`
 }

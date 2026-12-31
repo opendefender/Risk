@@ -22,6 +22,7 @@ import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { critColor, softFill } from '../../shared/riskColors';
 import { mitigationService } from '../../services/mitigationService';
+import { MitigationCancel } from './MitigationCancel';
 import { useMitigations, type Column } from './useMitigations';
 import type { BoardStatus } from '../../services/mitigationService';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -32,7 +33,7 @@ const COL_TO_STATUS: Record<Column, BoardStatus> = {
   review: 'REVIEW',
   done: 'DONE',
 };
-const STATUS_TO_COL: Record<string, Column> = {
+const STATUS_TO_COL: Record<string, Column | undefined> = {
   PLANNED: 'todo',
   TODO: 'todo',
   IN_PROGRESS: 'progress',
@@ -69,7 +70,7 @@ export function MitigationDetailPage() {
       ),
   });
 
-  const current = miti ? (STATUS_TO_COL[miti.rawStatus] ?? miti.column) : 'todo';
+  const current = miti && !miti.cancelled ? (STATUS_TO_COL[miti.rawStatus] ?? miti.column) : null;
   const steps: [Column, string][] = [
     ['todo', L.col_todo],
     ['progress', L.col_doing],
@@ -131,6 +132,7 @@ export function MitigationDetailPage() {
                 );
               })}
             </div>
+            <MitigationCancel miti={miti} canUpdate={canUpdate} />
           </div>
 
           <div className="mb-6">

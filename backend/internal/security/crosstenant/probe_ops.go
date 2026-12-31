@@ -39,6 +39,12 @@ const (
 	// KindAcceptedRisk is a risk in residual_accepted with an unspent governance
 	// approval behind it, so that a renewal can succeed for its owner.
 	KindAcceptedRisk Kind = "acceptedrisk"
+	// KindClosableRisk is an untreated risk owned by the tenant's root, in a
+	// tenant with a CISO: its closure can be requested (#1965).
+	KindClosableRisk Kind = "closablerisk"
+	// KindClosureRequest is the CISO's pending request to close that risk, which
+	// the root may approve. They are always seeded together.
+	KindClosureRequest Kind = "closurerequest"
 	// KindOnboarding is the tenant's own onboarding state (virtual: it is
 	// created by the first read, and nothing is seeded).
 	KindOnboarding Kind = "onboarding"
@@ -54,6 +60,8 @@ func init() {
 		KindControlLink:    {ReadPath: "/api/v1/evidence/{evidencelink}"},
 		KindIncidentAction: {ReadPath: "/api/v1/incidents/{incident}/actions", IntID: true},
 		KindAcceptedRisk:   {ReadPath: "/api/v1/risks/{acceptedrisk}"},
+		KindClosableRisk:   {ReadPath: "/api/v1/risks/{closablerisk}/closure"},
+		KindClosureRequest: {ReadPath: "/api/v1/risks/{closablerisk}/closure"},
 		KindOnboarding:     {ReadPath: "/api/v1/onboarding/state"},
 	} {
 		Kinds[k] = v

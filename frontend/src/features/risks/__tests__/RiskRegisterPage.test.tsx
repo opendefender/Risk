@@ -723,7 +723,7 @@ describe('bulk bar', () => {
         status: 'mitigated',
         owner_id: undefined,
       },
-      { signal: undefined },
+      { signal: undefined, params: { locale: 'fr' } },
     );
     expect(post.mock.calls.map((c) => c[0])).toEqual(['/risks/bulk/preview']);
 
@@ -736,6 +736,7 @@ describe('bulk bar', () => {
           status: 'mitigated',
           fingerprint: 'fp-r1+r2',
         }),
+        { params: { locale: 'fr' } },
       ),
     );
     // The deprecated route is never used.
@@ -757,10 +758,12 @@ describe('bulk bar', () => {
     expect(post).toHaveBeenCalledWith(
       '/risks/bulk/change-status',
       expect.objectContaining({ ids: ['r1'], status: 'open', fingerprint: 'fp-r1' }),
+      { params: { locale: 'fr' } },
     );
     expect(post).toHaveBeenCalledWith(
       '/risks/bulk/change-status',
       expect.objectContaining({ ids: ['r2'], status: 'in_progress', fingerprint: 'fp-r2' }),
+      { params: { locale: 'fr' } },
     );
   });
 
@@ -961,7 +964,59 @@ describe('the drawer', () => {
 
     await userEvent.click(within(drawer).getByTestId('risk-close'));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/risks/r1/transition', { to: 'closed' }),
+      expect(post).toHaveBeenCalledWith(
+        '/risks/r1/transition',
+        { to: 'closed' },
+        { params: { locale: 'fr' } },
+      ),
+    );
+  });
+
+  it('opens the closure request when closing takes two agreements (#1965)', async () => {
+    get.mockImplementation((url: string) =>
+      url === '/risks/r1/closure'
+        ? Promise.resolve({
+            data: { required: true, candidates: [], approvers: [], can_request: true },
+          })
+        : route(url),
+    );
+    transitions = {
+      ...(transitions as object),
+      options: [
+        {
+          to: 'closed',
+          label: 'Clore',
+          allowed: false,
+          reason: 'Traitement non terminé.',
+          guard: 'closure_agreement',
+          is_forward: true,
+        },
+      ],
+    };
+    const drawer = await openDrawer();
+    const button = within(drawer).getByTestId('risk-close');
+    await waitFor(() => expect(button).toHaveTextContent('Demander la clôture'));
+    await userEvent.click(button);
+    expect(within(drawer).getByTestId('risk-tab-treatment')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const lifecycle = within(drawer).getByTestId('risk-section-lifecycle');
+    const panel = await within(lifecycle).findByTestId('closure-panel');
+    expect(within(panel).getByRole('textbox', { name: /Motif de clôture/ })).toHaveFocus();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows why the server refused a status (#1965)', async () => {
+    patch.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { error: 'La mitigation MIT-1 n’est pas terminée.' } },
+    });
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByRole('combobox', { name: 'Statut' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('La mitigation MIT-1 n’est pas terminée.'),
     );
   });
 
@@ -972,7 +1027,11 @@ describe('the drawer', () => {
     await waitFor(() => expect(accept).toBeEnabled());
     await userEvent.click(accept);
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/risks/r1/transition', { to: 'residual_accepted' }),
+      expect(post).toHaveBeenCalledWith(
+        '/risks/r1/transition',
+        { to: 'residual_accepted' },
+        { params: { locale: 'fr' } },
+      ),
     );
   });
 

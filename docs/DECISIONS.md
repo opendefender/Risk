@@ -69,6 +69,36 @@ A new right would leave existing organisations with nobody able to approve.
 **Consequence** — An organisation with one member cannot lower a severity. It can still close the incident,
 with the post-mortem when it applies.
 
+### D-176 — Closing an untreated risk: a dedicated request, not a Governance workflow (#1965) · decided 2026-12-31
+Decided (agent, 2026-12-31). The rule itself is the owner's, of 2026-12-29: an untreated risk closes only with
+a reason and the agreement of its owner and of the CISO, two different people.
+
+**Question** — Where does the second agreement live, and what counts as treated?
+
+**Options** — (A) reuse the Governance approval engine, as residual acceptance does. (B) a request of its own,
+`risk_closure_requests`, decided on the risk.
+
+**Choice** — B. **Reason** — a tenant configures its Governance workflows, so A would let a one-step workflow
+undo the two-person rule. B also closes the risk in the same transaction as the approval.
+
+**Interpretations recorded with it**
+- The CISO is any active member with the business role `rssi`. With several, any of them who is not the
+  requester may approve. Both people must be able to edit risks.
+- A mitigation is finished when all its sub-actions are done or, without any, when its status is `DONE`.
+- A risk whose residual was accepted while a mitigation is still open also needs both agreements.
+- A risk whose mitigations were all cancelled is not treated: at least one must be finished. It closes with
+  the two agreements.
+- A mitigation cancelled before this rule, without a reason, must be given one before its risk is treated.
+- This holds at closing time too: a mitigated risk left with no finished mitigation needs both agreements.
+- An automation rule may mark a risk mitigated when it has no mitigation at all: the rule acts on a confirmed
+  remediation. It may not while one is open, or when all were cancelled. Closing it still follows the rule above.
+- A change of owner voids a pending request, whoever made it.
+- A closed risk is reopened before its status changes, and a draft enters the register first, by edit or in bulk.
+
+**Known limit** — a treated risk closes directly, by one person, as the owner decided. Nothing asks for a second
+person when a mitigation is marked done. Whether "done" should need somebody other than its author is a separate
+question, left to the owner.
+
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 
 The owner asked for Red Hat Display on titles, 2026-12-29. The text face and the icons:
