@@ -230,8 +230,6 @@ func severityToneOf(raw string) string {
 	return toneNeutral
 }
 
-// attrString renders a typed attribute value for display without asserting a
-// type the schema does not promise.
 // attrList returns the items of a list attribute, nil for any other value.
 func attrList(v interface{}) []string {
 	switch t := v.(type) {
@@ -249,6 +247,8 @@ func attrList(v interface{}) []string {
 	return nil
 }
 
+// attrString renders a typed attribute value for display without asserting a
+// type the schema does not promise.
 func attrString(v interface{}) string {
 	switch t := v.(type) {
 	case nil:

@@ -77,7 +77,10 @@ export function AuditSection({ records, total, isLoading, error, onRetry }: Prop
           <AuditEntry
             key={r.id}
             actor={r.actor_email || shortId(r.actor_id) || t('entityDrawer.system')}
-            action={auditSentence({ summary: r.summary, action: r.action }, locale)}
+            action={auditSentence(
+              { summary: r.summary, action: r.action, entityType: r.entity_type },
+              locale,
+            )}
             timestamp={when.dateTime(r.created_at)}
             isoTimestamp={r.created_at}
             detail={<AuditDetail record={r} />}

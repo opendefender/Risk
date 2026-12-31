@@ -455,6 +455,12 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
           {e.user_agent ? ` · ${e.user_agent}` : ''}
         </p>
       )}
+      {/* The stored text, with its own codes: what an auditor compares with the export. */}
+      {e.summary && (
+        <p className="mb-4 text-[12px] text-fg-secondary">
+          {tr('Entrée enregistrée :', 'Recorded entry:')} <span className="mono">{e.summary}</span>
+        </p>
+      )}
       <div className="text-[12.5px]">
         {changed.length > 0 ? (
           <div className="space-y-2">

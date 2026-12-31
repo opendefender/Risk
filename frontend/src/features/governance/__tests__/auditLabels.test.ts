@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { auditSentence } from '../auditLabels';
+import { auditEntityLabel, auditSentence } from '../auditLabels';
 
 const ID = '6f1c2b9a-1c1d-4e5f-8a9b-0c1d2e3f4a5b';
 
@@ -76,9 +76,18 @@ describe('auditSentence', () => {
     const verb = (summary: string) =>
       auditSentence({ summary, action: 'update', entityType: 'risk' }, 'fr');
     expect(verb(`restore risk ${ID}`)).toBe('Restauration · Risque');
-    expect(verb(`severity-downgrade risk ${ID}`)).toBe(
-      'Modification · Risque (severity downgrade)',
+    expect(verb(`frobnicate risk ${ID}`)).toBe('Modification · Risque');
+    expect(auditEntityLabel('frobnicator', 'fr')).toBe('Élément');
+    expect(auditEntityLabel('frobnicator', 'en')).toBe('frobnicator');
+    expect(auditSentence({ summary: 'create switch_org', action: 'create' }, 'fr')).toBe(
+      "Changement d'organisation",
     );
+    expect(auditSentence({ summary: 'reset schema database', action: 'create' }, 'fr')).toBe(
+      "Réinitialisation · Attributs d'un type d'actif : database",
+    );
+    expect(
+      auditSentence({ summary: 'dismissal threat CVE-2026-1', action: 'delete' }, 'en'),
+    ).toMatch(/^Deleted · Threat \(dismissed\)/);
   });
 
   it('translates the membership and bulk sentences', () => {
@@ -92,6 +101,8 @@ describe('auditSentence', () => {
     expect(fr('bulk status change to "in_progress" on risk — revue annuelle')).toBe(
       'Modification groupée : statut « en cours » (Risque) (revue annuelle)',
     );
+    // #1980 writes a middle dot; stored rows keep their dash.
+    expect(fr('bulk delete on risk · doublons')).toBe('Suppression groupée (Risque) (doublons)');
   });
 });
 
@@ -159,5 +170,90 @@ describe('sentences written by the server', () => {
       (summary) => auditSentence({ summary, action: 'none' }, 'fr') === summary,
     );
     expect(missing).toEqual([]);
+  });
+});
+
+/**
+ * What the trail calls the record and the operation of every write route, by
+ * the rules of resourceFromRoute (internal/middleware/audit_mutations.go).
+ */
+function routeNames(): { types: Set<string>; verbs: Set<string> } {
+  const source = readFileSync(join(process.cwd(), '../backend/cmd/server/main.go'), 'utf8');
+  const prefixes = new Map([['protected', '']]);
+  for (const m of source.matchAll(/(\w+)\s*:?=\s*protected\.Group\("([^"]*)"/g)) {
+    prefixes.set(m[1], m[2]);
+  }
+  // The two routes outside the group that carry the audit middleware.
+  const paths = ['/auth/mfa/setup', '/auth/mfa/verify'];
+  for (const m of source.matchAll(/\b(\w+)\.(?:Post|Put|Patch|Delete)\(\s*"([^"]*)"/g)) {
+    const prefix = prefixes.get(m[1]);
+    if (prefix !== undefined) paths.push(prefix + m[2]);
+  }
+
+  const singular = (segment: string) => {
+    const s = segment.replace(/-/g, '_');
+    if (/.ies$/.test(s)) return s.replace(/ies$/, 'y');
+    if (s.endsWith('sses')) return s.slice(0, -2);
+    return /[^s]s$/.test(s) ? s.slice(0, -1) : s;
+  };
+  const shared = /^(rule|workflow|channel|execution|template|config|action|event|member)$/;
+  const types = new Set<string>();
+  const verbs = new Set<string>();
+  for (const path of paths) {
+    const names: string[] = [];
+    let record = '';
+    let verb = '';
+    let hasId = false;
+    for (const segment of path.split('/').filter(Boolean)) {
+      if (segment.startsWith(':')) {
+        hasId = true;
+        record = names.at(-1) ?? '';
+        verb = '';
+      } else {
+        names.push(segment);
+        if (hasId) verb = segment;
+      }
+    }
+    record ||= names.at(-1) ?? '';
+    if (!hasId && names.length > 1 && names.at(-1) === 'import') record = names.at(-2) ?? '';
+    let type = singular(record);
+    if (shared.test(type)) {
+      const owner = names.slice(0, -1).map(singular).reverse();
+      const parent = owner.find((name) => name !== type);
+      if (parent) type = `${parent}_${type}`;
+    }
+    types.add(type);
+    if (verb) verbs.add(verb);
+  }
+  return { types, verbs };
+}
+
+describe('names the trail takes from the routes', () => {
+  const { types, verbs } = routeNames();
+
+  it('finds them', () => {
+    expect(types.size).toBeGreaterThan(70);
+    expect([...types]).toEqual(
+      expect.arrayContaining(['saved_view', 'automation_rule', 'change_statu', 'team_member']),
+    );
+    expect([...verbs]).toEqual(expect.arrayContaining(['decision', 'publish', 'transition']));
+  });
+
+  it('has a label for each record type', () => {
+    expect([...types].filter((type) => auditEntityLabel(type, 'fr') === 'Élément')).toEqual([]);
+  });
+
+  it('has a label for each operation', () => {
+    // These become the action itself (actionFor), which has its own label.
+    const actions = ['approve', 'reject', 'revoke', 'delegate', 'submit', 'export'];
+    const unnamed = [...verbs].filter(
+      (verb) =>
+        !actions.includes(verb) &&
+        auditSentence(
+          { summary: `${verb} risk ${ID}`, action: 'none', entityType: 'risk' },
+          'fr',
+        ) === 'Action · Risque',
+    );
+    expect(unnamed).toEqual([]);
   });
 });

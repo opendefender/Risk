@@ -57,6 +57,40 @@ const ROUTE_VERB: Record<string, Pair> = {
   'transfer-owner': ['Changement de responsable', 'Owner changed'],
   transition: ["Changement d'étape", 'Stage changed'],
   validate: ['Validation', 'Validated'],
+  actions: ["Ajout d'une action", 'Action added'],
+  adopt: ['Adoption', 'Adopted'],
+  assessments: ["Envoi d'une évaluation", 'Assessment sent'],
+  asset: ["Changement d'actif", 'Asset changed'],
+  assets: ["Ajout d'un actif", 'Asset added'],
+  comments: ["Ajout d'un commentaire", 'Comment added'],
+  'control-mappings': ["Ajout d'un contrôle", 'Control added'],
+  controls: ["Ajout d'un contrôle", 'Control added'],
+  decision: ['Décision', 'Decided'],
+  defer: ['Report', 'Deferred'],
+  dismissal: ["Mise à l'écart", 'Dismissed'],
+  'dry-run': ['Essai à blanc', 'Dry run'],
+  evidence: ["Ajout d'une preuve", 'Evidence added'],
+  evidences: ["Ajout d'une preuve", 'Evidence added'],
+  exceptions: ["Ajout d'une exception", 'Exception added'],
+  'generate-remediations': ['Création des remédiations', 'Remediations created'],
+  implementations: ["Ajout d'une mise en œuvre", 'Implementation added'],
+  links: ['Changement des liens', 'Links changed'],
+  mitigations: ["Ajout d'une mitigation", 'Mitigation added'],
+  permissions: ['Changement des droits', 'Permissions changed'],
+  'post-mortem': ['Post-mortem', 'Post-mortem'],
+  publish: ['Publication', 'Published'],
+  read: ['Lecture', 'Read'],
+  renew: ['Renouvellement', 'Renewed'],
+  'reorder-subactions': ["Changement d'ordre", 'Reordered'],
+  report: ['Rapport', 'Report'],
+  reset: ['Réinitialisation', 'Reset'],
+  results: ["Ajout d'un résultat", 'Result added'],
+  'severity-downgrade': ['Baisse de sévérité demandée', 'Severity downgrade requested'],
+  'sub-actions': ["Ajout d'une sous-action", 'Sub-action added'],
+  tests: ["Ajout d'un test", 'Test added'],
+  ticket: ['Ticket créé', 'Ticket created'],
+  'treatment-plan': ['Plan de traitement proposé', 'Treatment plan suggested'],
+  versions: ["Ajout d'une version", 'Version added'],
 };
 
 const ENTITY_LABEL: Record<string, Pair> = {
@@ -105,17 +139,108 @@ const ENTITY_LABEL: Record<string, Pair> = {
   vendor_assessment: ['Évaluation de fournisseur', 'Vendor assessment'],
   vendor_questionnaire_template: ['Modèle de questionnaire', 'Questionnaire template'],
   vulnerability: ['Vulnérabilité', 'Vulnerability'],
+  // Names the trail takes from the address of the request.
+  agent: ['Agent de scan', 'Scan agent'],
+  appetite: ['Appétence au risque', 'Risk appetite'],
+  approval: ["Demande d'approbation", 'Approval request'],
+  asset_dependency: ['Lien entre actifs', 'Asset dependency'],
+  audit: ['Audit', 'Audit'],
+  audit_retention: ["Conservation de l'audit", 'Audit retention'],
+  automation_channel: ['Canal de notification', 'Notification channel'],
+  automation_execution: ["Exécution d'une règle", 'Rule run'],
+  automation_template: ["Modèle d'automatisation", 'Automation template'],
+  avatar: ['Photo de profil', 'Profile picture'],
+  control_mapping: ['Lien avec un contrôle', 'Control mapping'],
+  currency: ['Devise', 'Currency'],
+  custom_field: ['Champ personnalisé', 'Custom field'],
+  custom_field_template: ['Modèle de champs', 'Custom field template'],
+  dry_run: ['Essai à blanc', 'Dry run'],
+  email_policy: ["E-mails d'information", 'Notice emails'],
+  framework: ['Référentiel', 'Framework'],
+  governance_workflow: ["Circuit d'approbation", 'Approval workflow'],
+  implementation: ["Mise en œuvre d'un contrôle", 'Control implementation'],
+  incident_action: ["Action sur l'incident", 'Incident action'],
+  integration: ['Intégration', 'Integration'],
+  internal_control: ['Contrôle interne', 'Internal control'],
+  job: ['Tâche', 'Job'],
+  link: ['Lien', 'Link'],
+  logo: ['Logo', 'Logo'],
+  me: ['Profil', 'Profile'],
+  notification: ['Notification', 'Notification'],
+  preference: ['Préférences de notification', 'Notification preferences'],
+  remediation: ['Remédiation', 'Remediation'],
+  requirement: ['Exigence', 'Requirement'],
+  result: ['Résultat de test', 'Test result'],
+  risk_category: ['Catégorie de risque', 'Risk category'],
+  risk_rule: ['Règle vulnérabilité → risque', 'Vulnerability to risk rule'],
+  saved_view: ['Vue enregistrée', 'Saved view'],
+  schema: ["Attributs d'un type d'actif", 'Asset type attributes'],
+  score_engine_config: ['Configuration du score', 'Score configuration'],
+  session: ['Session', 'Session'],
+  step: ['Étape de démarrage', 'Getting started step'],
+  sub_action: ['Sous-action', 'Sub-action'],
+  team: ['Équipe', 'Team'],
+  team_member: ["Membre de l'équipe", 'Team member'],
+  telemetry: ["Statistiques d'usage", 'Usage statistics'],
+  tenant: ['Organisation', 'Organisation'],
+  test: ['Test', 'Test'],
+  threat: ['Menace', 'Threat'],
+  ticketing: ['Outil de tickets', 'Ticketing tool'],
+  weight: ['Pondération du score', 'Score weights'],
+};
+
+/**
+ * Routes that name an operation where a record type is expected ("create
+ * switch_org"). Their label says it all, so the action is left out.
+ */
+const OPERATION: Record<string, Pair> = {
+  add_tag: ["Ajout groupé d'étiquettes", 'Tags added in bulk'],
+  apply: ["Purge de la piste d'audit", 'Audit trail purged'],
+  auto_complete: ['Clôture automatique des mitigations', 'Mitigations completed automatically'],
+  bulk: ['Modification groupée', 'Bulk change'],
+  bulk_operation: ['Modification groupée', 'Bulk change'],
+  cancel: ['Annulation', 'Cancelled'],
+  change: ['Changement des identifiants du compte', 'Account credentials changed'],
+  change_plan: ["Changement d'offre", 'Plan changed'],
+  change_statu: ['Changement groupé de statut', 'Status changed in bulk'],
+  checkout: ['Paiement lancé', 'Checkout started'],
+  classify: ['Classement du score', 'Score classified'],
+  complete: ['Démarrage terminé', 'Getting started completed'],
+  compute: ['Calcul du score', 'Score computed'],
+  delete: ['Suppression groupée', 'Bulk deletion'],
+  deletion: ["Suppression de l'organisation demandée", 'Organisation deletion requested'],
+  disable: ['Double authentification désactivée', 'Two-factor authentication turned off'],
+  emerging_risk: ['Recherche de risques émergents', 'Emerging risks searched'],
+  ingest: ['Import de vulnérabilités', 'Vulnerabilities imported'],
+  match: ['Rapprochement des menaces', 'Threats matched'],
+  other: ['Autres sessions fermées', 'Other sessions signed out'],
+  query: ["Question à l'assistant", 'Assistant asked'],
+  read_all: ['Notifications marquées comme lues', 'Notifications marked as read'],
+  regenerate: ['Nouveaux codes de secours', 'Backup codes regenerated'],
+  remove_tag: ["Retrait groupé d'étiquettes", 'Tags removed in bulk'],
+  review: ['Revue des risques proposés', 'Draft risks reviewed'],
+  scan: ['Scan lancé', 'Scan started'],
+  set_owner: ['Changement groupé de responsable', 'Owner changed in bulk'],
+  starter_risk: ['Risques de départ ajoutés', 'Starter risks added'],
+  switch_org: ["Changement d'organisation", 'Organisation switched'],
+  sync: ['Synchronisation des menaces', 'Threats synchronised'],
+  trial: ["Début de l'essai", 'Trial started'],
+  verify: ['Double authentification activée', 'Two-factor authentication turned on'],
 };
 
 const pick = (pair: Pair | undefined, locale: LocaleCode): string | undefined =>
   pair && (locale === 'fr' ? pair[0] : pair[1]);
 
-/** A code with no label is at least spaced out. */
+/** A code with no label: a neutral word in French, the code itself in English.
+ *  The detail view shows the entry as it was recorded. */
+const unknown = (code: string, french: string, locale: LocaleCode): string =>
+  locale === 'fr' ? french : code.replace(/_/g, ' ');
+
 export const auditEntityLabel = (code: string, locale: LocaleCode): string =>
-  pick(ENTITY_LABEL[code], locale) ?? code.replace(/_/g, ' ');
+  pick(ENTITY_LABEL[code] ?? OPERATION[code], locale) ?? unknown(code, 'Élément', locale);
 
 export const auditActionLabel = (code: string, locale: LocaleCode): string =>
-  pick(ACTION_LABEL[code], locale) ?? code.replace(/_/g, ' ');
+  pick(ACTION_LABEL[code], locale) ?? unknown(code, 'Action', locale);
 
 const LIFECYCLE: Record<string, string> = {
   draft: 'brouillon',
@@ -408,32 +533,41 @@ export function auditSentence(row: AuditSentenceInput, locale: LocaleCode): stri
   const text = affected ? summary.slice(0, affected.index) : summary;
   const suffix = affected ? ` (${affected[1]} ${locale === 'fr' ? 'éléments' : 'records'})` : '';
 
-  // "create organization_member 6f1c…": the action, the record type, maybe a name.
-  const raw = RAW.exec(text);
-  const type = raw && (raw[2] === row.entityType || raw[2] in ENTITY_LABEL) ? raw[2] : null;
-  const name = raw?.[3]?.trim();
-  if (!text || (raw && type && raw[1].toLowerCase() === row.action)) {
-    const entity = type ?? row.entityType;
-    const label = [auditActionLabel(row.action, locale), entity && auditEntityLabel(entity, locale)]
-      .filter(Boolean)
-      .join(' · ');
-    const colon = locale === 'fr' ? ' :' : ':';
-    return (name && !IDENTIFIER.test(name) ? `${label}${colon} ${name}` : label) + suffix;
-  }
-  // "registration-token scanner_config 6f1c…": the route says more than the
-  // action, which is only "create" here, so its word is kept.
-  if (raw && type && type === row.entityType && (!name || IDENTIFIER.test(name))) {
-    const entity = auditEntityLabel(type, locale);
-    const verb = pick(ROUTE_VERB[raw[1]], locale);
-    if (verb) return `${verb} · ${entity}${suffix}`;
-    const word = raw[1].replace(/[-_]/g, ' ');
-    return `${auditActionLabel(row.action, locale)} · ${entity} (${word})${suffix}`;
-  }
   const code = CODE[text];
   if (code) return pick(code, locale) + suffix;
+
+  const raw = RAW.exec(text);
+  const known = raw && (raw[2] in ENTITY_LABEL || raw[2] in OPERATION);
+  const type = raw && (known || raw[2] === row.entityType) ? raw[2] : null;
+  const name = raw?.[3]?.trim();
+  const colon = locale === 'fr' ? ' :' : ':';
+  const named = (label: string) =>
+    (name && !IDENTIFIER.test(name) ? `${label}${colon} ${name}` : label) + suffix;
+
+  // "create organization_member 6f1c…": the action, the record type, maybe a name.
+  if (!text || (raw && type && raw[1].toLowerCase() === row.action)) {
+    const entity = type ?? row.entityType;
+    if (entity && entity in OPERATION) return named(auditEntityLabel(entity, locale));
+    return named(
+      [auditActionLabel(row.action, locale), entity && auditEntityLabel(entity, locale)]
+        .filter(Boolean)
+        .join(' · '),
+    );
+  }
+  // "registration-token scanner_config 6f1c…": the route says more than the
+  // action, which is only "create" here, so its word comes first.
+  const verb = raw && pick(ROUTE_VERB[raw[1]], locale);
+  if (raw && type && !/\s/.test(name ?? '') && (verb || type === row.entityType)) {
+    const entity = auditEntityLabel(type, locale);
+    const action = auditActionLabel(row.action, locale);
+    // A removal stays a removal, whatever the route is called.
+    if (verb && row.action !== 'delete') return named(`${verb} · ${entity}`);
+    const detail = verb?.toLowerCase() ?? (locale === 'en' ? raw[1].replace(/[-_]/g, ' ') : '');
+    return named(`${action} · ${entity}${detail && ` (${detail})`}`);
+  }
   if (locale === 'fr') {
     // A bulk change may carry the reason the person typed after the dash.
-    const reason = /^(bulk .*?) — ([\s\S]*)$/.exec(text);
+    const reason = /^(bulk .*?) [—·] ([\s\S]*)$/.exec(text);
     if (reason) {
       return `${auditSentence({ ...row, summary: reason[1] }, locale)} (${reason[2]})${suffix}`;
     }
