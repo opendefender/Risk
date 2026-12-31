@@ -54,6 +54,8 @@ interface UserPickerProps {
   /** Compact trigger for row menus and table cells. */
   size?: 'sm' | 'md';
   className?: string;
+  /** Id of the message that says why the choice is refused; marks the trigger. */
+  errorId?: string;
 }
 
 export function UserPicker({
@@ -67,6 +69,7 @@ export function UserPicker({
   currentEmail,
   size = 'md',
   className = '',
+  errorId,
 }: UserPickerProps) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
@@ -198,8 +201,10 @@ export function UserPicker({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-describedby={errorId}
+        data-invalid={errorId ? true : undefined}
         aria-label={`${roleLabel[lang === 'fr' ? 'fr' : 'en']}${triggerLabel ? ` : ${triggerLabel}` : ''}`}
-        className={`flex w-full items-center gap-2 rounded-2xl border border-border bg-elevated ${pad} text-left text-ink transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+        className={`flex w-full items-center gap-2 rounded-2xl border ${errorId ? 'border-danger' : 'border-border'} bg-elevated ${pad} text-left text-ink transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       >
         {selected ? (
           <span key={selected.id} className="or-people-pop inline-flex">

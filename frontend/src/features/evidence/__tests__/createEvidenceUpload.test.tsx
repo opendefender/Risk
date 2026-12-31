@@ -254,6 +254,52 @@ describe('record evidence: files', () => {
   });
 });
 
+describe('record evidence: what is missing (#1987)', () => {
+  const title = () => screen.getByLabelText('Title');
+
+  it('marks the title, takes the focus there and sends nothing', async () => {
+    show();
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Seen on site' } });
+    expect(screen.queryByText('Give the evidence a title.')).toBeNull();
+    save();
+
+    expect(title()).toHaveAccessibleDescription('Give the evidence a title.');
+    expect(title()).toBeInvalid();
+    await waitFor(() => expect(title()).toHaveFocus());
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(title(), { target: { value: 'Visit' } });
+    expect(title()).toBeValid();
+    save();
+    await waitFor(() => expect(onRecorded).toHaveBeenCalledWith(1));
+  });
+
+  it('says that a file, a link or a description is needed', async () => {
+    show();
+    fireEvent.change(title(), { target: { value: 'Visit' } });
+    save();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Add a file, a link or a description/);
+    const link = screen.getByLabelText('External link');
+    expect(link).toBeInvalid();
+    await waitFor(() => expect(link).toHaveFocus());
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    drop([pdf('a.pdf')]);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(link).toBeValid();
+  });
+
+  it('speaks French in the French interface', () => {
+    useUIStore.setState({ lang: 'fr' });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(screen.getByLabelText('Intitulé')).toHaveAccessibleDescription(
+      'Donnez un intitulé à la preuve.',
+    );
+  });
+});
+
 describe('uploadItems', () => {
   it('flags an empty file', () => {
     expect(addFiles([], [pdf('void.pdf', 0)])[0]).toMatchObject({
