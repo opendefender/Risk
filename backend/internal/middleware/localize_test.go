@@ -89,3 +89,21 @@ func TestLocalize_ReturnedErrorIsWorded(t *testing.T) {
 	assert.Equal(t, 404, status)
 	assert.Contains(t, got, "n'existe pas")
 }
+
+func TestLocalize_VaryOnEveryJSONResponse(t *testing.T) {
+	app := localizedApp(200, fiber.Map{"items": []string{}})
+	res, err := app.Test(httptest.NewRequest("GET", "/api/v1/thing", nil))
+	require.NoError(t, err)
+	assert.Equal(t, "Accept-Language", res.Header.Get("Vary"))
+}
+
+func TestLocalize_LeavesADownloadAlone(t *testing.T) {
+	app := fiber.New()
+	app.Use(Localize())
+	app.Get("/export", func(c *fiber.Ctx) error {
+		c.Attachment("export.json")
+		return c.JSON(fiber.Map{"message": "risk not found"})
+	})
+	_, got := get(t, app, "/export", "fr")
+	assert.JSONEq(t, `{"message":"risk not found"}`, got)
+}

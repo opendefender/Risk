@@ -107,21 +107,42 @@ func TestNoEmDashInUserFacingStrings(t *testing.T) {
 	}
 }
 
+// isLoggerName matches the names a logger goes by, and nothing that only holds
+// those letters (catalog, Login, Dialog).
+func isLoggerName(name string) bool {
+	switch strings.ToLower(name) {
+	case "log", "logger", "zerolog", "zerologger", "slog", "logrus":
+		return true
+	}
+	return false
+}
+
 // isLog recognises a call on a logger: log.Printf, s.logger.Warn().Msg(…).
 func isLog(e ast.Expr) bool {
 	for {
 		switch x := e.(type) {
 		case *ast.SelectorExpr:
-			if strings.Contains(strings.ToLower(x.Sel.Name), "log") {
+			if isLoggerName(x.Sel.Name) {
 				return true
 			}
 			e = x.X
 		case *ast.CallExpr:
 			e = x.Fun
 		case *ast.Ident:
-			return strings.Contains(strings.ToLower(x.Name), "log")
+			return isLoggerName(x.Name)
 		default:
 			return false
 		}
+	}
+}
+
+func TestIsLoggerName(t *testing.T) {
+	for _, name := range []string{"catalog", "Login", "Dialog", "catalogue"} {
+		if isLoggerName(name) {
+			t.Errorf("%s is not a logger", name)
+		}
+	}
+	if !isLoggerName("Logger") || !isLoggerName("log") {
+		t.Error("a logger is")
 	}
 }

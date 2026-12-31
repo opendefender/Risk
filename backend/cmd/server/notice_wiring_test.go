@@ -76,6 +76,25 @@ func TestNoticeDirectory_Unauthorized(t *testing.T) {
 	}
 }
 
+type orgLocale string
+
+func (l orgLocale) EffectiveLocale(context.Context, uuid.UUID, uuid.UUID) (string, error) {
+	return string(l), nil
+}
+
+func TestNoticeDirectory_OrganisationDefaultLocale(t *testing.T) {
+	tenant, user := uuid.New(), uuid.New()
+	m := member(true, true, "a@x.example")
+	m.User.Locale = ""
+	dir := noticeDirectory{members: memberDirectory{repo: rosterRepo{rows: map[[2]uuid.UUID]*domain.OrganizationMember{
+		{tenant, user}: m,
+	}}}, locales: orgLocale("en")}
+
+	r, err := dir.NoticeRecipient(context.Background(), tenant, user)
+	require.NoError(t, err)
+	require.Equal(t, "en", r.Locale)
+}
+
 func TestNoticeLink(t *testing.T) {
 	id := uuid.New()
 	require.Equal(t, "/risks/mitigations/"+id.String(), noticeLink("mitigation", &id))

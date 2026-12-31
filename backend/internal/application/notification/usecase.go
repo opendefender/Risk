@@ -33,7 +33,7 @@ type Repository interface {
 type UseCase struct {
 	// language resolves a recipient\'s language; nil leaves producers\' text in
 	// the product default.
-	language func(userID uuid.UUID) i18n.Lang
+	language func(tenantID, userID uuid.UUID) i18n.Lang
 	repo     Repository
 }
 
@@ -72,17 +72,17 @@ func (uc *UseCase) ShouldNotify(userID, tenantID uuid.UUID, notifType domain.Not
 
 // WithRecipientLanguage sets how the language of a recipient is found, so the
 // text recorded for them is in their language whoever produced it.
-func (uc *UseCase) WithRecipientLanguage(lang func(userID uuid.UUID) i18n.Lang) *UseCase {
+func (uc *UseCase) WithRecipientLanguage(lang func(tenantID, userID uuid.UUID) i18n.Lang) *UseCase {
 	uc.language = lang
 	return uc
 }
 
 // languageOf returns the recipient's language, the product default when unknown.
-func (uc *UseCase) languageOf(userID uuid.UUID) i18n.Lang {
+func (uc *UseCase) languageOf(tenantID, userID uuid.UUID) i18n.Lang {
 	if uc.language == nil {
 		return i18n.FR
 	}
-	return uc.language(userID)
+	return uc.language(tenantID, userID)
 }
 
 // NotifyInApp persists an in-app notification for a user. Best-effort creation
@@ -96,11 +96,26 @@ func (uc *UseCase) languageOf(userID uuid.UUID) i18n.Lang {
 // here rather than eight times over. Returns ErrSuppressed when the recipient
 // has asked not to be notified.
 func (uc *UseCase) NotifyInApp(userID, tenantID uuid.UUID, notifType domain.NotificationType, subject, message string, resourceID *uuid.UUID, resourceType string) error {
+	return uc.record("", userID, tenantID, notifType, subject, message, resourceID, resourceType)
+}
+
+// NotifyInAppIn is NotifyInApp for a producer that already read the recipient's
+// language, so it is not looked up again for each of them.
+func (uc *UseCase) NotifyInAppIn(lang i18n.Lang, userID, tenantID uuid.UUID, notifType domain.NotificationType, subject, message string, resourceID *uuid.UUID, resourceType string) error {
+	return uc.record(lang, userID, tenantID, notifType, subject, message, resourceID, resourceType)
+}
+
+// record stores the notice worded in lang, or in the recipient's language when
+// lang is empty.
+func (uc *UseCase) record(lang i18n.Lang, userID, tenantID uuid.UUID, notifType domain.NotificationType, subject, message string, resourceID *uuid.UUID, resourceType string) error {
 	if userID == uuid.Nil || tenantID == uuid.Nil {
 		return ErrValidation
 	}
 	if !uc.ShouldNotify(userID, tenantID, notifType, domain.NotificationChannelInApp) {
 		return ErrSuppressed
+	}
+	if lang == "" {
+		lang = uc.languageOf(tenantID, userID)
 	}
 	n := &domain.Notification{
 		ID:           uuid.New(),
@@ -109,8 +124,8 @@ func (uc *UseCase) NotifyInApp(userID, tenantID uuid.UUID, notifType domain.Noti
 		Type:         notifType,
 		Channel:      domain.NotificationChannelInApp,
 		Status:       domain.NotificationStatusSent, // unread until read
-		Subject:      i18n.TranslateText(uc.languageOf(userID), subject),
-		Message:      i18n.TranslateText(uc.languageOf(userID), message),
+		Subject:      i18n.TranslateText(lang, subject),
+		Message:      i18n.TranslateText(lang, message),
 		ResourceID:   resourceID,
 		ResourceType: resourceType,
 	}

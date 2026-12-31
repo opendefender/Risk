@@ -72,6 +72,12 @@ func localizeResponse(c *fiber.Ctx) {
 	if res.IsBodyStream() || !bytes.HasPrefix(res.Header.ContentType(), []byte(fiber.MIMEApplicationJSON)) {
 		return
 	}
+	// A download is the tenant's file, byte for byte.
+	if disposition := res.Header.Peek(fiber.HeaderContentDisposition); bytes.HasPrefix(bytes.ToLower(disposition), []byte("attachment")) {
+		return
+	}
+	// The same URL reads differently per language, translated this time or not.
+	c.Vary(fiber.HeaderAcceptLanguage)
 	body := res.Body()
 	if len(body) == 0 || len(body) > maxLocalizedBody || body[0] != '{' {
 		return
@@ -142,6 +148,5 @@ func localizeResponse(c *fiber.Ctx) {
 	if err != nil {
 		return
 	}
-	c.Vary(fiber.HeaderAcceptLanguage)
 	res.SetBodyRaw(out)
 }

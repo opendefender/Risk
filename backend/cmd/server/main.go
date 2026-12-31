@@ -1558,13 +1558,13 @@ func main() {
 	noticeOutbox := repository.NewGormNoticeEmailOutbox(database.DB)
 	noticePolicies := repository.NewGormNoticeEmailPolicyRepository(database.DB)
 	noticeEmailWorker := workers.NewNoticeEmailWorker(
-		notificationapp.NewOutboxSender(noticeOutbox, noticeDirectory{members: ownershipMembers}, noticeInApp, noticeMailer, noticeLink).
+		notificationapp.NewOutboxSender(noticeOutbox, noticeDirectory{members: ownershipMembers, locales: userRepo}, noticeInApp, noticeMailer, noticeLink).
 			WithCurrentState(repository.NewGormNoticeResourceState(database.DB)),
 		noticeOutbox, noticeMaxInFlight(), zeroLogger)
 	reportNoticeEmail := func(err error) {
 		zeroLogger.Warn().Err(err).Msg("notice: e-mail not queued")
 	}
-	noticeDispatcher := notificationapp.NewDispatcher(noticeInApp, noticeDirectory{members: ownershipMembers}).
+	noticeDispatcher := notificationapp.NewDispatcher(noticeInApp, noticeDirectory{members: ownershipMembers, locales: userRepo}).
 		WithEmail(noticeMailer, email.Delivers(emailTransport)).
 		WithLinks(noticeLink).
 		WithOutbox(noticeOutbox, noticePolicies, noticeEmailWorker.Wake).
@@ -2884,12 +2884,16 @@ func main() {
 	// --- Notifications (Protected routes) ---
 	notificationRepo := repository.NewNotificationRepository(database.DB)
 	// #1980 — a notice is recorded and e-mailed in its recipient's language.
-	recipientLanguage := func(userID uuid.UUID) i18n.Lang {
-		u, err := userRepo.GetByID(context.Background(), userID)
-		if err != nil || u == nil {
+	// The user's locale, else the organisation's default, as the interface does.
+	recipientLanguage := func(tenantID, userID uuid.UUID) i18n.Lang {
+		// tenant: users are global rows with no tenant column; userID is the
+		// notice's own recipient and only the locale is used. The organisation
+		// default is read by tenantID.
+		locale, err := userRepo.EffectiveLocale(context.Background(), tenantID, userID)
+		if err != nil {
 			return i18n.FR
 		}
-		return i18n.Parse(u.Locale)
+		return i18n.Parse(locale)
 	}
 	notificationUseCase := notificationapp.NewUseCase(notificationRepo).WithRecipientLanguage(recipientLanguage)
 	// #754 — the MFA deactivation notice lands in the bell as well as the inbox.
@@ -3312,7 +3316,7 @@ func main() {
 		// governing half a delivery (W0-05 / D2).
 		if notificationUseCase.ShouldNotify(userID, tenantID, domain.NotificationTypeScanComplete, domain.NotificationChannelEmail) {
 			if user, err := userRepo.GetByID(ctx, userID); err == nil && user != nil && user.Email != "" {
-				lang := i18n.Parse(user.Locale)
+				lang := recipientLanguage(tenantID, userID)
 				_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, title), i18n.TranslateText(lang, message))
 			}
 		}
@@ -3330,7 +3334,7 @@ func main() {
 		}
 		if notificationUseCase.ShouldNotify(ownerID, tenantID, domain.NotificationTypeRiskReview, domain.NotificationChannelEmail) {
 			if user, uerr := userRepo.GetByID(ctx, ownerID); uerr == nil && user != nil && user.Email != "" {
-				lang := i18n.Parse(user.Locale)
+				lang := recipientLanguage(tenantID, ownerID)
 				_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, message))
 			}
 		}
@@ -3382,7 +3386,7 @@ func main() {
 			}
 			if notificationUseCase.ShouldNotify(userID, tenantID, domain.NotificationTypeRiskReview, domain.NotificationChannelEmail) {
 				if user, uerr := userRepo.GetByID(ctx, userID); uerr == nil && user != nil && user.Email != "" {
-					lang := i18n.Parse(user.Locale)
+					lang := recipientLanguage(tenantID, userID)
 					_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, message))
 				}
 			}
@@ -3429,7 +3433,7 @@ func main() {
 				}
 				if notificationUseCase.ShouldNotify(userID, tenantID, domain.NotificationTypeRiskReview, domain.NotificationChannelEmail) {
 					if user, uerr := userRepo.GetByID(ctx, userID); uerr == nil && user != nil && user.Email != "" {
-						lang := i18n.Parse(user.Locale)
+						lang := recipientLanguage(tenantID, userID)
 						_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, message))
 					}
 				}

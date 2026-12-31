@@ -21,6 +21,7 @@ import (
 	appinc "github.com/opendefender/openrisk/internal/application/incident"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/service"
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // ChannelDispatcher is the multi-channel sender (the automation Notifier).
@@ -76,7 +77,7 @@ func (n *Notifier) NotifySeverityChanged(ctx context.Context, inc *domain.Incide
 	subject := fmt.Sprintf("[%s] Incident severity %s %s: %s",
 		strings.ToUpper(to), direction, strings.ToUpper(to), inc.Title)
 	body := fmt.Sprintf("Incident INC-%d changed from %s to %s.\n\n%s",
-		inc.ID, strings.ToUpper(from), strings.ToUpper(to), inc.Description)
+		inc.ID, strings.ToUpper(from), strings.ToUpper(to), i18n.Verbatim(inc.Description))
 	if domain.RequiresPostMortem(inc.HighestSeverity()) {
 		// A lower severity must not read as "no review needed any more" (#1964).
 		body += "\n\nThis incident is or has been CRITICAL: it cannot be closed until a post-mortem is published."
@@ -96,7 +97,7 @@ func (n *Notifier) NotifyDowngradeRequested(ctx context.Context, inc *domain.Inc
 	}
 	subject := fmt.Sprintf("[%s] Severity downgrade to approve: %s", strings.ToUpper(inc.Severity), inc.Title)
 	body := fmt.Sprintf("Lowering incident INC-%d from %s to %s was requested. Someone other than the requester must approve or refuse it on the incident sheet.\n\nReason: %s",
-		inc.ID, strings.ToUpper(inc.Severity), strings.ToUpper(inc.DowngradeTo), inc.DowngradeReason)
+		inc.ID, strings.ToUpper(inc.Severity), strings.ToUpper(inc.DowngradeTo), i18n.Verbatim(inc.DowngradeReason))
 	n.send(ctx, tenantID, inc, subject, body)
 }
 
@@ -164,7 +165,7 @@ func stakeholderTargets(inc *domain.Incident) []target {
 
 func (n *Notifier) declaredBody(inc *domain.Incident) string {
 	var b strings.Builder
-	b.WriteString(inc.Description)
+	b.WriteString(i18n.Verbatim(inc.Description))
 	b.WriteString("\n\n")
 	if domain.IsAutomaticOrigin(inc.Origin) {
 		// Say up front that no human opened this, and what did — an unexplained

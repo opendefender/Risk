@@ -62,7 +62,7 @@ func (uc *NotifyPurgedBackupCodesUseCase) Execute(ctx context.Context) (int, err
 			if user == nil || !user.IsActive {
 				continue
 			}
-			if err := uc.mailer.SendMFABackupCodesPurged(ctx, user.Email, user.FullName, normaliseLocale(user.Locale)); err != nil {
+			if err := uc.mailer.SendMFABackupCodesPurged(ctx, user.Email, user.FullName, ownerLocale(ctx, uc.users, user, "")); err != nil {
 				return sent, err
 			}
 			sent++

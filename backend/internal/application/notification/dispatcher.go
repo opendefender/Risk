@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // ErrNotMember reports that the addressee is not an active member of the tenant
@@ -177,7 +178,8 @@ func (d *Dispatcher) Deliver(ctx context.Context, n domain.Notice) error {
 	msg := n.Compose(locale)
 
 	var errs []error
-	if err := d.inApp.NotifyInApp(n.UserID, n.TenantID, n.Type, msg.Subject, msg.InAppText(), n.ResourceID, n.ResourceType); err != nil && !errors.Is(err, ErrSuppressed) {
+	if err := d.inApp.NotifyInApp(n.UserID, n.TenantID, n.Type,
+		i18n.Verbatim(msg.Subject), i18n.Verbatim(msg.InAppText()), n.ResourceID, n.ResourceType); err != nil && !errors.Is(err, ErrSuppressed) {
 		errs = append(errs, err)
 	}
 

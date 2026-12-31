@@ -60,29 +60,50 @@ type pattern struct {
 	literal int // bytes of fixed text: the more, the more specific
 }
 
-var (
-	exact    = map[string]entry{}
+// catalogue is a set of entries that can be matched against a message.
+type catalogue struct {
+	exact    map[string]entry
 	patterns []pattern
+	// nested words the values captured by {n:t}.
+	nested *catalogue
+}
+
+var (
+	// all words what the server answers to a request.
+	all *catalogue
+	// notices words the lines of a notification or an e-mail. Those carry text
+	// people typed, so only the sentences the server writes in them are matched,
+	// never the API or validation messages and their open patterns.
+	notices *catalogue
 
 	verb        = regexp.MustCompile(`%%|%[-+# 0]*[0-9]*(?:\.[0-9]+)?[sqdvf]`)
 	placeholder = regexp.MustCompile(`\{([0-9]+)(:t)?\}`)
 )
 
 func init() {
-	for _, group := range [][]entry{apiEntries, validationEntries, resourceEntries(), noticeEntries, planEntries, termEntries} {
+	all = newCatalogue(apiEntries, validationEntries, resourceEntries(), noticeEntries, screenEntries, planEntries, termEntries)
+	all.nested = all
+	notices = newCatalogue(noticeEntries)
+	notices.nested = newCatalogue(termEntries)
+}
+
+func newCatalogue(groups ...[]entry) *catalogue {
+	c := &catalogue{exact: map[string]entry{}}
+	for _, group := range groups {
 		for _, e := range group {
-			add(e)
+			c.add(e)
 		}
 	}
 	// A source that opens with fixed text is matched before one that opens with
 	// a value, which would otherwise swallow that opening.
-	sort.SliceStable(patterns, func(i, j int) bool {
-		a, b := opensWithValue(patterns[i].src), opensWithValue(patterns[j].src)
+	sort.SliceStable(c.patterns, func(i, j int) bool {
+		a, b := opensWithValue(c.patterns[i].src), opensWithValue(c.patterns[j].src)
 		if a != b {
 			return b
 		}
-		return patterns[i].literal > patterns[j].literal
+		return c.patterns[i].literal > c.patterns[j].literal
 	})
+	return c
 }
 
 func opensWithValue(src string) bool {
@@ -90,9 +111,9 @@ func opensWithValue(src string) bool {
 	return loc != nil && loc[0] == 0
 }
 
-func add(e entry) {
+func (c *catalogue) add(e entry) {
 	if !verb.MatchString(e.src) {
-		exact[e.src] = e
+		c.exact[e.src] = e
 		return
 	}
 	var re strings.Builder
@@ -116,13 +137,13 @@ func add(e entry) {
 	}
 	literal += len(e.src) - last
 	re.WriteString(regexp.QuoteMeta(e.src[last:]) + `$`)
-	patterns = append(patterns, pattern{entry: e, re: regexp.MustCompile(re.String()), literal: literal})
+	c.patterns = append(c.patterns, pattern{entry: e, re: regexp.MustCompile(re.String()), literal: literal})
 }
 
 // Translate returns msg worded in l, or msg unchanged when the catalogue does
 // not know it.
 func Translate(l Lang, msg string) string {
-	if out, ok := lookup(l, msg, 0); ok {
+	if out, ok := all.lookup(l, msg, 0); ok {
 		return out
 	}
 	return msg
@@ -130,38 +151,82 @@ func Translate(l Lang, msg string) string {
 
 // Known reports whether the catalogue has wording for msg.
 func Known(msg string) bool {
-	_, ok := lookup(FR, msg, 0)
+	_, ok := all.lookup(FR, msg, 0)
 	return ok
 }
 
-// TranslateText translates a message of several lines (a notification body)
-// line by line, so each fixed sentence is matched on its own and whatever a
-// person typed stays as they typed it.
-func TranslateText(l Lang, text string) string {
-	if out, ok := lookup(l, text, 0); ok {
-		return out
+// The two control characters that enclose typed text inside a notice.
+const (
+	openMark  = "\x02"
+	closeMark = "\x03"
+)
+
+var (
+	marked = regexp.MustCompile("\x02([^\x02\x03]*)\x03")
+	marks  = strings.NewReplacer(openMark, "", closeMark, "")
+)
+
+// Verbatim marks text a person typed, so TranslateText leaves it exactly as it
+// is. A producer of a notice wraps such values in it; TranslateText and Plain
+// remove the marks.
+func Verbatim(s string) string {
+	s = marks.Replace(s)
+	if s == "" {
+		return ""
 	}
+	return openMark + s + closeMark
+}
+
+// Plain removes the Verbatim marks, for a text sent as it was written (a chat
+// message, a ticket).
+func Plain(s string) string { return marks.Replace(s) }
+
+// TranslateText translates the subject or body of a notice line by line, with
+// the notice sentences only. Text marked Verbatim is never matched.
+func TranslateText(l Lang, text string) string {
+	var typed []string
+	text = marked.ReplaceAllStringFunc(text, func(m string) string {
+		typed = append(typed, Plain(m))
+		return openMark + strconv.Itoa(len(typed)-1) + closeMark
+	})
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
-		lines[i] = Translate(l, line)
+		if out, ok := notices.lookup(l, line, 0); ok {
+			lines[i] = out
+		}
 	}
-	return strings.Join(lines, "\n")
+	text = marked.ReplaceAllStringFunc(strings.Join(lines, "\n"), func(m string) string {
+		n, err := strconv.Atoi(Plain(m))
+		if err != nil || n >= len(typed) {
+			return Plain(m)
+		}
+		return typed[n]
+	})
+	return Plain(text)
 }
+
+// maxMatched is the longest text, in bytes, the patterns are run against.
+const maxMatched = 4096
 
 // maxDepth bounds the recursion of {n:t}.
 const maxDepth = 3
 
-func lookup(l Lang, msg string, depth int) (string, bool) {
+func (c *catalogue) lookup(l Lang, msg string, depth int) (string, bool) {
 	if msg == "" {
 		return msg, false
 	}
-	if e, ok := exact[msg]; ok {
+	if e, ok := c.exact[msg]; ok {
 		if out := e.rendering(l); out != "" {
 			return out, true
 		}
 		return msg, true
 	}
-	for _, p := range patterns {
+	// A longer text is not one of the server's sentences, and running every
+	// pattern over it would cost for nothing.
+	if len(msg) > maxMatched {
+		return msg, false
+	}
+	for _, p := range c.patterns {
 		m := p.re.FindStringSubmatch(msg)
 		if m == nil {
 			continue
@@ -177,7 +242,7 @@ func lookup(l Lang, msg string, depth int) (string, bool) {
 				return ph
 			}
 			if parts[2] != "" && depth < maxDepth {
-				if out, ok := lookup(l, m[n], depth+1); ok {
+				if out, ok := c.nested.lookup(l, m[n], depth+1); ok {
 					return out
 				}
 			}

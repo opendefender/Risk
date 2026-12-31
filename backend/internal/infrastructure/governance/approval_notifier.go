@@ -20,6 +20,7 @@ import (
 
 	appgov "github.com/opendefender/openrisk/internal/application/governance"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
@@ -71,8 +72,13 @@ func (n *ApprovalNotifier) NotifyPending(ctx context.Context, tenantID uuid.UUID
 		return
 	}
 
-	subject := "Approval needed: " + req.Title
+	subject := "Approval needed: " + i18n.Verbatim(req.Title)
 	body := n.pendingBody(req)
+	ids := make([]uuid.UUID, 0, len(recipients))
+	for id := range recipients {
+		ids = append(ids, id)
+	}
+	langs := n.languagesOf(ctx, tenantID, ids)
 	for id, email := range recipients {
 		if n.inApp != nil {
 			rid := req.ID
@@ -82,7 +88,7 @@ func (n *ApprovalNotifier) NotifyPending(ctx context.Context, tenantID uuid.UUID
 			}
 		}
 		if n.email != nil && email != "" {
-			lang := n.languageOf(ctx, id)
+			lang := langs[id]
 			if err := n.email.SendEmail(ctx, email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, body)); err != nil {
 				n.logger.Debug().Err(err).Msg("governance: approval e-mail failed")
 			}
@@ -95,7 +101,7 @@ func (n *ApprovalNotifier) NotifyResolved(ctx context.Context, tenantID uuid.UUI
 	if n == nil || req == nil || req.RequestedBy == uuid.Nil {
 		return
 	}
-	subject := "Your request was " + string(req.Status) + ": " + req.Title
+	subject := "Your request was " + string(req.Status) + ": " + i18n.Verbatim(req.Title)
 	body := n.resolvedBody(req)
 
 	if n.inApp != nil {
@@ -108,7 +114,7 @@ func (n *ApprovalNotifier) NotifyResolved(ctx context.Context, tenantID uuid.UUI
 	}
 	if n.email != nil {
 		if email := n.emailFor(ctx, req.RequestedBy); email != "" {
-			lang := n.languageOf(ctx, req.RequestedBy)
+			lang := n.languagesOf(ctx, tenantID, []uuid.UUID{req.RequestedBy})[req.RequestedBy]
 			if err := n.email.SendEmail(ctx, email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, body)); err != nil {
 				n.logger.Debug().Err(err).Msg("governance: resolution e-mail failed")
 			}
@@ -189,28 +195,29 @@ func (n *ApprovalNotifier) emailFor(ctx context.Context, id uuid.UUID) string {
 	return u.Email
 }
 
-// languageOf reads the recipient's language. The id is one the caller already
-// resolved as a recipient, so this reads no one else's row.
-func (n *ApprovalNotifier) languageOf(ctx context.Context, id uuid.UUID) i18n.Lang {
-	if n.db == nil {
-		return i18n.FR
+// languagesOf reads the language each recipient reads: their own, else the
+// organisation's default.
+func (n *ApprovalNotifier) languagesOf(ctx context.Context, tenantID uuid.UUID, ids []uuid.UUID) map[uuid.UUID]i18n.Lang {
+	out := make(map[uuid.UUID]i18n.Lang, len(ids))
+	var contacts map[uuid.UUID]repository.Contact
+	if n.db != nil {
+		// A failed read leaves everyone in the product default.
+		contacts, _ = repository.NewGormUserRepository(n.db).ContactsByIDs(ctx, tenantID, ids)
 	}
-	var u domain.User
-	// tenant: users are global rows; id is a recipient or requester of a request of this tenant, and only the locale is read.
-	if err := n.db.WithContext(ctx).Select("id", "locale").Where("id = ?", id).Take(&u).Error; err != nil {
-		return i18n.FR
+	for _, id := range ids {
+		out[id] = i18n.Parse(contacts[id].Locale)
 	}
-	return i18n.Parse(u.Locale)
+	return out
 }
 
 func (n *ApprovalNotifier) pendingBody(req *domain.ApprovalRequest) string {
 	var b strings.Builder
 	b.WriteString("A request is waiting for your decision.\n\n")
-	b.WriteString("Title: " + req.Title + "\n")
+	b.WriteString("Title: " + i18n.Verbatim(req.Title) + "\n")
 	if req.Description != "" {
-		b.WriteString("Details: " + req.Description + "\n")
+		b.WriteString("Details: " + i18n.Verbatim(req.Description) + "\n")
 	}
-	b.WriteString("Workflow: " + req.WorkflowName + "\n")
+	b.WriteString("Workflow: " + i18n.Verbatim(req.WorkflowName) + "\n")
 	progress := domain.Progress(req)
 	for _, p := range progress {
 		if p.Open {
@@ -227,14 +234,14 @@ func (n *ApprovalNotifier) pendingBody(req *domain.ApprovalRequest) string {
 
 func (n *ApprovalNotifier) resolvedBody(req *domain.ApprovalRequest) string {
 	var b strings.Builder
-	b.WriteString("Your request \"" + req.Title + "\" is now " + string(req.Status) + ".\n\n")
+	b.WriteString("Your request \"" + i18n.Verbatim(req.Title) + "\" is now " + string(req.Status) + ".\n\n")
 	switch req.Status {
 	case domain.ApprovalRejected:
 		// The reason is the whole value of the message: without it the requester
 		// re-submits the same thing.
 		for i := len(req.Decisions) - 1; i >= 0; i-- {
 			if req.Decisions[i].Decision == "reject" {
-				b.WriteString("Reason given: " + req.Decisions[i].Comment + "\n")
+				b.WriteString("Reason given: " + i18n.Verbatim(req.Decisions[i].Comment) + "\n")
 				if req.Decisions[i].ApproverEmail != "" {
 					b.WriteString("Refused by: " + req.Decisions[i].ApproverEmail + "\n")
 				}

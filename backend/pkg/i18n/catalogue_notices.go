@@ -12,8 +12,8 @@ const (
 	reminderEN = "The questionnaire sent to {1} ({2}) is due on {3} and has not been submitted."
 )
 
-// noticeEntries are the lines of the notifications and e-mails sent to members,
-// and the sentences some screens receive inside a 200 response.
+// noticeEntries are the lines the server writes in the notifications and e-mails
+// sent to members.
 var noticeEntries = []entry{
 	// Approvals.
 	{"Approval needed: %s", "Approbation demandée : {1}", ""},
@@ -90,7 +90,11 @@ var noticeEntries = []entry{
 	{reminderFR + " La relance n'a pas pu être envoyée par e-mail et son ancien lien ne fonctionne plus : renvoyez le questionnaire depuis la fiche du fournisseur.", "", reminderEN + " The reminder email was not sent and the old link no longer works: resend the questionnaire from the vendor's page."},
 	{reminderFR + " Aucun transport e-mail n'est configuré sur ce déploiement : relancez le fournisseur vous-même. Son lien actuel fonctionne toujours.", "", reminderEN + " Email is not set up on this server: remind the vendor yourself. Their current link still works."},
 	{reminderFR + " Une relance lui a été envoyée avec un nouveau lien ; le précédent ne fonctionne plus.", "", reminderEN + " A reminder was sent with a new link; the previous one no longer works."},
+}
 
+// screenEntries are sentences a screen receives inside a response. They are not
+// lines of a notice, so TranslateText never matches them.
+var screenEntries = []entry{
 	// Invitation and questionnaire delivery, automation health and dry runs.
 	{"paused", "en pause", ""},
 	{"paused: %s", "en pause : {1:t}", ""},

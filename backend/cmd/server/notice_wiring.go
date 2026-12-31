@@ -19,7 +19,14 @@ import (
 // same tenant-scoped lookup the ownership picker uses — so a user id from
 // another organisation, or a member who has since been deactivated, resolves to
 // nobody and gets nothing.
-type noticeDirectory struct{ members memberDirectory }
+type noticeDirectory struct {
+	members memberDirectory
+	// locales finds the organisation's default for a member who chose no
+	// language; nil keeps the member's own.
+	locales interface {
+		EffectiveLocale(ctx context.Context, tenantID, userID uuid.UUID) (string, error)
+	}
+}
 
 func (d noticeDirectory) NoticeRecipient(ctx context.Context, tenantID, userID uuid.UUID) (*notificationapp.Recipient, error) {
 	m, err := d.members.GetMember(ctx, tenantID, userID)
@@ -29,7 +36,14 @@ func (d noticeDirectory) NoticeRecipient(ctx context.Context, tenantID, userID u
 	if m == nil || !m.IsActive || m.User == nil || !m.User.IsActive {
 		return nil, nil
 	}
-	return &notificationapp.Recipient{Email: m.User.Email, FullName: m.User.FullName, Locale: m.User.Locale}, nil
+	locale := m.User.Locale
+	if locale == "" && d.locales != nil {
+		// The default language is a preference, not a reason to drop a notice.
+		if l, err := d.locales.EffectiveLocale(ctx, tenantID, userID); err == nil {
+			locale = l
+		}
+	}
+	return &notificationapp.Recipient{Email: m.User.Email, FullName: m.User.FullName, Locale: locale}, nil
 }
 
 // noticeLink maps a notice's resource to the page the bell would open, using
