@@ -206,6 +206,7 @@ func buildAuditEvent(c *fiber.Ctx, mw *RequestContext, col *audittrail.Collector
 		ev.ChangedFields = m.Changed
 		ev.Summary = m.Summary
 	}
+	col.ApplyNotes(ev)
 	// A collection POST names no id in its route, and for a model that is not
 	// Auditable the row layer never observes one either — so a creation was
 	// journalled without saying WHAT was created. Every risk create in the trail

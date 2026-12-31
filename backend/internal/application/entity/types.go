@@ -352,6 +352,10 @@ type TimelineEvent struct {
 	// Related names the other record of an entry about two: the control linked
 	// to the risk (#1976).
 	Related string `json:"related,omitempty"`
+
+	// storedAction is the trail's own action when Kind says something finer, so
+	// that asking for updates still returns the control links among them.
+	storedAction string
 }
 
 // TimelinePage is one cursor-paginated slice, newest first.

@@ -8,6 +8,7 @@ package risk
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,10 @@ import (
 // UpdateRiskInput represents the input for updating a risk.
 // Pointer fields allow partial updates (nil = don't update).
 type UpdateRiskInput struct {
+	// OnRelinked is told the asset ids before and after once a changed set of
+	// links is saved. The caller journals them; nil means nobody does.
+	OnRelinked func(risk *domain.Risk, before, after []string)
+
 	Title       *string
 	Description *string
 	Impact      *float64 // ERD numeric(5,1) — bounds [0,10]
@@ -243,6 +248,7 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 	// links GetByID preloaded stay, and still feed the score below.
 	relink := uc.assets != nil && input.AssetIDs != nil
 	var linked []*domain.Asset
+	assetsBefore := assetIDStrings(risk.Assets)
 	if relink {
 		linked = []*domain.Asset{}
 		if len(input.AssetIDs) > 0 {
@@ -271,6 +277,14 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 		return nil, domain.NewInternalError(fmt.Sprintf("failed to update risk: %v", err))
 	}
 
+	// The links live in a join table the row diff does not see, and they move the
+	// score: the trail names them, or a lower score would have no cause (#1976).
+	if after := assetIDStrings(linked); relink && !slices.Equal(assetsBefore, after) {
+		if input.OnRelinked != nil {
+			input.OnRelinked(risk, assetsBefore, after)
+		}
+	}
+
 	// 5. Tell the newly assigned people, AFTER the write succeeded — nobody
 	// should be told they own something that failed to save. Best-effort.
 	if uc.ownership != nil && len(ownershipChanges) > 0 {
@@ -292,4 +306,16 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 	}
 
 	return risk, nil
+}
+
+// assetIDStrings lists the ids of assets, sorted, so two sets compare.
+func assetIDStrings(assets []*domain.Asset) []string {
+	ids := make([]string, 0, len(assets))
+	for _, a := range assets {
+		if a != nil {
+			ids = append(ids, a.ID.String())
+		}
+	}
+	slices.Sort(ids)
+	return ids
 }

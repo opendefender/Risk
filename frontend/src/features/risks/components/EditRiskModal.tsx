@@ -57,6 +57,9 @@ interface EditRiskModalProps {
   onSuccess?: () => void;
 }
 
+const sameIds = (a: string[] = [], b: string[] = []) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
 export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModalProps) => {
   const { updateRisk, isLoading } = useRiskStore();
   const { assets, fetchAssets } = useAssetStore();
@@ -142,9 +145,14 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
       const payload = {
         ...data,
         tags: data.tags,
-        // An empty list unlinks every asset, so a risk read without its assets
-        // must not send one unless some were picked.
-        asset_ids: risk.assets || data.asset_ids?.length ? data.asset_ids : undefined,
+        // Sent only when changed: the list replaces every link, and this window
+        // may have been open while someone else linked an asset.
+        asset_ids: sameIds(
+          data.asset_ids,
+          risk.assets?.map((a) => a.id),
+        )
+          ? undefined
+          : data.asset_ids,
       };
       const saved = await updateRisk(risk.id, payload);
       toast.success(t('risks.updated'), {

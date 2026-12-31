@@ -35,6 +35,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- `PATCH /risks/{id}` with `"asset_ids": []` removes every asset from the risk. The empty
+  list used to be ignored; leave the field out to keep the links (#1976).
+- `POST /assets` accepts a `category` without `attributes`: the details can come later. A
+  bag that is sent must still satisfy the category's schema (#1976).
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).

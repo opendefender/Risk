@@ -3803,6 +3803,7 @@ export interface components {
             impact?: number;
             probability?: number;
             tags?: string[];
+            /** @description Replaces every asset linked to the risk. Leave it out to keep the links as they are; an empty list removes them all. */
             asset_ids?: string[];
         };
         CreateMitigationInput: {

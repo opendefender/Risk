@@ -337,3 +337,30 @@ func TestPlugin_PreImageNeverReadsAnotherTenantsRow(t *testing.T) {
 		}
 	}
 }
+
+// A note completes the request's entry without replacing its row diff (#1976).
+func TestCollector_NotesMergeIntoTheEntry(t *testing.T) {
+	col := NewCollector()
+	row := domain.JSONMap{"title": "Panne", "score": 8.1}
+	col.Annotate(Note{EntityID: "r1", Name: "Panne", Field: "asset_ids", Before: []string{"a1"}, After: []string{}})
+	col.Annotate(Note{EntityID: "other", Field: "asset_ids"})
+
+	ev := &domain.AuditEvent{EntityID: "r1", After: row, ChangedFields: domain.StringList{"score"}}
+	col.ApplyNotes(ev)
+	if len(ev.ChangedFields) != 2 || ev.ChangedFields[1] != "asset_ids" || ev.After["score"] != 8.1 {
+		t.Fatalf("entry = %+v", ev)
+	}
+	if ids, _ := ev.Before["asset_ids"].([]string); len(ids) != 1 {
+		t.Fatalf("before = %+v", ev.Before)
+	}
+	if _, touched := row["asset_ids"]; touched {
+		t.Fatal("the mutation's own snapshot was changed")
+	}
+
+	// Score unchanged: no row diff, and the entry still names the risk.
+	bare := &domain.AuditEvent{EntityID: "r1"}
+	col.ApplyNotes(bare)
+	if bare.After["title"] != "Panne" || len(bare.ChangedFields) != 1 {
+		t.Fatalf("entry = %+v", bare)
+	}
+}

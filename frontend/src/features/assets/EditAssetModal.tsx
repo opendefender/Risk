@@ -123,7 +123,8 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
     clearErrors();
     // Sent when the asset already has details or some were just filled in. An
     // asset that never had any stays saveable without them.
-    const detailed = category !== '' && (!!asset.category || hasAttributes(attributes));
+    const stored = (asset.attributes as AttributeBag | undefined) ?? {};
+    const detailed = category !== '' && (hasAttributes(stored) || hasAttributes(attributes));
     const missing = detailed ? missingAttributeErrors(defs, attributes, t) : {};
     if (Object.keys(missing).length > 0) {
       setAttributeErrors(missing);
@@ -133,7 +134,11 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
     try {
       await updateAsset.mutateAsync({
         id: asset.id,
-        payload: { ...values, ...(detailed ? { category, attributes } : {}) },
+        payload: {
+          ...values,
+          ...(category ? { category } : {}),
+          ...(detailed ? { attributes } : {}),
+        },
       });
       toast.success(t('assets.updateSuccess'));
       handleClose();

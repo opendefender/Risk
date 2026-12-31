@@ -8299,6 +8299,9 @@ components:
             type: string
         asset_ids:
           type: array
+          description: >-
+            Replaces every asset linked to the risk. Leave it out to keep the links as they
+            are; an empty list removes them all.
           items:
             type: string
             format: uuid

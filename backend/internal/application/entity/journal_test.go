@@ -238,4 +238,15 @@ func TestJournal_ControlLink(t *testing.T) {
 			t.Errorf("event %d = %q %q %q, want %+v", i, e.Kind, e.Object, e.Related, x)
 		}
 	}
+
+	// Asked for by kind, the links come back; asked for updates, they still do.
+	for kind, n := range map[string]int{KindUnlinkControl: 1, string(domain.AuditActionUpdate): 2} {
+		page, err := w.svc.TenantTimeline(context.Background(), w.admin(w.tenantA), "", TimelineFilter{Kind: kind})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(page.Events) != n {
+			t.Errorf("kind %s gave %d events, want %d", kind, len(page.Events), n)
+		}
+	}
 }

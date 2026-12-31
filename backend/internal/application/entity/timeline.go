@@ -305,6 +305,14 @@ func (s *TimelineService) auditEvents(ctx context.Context, tenantID uuid.UUID, e
 		From:        f.Since,
 		Limit:       limit,
 	}
+	// A control link is stored as an update of the risk: only the field it
+	// changed tells it apart, so these two kinds are asked for by that field.
+	switch {
+	case strings.EqualFold(f.Kind, KindLinkControl):
+		filter.Action, filter.ChangedField = string(domain.AuditActionUpdate), domain.AuditFieldLinkedControl
+	case strings.EqualFold(f.Kind, KindUnlinkControl):
+		filter.Action, filter.ChangedField = string(domain.AuditActionUpdate), domain.AuditFieldUnlinkedControl
+	}
 	if f.Until != nil {
 		filter.To = f.Until
 	}
@@ -367,7 +375,7 @@ func (s *TimelineService) paginate(candidates []TimelineEvent, cur *cursor, limi
 		if cur != nil && !beforeCursor(e, cur) {
 			continue
 		}
-		if f.Kind != "" && !strings.EqualFold(e.Kind, f.Kind) {
+		if f.Kind != "" && !strings.EqualFold(e.Kind, f.Kind) && !strings.EqualFold(e.storedAction, f.Kind) {
 			continue
 		}
 		if f.Since != nil && e.OccurredAt.Before(*f.Since) {
@@ -551,7 +559,7 @@ func auditToTimeline(e domain.AuditEvent) TimelineEvent {
 		ev.Actor = &Actor{Kind: e.ActorType}
 	}
 	if kind, control, ok := controlLink(e); ok {
-		ev.Kind, ev.Related = kind, control
+		ev.Kind, ev.Related, ev.storedAction = kind, control, string(e.Action)
 	}
 	for _, field := range e.ChangedFields {
 		ev.Changes = append(ev.Changes, Change{Field: field})

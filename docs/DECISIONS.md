@@ -61,8 +61,8 @@ lowers the figure each time a small risk is added; keep the count and add weight
 the critical risks are above the critical threshold.
 
 **Choice.** The third. The weight was `2 × critical + high`; it is now
-`2 × critical + high + 2 × severity`, where severity adds up, for each open critical risk,
-how far its score sits between 7 (0) and 30 (1). At the threshold nothing changes.
+`2 × critical + high + 2 × severity`, where severity adds up, for each risk the count takes as
+critical (closed ones included, as before), how far its score sits between 7 (0) and 30 (1). At the threshold nothing changes.
 
 - The figure never goes down because of this change: severity only adds.
 - `Risk.Score`, its bands and SmartScore are untouched.

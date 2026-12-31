@@ -343,7 +343,7 @@ func TestRiskLifecycle_EndToEnd_WithResidualAcceptance(t *testing.T) {
 	// --- 3. GUARD 1: IN_TREATMENT needs an active mitigation --------------
 	code, body = h.transition(t, "in_treatment")
 	require.Equal(t, http.StatusBadRequest, code, "treatment must be blocked with no mitigation")
-	require.Contains(t, body["error"], "mitigation", "the refusal must name the blocker: %v", body)
+	require.Contains(t, body["error"], "aucun plan de traitement", "the refusal must name the blocker: %v", body)
 
 	state, _, _ = h.state(t)
 	require.Equal(t, "treatment_planned", state, "a refused transition must not have moved the risk")

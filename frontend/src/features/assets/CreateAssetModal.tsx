@@ -123,7 +123,10 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
     try {
       await createAsset.mutateAsync({
         ...values,
-        ...(detailed ? { category, attributes } : {}),
+        // The category always goes: it is what files the asset, and what makes a
+        // supplier appear among the vendors.
+        ...(category ? { category } : {}),
+        ...(detailed ? { attributes } : {}),
       });
       toast.success(t('assets.createSuccess'));
       handleClose();

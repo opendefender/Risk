@@ -129,9 +129,12 @@ describe('asset creation dialog', () => {
     await submit(user);
 
     expect(mutateAsync).toHaveBeenCalledTimes(1);
-    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ name: 'DB-01', type: 'Database' });
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      name: 'DB-01',
+      type: 'Database',
+      category: 'database',
+    });
     expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty('attributes');
-    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty('category');
     expect(onClose).toHaveBeenCalled();
   });
 
