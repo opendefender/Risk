@@ -337,7 +337,7 @@ describe('PostMortemPage (#1941)', () => {
       pmView = { ...view(status), required };
       renderPage();
       await screen.findByRole('heading', { name: /INC-42/ });
-      expect(screen.queryByText(/Incident critique/)).toBeNull();
+      expect(screen.queryByText(/est ou a été critique/)).toBeNull();
     },
   );
 
