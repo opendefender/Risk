@@ -2804,15 +2804,23 @@
       "export": "Exporter en CSV",
       "tab": {
         "overview": "Aperçu",
-        "miti": "Mitigations",
-        "history": "Historique",
-        "ownership": "Responsabilités et contrôles",
+        "treatment": "Traitement",
+        "score": "Score",
+        "context": "Contexte",
+        "history": "Historique"
+      },
+      "section": {
         "lifecycle": "Cycle de vie",
+        "miti": "Mitigations",
+        "ai": "Plan de traitement",
         "score": "Détail du score P×I×C",
         "smart": "Priorité (SmartScore)",
         "financial": "Financier",
-        "cti": "Threat Intel (CTI)",
-        "ai": "Plan de traitement IA"
+        "ownership": "Responsabilités",
+        "assets": "Actifs concernés",
+        "controls": "Contrôles associés",
+        "incidents": "Incidents",
+        "cti": "Threat Intel (CTI)"
       },
       "probability": "Probabilité",
       "impact": "Impact",
@@ -2828,9 +2836,7 @@
       "saveFailed": "L’enregistrement a échoué. La valeur précédente est rétablie.",
       "scenario": "Scénario",
       "noScenario": "Aucun scénario renseigné.",
-      "assets": "Actifs concernés",
       "noAssets": "Aucun actif lié",
-      "controls": "Contrôles associés",
       "noControls": "Aucun contrôle associé",
       "controlsError": "Les contrôles n’ont pas pu être chargés.",
       "nextReview": "Prochaine revue",
@@ -2859,7 +2865,13 @@
       "financialBandLegend": "Perte annuelle : année favorable · médiane · année défavorable.",
       "financialMethodology": "Méthodologie",
       "financialBandLocked": "Votre plan chiffre ce risque par une formule directe (ALE = SLE × ARO). La bande de pertes Monte-Carlo et sa méthodologie détaillée demandent la simulation.",
-      "financialBandUnlock": "Passer au plan {plan}"
+      "financialBandUnlock": "Passer au plan {plan}",
+      "smartMore": "Voir les {count} facteurs",
+      "smartLess": "Réduire le détail",
+      "financialEdit": "Modifier les hypothèses",
+      "tags": "Étiquettes",
+      "modified": "Modifié",
+      "sectionFailed": "« {section} » n’a pas pu s’afficher. Rouvrez le panneau pour réessayer."
     },
     "owner": {
       "none": "Non assigné"
