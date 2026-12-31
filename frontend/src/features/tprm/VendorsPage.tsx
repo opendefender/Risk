@@ -13,6 +13,7 @@
 // vendor" opens the asset form with the Supplier type. The list is searched
 // and paged by the server; the selection lives in the URL (?v=<id>).
 
+import { People } from '../../shared/people/People';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -493,7 +494,9 @@ function VendorPanel({
           </>
         )}
         <dt className={dt}>{t('vendors.board.owner')}</dt>
-        <dd className={dd}>{row?.owner || record.data?.owner || '—'}</dd>
+        <dd className={dd}>
+          <People of={[{ name: row?.owner || record.data?.owner }]} size={20} />
+        </dd>
         <dt className={dt}>{t('vendors.board.status')}</dt>
         <dd className={dd}>
           <Badge intent={standingIntent(standing)}>{t(`vendors.board.standing.${standing}`)}</Badge>

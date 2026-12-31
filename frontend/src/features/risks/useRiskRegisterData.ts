@@ -6,7 +6,7 @@
 // pickers; and the money display (tenant currency, never hard-coded).
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ownershipService, type Assignee } from '../../services/ownershipService';
+import { useDirectory } from '../../shared/people/useDirectory';
 import { useFeature, useFeatureAtLeast } from '../billing/useEntitlements';
 import { useFinancialSummary } from '../financial/useFinancial';
 import { currencyLabel, toDisplay } from '../financial/money';
@@ -24,17 +24,8 @@ export function useRiskSummary(query: RiskSummaryQuery) {
   });
 }
 
-const NO_MEMBERS: Assignee[] = [];
-
 /** The tenant's members — the list the API validates ownership writes against. */
-export function useRegisterMembers() {
-  const q = useQuery({
-    queryKey: ['ownership', 'assignable', 'risks'],
-    queryFn: ({ signal }) => ownershipService.listAssignable({}, signal),
-    staleTime: 60_000,
-  });
-  return { members: q.data?.users ?? NO_MEMBERS, isLoading: q.isLoading, isError: q.isError };
-}
+export const useRegisterMembers = useDirectory;
 
 export interface RegisterMoney {
   /** The ALE column and cards exist only with the financial entitlement. */

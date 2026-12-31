@@ -7,6 +7,7 @@
 //  - Delegations: time-boxed grants of one user's rights to another.
 //  - Workflows: the admin config of approval chains (trigger = entity_type + action).
 
+import { People } from '../../shared/people/People';
 import { RiskChoice } from '../mitigations/RiskChoice';
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useConfirm } from '../../shared/useConfirm';
@@ -722,7 +723,18 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                 : detail.request_type_info.label_en
               : `${req.entity_type}${req.action ? `/${req.action}` : ''}`}
             {' · '}
-            {tr('demandé par', 'by')} {req.requested_by_email || req.requested_by.slice(0, 8)}
+            {tr('demandé par', 'by')}{' '}
+            <People
+              showEmail
+              of={[
+                {
+                  id: req.requested_by,
+                  email: req.requested_by_email,
+                  name: req.requested_by_email || req.requested_by.slice(0, 8),
+                },
+              ]}
+              size={18}
+            />
           </div>
 
           {/* Step chain, with each step's real quorum standing. */}
@@ -760,6 +772,13 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                   {p.approver_role ? ` · ${p.approver_role}` : ''}
                   {p.required_approvals > 1 ? ` ${p.approvals}/${p.required_approvals}` : ''}
                 </span>
+                <People
+                  showEmail
+                  of={(p.approvers ?? []).map((a) => (a.includes('@') ? { email: a } : { id: a }))}
+                  size={20}
+                  empty={null}
+                  className="text-[12px] text-ink-soft"
+                />
                 {!parallel && i < arr.length - 1 && (
                   <ChevronRight size={12} style={{ color: 'var(--fg-secondary)' }} />
                 )}
@@ -853,7 +872,18 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                 {d.decision}
               </span>{' '}
               · {tr('étape', 'step')} {d.step_order + 1} ·{' '}
-              {d.approver_email || d.approver_id.slice(0, 8)} · {fmt(d.decided_at)}
+              <People
+                showEmail
+                of={[
+                  {
+                    id: d.approver_id,
+                    email: d.approver_email,
+                    name: d.approver_email || d.approver_id.slice(0, 8),
+                  },
+                ]}
+                size={18}
+              />{' '}
+              · {fmt(d.decided_at)}
               {d.comment ? ` — “${d.comment}”` : ''}
             </div>
           ))}
@@ -1110,7 +1140,12 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
     >
       <div>
         <div className="text-[12px] font-medium mb-1">{t('delegation.who')}</div>
-        <UserPicker value={delegateId} onChange={setDelegateId} className="w-full" />
+        <UserPicker
+          value={delegateId}
+          onChange={setDelegateId}
+          placeholder={tr('Choisir une personne', 'Pick a person')}
+          className="w-full"
+        />
       </div>
       <fieldset className="m-0 p-0 border-0">
         <legend className="text-[12px] font-medium p-0 mb-1.5">{t('delegation.scope')}</legend>

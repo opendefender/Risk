@@ -341,7 +341,7 @@ export function RiskRegisterPage() {
     [t, categories, members],
   );
 
-  const columns = useRiskColumns({ members, money, now });
+  const columns = useRiskColumns({ money, now });
 
   /* ------------------------------------------------------------- row actions */
   const rowActions: RowAction<UiRisk>[] = useMemo(
@@ -781,8 +781,8 @@ export function RiskRegisterPage() {
             // table's, so there is one way to export, in one format.
             exportFilename=""
             minWidth={960}
-            // On a phone the four columns a register is read for, as cards (#1846).
-            cardColumns={['title', 'score', 'band', 'status']}
+            // On a phone the five columns a register is read for, as cards (#1846).
+            cardColumns={['title', 'score', 'band', 'status', 'owner']}
             estimateRowHeight={52}
             searchClassName="max-w-[320px]"
             noResults={<NoMatch onReset={resetFilters} />}

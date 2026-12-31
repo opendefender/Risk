@@ -53,6 +53,8 @@ function useAvatarMutation<TVars>(fn: (vars: TVars) => Promise<MyProfile>) {
     onSuccess: (profile) => {
       qc.setQueryData(MY_PROFILE_KEY, profile);
       void qc.invalidateQueries({ queryKey: avatarKey(profile.id) });
+      // The member list says who has a picture.
+      void qc.invalidateQueries({ queryKey: ['ownership', 'assignable'] });
     },
   });
 }

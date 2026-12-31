@@ -57,6 +57,7 @@ import { ScoreRangeFields } from './ScoreRangeFields';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import { useRegisterMembers } from './useRiskRegisterData';
 import { memberName } from './riskMembers';
+import { UserAvatar } from '../../shared/UserAvatar';
 
 const NONE = 'none';
 
@@ -224,7 +225,13 @@ export const CreateRiskModal = ({
   ];
   const ownerOptions: ListboxOption[] = [
     { value: NONE, label: t('risks.new.ownerNone') },
-    ...members.map((m) => ({ value: m.user_id, label: memberName(m) })),
+    ...members.map((m) => ({
+      value: m.user_id,
+      label: memberName(m),
+      leading: (
+        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
+      ),
+    })),
   ];
   const pickableAssets: ListboxOption[] = assets
     .filter((a) => !assetIds.includes(a.id))

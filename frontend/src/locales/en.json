@@ -1080,7 +1080,8 @@
       "attNone": "Nothing urgent among the vendors shown.",
       "close": "Close",
       "noMatch": "No vendor matches this search."
-    }
+    },
+    "nameLabel": "Vendor name"
   },
   "vendorQuestionnaire": {
     "pageTitle": "Security questionnaire",
@@ -1775,7 +1776,17 @@
     "retry": "Retry",
     "empty": "Nothing yet. What happens in the organisation shows up here.",
     "emptyFiltered": "Nothing in this category yet.",
-    "showAll": "Show everything"
+    "showAll": "Show everything",
+    "nounUnnamed": {
+      "risk": "a risk",
+      "incident": "an incident",
+      "vulnerability": "a vulnerability",
+      "mitigation": "a mitigation",
+      "evidence": "a piece of evidence",
+      "compliance": "a compliance item",
+      "report": "a report",
+      "asset": "an asset"
+    }
   },
   "inventory": {
     "title": "Inventory",
@@ -3398,6 +3409,16 @@
       "url": "URL",
       "email": "Email address",
       "string_list": "List of values"
+    }
+  },
+  "people": {
+    "group": "{count} people: {names}",
+    "suggestions": "Members",
+    "role": {
+      "owner": "Owner",
+      "assignee": "Assignee",
+      "reviewer": "Reviewer",
+      "reporter": "Reporter"
     }
   },
   "impact": {

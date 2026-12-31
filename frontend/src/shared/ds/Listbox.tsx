@@ -46,6 +46,7 @@ import {
   useState,
   type KeyboardEvent,
   type Ref,
+  type ReactNode,
 } from 'react';
 import {
   FloatingPortal,
@@ -69,6 +70,8 @@ export interface ListboxOption<V extends string = string> {
   label: string;
   /** A second, muted line under the label. */
   description?: string;
+  /** Drawn before the label, in the list and on the trigger. Decorative. */
+  leading?: ReactNode;
   disabled?: boolean;
 }
 
@@ -440,6 +443,7 @@ export function Listbox<V extends string = string>({
           className,
         )}
       >
+        {selected?.leading}
         <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-fg-muted')}>
           {selected?.label ?? placeholder ?? labels.placeholder}
         </span>
@@ -548,6 +552,7 @@ export function Listbox<V extends string = string>({
                         aria-hidden="true"
                         className={cn('mt-0.5 shrink-0 text-accent', !isSelected && 'invisible')}
                       />
+                      {option.leading}
                       <span className="min-w-0">
                         <span className="block truncate">{option.label}</span>
                         {option.description && (

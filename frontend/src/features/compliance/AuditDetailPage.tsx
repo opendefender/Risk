@@ -7,6 +7,7 @@
 // there was nothing to link to and nothing to come back from. It is now a route
 // with a declared parent, which is what makes Back and the breadcrumb work.
 
+import { People } from '../../shared/people/People';
 import { useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
 import { FileText, Trash2, Wrench } from 'lucide-react';
@@ -134,7 +135,9 @@ export function AuditDetailPage() {
       {audit && (
         <>
           <Card style={{ padding: '4px 18px 14px' }}>
-            <DetailField label={tr('Auditeur', 'Auditor')}>{audit.auditor}</DetailField>
+            <DetailField label={tr('Auditeur', 'Auditor')}>
+              <People of={[{ name: audit.auditor }]} />
+            </DetailField>
             <DetailField label={tr('Périmètre', 'Scope')}>{audit.scope}</DetailField>
             <DetailField label={tr('Synthèse', 'Summary')}>{audit.summary}</DetailField>
             <DetailField label={tr('Référentiel', 'Framework')}>

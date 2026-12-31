@@ -57,7 +57,12 @@ export function phraseKeys(e: TimelineEvent): { verb: string; noun: string | nul
   }
   return {
     verb: VERBS.has(e.kind) ? `activity.verb.${e.kind}` : 'activity.verb.fallback',
-    noun: domain ? `activity.noun.${domain}` : item ? 'activity.noun.item' : null,
+    // "a créé le risque" with no name to follow would point at nothing.
+    noun: domain
+      ? `activity.${e.object ? 'noun' : 'nounUnnamed'}.${domain}`
+      : item
+        ? 'activity.noun.item'
+        : null,
   };
 }
 
