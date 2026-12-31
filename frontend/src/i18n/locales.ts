@@ -16,7 +16,8 @@
  * be persisted, so a half-translated language can never leak into the product.
  */
 
-/** ISO 4217 codes the product formats money in. XAF is the canonical currency. */
+/** ISO 4217 codes a locale may default to. The currencies an organisation may pick
+ *  are SUPPORTED_CURRENCIES in features/financial/financialService.ts. */
 export const CURRENCIES = ['XAF', 'EUR', 'USD'] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
 

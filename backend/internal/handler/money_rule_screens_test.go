@@ -169,8 +169,8 @@ func (m *moneyScreens) read(t *testing.T, tenant uuid.UUID) screenFigures {
 }
 
 func TestMoneyRule_FiveScreensAgree(t *testing.T) {
-	eur, xaf, other := uuid.New(), uuid.New(), uuid.New()
-	m := newMoneyScreens(t, tenantCurrencies{eur: "EUR", xaf: "XAF", other: "EUR"})
+	eur, cad, xaf, other := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	m := newMoneyScreens(t, tenantCurrencies{eur: "EUR", cad: "CAD", xaf: "XAF", other: "EUR"})
 	m.seed(t, other, 3, 3) // another organisation's amounts must appear nowhere
 
 	for _, tc := range []struct {
@@ -181,6 +181,7 @@ func TestMoneyRule_FiveScreensAgree(t *testing.T) {
 		label, absent string
 	}{
 		{"EUR", eur, "EUR", 12_195.92, "12 196 EUR", "8 000 000 FCFA"},
+		{"CAD", cad, "CAD", 19_658.63, "19 659 CAD", "8 000 000 FCFA"},
 		{"XAF", xaf, "XAF", 8_000_000, "8 000 000 FCFA", "EUR"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

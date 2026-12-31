@@ -28,14 +28,20 @@ const (
 	CurrencyUSD Currency = "USD"
 	CurrencyNGN Currency = "NGN" // Nigerian naira
 	CurrencyMAD Currency = "MAD" // Moroccan dirham
+	CurrencyTND Currency = "TND" // Tunisian dinar
+	CurrencyDZD Currency = "DZD" // Algerian dinar
+	CurrencyCAD Currency = "CAD" // Canadian dollar
 	CurrencyGHS Currency = "GHS" // Ghanaian cedi
 	CurrencyZAR Currency = "ZAR" // South African rand
 )
 
-// SupportedCurrencies is the closed set the tenant may pick (spec §3).
+// SupportedCurrencies is the closed set the tenant may pick (spec §3). Onboarding
+// and the currency picker offer the same list, SUPPORTED_CURRENCIES in the
+// frontend; a test compares the two.
 var SupportedCurrencies = []Currency{
 	CurrencyXAF, CurrencyXOF, CurrencyEUR, CurrencyUSD,
-	CurrencyNGN, CurrencyMAD, CurrencyGHS, CurrencyZAR,
+	CurrencyNGN, CurrencyMAD, CurrencyTND, CurrencyDZD, CurrencyCAD,
+	CurrencyGHS, CurrencyZAR,
 }
 
 // IsSupportedCurrency reports whether code is one the platform can display.
@@ -126,7 +132,10 @@ func (t *RateTable) Origin(c Currency) (asOf time.Time, source string) {
 
 // referenceRatesAsOf is the capture date of the built-in fallback table. XAF and
 // XOF are both pegged to the euro at the fixed parity 1 EUR = 655.957 CFA; the
-// others are rounded market approximations. A live FX job (fx worker) overwrites
+// CAD, TND and DZD rates are the European Commission's InforEuro rates for August
+// 2026 (1 EUR = 1.6119 CAD = 3.3885 TND = 152.518 DZD) crossed with that parity:
+// https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2026&month=8
+// The others are rounded market approximations. A live FX job (fx worker) overwrites
 // these with dated provider rates; until then the app is honest about the date.
 var referenceRatesAsOf = time.Date(2026, time.August, 1, 0, 0, 0, 0, time.UTC)
 
@@ -142,10 +151,13 @@ func DefaultRateTable() *RateTable {
 			CurrencyXOF: 1.0,     // XAF and XOF share the fixed CFA parity
 			CurrencyEUR: 655.957, // fixed BCEAO/BEAC euro peg
 			CurrencyUSD: DefaultXAFPerUSD,
-			CurrencyNGN: 0.40, // ~1 NGN
-			CurrencyMAD: 60.0, // ~1 MAD
-			CurrencyGHS: 40.0, // ~1 GHS
-			CurrencyZAR: 33.0, // ~1 ZAR
+			CurrencyNGN: 0.40,    // ~1 NGN
+			CurrencyMAD: 60.0,    // ~1 MAD
+			CurrencyTND: 193.583, // 655.957 / 3.3885
+			CurrencyDZD: 4.301,   // 655.957 / 152.518
+			CurrencyCAD: 406.946, // 655.957 / 1.6119
+			CurrencyGHS: 40.0,    // ~1 GHS
+			CurrencyZAR: 33.0,    // ~1 ZAR
 		},
 	}
 }

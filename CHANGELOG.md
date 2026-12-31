@@ -9,6 +9,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **Amounts in Tunisian dinars, Algerian dinars and Canadian dollars** (#1821). Onboarding
+  already offered these three currencies, but the calculation did not know them and showed
+  FCFA. **Upgrading:** an organisation that picked one of them was left in FCFA. An
+  administrator has to choose the currency again on the quantification page (Pro plan), or
+  with `PUT /analytics/financial/currency` on any plan.
 - **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
   institutions COBAC supervises, next to COBAC R-2016/04 and separate from it. Onboarding
   suggests it to CEMAC countries and for the COBAC goal. Articles 35 and 41 are not covered
