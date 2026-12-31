@@ -59,7 +59,7 @@ type RiskContext struct {
 	AssetName        string
 	AssetType        string
 	AssetCriticality string
-	ALEXAF           int64 // annual loss expectancy in FCFA, 0 if not quantified
+	AnnualLoss       string // annual loss in the organisation's currency, "" if not quantified
 }
 
 // TreatmentPlanAction is one concrete, ordered remediation step.

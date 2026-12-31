@@ -18,10 +18,11 @@ export function portfolioMethodology(d: FinancialSummary, t: (key: string) => st
     // eslint-disable-next-line openrisk/no-mock-data
     seed: b.seed,
     computed_at: d.computed_at,
-    doc_url: '/docs/financial-quantification.md',
+    doc_url: 'https://github.com/opendefender/Risk/blob/master/docs/financial-quantification.md',
     currency: d.currency || 'XAF',
     fx_as_of: d.fx_as_of,
     fx_rate_xaf: d.fx_rate_xaf,
+    fx_source: d.fx_source,
     inputs: [
       {
         key: 'risks',
@@ -42,6 +43,7 @@ export function portfolioMethodology(d: FinancialSummary, t: (key: string) => st
       t('financial.methodology.a1'),
       t('financial.methodology.a2'),
       t('financial.methodology.a3'),
+      t('financial.methodology.a4'),
     ],
   };
 }

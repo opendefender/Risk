@@ -8,9 +8,10 @@
 import { BookOpen } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
-import { formatDate, formatDateTime, formatNumber } from '../../i18n/format';
+import { formatDateTime, formatNumber } from '../../i18n/format';
 import { Modal } from '../../shared/ds';
 import type { Methodology } from './financialService';
+import { currencyLabel, rateLine } from './money';
 
 export function MethodologyModal({ m, onClose }: { m: Methodology; onClose: () => void }) {
   const { t, locale } = useI18n();
@@ -25,9 +26,17 @@ export function MethodologyModal({ m, onClose }: { m: Methodology; onClose: () =
     },
     {
       k: t('financial.methodology.currency'),
-      v: `${m.currency} · 1 ${m.currency} = ${formatNumber(locale, m.fx_rate_xaf)} FCFA (${
-        m.fx_as_of ? formatDate(locale, m.fx_as_of) : '—'
-      })`,
+      // Amounts are stored in CFA francs: an organisation that uses them has
+      // nothing to convert, and no rate to cite.
+      v:
+        currencyLabel(m.currency) === 'FCFA'
+          ? 'FCFA'
+          : rateLine(t, locale, {
+              currency: m.currency,
+              rate_xaf: m.fx_rate_xaf,
+              as_of: m.fx_as_of,
+              source: m.fx_source,
+            }),
     },
   ];
   return (
@@ -93,10 +102,6 @@ function SourceChip({ source }: { source: string }) {
   const map: Record<string, { label: string; tone: string }> = {
     'risk-input': { label: t('financial.methodology.src.input'), tone: 'var(--success-text)' },
     derived: { label: t('financial.methodology.src.derived'), tone: 'var(--accent)' },
-    'reference-model': {
-      label: t('financial.methodology.src.reference'),
-      tone: 'var(--warning-text)',
-    },
   };
   const s = map[source] ?? { label: source, tone: 'var(--fg-muted)' };
   return (

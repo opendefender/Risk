@@ -16,6 +16,7 @@ export function financialSummary(over: Partial<FinancialSummary> = {}): Financia
     currency: 'XAF',
     fx_rate_xaf: 1,
     fx_as_of: '2026-10-01T00:00:00Z',
+    fx_source: 'static-reference',
     xaf_per_usd: 600,
     computed_at: '2026-10-09T08:00:00Z',
     formula_version: 'fair-lite-1.0.0',

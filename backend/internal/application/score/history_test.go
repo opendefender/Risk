@@ -182,7 +182,7 @@ func TestScoreHistory_QuarterBaseline(t *testing.T) {
 	d, _ := time.Parse("2006-01-02", "2026-09-29")
 	r := store.rows[store.key(tenant, d)]
 	oldALE, oldCrit := 129.6e6, 3
-	r.ALEXAF, r.CriticalRisks = &oldALE, &oldCrit
+	r.ALEXAF, r.CriticalRisks, r.ALEBasis = &oldALE, &oldCrit, domain.ALEBasisEntered
 	store.rows[store.key(tenant, d)] = r
 
 	uc := measuredUseCase()
@@ -203,8 +203,32 @@ func TestScoreHistory_QuarterBaseline(t *testing.T) {
 	snap := store.rows[store.key(tenant, today)]
 	require.NotNil(t, snap.ALEXAF)
 	assert.Equal(t, ale, *snap.ALEXAF)
+	assert.Equal(t, domain.ALEBasisEntered, snap.ALEBasis)
 	assert.Equal(t, crit, *snap.CriticalRisks)
 	assert.Equal(t, comp, *snap.CompliancePct)
+}
+
+// An exposure stored under the former method includes amounts nobody entered: it
+// is not compared with today's, so no false fall is announced (ADR 0019).
+func TestScoreHistory_QuarterBaseline_FormerMethodALEWithheld(t *testing.T) {
+	store := newMemSnapshots()
+	tenant := uuid.New()
+	store.put(tenant, "2026-09-29", 57)
+	d, _ := time.Parse("2006-01-02", "2026-09-29")
+	r := store.rows[store.key(tenant, d)]
+	oldALE, oldCrit := 129.6e6, 3
+	r.ALEXAF, r.CriticalRisks = &oldALE, &oldCrit
+	store.rows[store.key(tenant, d)] = r
+
+	uc := measuredUseCase()
+	uc.now = fixedNow("2026-10-08")
+	h := NewHistory(uc, store)
+	h.now = fixedNow("2026-10-08")
+	out, err := h.Execute(context.Background(), tenant, 12)
+	require.NoError(t, err)
+	require.NotNil(t, out.QuarterBaseline)
+	assert.Nil(t, out.QuarterBaseline.ALEXAF)
+	assert.Equal(t, oldCrit, *out.QuarterBaseline.CriticalRisks, "the other figures stay comparable")
 }
 
 // No snapshot before the quarter: no baseline, so no delta is invented.

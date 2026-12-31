@@ -25,6 +25,9 @@ type MitigationSnapshot struct {
 	// Active means the plan counts as real work: planned, in progress or in
 	// review — anything but cancelled.
 	Active bool
+	Status domain.MitigationStatus
+	// CancelReason is empty on a plan cancelled before #1965.
+	CancelReason string
 	// SubActions counts on this plan.
 	TotalSubActions     int
 	CompletedSubActions int
@@ -93,6 +96,8 @@ type TransitionRiskStateUseCase struct {
 	approvals   ApprovalChecker
 	notices     NoticeDeliverer
 	policy      AcceptancePolicy
+	closures    ClosureStore
+	members     MemberDirectory
 	runTx       LifecycleTxRunner
 	now         func() time.Time
 }
@@ -185,6 +190,9 @@ func (uc *TransitionRiskStateUseCase) AvailableTransitions(ctx context.Context, 
 			opt.Reason = reason
 			opt.Guard = guard
 		}
+		if opt.Conditions, err = uc.conditions(ctx, tenantID, r, target, opt.Allowed, locale); err != nil {
+			return nil, err
+		}
 		view.Options = append(view.Options, opt)
 	}
 
@@ -192,8 +200,8 @@ func (uc *TransitionRiskStateUseCase) AvailableTransitions(ctx context.Context, 
 	// or not — never merely the first allowed one.
 	//
 	// Getting this wrong is visible: from TREATMENT_PLANNED the options are
-	// IN_TREATMENT (blocked on the mitigation guard) and CLOSED (early closure,
-	// always allowed). Picking the first *allowed* forward option made the
+	// IN_TREATMENT (blocked on the mitigation guard) and CLOSED (early closure).
+	// Picking the first *allowed* forward option made the
 	// stepper announce "next: Clôturé" and hide the blocker entirely — pointing
 	// the user at abandoning the risk instead of telling them a mitigation is
 	// missing. Nearest-first says IN_TREATMENT and surfaces its reason.
@@ -526,8 +534,20 @@ func (uc *TransitionRiskStateUseCase) evaluate(ctx context.Context, tenantID uui
 				}
 				return guard, "Ce risque n'a aucune mitigation active : il n'y a rien à terminer.", nil
 			}
-			if reason := incompleteReason(plans, en); reason != "" {
+			if reason := unsettledReason(plans, en); reason != "" {
 				return guard, reason, nil
+			}
+
+		case domain.GuardClosureAgreement:
+			if uc.mitigations == nil {
+				return guard, unverifiable(en, "mitigations"), nil
+			}
+			ok, err := uc.isTreated(ctx, tenantID, r)
+			if err != nil {
+				return "", "", err
+			}
+			if !ok {
+				return guard, closureNeededMessage(en), nil
 			}
 
 		case domain.GuardGovernanceApproval:
@@ -572,28 +592,6 @@ func countActive(plans []MitigationSnapshot) int {
 		}
 	}
 	return n
-}
-
-// incompleteReason names the FIRST plan with work left, quoting its reference and
-// the exact count — "2 sous-actions restantes sur la mitigation MIT-14" — because
-// "not all sub-actions are complete" tells a user nothing they can act on.
-func incompleteReason(plans []MitigationSnapshot, en bool) string {
-	for _, p := range plans {
-		if !p.Active {
-			continue
-		}
-		if remaining := p.RemainingSubActions(); remaining > 0 {
-			ref := p.Ref
-			if ref == "" {
-				ref = p.Title
-			}
-			if en {
-				return fmt.Sprintf("%d sub-action(s) remaining on mitigation %s", remaining, ref)
-			}
-			return fmt.Sprintf("%d sous-action(s) restante(s) sur la mitigation %s", remaining, ref)
-		}
-	}
-	return ""
 }
 
 func unverifiable(en bool, what string) string {

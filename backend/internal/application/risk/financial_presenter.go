@@ -9,6 +9,8 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+
+	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/pkg/crq"
 )
 
@@ -78,4 +80,15 @@ func (f *FinancialPresenterFactory) For(ctx context.Context, tenantID uuid.UUID)
 		xafPerUSD = f.q.XAFPerUSD
 	}
 	return crq.NewPresenter(f.CurrencyFor(ctx, tenantID), f.RateTable(), xafPerUSD)
+}
+
+// AnnualLossLabel writes one risk's annual loss in the tenant's currency, or ""
+// when the risk is not quantified.
+func (f *FinancialPresenterFactory) AnnualLossLabel(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) string {
+	if f == nil || f.q == nil || !r.IsQuantified() {
+		return ""
+	}
+	xaf, _ := f.q.AnnualLoss(financialInputs(r))
+	a := f.For(ctx, tenantID).Amount(xaf)
+	return a.Currency.Format(a.Value)
 }

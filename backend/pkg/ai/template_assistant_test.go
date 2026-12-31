@@ -23,7 +23,7 @@ func TestTemplateAssistant_SuggestTreatmentPlan(t *testing.T) {
 		Impact:      9,
 		Score:       16.2,
 		AssetName:   "srv-paie-01",
-		ALEXAF:      50_000_000,
+		AnnualLoss:  "76 225 EUR",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -37,8 +37,8 @@ func TestTemplateAssistant_SuggestTreatmentPlan(t *testing.T) {
 	if !strings.Contains(plan.Summary, "srv-paie-01") {
 		t.Fatalf("summary should mention the asset: %q", plan.Summary)
 	}
-	if !strings.Contains(plan.Summary, "FCFA") {
-		t.Fatalf("summary should mention the FCFA exposure: %q", plan.Summary)
+	if !strings.Contains(plan.Summary, "76 225 EUR") {
+		t.Fatalf("summary should state the annual loss in the organisation's currency: %q", plan.Summary)
 	}
 
 	// Low risk → accept strategy.

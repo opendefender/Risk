@@ -160,24 +160,17 @@ export function useRiskColumns({
               ),
               headerLabel: t('riskRegister.col.aleUnit', { currency: money.currency }),
               align: 'right' as const,
-              width: 72,
+              width: 104,
               defaultHidden: true,
               render: (r: UiRisk): ReactNode =>
-                r.ale ? (
-                  <span
-                    className="mono text-[13px] font-medium text-ink whitespace-nowrap"
-                    title={r.aleFromReference ? t('riskRegister.col.aleReferenceHint') : undefined}
-                  >
+                r.ale !== null ? (
+                  <span className="mono text-[13px] font-medium text-ink whitespace-nowrap">
                     {millions(money.toDisplay(r.ale), locale)}
-                    {/* #1863: a reference value, not this risk's own quantification. */}
-                    {r.aleFromReference ? (
-                      <span className="ml-1 text-[11px] font-normal text-ink-muted">
-                        {t('riskRegister.col.aleReference')}
-                      </span>
-                    ) : null}
                   </span>
                 ) : (
-                  muted
+                  <span className="text-[12.5px] text-ink-muted whitespace-nowrap">
+                    {t('financial.exposureNotQuantified')}
+                  </span>
                 ),
             },
           ]

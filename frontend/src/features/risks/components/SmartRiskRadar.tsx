@@ -45,6 +45,7 @@ interface SmartProps {
 
 /** The score, its band and the sentence that explains it. */
 export function SmartRiskHeadline({ data, lang }: SmartProps) {
+  const { fmt: nf, t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const accent = smartColor(data.criticality);
   return (
@@ -69,18 +70,28 @@ export function SmartRiskHeadline({ data, lang }: SmartProps) {
           {data.criticality}
         </div>
         <div className="text-[11.5px] text-ink-soft mt-0.5 leading-snug">{data.explanation}</div>
+        {data.previous && Math.round(data.previous.score) !== Math.round(data.score) && (
+          <div className="text-[11.5px] text-ink-muted mt-1" data-testid="smart-previous">
+            {t('riskRegister.smart.previous', { previous: nf.fixed(data.previous.score, 0) })}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** Every factor's normalised risk contribution (0–100%), one per spoke. */
+/**
+ * Every measured factor's normalised risk contribution (0–100%), one per spoke.
+ * A factor without data has no spoke: 0 % would read as "no risk".
+ */
 export function SmartRiskRadar({ data, lang }: SmartProps) {
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const radarData = data.factors.map((f) => ({
-    factor: factorLabel(f.key, lang),
-    value: Math.round(f.value * 100),
-  }));
+  const radarData = data.factors
+    .filter((f) => f.measured)
+    .map((f) => ({
+      factor: factorLabel(f.key, lang),
+      value: Math.round(f.value * 100),
+    }));
   return (
     <RadarChart
       axes={radarData.map((r) => ({ key: r.factor, label: r.factor }))}
@@ -106,46 +117,63 @@ export function SmartRiskRadar({ data, lang }: SmartProps) {
   );
 }
 
-/** The factors from the biggest contributor down, or a slice of that ranking. */
+/**
+ * The factors from the biggest contributor down, or a slice of that ranking.
+ * Those without data come last and say so.
+ */
 export function SmartRiskFactors({
   data,
   lang,
   from = 0,
   to,
 }: SmartProps & { from?: number; to?: number }) {
-  const { fmt: nf } = useI18n();
-  const ranked = [...data.factors].sort((a, b) => b.contribution - a.contribution);
+  const { fmt: nf, t } = useI18n();
+  const ranked = [...data.factors].sort(
+    (a, b) => Number(b.measured) - Number(a.measured) || b.contribution - a.contribution,
+  );
   // Against the whole ranking, so the bars of two slices compare.
   const maxContribution = Math.max(...data.factors.map((f) => f.contribution), 1);
   return (
     <div className="space-y-2.5">
-      {ranked.slice(from, to).map((f) => (
-        <div key={f.key}>
-          <div className="flex items-center justify-between text-[12.5px] mb-1">
-            <span className="text-ink font-medium">{factorLabel(f.key, lang)}</span>
-            <span className="mono text-ink-soft">
-              +{nf.fixed(f.contribution, 1)}
-              <span className="text-ink-muted"> · {Math.round(f.weight * 100)}%</span>
-            </span>
+      {ranked.slice(from, to).map((f) =>
+        !f.measured ? (
+          <div key={f.key} data-testid={`smart-unmeasured-${f.key}`}>
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="text-ink-soft">{factorLabel(f.key, lang)}</span>
+              <span className="text-ink-muted">{t('riskRegister.smart.unmeasured')}</span>
+            </div>
+            <div className="text-[11px] text-ink-muted mt-0.5">
+              {t('riskRegister.smart.unmeasuredHint')}
+            </div>
           </div>
-          <div
-            className="h-1.5 rounded-full overflow-hidden"
-            style={{ background: 'var(--bg-hover)' }}
-          >
+        ) : (
+          <div key={f.key}>
+            <div className="flex items-center justify-between text-[12.5px] mb-1">
+              <span className="text-ink font-medium">{factorLabel(f.key, lang)}</span>
+              <span className="mono text-ink-soft">
+                +{nf.fixed(f.contribution, 1)}
+                <span className="text-ink-muted"> · {Math.round(f.weight * 100)}%</span>
+              </span>
+            </div>
             <div
-              className="h-full rounded-full"
-              style={{
-                width: `${(f.contribution / maxContribution) * 100}%`,
-                // The smart model ships its own 0–1 factor values; tint by
-                // magnitude with the accent ramp rather than by a band, so no
-                // second set of thresholds is introduced here.
-                background: 'var(--accent)',
-              }}
-            />
+              className="h-1.5 rounded-full overflow-hidden"
+              style={{ background: 'var(--bg-hover)' }}
+            >
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${(f.contribution / maxContribution) * 100}%`,
+                  // The smart model ships its own 0–1 factor values; tint by
+                  // magnitude with the accent ramp rather than by a band, so no
+                  // second set of thresholds is introduced here.
+                  background: 'var(--accent)',
+                }}
+              />
+            </div>
+            {f.detail && <div className="text-[11px] text-ink-muted mt-0.5">{f.detail}</div>}
           </div>
-          {f.detail && <div className="text-[11px] text-ink-muted mt-0.5">{f.detail}</div>}
-        </div>
-      ))}
+        ),
+      )}
     </div>
   );
 }

@@ -52,7 +52,7 @@ func newCollectionDB(t *testing.T) *gorm.DB {
 
 	for _, ddl := range []string{
 		`CREATE TABLE risks (id TEXT PRIMARY KEY)`,
-		`CREATE TABLE mitigations (id TEXT PRIMARY KEY)`,
+		`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY)`,
 		// domain.Risk has an AfterSave hook that appends to risk_histories, so
 		// the fixture carries it rather than disabling the hook.
 		`CREATE TABLE risk_histories (id TEXT PRIMARY KEY)`,

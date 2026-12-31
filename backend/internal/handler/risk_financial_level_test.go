@@ -94,7 +94,7 @@ func TestGetRiskFinancial_BasicReadsItsALEInEuros(t *testing.T) {
 	// A euro tenant on the basic depth: no simulation, and the ALE still reaches
 	// it in euros at the BCEAO/BEAC peg — 10 M XAF (20 M SLE × 0.5 ARO).
 	svc := entapp.NewService(planOnlyOrg{plan: "free"}).WithLevelSource(freeWithBasicFinancial)
-	presenters := applicationrisk.NewFinancialPresenterFactory(crq.NewQuantifier(0, crq.Reference{})).
+	presenters := applicationrisk.NewFinancialPresenterFactory(crq.NewQuantifier(0)).
 		WithCurrency(fixedCurrency("EUR"))
 
 	status, a := getFinancialIn(t, svc, presenters)

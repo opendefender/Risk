@@ -29,11 +29,12 @@ type Sources struct {
 	Incidents  IncidentSource
 	Audits     AuditSource
 	Org        OrgSource
-	// Quantifier is the CRQ engine behind /analytics/financial. The reports
-	// value each risk through it so a document never prints a different
-	// exposure from the screens (#1033). Nil falls back to the default engine,
-	// whose XAF figures are the ones the server is wired with.
+	// Quantifier and Presenters are the CRQ engine and the currency of
+	// /analytics/financial. The reports value risks through them so a document
+	// never prints another exposure than the screens (#1033). Nil falls back to
+	// the default engine and to CFA francs.
 	Quantifier *crq.Quantifier
+	Presenters *risk.FinancialPresenterFactory
 }
 
 // quantifier returns the wired CRQ engine, or the default one.
@@ -41,32 +42,15 @@ func (s Sources) quantifier() *crq.Quantifier {
 	if s.Quantifier != nil {
 		return s.Quantifier
 	}
-	return crq.NewQuantifier(crq.DefaultXAFPerUSD, crq.DefaultReference())
+	return crq.NewQuantifier(crq.DefaultXAFPerUSD)
 }
 
-// riskExposure is one risk's annual loss expectancy as the CRQ engine computes
-// it for /analytics/financial.
-type riskExposure struct {
-	ALE float64
-	// Quantified is the financial screen's rule (domain.Risk.HasLossFigures):
-	// the tenant entered at least one loss amount.
-	Quantified bool
-	// Reference is true when the ALE rests on the reference model: the loss
-	// per incident is the reference value (no loss figure, even if an ARO was
-	// entered: the engine then annualises the reference SLE), or the loss
-	// figures lack an annual frequency and the ALE falls back to it.
-	Reference bool
-}
-
-// assessRisk is the single place the reports value a risk: the same inputs and
-// the same engine call (AssessDeterministic) as the financial summary.
-func assessRisk(q *crq.Quantifier, r *domain.Risk) riskExposure {
-	a := q.AssessDeterministic(risk.FinancialInputsFor(r), string(r.Criticality))
-	return riskExposure{
-		ALE:        a.ALE.XAF,
-		Quantified: r.HasLossFigures(),
-		Reference:  a.SLEBasis == crq.BasisReference || a.ALEBasis == crq.BasisReference,
+// presenters returns the wired currency factory, or one in CFA francs.
+func (s Sources) presenters() *risk.FinancialPresenterFactory {
+	if s.Presenters != nil {
+		return s.Presenters
 	}
+	return risk.NewFinancialPresenterFactory(s.quantifier())
 }
 
 // ComplianceSource reads the control register.
@@ -367,17 +351,8 @@ func buildRiskRegister(ctx context.Context, s Sources, req Request, progress Pro
 	// first.
 	sort.Slice(risks, func(i, j int) bool { return risks[i].Score > risks[j].Score })
 
-	// Valued first, so the rows know whether the register holds any measured
-	// amount: with none, every figure would be the reference model's and the
-	// register prints no amount rather than present one as the tenant's loss.
+	pres := s.presenters().For(ctx, req.TenantID)
 	q := s.quantifier()
-	exposures := make([]riskExposure, len(risks))
-	anyQuantified := false
-	for i := range risks {
-		exposures[i] = assessRisk(q, &risks[i])
-		anyQuantified = anyQuantified || exposures[i].Quantified
-	}
-
 	var critical, high int
 	rows := make([][]string, 0, len(risks))
 	for i := range risks {
@@ -394,7 +369,7 @@ func buildRiskRegister(ctx context.Context, s Sources, req Request, progress Pro
 			crit,
 			fmt.Sprintf("%.2f", r.Score),
 			string(r.LifecycleState),
-			formatExposure(l, exposures[i], anyQuantified),
+			riskLoss(l, q, pres, r),
 		})
 	}
 
@@ -613,8 +588,20 @@ func buildExecutive(ctx context.Context, s Sources, req Request, progress Progre
 	frameworks, controls, implemented, applicable := complianceTotals(ctx, s, req.TenantID)
 
 	progress(50, "risks")
-	rt := riskTotals(ctx, s, req.TenantID)
-	riskCount, criticalRisks := rt.Count, rt.Critical
+	riskCount, criticalRisks := 0, 0
+	exposure := crq.Exposure{Currency: crq.CurrencyXAF}
+	if s.Risks != nil {
+		// The same use case as the financial page. An error fails the report: a
+		// document must not say "not quantified" because a query failed.
+		sum, err := risk.NewFinancialSummaryUseCase(s.Risks, s.quantifier()).
+			WithPresenters(s.presenters()).Execute(ctx, req.TenantID)
+		if err != nil {
+			return c, err
+		}
+		riskCount, criticalRisks = sum.TotalRisks, sum.RiskCount("critical")
+		exposure = sum.Exposure()
+	}
+	english := l == domain.ReportLocaleEN
 
 	coverage := 0.0
 	if applicable > 0 {
@@ -626,7 +613,9 @@ func buildExecutive(ctx context.Context, s Sources, req Request, progress Progre
 			Status: coverageStatus(coverage)},
 		{Label: Localise(l, "Risques critiques", "Critical risks"), Value: fmt.Sprintf("%d", criticalRisks),
 			Status: openStatus(criticalRisks)},
-		{Label: Localise(l, "Exposition annuelle", "Annual exposure"), Value: rt.exposureFigure(l)},
+		{Label: Localise(l, "Exposition annuelle estimée", "Estimated annual exposure"), Value: exposure.Label(english)},
+		{Label: Localise(l, "Risques chiffrés", "Risks quantified"),
+			Value: fmt.Sprintf("%d / %d", exposure.QuantifiedRisks, exposure.TotalRisks)},
 	}
 
 	c.Sections = []Section{{
@@ -638,10 +627,11 @@ func buildExecutive(ctx context.Context, s Sources, req Request, progress Progre
 				fmt.Sprintf("%d framework(s) tracked, %d controls in total, %d implemented of %d applicable.",
 					frameworks, controls, implemented, applicable)),
 			Localise(l,
-				fmt.Sprintf("%d risque(s) au registre, dont %d critiques ; %s",
-					riskCount, criticalRisks, rt.exposureSentence(l)),
-				fmt.Sprintf("%d risk(s) on the register, %d of them critical; %s",
-					riskCount, criticalRisks, rt.exposureSentence(l))),
+				fmt.Sprintf("%d risque(s) au registre, dont %d critiques ; exposition annuelle : %s (%s).",
+					riskCount, criticalRisks, exposure.Label(english), exposure.Coverage(english)),
+				fmt.Sprintf("%d risk(s) on the register, %d of them critical; annual exposure: %s (%s).",
+					riskCount, criticalRisks, exposure.Label(english), exposure.Coverage(english))),
+			exposure.Method(english),
 		},
 	}}
 	progress(80, "rendering")
@@ -819,36 +809,15 @@ func openStatus(n int) string {
 	}
 }
 
-func formatXAF(v float64) string {
-	if v <= 0 {
-		return "0 FCFA"
+// riskLoss prints one register row's annual loss in the organisation's currency.
+// A risk without a loss amount and a frequency has none, and says so.
+func riskLoss(l domain.ReportLocale, q *crq.Quantifier, pres crq.Presenter, r *domain.Risk) string {
+	if !r.IsQuantified() {
+		return Localise(l, "Non quantifié", "Not quantified")
 	}
-	switch {
-	case v >= 1_000_000_000:
-		return fmt.Sprintf("%.2f Md FCFA", v/1_000_000_000)
-	case v >= 1_000_000:
-		return fmt.Sprintf("%.1f M FCFA", v/1_000_000)
-	default:
-		return fmt.Sprintf("%.0f FCFA", v)
-	}
-}
-
-// formatExposure prints one register row's ALE, marking an amount that comes
-// from the reference model: it is an order of magnitude, not a measured loss.
-// A risk with loss figures but no frequency says which input is missing. When
-// no risk of the register is quantified, no amount is printed at all.
-func formatExposure(l domain.ReportLocale, e riskExposure, anyQuantified bool) string {
-	if !anyQuantified {
-		return Localise(l, "Non quantifiée", "Not quantified")
-	}
-	if e.Reference && e.Quantified {
-		return formatXAF(e.ALE) + Localise(l,
-			" (sans fréquence annuelle : modèle de référence)", " (no annual frequency: reference model)")
-	}
-	if e.Reference {
-		return formatXAF(e.ALE) + Localise(l, " (modèle de référence)", " (reference model)")
-	}
-	return formatXAF(e.ALE)
+	xaf, _ := q.AnnualLoss(risk.FinancialInputsFor(r))
+	a := pres.Amount(xaf)
+	return a.Currency.Format(a.Value)
 }
 
 func formatOptionalDate(l domain.ReportLocale, t *time.Time) string {

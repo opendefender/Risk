@@ -106,7 +106,7 @@ func newRiskCreatedEnv(t *testing.T) *riskCreatedEnv {
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(riskDB, repository.NewGormAuditChainRepository(riskDB))),
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	)
 
 	audit := &memAuditAppender{}
