@@ -48,6 +48,28 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-180 — The exposure figure follows how severe the critical risks are (#1976) · decided 2026-12-31
+
+Decided (agent, 2026-12-31).
+
+**Question.** A risk went from 8.1 to 24.2 and the exposure on the dashboard stayed at
+48/100. The figure only counted risks per band, and 8.1 and 24.2 are both critical. How
+should it react?
+
+**Options.** Leave the count and explain it; average the scores of every open risk, which
+lowers the figure each time a small risk is added; keep the count and add weight for how far
+the critical risks are above the critical threshold.
+
+**Choice.** The third. The weight was `2 × critical + high`; it is now
+`2 × critical + high + 2 × severity`, where severity adds up, for each open critical risk,
+how far its score sits between 7 (0) and 30 (1). At the threshold nothing changes.
+
+- The figure never goes down because of this change: severity only adds.
+- `Risk.Score`, its bands and SmartScore are untouched.
+- The trend shows a step on the day of the upgrade for a register with critical risks well
+  above 7. Past points are not recomputed.
+- A register already at 100 cannot go higher, so it does not move when a risk worsens.
+
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 
 The owner asked for Red Hat Display on titles, 2026-12-29. The text face and the icons:

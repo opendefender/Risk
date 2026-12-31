@@ -3573,7 +3573,7 @@ export interface components {
             category_rank: number;
             /** Format: uuid */
             tenant_id: string;
-            /** @description Facts about the record shown beside its title, keyed by name: status, severity, cve_id, asset_name, kev ("true"), sent_at. Facts only, never a generated sentence; absent keys are unknown. */
+            /** @description Facts about the record shown beside its title, keyed by name: status, severity, cve_id, asset_name, kev ("true"), sent_at, active_plan ("true" or "false", on critical_risk: a critical risk stays listed while its treatment plan is under way). Facts only, never a generated sentence; absent keys are unknown. */
             meta?: {
                 [key: string]: string;
             };
@@ -4068,6 +4068,23 @@ export interface components {
         /** @description The created framework plus the number of controls created with it. */
         FrameworkImportResult: components["schemas"]["ComplianceFramework"] & {
             controls_created: number;
+        };
+        AttributeValidationError: {
+            error: string;
+            errors?: {
+                index?: number | null;
+                /**
+                 * @description Key of the refused attribute
+                 * @example hostname
+                 */
+                field: string;
+                message: string;
+                /**
+                 * @description Why it was refused, for a client to say it in the reader's language.
+                 * @enum {string}
+                 */
+                code?: "required" | "invalid";
+            }[];
         };
         FrameworkImportValidationError: {
             error: string;
@@ -5845,7 +5862,7 @@ export interface components {
         };
         TimelineEvent: {
             id: string;
-            /** @description The verb (create, update, delete, approve, reject, defer, submit, …). */
+            /** @description The verb (create, update, delete, approve, reject, defer, submit, link_control, unlink_control, …). */
             kind: string;
             /** Format: date-time */
             occurred_at: string;
@@ -5871,6 +5888,8 @@ export interface components {
             domain?: "risk" | "incident" | "vulnerability" | "mitigation" | "evidence" | "compliance" | "report" | "asset" | "governance";
             /** @description The object's name, when known (tenant feed only). */
             object?: string;
+            /** @description The other record of an entry about two, when known: for link_control and unlink_control, the control's code and name. */
+            related?: string;
         };
         TimelinePage: {
             events: components["schemas"]["TimelineEvent"][];
@@ -13306,12 +13325,14 @@ export interface operations {
                     "application/json": components["schemas"]["Asset"];
                 };
             };
-            /** @description Invalid input */
+            /** @description Invalid input. Every refused attribute is listed at once. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AttributeValidationError"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -13409,12 +13430,14 @@ export interface operations {
                     "application/json": components["schemas"]["Asset"];
                 };
             };
-            /** @description Invalid input */
+            /** @description Invalid input. Every refused attribute is listed at once. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AttributeValidationError"];
+                };
             };
             /** @description Asset not found */
             404: {
