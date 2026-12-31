@@ -208,7 +208,7 @@ func (h *IncidentHandler) DeleteIncident(c *fiber.Ctx) error {
 
 	tenantID := safeGetString(c, "tenant_id")
 
-	if err := h.incidentService.DeleteIncident(tenantID, uint(incidentID)); err != nil {
+	if err := h.incidentService.DeleteIncident(c.UserContext(), tenantID, uint(incidentID)); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "Incident not found"})
 		}
