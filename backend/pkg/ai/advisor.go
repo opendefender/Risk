@@ -20,8 +20,8 @@ package ai
 
 import (
 	"context"
-	"strconv"
-	"strings"
+
+	"github.com/opendefender/openrisk/pkg/crq"
 )
 
 // Locale selects the narrative language. French is the primary target market.
@@ -65,9 +65,10 @@ type BoardPosture struct {
 	RisksLow      int
 	RisksTotal    int
 
-	// Estimated annual financial exposure, in FCFA (see application/board/exposure.go
-	// for the model). This is an order-of-magnitude estimate, not an accounting figure.
-	FinancialExposureFCFA int64
+	// Exposure is the total annual loss of the quantified risks, in the
+	// organisation's currency. When it holds no amount, the narrative must
+	// contain none either.
+	Exposure crq.Exposure
 
 	// Compliance advancement, per framework and overall.
 	Frameworks               []FrameworkPosture
@@ -76,7 +77,7 @@ type BoardPosture struct {
 
 // BoardNarrative is the non-technical prose an Advisor produces. Every field is
 // plain text meant for a board of directors — no jargon, no scores, amounts in
-// FCFA. It is persisted as a draft and stays fully editable by a human before
+// the organisation's currency. It is persisted as a draft and stays fully editable by a human before
 // approval (human-in-the-loop).
 type BoardNarrative struct {
 	ExecutiveSummary     string
@@ -93,28 +94,4 @@ type Advisor interface {
 	// Name identifies the advisor for provenance on the persisted report
 	// (e.g. "claude-opus-4-8" or "template").
 	Name() string
-}
-
-// FormatFCFA renders an amount grouped in thousands with a plain space and the
-// FCFA suffix, e.g. 1 500 000 FCFA. A plain space (not U+00A0) keeps it safe for
-// the core-font PDF renderer.
-func FormatFCFA(amount int64) string {
-	neg := amount < 0
-	if neg {
-		amount = -amount
-	}
-	digits := strconv.FormatInt(amount, 10)
-	n := len(digits)
-	var b strings.Builder
-	for i := 0; i < n; i++ {
-		if i > 0 && (n-i)%3 == 0 {
-			b.WriteByte(' ')
-		}
-		b.WriteByte(digits[i])
-	}
-	out := b.String()
-	if neg {
-		out = "-" + out
-	}
-	return out + " FCFA"
 }

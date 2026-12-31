@@ -863,7 +863,7 @@ export interface paths {
         };
         /**
          * Register header, view tabs and band pills
-         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0) or while no active risk carries a loss figure of its own (data_status insufficient_data).
+         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0) or while no active risk is quantified (data_status insufficient_data).
          */
         get: operations["getRiskSummary"];
         put?: never;
@@ -919,7 +919,7 @@ export interface paths {
         };
         /**
          * Full financial assessment for one risk
-         * @description Returns the complete Cyber Risk Quantification for a risk (spec §9): SLE (explicit/composed/reference), downtime cost, worst/average loss, ALE (XAF+USD), remediation cost, residual ALE and ROSI.
+         * @description Returns the complete Cyber Risk Quantification for a risk (spec §9): SLE (explicit/composed), downtime cost, worst/average loss, ALE (XAF+USD), remediation cost, residual ALE and ROSI. A risk is quantified once a loss amount and an annual frequency are entered; until then quantified is false and the amounts are 0 because there is nothing to compute, not because the loss is nil.
          */
         get: operations["getRiskFinancial"];
         put?: never;
@@ -2264,7 +2264,7 @@ export interface paths {
         put?: never;
         /**
          * Generate a monthly board report (draft)
-         * @description Aggregates the tenant's risk register (by criticality) and compliance posture (per framework), estimates the annual financial exposure in FCFA, and asks the configured AI advisor to write a non-technical narrative for the board of directors. When ANTHROPIC_API_KEY is set a Claude advisor (claude-opus-4-8) writes the prose; otherwise, or on any API error, a deterministic template writes it (GeneratedByModel records which). The report is created as an editable DRAFT (human-in-the-loop) and must be approved before diffusion.
+         * @description Aggregates the tenant's risk register (by criticality) and compliance posture (per framework), reads the annual financial exposure from the same summary as GET /analytics/financial, in the organisation's currency, and asks the configured AI advisor to write a non-technical narrative for the board of directors. When ANTHROPIC_API_KEY is set a Claude advisor (claude-opus-4-8) writes the prose; otherwise, or on any API error, a deterministic template writes it (GeneratedByModel records which). The report is created as an editable DRAFT (human-in-the-loop) and must be approved before diffusion.
          */
         post: operations["generateBoardReport"];
         delete?: never;
@@ -3716,20 +3716,57 @@ export interface components {
             xaf: number;
             usd: number;
         };
+        /** @description The display currency and the dated rate amounts are converted at. */
+        FXReference: {
+            /** @example EUR */
+            currency: string;
+            /**
+             * @description XAF per one unit of currency
+             * @example 655.957
+             */
+            rate_xaf: number;
+            /** Format: date-time */
+            as_of: string;
+            /**
+             * @description Where the rate comes from
+             * @example static-reference
+             */
+            source: string;
+        };
+        /** @description Total annual loss as a document states it: the amount in the organisation's currency, how many active risks it adds up, and the rate it was converted at. amount is null when no risk is quantified. */
+        Exposure: {
+            quantified_risks: number;
+            total_risks: number;
+            amount: number | null;
+            amount_xaf: number | null;
+            /** @example EUR */
+            currency: string;
+            /** @description XAF per one unit of currency */
+            fx_rate_xaf: number;
+            /** Format: date-time */
+            fx_as_of: string;
+            fx_source: string;
+            formula_version: string;
+            /** Format: date-time */
+            computed_at: string;
+        };
         /** @description Full monetary view of a single risk (pkg/crq). */
         FinancialAssessment: {
+            /** @description True once a loss amount and an annual frequency are entered. When false every amount is 0 for lack of data and must not be shown. */
+            quantified: boolean;
+            fx?: components["schemas"]["FXReference"];
             sle: components["schemas"]["Money"];
             sle_average: components["schemas"]["Money"];
             sle_worst: components["schemas"]["Money"];
             downtime_cost: components["schemas"]["Money"];
             /** @enum {string} */
-            sle_basis: "explicit" | "composed" | "reference";
+            sle_basis: "explicit" | "composed" | "none";
             aro: number;
             ale: components["schemas"]["Money"];
             ale_average: components["schemas"]["Money"];
             ale_worst: components["schemas"]["Money"];
             /** @enum {string} */
-            ale_basis: "explicit" | "reference";
+            ale_basis: "explicit" | "none";
             remediation_cost: components["schemas"]["Money"];
             /** @description [0,1] share of ALE removed by the control */
             mitigation_effectiveness: number;
@@ -3766,6 +3803,8 @@ export interface components {
             contribution: number;
             /** @description Short human explanation of the raw inputs */
             detail: string;
+            /** @description False when there is no data for the factor. Its weight is then 0 and the others add up to 1. */
+            measured: boolean;
         };
         /** @description The multifactor smart risk score plus its radar-ready breakdown. */
         SmartRiskScore: {
@@ -3776,6 +3815,17 @@ export interface components {
             factors: components["schemas"]["SmartFactorScore"][];
             /** @description Sentence naming the top drivers */
             explanation: string;
+            /**
+             * @description Version of the model that produced the score
+             * @example smart-2.0.0
+             */
+            formula_version: string;
+            /** @description The score the previous model gave this risk. Absent when the model has not changed since. */
+            previous?: {
+                score: number;
+                /** @enum {string} */
+                criticality: "low" | "medium" | "high" | "critical";
+            };
         };
         /** @description The eight configurable factor weights. Relative values (the engine normalises them); each in [0,1], at least one > 0. */
         FactorWeightsInput: {
@@ -3844,13 +3894,22 @@ export interface components {
         /** @description Tenant-wide financial posture for the CFO/CISO dashboard. */
         FinancialSummary: {
             currency: string;
+            /** @description XAF per one unit of currency */
+            fx_rate_xaf?: number;
+            /**
+             * Format: date-time
+             * @description Date of the rate
+             */
+            fx_as_of?: string;
+            /** @description Where the rate comes from */
+            fx_source?: string;
             xaf_per_usd: number;
             /** @description Not-closed risks. Closed risks carry no expected loss and are out of every figure here. */
             total_risks: number;
-            /** @description Not-closed risks that carry their own loss figures. */
+            /** @description Not-closed risks with a loss amount and an annual frequency entered. Totals add these only. */
             quantified_risks: number;
             /**
-             * @description insufficient_data until min_quantified_risks not-closed risks carry their own loss figures; the amounts then come from the reference model only. GET /risks/summary decides active.data_status the same way.
+             * @description insufficient_data until min_quantified_risks not-closed risks are quantified; there is then no amount to show. GET /risks/summary decides active.data_status the same way.
              * @enum {string}
              */
             data_status?: "ok" | "insufficient_data";
@@ -3869,7 +3928,7 @@ export interface components {
             portfolio_rosi_3y_computable?: boolean;
             /** @description Risks whose treatment plan has a cost. */
             treated_risks?: number;
-            /** @description Null when the register is empty. */
+            /** @description Null when no risk is quantified. */
             loss_exceedance?: components["schemas"]["LossExceedance"] | null;
             /** @description Treatment plans with a measurable reduction, shortest payback first. */
             treatments?: components["schemas"]["TreatmentPayback"][];
@@ -5016,9 +5075,11 @@ export interface components {
             risks_total?: number;
             /**
              * Format: int64
-             * @description Estimated annual exposure in FCFA (order-of-magnitude model)
+             * @description Exposure in the storage currency (XAF); 0 when nothing is quantified, or on a report generated before exposure_snapshot existed. Read exposure_snapshot instead.
              */
             financial_exposure_fcfa?: number;
+            /** @description Exposure frozen when the report was generated. Null on a report generated before the reference values were removed; its FCFA total is not to be shown. */
+            exposure_snapshot?: components["schemas"]["Exposure"] | null;
             /** Format: float */
             overall_compliance_percent?: number;
             frameworks_snapshot?: components["schemas"]["FrameworkSnapshot"][] | null;
@@ -6112,18 +6173,20 @@ export interface components {
             active: {
                 /** Format: int64 */
                 count: number;
-                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement, and null while no active risk carries a loss figure of its own (data_status insufficient_data), since the sum would then be the reference model's alone (#756, #1849). */
+                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement, and null while no active risk is quantified (data_status insufficient_data). It adds the quantified risks only. */
                 ale_xaf: number | null;
                 /**
-                 * @description Present only with the financial-quantification entitlement. insufficient_data until min_quantified_risks active risks carry their own loss figures, the rule of GET /financial/summary.
+                 * @description Present only with the financial-quantification entitlement. insufficient_data until min_quantified_risks active risks are quantified, the rule of GET /financial/summary.
                  * @enum {string}
                  */
                 data_status?: "ok" | "insufficient_data";
                 /**
                  * Format: int64
-                 * @description Active risks carrying a loss figure of their own (SLE, fines, data-loss, other direct cost or the downtime pair). Present only with the financial-quantification entitlement.
+                 * @description Active risks with a loss amount (SLE, fines, data-loss, other direct cost or the downtime pair) and an annual frequency. Present only with the financial-quantification entitlement.
                  */
                 quantified_risks?: number;
+                /** @description The organisation's display currency and rate, on every plan. */
+                fx?: components["schemas"]["FXReference"];
             };
         };
         ErrorResponse: {
@@ -13658,6 +13721,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BoardReport"];
                 };
+            };
+            /** @description The draft predates exposure_snapshot and quotes amounts nobody entered. Generate a new report. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not authenticated. */
             401: {

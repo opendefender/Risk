@@ -48,6 +48,28 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
+
+The rule is the owner's, 2026-12-29: no financial exposure is shown without an entered
+amount. The mechanism: Decided (agent, 2026-12-31). [ADR 0019](adr/0019-entered-amounts-only.md).
+
+**Question.** What counts as entered, what replaces the values per criticality, and what
+happens to the scores and reports already produced with them?
+
+**Options.** For the definition: any amount, or an amount and a frequency. For the
+SmartScore: a neutral 50 % for the missing factor, a silent change, or a versioned model with
+one recomputation. For old board reports: keep the FCFA total, recompute it, or show none.
+
+**Choice.** An amount and a frequency. A versioned model, recomputed once at boot, with the
+previous score kept and shown beside the new one. No total on old reports, with the mention
+"Montant retiré (ancienne méthode)"; their approved text is not touched, and a draft of the
+former method can no longer be approved.
+
+**Reason.** An amount without a frequency needs an assumed frequency. A neutral 50 % is still a
+figure nobody entered. Scores move with no change in the risk, so the reader has to be told.
+Recomputing an approved report would put a figure nobody approved in a signed document. Its
+headline total does disappear, since nobody had entered it; the stored value is kept.
+
 ### D-177 — Lowering an incident's severity takes a reason and a second person, and never lifts the post-mortem (#1964) · decided 2026-12-31
 **Decided (agent, 2026-12-31)** — from the owner's fix for UX audit BUG-004: record the highest severity
 reached, hold the obligation to it, and ask a reason and a second person for a downgrade.

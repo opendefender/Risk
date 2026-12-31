@@ -38,7 +38,7 @@ Un risque ne vit jamais seul. Il touche un actif, il dépend d'un contrôle, il 
 - **La conformité.** Dix-huit référentiels à importer, de COBAC, BCEAO et ANTIC Cameroun à ISO 27001, SOC 2, DORA et NIS2, ou le vôtre en JSON. Le texte des contrôles est reformulé et attend une revue professionnelle (Beta).
 - **Les preuves et les audits.** Chaque fichier est haché au dépôt et revérifié à chaque téléchargement, et la piste d'audit détecte les altérations.
 - **Actifs, vulnérabilités, incidents, fournisseurs.** Un registre pour chacun, à côté des risques, avec des approbations et des automatisations pour la suite (fournisseurs en Beta).
-- **Le risque en argent.** Une perte annuelle estimée par risque, calculée en XAF et affichée en huit devises (Beta).
+- **Le risque en argent.** Une perte annuelle pour chaque risque dont vous avez saisi le montant de perte et la fréquence annuelle, conservée en XAF et affichée en huit devises (Beta).
 
 ---
 

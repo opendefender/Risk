@@ -38,6 +38,7 @@ func newStatsDB(t *testing.T) *gorm.DB {
 			impact REAL DEFAULT 0,
 			status TEXT,
 			slexaf REAL,
+			aro REAL,
 			data_loss_cost_xaf REAL,
 			fines_xaf REAL,
 			other_direct_cost_xaf REAL,

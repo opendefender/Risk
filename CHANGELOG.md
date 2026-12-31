@@ -35,6 +35,29 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **Money is shown only when you entered it** (#1880, D-178). A risk has an annual loss once it
+  has a loss amount and an annual frequency; the fixed values per criticality are gone from the
+  register, the financial tab, the dashboards, the exports, the SmartScore and the board
+  report. Until then it reads "Not quantified". Totals say how many risks they add up ("3 of
+  12 quantified"), and amounts are typed and shown in your organisation's currency;
+  the rate, its date and its source are in the risk's Financial tab, the methodology panel and
+  the board and executive reports. **Upgrading:** your exposure will fall, to nothing if no
+  amount was entered. Board reports generated before this version no longer show a total. Their
+  text is not changed, so an amount written in it is still there and may come from a fixed
+  value per criticality. Files already in the report library are not rewritten. A draft from
+  before this version can no longer be approved; generate a new report. The change since last
+  quarter is blank until a comparable snapshot exists.
+  The database gets migration 0099, which only adds columns.
+- **SmartScores move once, because the model changed** (#1880). The financial factor no
+  longer counts an amount nobody entered: it reads "Not measured" and its weight goes to the
+  other factors. A critical risk around 75 goes to about 72 and may read "high"; a low one
+  around 24 goes to about 27 and may read "medium". Stored scores are recomputed at the first
+  start, and the risk shows its previous score beside the new one. The main score
+  (probability × impact × asset criticality) does not change.
+- API: `ale_xaf` and `ale_usd` are null and `ale_basis` is `none` on a risk that is not
+  quantified; `reference` no longer exists. `GET /risks/{id}/financial` adds `quantified` and
+  `fx`, `GET /risks/summary` adds `active.fx`, the SmartScore adds `formula_version`,
+  `previous` and `measured`, and a board report adds `exposure_snapshot` (#1880).
 - The risk drawer has five tabs instead of ten, all visible at once: Overview, Treatment,
   Score, Context and History (#1967). Nothing was removed, and older links to a tab open
   the section that now holds it. Assets, controls and incidents moved from Overview to
@@ -106,8 +129,7 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - Risks already stored are not changed by this entry. Repairing their scores is planned in #1767.
 
 What you may notice after upgrading:
-- Newly opened automatic risks have different scores and bands than before, and so do the
-  reference loss amounts of those with no loss figures.
+- Newly opened automatic risks have different scores and bands than before.
 - Linked-risk counts on assets go up.
 - An asset takes the tags of its linked risks, so an automation rule with an asset-tag
   condition on `auto`, `cti` or `vulnerability` can start to match.

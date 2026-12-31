@@ -117,7 +117,7 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		transitionUC,
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	)
 
 	app := fiber.New()

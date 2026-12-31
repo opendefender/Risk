@@ -22,8 +22,8 @@ func TestComputeSmart_ZeroInputIsLow(t *testing.T) {
 		t.Fatalf("expected low criticality, got %s (score %.2f)", res.Criticality, res.Score)
 	}
 	// With defaults only the two "unknown → neutral" factors contribute: business
-	// criticality (unknown → MEDIUM 0.5 × 0.15) + control maturity (unassessed →
-	// 0.5 × 0.10) = 12.5 pts. Everything else is 0. Still comfortably Low.
+	// criticality (0.5 × 0.15) and control maturity (0.5 × 0.10), over the 0.90
+	// left once the unmeasured financial factor is out = 13.9 pts.
 	if res.Score > 15 {
 		t.Fatalf("expected a small score for an empty risk, got %.2f", res.Score)
 	}
@@ -199,5 +199,56 @@ func TestExposureFromLabel(t *testing.T) {
 		if got := ExposureFromLabel(label); !almost(got, want) {
 			t.Fatalf("ExposureFromLabel(%q) = %.2f, want %.2f", label, got, want)
 		}
+	}
+}
+
+func factorOf(t *testing.T, r SmartResult, key FactorKey) FactorScore {
+	t.Helper()
+	for _, f := range r.Factors {
+		if f.Key == key {
+			return f
+		}
+	}
+	t.Fatalf("factor %s missing", key)
+	return FactorScore{}
+}
+
+// A risk without an entered amount has no financial value to weigh: the factor
+// is reported as not measured, weighs nothing, and the others go back to 100 %.
+func TestComputeSmart_UnmeasuredFinancialFactor(t *testing.T) {
+	in := SmartInput{BusinessCriticalityFactor: 2.5, VulnerabilityCount: 3, MaxCVSS: 8}
+	r := ComputeSmart(in, nil)
+
+	fin := factorOf(t, r, FactorFinancialValue)
+	if fin.Measured || fin.Weight != 0 || fin.Contribution != 0 {
+		t.Fatalf("financial factor = %+v, want not measured and without weight", fin)
+	}
+	var sum float64
+	for _, f := range r.Factors {
+		sum += f.Weight
+	}
+	if !almost(sum, 1) {
+		t.Fatalf("weights sum to %.4f, want 1", sum)
+	}
+	def := DefaultFactorWeights()
+	if got, want := factorOf(t, r, FactorVulnerabilities).Weight, def[FactorVulnerabilities]/(1-def[FactorFinancialValue]); math.Abs(got-want) > 1e-3 {
+		t.Fatalf("vulnerability weight = %.4f, want %.4f", got, want)
+	}
+	if r.FormulaVersion != SmartFormulaVersion {
+		t.Fatalf("version = %q", r.FormulaVersion)
+	}
+
+	in.ALEXAF = 30_000_000
+	if fin := factorOf(t, ComputeSmart(in, nil), FactorFinancialValue); !fin.Measured || !almost(fin.Weight, def[FactorFinancialValue]) {
+		t.Fatalf("with an amount the factor counts again, got %+v", fin)
+	}
+}
+
+// A tenant that weighs only the financial factor has nothing left to weigh: the
+// score must stay a number.
+func TestComputeSmart_OnlyFinancialWeightedAndUnmeasured(t *testing.T) {
+	r := ComputeSmart(SmartInput{BusinessCriticalityFactor: 2}, FactorWeights{FactorFinancialValue: 1})
+	if math.IsNaN(r.Score) || r.Score < 0 || r.Score > 100 {
+		t.Fatalf("score = %v", r.Score)
 	}
 }

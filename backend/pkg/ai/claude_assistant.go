@@ -126,10 +126,10 @@ func (a *ClaudeAssistant) SuggestTreatmentPlan(ctx context.Context, in RiskConte
 		AssetName        string   `json:"asset_name,omitempty"`
 		AssetType        string   `json:"asset_type,omitempty"`
 		AssetCriticality string   `json:"asset_criticality,omitempty"`
-		ALEFCFA          int64    `json:"annual_loss_expectancy_fcfa,omitempty"`
+		AnnualLoss       string   `json:"annual_loss_expectancy,omitempty"`
 	}{
 		in.Name, in.Description, in.Criticality, in.Probability, in.Impact, in.Score,
-		in.Tags, in.Frameworks, in.AssetName, in.AssetType, in.AssetCriticality, in.ALEXAF,
+		in.Tags, in.Frameworks, in.AssetName, in.AssetType, in.AssetCriticality, in.AnnualLoss,
 	}
 	data, _ := json.MarshalIndent(payload, "", "  ")
 	user := "Contexte du risque:\n\n" + string(data) + "\n\nProduis la synthèse et le plan de traitement au format JSON demandé."

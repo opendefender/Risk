@@ -38,7 +38,7 @@ A risk never lives alone. It touches an asset, depends on a control, sometimes c
 - **Compliance.** Eighteen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
 - **Evidence and audits.** Each file is hashed on upload and checked again on every download, and the audit trail detects tampering.
 - **Assets, vulnerabilities, incidents, vendors.** A register for each, next to the risks, with approvals and automation to follow up (vendors in Beta).
-- **Risk in money.** An estimated annual loss per risk, computed in XAF and shown in eight currencies (Beta).
+- **Risk in money.** An annual loss for each risk whose loss amount and yearly frequency you entered, stored in XAF and shown in eight currencies (Beta).
 
 ---
 
