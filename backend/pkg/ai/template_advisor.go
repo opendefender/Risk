@@ -171,7 +171,7 @@ func (a *TemplateAdvisor) frameworkSentenceEN(fw []FrameworkPosture) string {
 func (a *TemplateAdvisor) recommendationsFR(p BoardPosture) []string {
 	var recs []string
 	if p.RisksCritical > 0 {
-		recs = append(recs, fmt.Sprintf("Traiter en priorité les %d risque(s) critique(s) sous 30 jours (plan d'action, propriétaire, échéance).", p.RisksCritical))
+		recs = append(recs, fmt.Sprintf("Traiter en priorité les %d risque(s) critique(s) sous 30 jours (plan d'action, responsable, échéance).", p.RisksCritical))
 	}
 	if p.OverallCompliancePercent < 80 {
 		recs = append(recs, "Renforcer la mise en œuvre des contrôles de conformité pour atteindre un socle d'au moins 80 %.")
