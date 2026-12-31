@@ -19,6 +19,7 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/email"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
+	"github.com/opendefender/openrisk/pkg/i18n"
 	"github.com/opendefender/openrisk/pkg/notify"
 	"github.com/rs/zerolog"
 	"gorm.io/gorm"
@@ -57,6 +58,7 @@ var _ appauto.Notifier = (*Notifier)(nil)
 type recipient struct {
 	id    uuid.UUID
 	email string
+	lang  i18n.Lang
 }
 
 // Notify dispatches an alert. Returns the distinct channels that delivered.
@@ -114,21 +116,21 @@ func (n *Notifier) Notify(ctx context.Context, req appauto.NotifyRequest) ([]str
 }
 
 func (n *Notifier) deliverEmail(ctx context.Context, req appauto.NotifyRequest, recips []recipient, cfg *domain.AutomationChannelConfig) bool {
-	targets := map[string]struct{}{}
+	targets := map[string]i18n.Lang{}
 	for _, r := range recips {
 		if r.email != "" {
-			targets[r.email] = struct{}{}
+			targets[r.email] = i18n.Parse(string(r.lang))
 		}
 	}
 	if len(targets) == 0 && cfg.DefaultEmail != "" {
-		targets[cfg.DefaultEmail] = struct{}{}
+		targets[cfg.DefaultEmail] = i18n.FR
 	}
 	if len(targets) == 0 {
 		return false
 	}
 	sent := false
-	for addr := range targets {
-		if err := n.email.SendEmail(ctx, addr, req.Subject, req.Message); err != nil {
+	for addr, lang := range targets {
+		if err := n.email.SendEmail(ctx, addr, i18n.TranslateText(lang, req.Subject), i18n.TranslateText(lang, req.Message)); err != nil {
 			n.logger.Warn().Err(err).Str("to", addr).Msg("automation notify: email failed")
 			continue
 		}
@@ -163,6 +165,7 @@ func (n *Notifier) resolveRecipients(ctx context.Context, tenantID uuid.UUID, ow
 		rec := &recipient{id: *ownerID}
 		if u, err := n.users.GetByID(ctx, *ownerID); err == nil && u != nil {
 			rec.email = u.Email
+			rec.lang = i18n.Parse(u.Locale)
 		}
 		seen[*ownerID] = rec
 	}
@@ -192,7 +195,13 @@ func (n *Notifier) resolveRecipients(ctx context.Context, tenantID uuid.UUID, ow
 	}
 
 	out := make([]recipient, 0, len(seen))
-	for _, r := range seen {
+	for id, r := range seen {
+		// The ids are members of this tenant; each is read in their language.
+		if r.lang == "" && n.users != nil {
+			if u, err := n.users.GetByID(ctx, id); err == nil && u != nil {
+				r.lang = i18n.Parse(u.Locale)
+			}
+		}
 		out = append(out, *r)
 	}
 	return out

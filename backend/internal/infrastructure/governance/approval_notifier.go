@@ -20,6 +20,7 @@ import (
 
 	appgov "github.com/opendefender/openrisk/internal/application/governance"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // InAppNotifier is the notification use case (in-app persistence).
@@ -81,7 +82,8 @@ func (n *ApprovalNotifier) NotifyPending(ctx context.Context, tenantID uuid.UUID
 			}
 		}
 		if n.email != nil && email != "" {
-			if err := n.email.SendEmail(ctx, email, subject, body); err != nil {
+			lang := n.languageOf(ctx, id)
+			if err := n.email.SendEmail(ctx, email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, body)); err != nil {
 				n.logger.Debug().Err(err).Msg("governance: approval e-mail failed")
 			}
 		}
@@ -106,7 +108,8 @@ func (n *ApprovalNotifier) NotifyResolved(ctx context.Context, tenantID uuid.UUI
 	}
 	if n.email != nil {
 		if email := n.emailFor(ctx, req.RequestedBy); email != "" {
-			if err := n.email.SendEmail(ctx, email, subject, body); err != nil {
+			lang := n.languageOf(ctx, req.RequestedBy)
+			if err := n.email.SendEmail(ctx, email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, body)); err != nil {
 				n.logger.Debug().Err(err).Msg("governance: resolution e-mail failed")
 			}
 		}
@@ -186,6 +189,19 @@ func (n *ApprovalNotifier) emailFor(ctx context.Context, id uuid.UUID) string {
 	return u.Email
 }
 
+// languageOf reads the recipient's language. The id is one the caller already
+// resolved as a recipient, so this reads no one else's row.
+func (n *ApprovalNotifier) languageOf(ctx context.Context, id uuid.UUID) i18n.Lang {
+	if n.db == nil {
+		return i18n.FR
+	}
+	var u domain.User
+	if err := n.db.WithContext(ctx).Select("id", "locale").Where("id = ?", id).Take(&u).Error; err != nil {
+		return i18n.FR
+	}
+	return i18n.Parse(u.Locale)
+}
+
 func (n *ApprovalNotifier) pendingBody(req *domain.ApprovalRequest) string {
 	var b strings.Builder
 	b.WriteString("A request is waiting for your decision.\n\n")
@@ -203,7 +219,7 @@ func (n *ApprovalNotifier) pendingBody(req *domain.ApprovalRequest) string {
 	}
 	if req.ExpiresAt != nil {
 		b.WriteString("Deadline: " + req.ExpiresAt.Format(time.RFC3339) +
-			" — after that the request closes as expired without a decision.\n")
+			". After that the request closes as expired without a decision.\n")
 	}
 	return b.String()
 }
@@ -226,7 +242,7 @@ func (n *ApprovalNotifier) resolvedBody(req *domain.ApprovalRequest) string {
 		}
 	case domain.ApprovalExpired:
 		b.WriteString("Nobody decided before the deadline, so it closed automatically. " +
-			"Nobody refused it — you can raise it again.\n")
+			"Nobody refused it: you can submit it again.\n")
 	case domain.ApprovalApproved:
 		b.WriteString("Every step of the chain signed off. You can proceed.\n")
 	}

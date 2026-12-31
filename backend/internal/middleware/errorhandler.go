@@ -58,6 +58,20 @@ func IsProductionEnv() bool {
 // Their messages are chosen for clients and contain no internals, so they pass
 // through unchanged and keep their status code.
 func ErrorHandler(production bool) fiber.ErrorHandler {
+	write := errorWriter(production)
+	return func(c *fiber.Ctx, err error) error {
+		if werr := write(c, err); werr != nil {
+			return werr
+		}
+		// An error returned by a handler is written after Localize has run.
+		if on, _ := c.Locals(localizeKey).(bool); on {
+			localizeResponse(c)
+		}
+		return nil
+	}
+}
+
+func errorWriter(production bool) fiber.ErrorHandler {
 	return func(c *fiber.Ctx, err error) error {
 		if fiberErr, ok := err.(*fiber.Error); ok {
 			// fasthttp rejects a body over the global BodyLimit before any route

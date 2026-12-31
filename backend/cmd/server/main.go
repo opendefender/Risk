@@ -114,6 +114,7 @@ import (
 	"github.com/opendefender/openrisk/pkg/cti"
 	ent "github.com/opendefender/openrisk/pkg/entitlements"
 	"github.com/opendefender/openrisk/pkg/hibp"
+	"github.com/opendefender/openrisk/pkg/i18n"
 	"github.com/opendefender/openrisk/pkg/monitoring"
 	"github.com/opendefender/openrisk/pkg/netguard"
 	"github.com/opendefender/openrisk/pkg/notify"
@@ -569,6 +570,8 @@ func main() {
 	app.Use(logger.New(logger.Config{
 		Format: "[${time}] ${status} - ${method} ${path} (${latency})\n",
 	}))
+	// Words the text of JSON responses in the caller's interface language (#1980).
+	app.Use(middleware.Localize())
 	// Security headers. helmet's zero-value config omits Content-Security-Policy
 	// and Strict-Transport-Security entirely (audit finding F-01) — both are now
 	// configured explicitly. See middleware.LoadSecurityHeadersConfig for the
@@ -2880,7 +2883,15 @@ func main() {
 
 	// --- Notifications (Protected routes) ---
 	notificationRepo := repository.NewNotificationRepository(database.DB)
-	notificationUseCase := notificationapp.NewUseCase(notificationRepo)
+	// #1980 — a notice is recorded and e-mailed in its recipient's language.
+	recipientLanguage := func(userID uuid.UUID) i18n.Lang {
+		u, err := userRepo.GetByID(context.Background(), userID)
+		if err != nil || u == nil {
+			return i18n.FR
+		}
+		return i18n.Parse(u.Locale)
+	}
+	notificationUseCase := notificationapp.NewUseCase(notificationRepo).WithRecipientLanguage(recipientLanguage)
 	// #754 — the MFA deactivation notice lands in the bell as well as the inbox.
 	disableMFAUseCase.WithInAppNotifier(func(ctx context.Context, tenantID, userID uuid.UUID, subject, message string) {
 		if err := notificationUseCase.NotifyInApp(userID, tenantID,
@@ -3301,7 +3312,8 @@ func main() {
 		// governing half a delivery (W0-05 / D2).
 		if notificationUseCase.ShouldNotify(userID, tenantID, domain.NotificationTypeScanComplete, domain.NotificationChannelEmail) {
 			if user, err := userRepo.GetByID(ctx, userID); err == nil && user != nil && user.Email != "" {
-				_ = emailTransport.SendEmail(ctx, user.Email, title, message)
+				lang := i18n.Parse(user.Locale)
+				_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, title), i18n.TranslateText(lang, message))
 			}
 		}
 	}
@@ -3318,7 +3330,8 @@ func main() {
 		}
 		if notificationUseCase.ShouldNotify(ownerID, tenantID, domain.NotificationTypeRiskReview, domain.NotificationChannelEmail) {
 			if user, uerr := userRepo.GetByID(ctx, ownerID); uerr == nil && user != nil && user.Email != "" {
-				_ = emailTransport.SendEmail(ctx, user.Email, subject, message)
+				lang := i18n.Parse(user.Locale)
+				_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, message))
 			}
 		}
 	}, zeroLogger)
@@ -3369,7 +3382,8 @@ func main() {
 			}
 			if notificationUseCase.ShouldNotify(userID, tenantID, domain.NotificationTypeRiskReview, domain.NotificationChannelEmail) {
 				if user, uerr := userRepo.GetByID(ctx, userID); uerr == nil && user != nil && user.Email != "" {
-					_ = emailTransport.SendEmail(ctx, user.Email, subject, message)
+					lang := i18n.Parse(user.Locale)
+					_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, message))
 				}
 			}
 		}, zeroLogger)
@@ -3415,7 +3429,8 @@ func main() {
 				}
 				if notificationUseCase.ShouldNotify(userID, tenantID, domain.NotificationTypeRiskReview, domain.NotificationChannelEmail) {
 					if user, uerr := userRepo.GetByID(ctx, userID); uerr == nil && user != nil && user.Email != "" {
-						_ = emailTransport.SendEmail(ctx, user.Email, subject, message)
+						lang := i18n.Parse(user.Locale)
+						_ = emailTransport.SendEmail(ctx, user.Email, i18n.TranslateText(lang, subject), i18n.TranslateText(lang, message))
 					}
 				}
 			}),

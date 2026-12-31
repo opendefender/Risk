@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 var (
@@ -30,7 +31,10 @@ type Repository interface {
 }
 
 type UseCase struct {
-	repo Repository
+	// language resolves a recipient\'s language; nil leaves producers\' text in
+	// the product default.
+	language func(userID uuid.UUID) i18n.Lang
+	repo     Repository
 }
 
 func NewUseCase(repo Repository) *UseCase {
@@ -66,6 +70,21 @@ func (uc *UseCase) ShouldNotify(userID, tenantID uuid.UUID, notifType domain.Not
 	return prefs.Allows(notifType, channel)
 }
 
+// WithRecipientLanguage sets how the language of a recipient is found, so the
+// text recorded for them is in their language whoever produced it.
+func (uc *UseCase) WithRecipientLanguage(lang func(userID uuid.UUID) i18n.Lang) *UseCase {
+	uc.language = lang
+	return uc
+}
+
+// languageOf returns the recipient's language, the product default when unknown.
+func (uc *UseCase) languageOf(userID uuid.UUID) i18n.Lang {
+	if uc.language == nil {
+		return i18n.FR
+	}
+	return uc.language(userID)
+}
+
 // NotifyInApp persists an in-app notification for a user. Best-effort creation
 // point used by cross-cutting producers (e.g. the scan engine). A Nil user or
 // tenant is rejected so we never create an orphan notification.
@@ -90,8 +109,8 @@ func (uc *UseCase) NotifyInApp(userID, tenantID uuid.UUID, notifType domain.Noti
 		Type:         notifType,
 		Channel:      domain.NotificationChannelInApp,
 		Status:       domain.NotificationStatusSent, // unread until read
-		Subject:      subject,
-		Message:      message,
+		Subject:      i18n.TranslateText(uc.languageOf(userID), subject),
+		Message:      i18n.TranslateText(uc.languageOf(userID), message),
 		ResourceID:   resourceID,
 		ResourceType: resourceType,
 	}
