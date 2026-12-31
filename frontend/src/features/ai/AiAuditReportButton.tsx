@@ -83,7 +83,10 @@ export function AiAuditReportButton({ auditId, title }: { auditId: string; title
         )}
         {report.isError && (
           <div className="py-10 text-center text-[13px]" style={{ color: 'var(--critical)' }}>
-            {tr('La génération a échoué.', 'Generation failed.')}
+            {tr(
+              'Le rapport n’a pas pu être généré. Fermez cette fenêtre, puis réessayez.',
+              'The report could not be generated. Close this window, then try again.',
+            )}
           </div>
         )}
         {r && (

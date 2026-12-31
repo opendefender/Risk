@@ -10,9 +10,9 @@
 // the entry that opening added, so Back does not then have to be pressed twice.
 // After a link from elsewhere there is no such entry: the params are removed.
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { resolveDrawerTab, type DrawerTab } from './riskDrawerTarget';
+import { resolveDrawerTarget, type DrawerTab, type DrawerTarget } from './riskDrawerTarget';
 
 const OPENED_HERE = 'riskPanel';
 
@@ -22,7 +22,8 @@ function openedHere(state: unknown): boolean {
 
 export function useRiskPanel(): {
   openId: string | null;
-  tab: DrawerTab;
+  /** The tab, and maybe the section, the address names. Stable while it does not change. */
+  target: DrawerTarget;
   open: (id: string) => void;
   setTab: (tab: DrawerTab) => void;
   close: () => void;
@@ -83,9 +84,12 @@ export function useRiskPanel(): {
     );
   }, [navigate, setParams, state]);
 
+  const named = params.get('tab');
+  const target = useMemo(() => resolveDrawerTarget(named), [named]);
+
   return {
     openId: params.get('focus') || null,
-    tab: resolveDrawerTab(params.get('tab')),
+    target,
     open,
     setTab,
     close,

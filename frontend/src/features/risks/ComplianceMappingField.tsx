@@ -92,8 +92,8 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
         </p>
         <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
           {tr(
-            'Importez-en un pour rattacher ce risque à un contrôle réel. Vous pouvez aussi créer le risque sans mapping et le rattacher plus tard depuis « Risques non mappés ».',
-            'Import one to link this risk to a real control. You can also create the risk without a mapping and link it later from "Unmapped risks".',
+            'Importez-en un pour rattacher ce risque à un contrôle réel. Vous pouvez aussi créer le risque sans contrôle et le rattacher plus tard depuis « Risques non mappés ».',
+            'Import one to link this risk to a real control. You can also create the risk without a control and link it later from "Unmapped risks".',
           )}
         </p>
         {onImportFramework ? (
@@ -173,7 +173,7 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
           <option value="">{tr('Tout le référentiel', 'Whole framework')}</option>
           {(controls ?? []).map((c) => (
             <option key={c.id} value={c.id}>
-              {c.reference_code} — {c.name}
+              {c.reference_code} · {c.name}
             </option>
           ))}
         </select>
@@ -192,8 +192,8 @@ export function ComplianceMappingField({ value, onChange, onImportFramework, dis
 
       <p className="text-[11px] text-ink-muted">
         {tr(
-          'Le mapping est optionnel : le risque reste créable sans. Vous pourrez le rattacher plus tard.',
-          'Mapping is optional: the risk is creatable without one. You can link it later.',
+          'Le rattachement à un contrôle est facultatif : vous pouvez créer le risque sans, puis le rattacher plus tard.',
+          'Linking a control is optional: you can create the risk without one and link it later.',
         )}
       </p>
 

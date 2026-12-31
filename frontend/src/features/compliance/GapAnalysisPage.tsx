@@ -103,7 +103,10 @@ export function GapAnalysisPage() {
       ) : error ? (
         <Card>
           <ErrorState
-            title={tr('Chargement impossible', 'Failed to load')}
+            title={tr(
+              'L’analyse d’écarts n’a pas pu être chargée',
+              'The gap analysis could not be loaded',
+            )}
             onRetry={() => refetch()}
             retryLabel={tr('Réessayer', 'Retry')}
           />
@@ -130,7 +133,7 @@ export function GapAnalysisPage() {
         <Card>
           <EmptyState
             icon={CircleCheck}
-            title={tr('Aucun écart — 100 % couvert', 'No gaps — 100% covered')}
+            title={tr('Aucun écart, 100 % couvert', 'No gaps, 100% covered')}
             description={tr(
               'Tous les contrôles applicables sont implémentés sur vos référentiels.',
               'Every applicable control is implemented across your frameworks.',
@@ -157,7 +160,7 @@ export function GapAnalysisPage() {
                 <div className="text-[13.5px] text-ink-soft leading-relaxed max-w-[560px]">
                   {tr(
                     `Sur ${totalControls} contrôles suivis, ${totalGaps} ne sont pas satisfaits (non implémentés ou en cours). Traitez-les via un plan de remédiation.`,
-                    `Of ${totalControls} tracked controls, ${totalGaps} are unsatisfied (not implemented or in progress). Address them with a remediation plan.`,
+                    `Of ${totalControls} tracked controls, ${totalGaps} are not met (not implemented or in progress). Address them with a remediation plan.`,
                   )}
                 </div>
               </div>
@@ -304,7 +307,7 @@ export function GapAnalysisPage() {
         <CreateRemediationDialog
           onClose={() => setRemediate(null)}
           controlId={remediate.control_id}
-          controlLabel={`${remediate.reference_code} — ${remediate.name}`}
+          controlLabel={`${remediate.reference_code} · ${remediate.name}`}
         />
       )}
     </PageFrame>

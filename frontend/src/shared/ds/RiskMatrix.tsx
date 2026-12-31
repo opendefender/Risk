@@ -190,7 +190,7 @@ export function RiskMatrix({
                     <div className="flex flex-wrap content-start gap-1">
                       {shown.map((item) => {
                         const markerColour = severity[item.band];
-                        const name = `${item.label} — ${labels.band(item.band)}`;
+                        const name = `${item.label} (${labels.band(item.band)})`;
                         return onSelect ? (
                           <button
                             key={item.id}

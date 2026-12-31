@@ -80,7 +80,7 @@ describe('ChannelsView — refused channel URL (#1315)', () => {
     svc.testChannel.mockRejectedValue(http400({}));
     renderView();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The channels were not saved'));
     fireEvent.click(screen.getAllByRole('button', { name: 'Test' })[0]);
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The test could not run'));
   });

@@ -86,11 +86,17 @@ function ThreatIntelScreen() {
       onSuccess: (r) =>
         toast.success(
           tr(
-            `Flux synchronisé — ${r.total_vulnerabilities} CVE`,
-            `Feed synced — ${r.total_vulnerabilities} CVEs`,
+            `Flux synchronisé : ${r.total_vulnerabilities} CVE`,
+            `Feed synced: ${r.total_vulnerabilities} CVEs`,
           ),
         ),
-      onError: () => toast.error(tr('Échec de la synchronisation', 'Sync failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Le flux CVE n’a pas pu être synchronisé. Réessayez.',
+            'The CVE feed could not be synced. Try again.',
+          ),
+        ),
     });
   };
   const syncing = sync.isPending;
@@ -106,7 +112,13 @@ function ThreatIntelScreen() {
               )
             : tr('Aucune nouvelle exposition détectée', 'No new exposure detected'),
         ),
-      onError: () => toast.error(tr('Échec du matching', 'Matching failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Les CVE n’ont pas pu être comparées à vos actifs. Réessayez.',
+            'The CVEs could not be matched with your assets. Try again.',
+          ),
+        ),
     });
   };
 
@@ -115,7 +127,10 @@ function ThreatIntelScreen() {
     [String(stats?.total ?? 0), tr('CVE actives', 'Active CVEs')],
     [String(stats?.critical ?? 0), tr('Critiques', 'Critical')],
     [String(stats?.cisa_known ?? 0), tr('CISA KEV (exploitées)', 'CISA KEV (exploited)')],
-    [String(stats?.cti_risks ?? 0), tr('Risques auto-créés', 'Auto-created risks')],
+    [
+      String(stats?.cti_risks ?? 0),
+      tr('Risques créés automatiquement', 'Risks created automatically'),
+    ],
   ];
 
   const list: CTIVulnerability[] = vulns ?? [];
@@ -133,7 +148,7 @@ function ThreatIntelScreen() {
               label={
                 matching
                   ? tr('Analyse des actifs…', 'Matching assets…')
-                  : tr('Matcher les actifs', 'Match assets')
+                  : tr('Comparer aux actifs', 'Match assets')
               }
               icon={matching ? Loader2 : Crosshair}
               onClick={onMatch}
@@ -207,8 +222,8 @@ function ThreatIntelScreen() {
             icon={Rss}
             title={tr('Aucune CVE', 'No CVEs yet')}
             description={tr(
-              'Synchronisez NVD + CISA KEV pour peupler le flux.',
-              'Sync NVD + CISA KEV to populate the feed.',
+              'Synchronisez le flux pour récupérer les CVE du NVD et du CISA KEV.',
+              'Sync the feed to get the CVEs from NVD and CISA KEV.',
             )}
             primaryAction={
               <Btn

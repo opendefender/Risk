@@ -141,16 +141,22 @@ export function DeclareIncidentModal({
       });
       toast.success(
         tr(
-          'Incident déclaré — les parties prenantes sont notifiées.',
-          'Incident declared — stakeholders notified.',
+          'Incident déclaré. L’alerte part vers les personnes à prévenir.',
+          'Incident declared. The alert is on its way to the people to notify.',
         ),
       );
       onCreated?.(inc.id);
       onClose();
     } catch (e) {
-      // Show the server's reason. "La déclaration a échoué" on its own tells
+      // Show the server's reason. A generic "the declaration failed" on its own tells
       // the user nothing and tells us nothing either.
-      toast.error(apiErrorMessage(e) || tr('La déclaration a échoué', 'The declaration failed'));
+      toast.error(
+        apiErrorMessage(e) ||
+          tr(
+            'L’incident n’a pas pu être déclaré. Votre saisie est conservée. Réessayez.',
+            'The incident could not be declared. Your entries are still here. Try again.',
+          ),
+      );
     } finally {
       setSaving(false);
     }
@@ -339,7 +345,7 @@ export function DeclareIncidentModal({
         />
 
         <LinkChecklist
-          label={t('incidents.declare.risks', 'Risques réalisés')}
+          label={t('incidents.declare.risks', 'Risques concrétisés')}
           hint={t(
             'incidents.declare.risksHint',
             'Les actions correctives du post-mortem viendront s’y rattacher.',
@@ -395,8 +401,8 @@ export function DeclareIncidentModal({
                     className={field}
                     style={fieldStyle}
                     aria-label={tr(
-                      `Personne — partie prenante ${i + 1}`,
-                      `Person — stakeholder ${i + 1}`,
+                      `Partie prenante ${i + 1} : personne`,
+                      `Stakeholder ${i + 1}: person`,
                     )}
                     value={sh.user_id ?? ''}
                     onChange={(e) =>
@@ -407,7 +413,7 @@ export function DeclareIncidentModal({
                       )
                     }
                   >
-                    <option value="">{tr('— par rôle —', '— by role —')}</option>
+                    <option value="">{tr('Par rôle', 'By role')}</option>
                     {users.map((u) => (
                       <option key={u.user_id} value={u.user_id}>
                         {u.full_name || u.email}
@@ -417,10 +423,7 @@ export function DeclareIncidentModal({
                   <select
                     className={field}
                     style={fieldStyle}
-                    aria-label={tr(
-                      `Rôle — partie prenante ${i + 1}`,
-                      `Role — stakeholder ${i + 1}`,
-                    )}
+                    aria-label={tr(`Partie prenante ${i + 1} : rôle`, `Stakeholder ${i + 1}: role`)}
                     value={sh.role ?? ''}
                     onChange={(e) =>
                       setStakeholders((list) =>
@@ -430,7 +433,7 @@ export function DeclareIncidentModal({
                       )
                     }
                   >
-                    <option value="">{tr('— aucun rôle —', '— no role —')}</option>
+                    <option value="">{tr('Aucun rôle', 'No role')}</option>
                     {STAKEHOLDER_ROLES.map((r) => (
                       <option key={r} value={r}>
                         {roleLabel(t, r)}

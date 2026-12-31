@@ -91,7 +91,7 @@ export const PROVIDERS: Record<ScannerProvider, ProviderMeta> = {
     category: 'forge',
   },
   nmap: {
-    short: 'On-Premise',
+    short: 'On premises',
     color: NEUTRAL,
     icon: Network,
     cloud: false,

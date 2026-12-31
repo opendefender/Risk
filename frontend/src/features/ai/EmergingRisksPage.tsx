@@ -51,7 +51,7 @@ export function EmergingRisksPage() {
         title={t('views.assistant.emerging')}
         subtitle={tr(
           "Collez un rapport de threat intelligence, une actualité ou des logs. L'IA identifie les risques émergents et propose de nouveaux risques à ajouter à votre registre (les risques déjà suivis sont ignorés).",
-          'Paste a threat-intelligence report, a news item or logs. The AI identifies emerging risks and proposes new risks to add to your register (already-tracked risks are skipped).',
+          'Paste a threat intelligence report, a news item or logs. The AI identifies emerging risks and proposes new risks to add to your register (risks you already track are skipped).',
         )}
         actions={<AssistantViews active="emerging" />}
       />
@@ -107,7 +107,10 @@ export function EmergingRisksPage() {
 
       {detect.isError && (
         <div className="text-[13px]" style={{ color: 'var(--critical)' }}>
-          {tr('L’analyse a échoué. Réessayez.', 'Analysis failed. Please try again.')}
+          {tr(
+            'Le texte n’a pas pu être analysé. Réessayez.',
+            'The text could not be analysed. Try again.',
+          )}
         </div>
       )}
 

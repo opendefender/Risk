@@ -28,8 +28,8 @@ export function IncidentSourcesPage() {
       <PageHeader title={tr('D’où viennent les incidents ?', 'Where do incidents come from?')} />
       <p className="text-[13px] -mt-2 mb-4" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          'Cinq chemins mènent à un incident dans OpenDefender Risk. Un seul part d’un jugement humain.',
-          'Five paths lead to an incident in OpenDefender Risk. Only one starts from a human judgement.',
+          'Un incident peut être ouvert de cinq façons. Une seule passe par une déclaration manuelle.',
+          'An incident can be opened in five ways. Only one of them is a manual declaration.',
         )}
       </p>
 
@@ -42,8 +42,8 @@ export function IncidentSourcesPage() {
           />
           <p className="text-[13px]" style={{ color: 'var(--fg-primary)' }}>
             {tr(
-              'Tout incident ouvert sans intervention humaine porte un bandeau qui nomme la règle et la source exactes, avec un lien vers cette règle. Si un incident vous surprend, ce bandeau vous dit quoi changer — et cette page vous dit où.',
-              'Any incident opened without a human carries a banner naming the exact rule and source, with a link to that rule. If an incident surprises you, that banner tells you what to change — and this page tells you where.',
+              'Tout incident ouvert automatiquement affiche un bandeau qui indique la règle et la source, avec un lien pour ouvrir cette règle et la modifier.',
+              'Any incident opened automatically shows a banner naming the rule and the source, with a link to open that rule and change it.',
             )}
           </p>
         </div>
@@ -129,8 +129,8 @@ export function IncidentSourcesPage() {
 
       <p className="text-[12px] mt-4" style={{ color: 'var(--fg-secondary)' }}>
         {tr(
-          'Une source manquante ici signifie qu’aucun code ne l’utilise : cette liste est dérivée des chemins qui créent réellement des incidents, pas d’une documentation à jour séparément.',
-          'A source missing here means no code uses it: this list is derived from the paths that actually create incidents, not from documentation maintained separately.',
+          'Si une source n’apparaît pas ici, l’application ne peut pas créer d’incident par ce moyen.',
+          'If a source is not listed here, the application cannot create incidents that way.',
         )}
       </p>
     </PageFrame>

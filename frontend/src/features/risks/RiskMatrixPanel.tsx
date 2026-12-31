@@ -77,7 +77,7 @@ export function RiskMatrixPanel({
                   className="tabular-nums text-center text-[11px] font-medium text-ink-muted"
                 >
                   {i}
-                  <span className="sr-only"> — {iName(i)}</span>
+                  <span className="sr-only"> ({iName(i)})</span>
                 </th>
               ))}
             </tr>
@@ -91,7 +91,7 @@ export function RiskMatrixPanel({
                   className="tabular-nums w-7 text-center text-[11px] font-medium text-ink-muted"
                 >
                   {p}
-                  <span className="sr-only"> — {pName(p)}</span>
+                  <span className="sr-only"> ({pName(p)})</span>
                 </th>
                 {LEVELS.map((i) => {
                   const tone = chart.severity[cellCrit(p, i)];

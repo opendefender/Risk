@@ -48,6 +48,27 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-177 — Lowering an incident's severity takes a reason and a second person, and never lifts the post-mortem (#1964) · decided 2026-12-31
+**Decided (agent, 2026-12-31)** — from the owner's fix for UX audit BUG-004: record the highest severity
+reached, hold the obligation to it, and ask a reason and a second person for a downgrade.
+
+**Question** — What the owner's text left open: which downgrades, who the second person is, where the
+request lives, and what an approval changes.
+
+**Options** — (a) only downgrades from critical, or every downgrade; (b) a new approver right, or anyone
+else with `incidents:update`; (c) the governance approval engine, or a request on the incident itself.
+
+**Choice** — Every downgrade. Anyone else with `incidents:update`; the requester can withdraw, never
+approve, administrator or not. The pending request sits on the incident, one at a time, and its history is
+in the incident timeline. An approval changes the severity and leaves the post-mortem mandatory.
+
+**Reason** — A rule that starts at critical invites a wrong first severity. The governance engine only
+routes a request when the tenant has configured a workflow for it, so the control would be off by default.
+A new right would leave existing organisations with nobody able to approve.
+
+**Consequence** — An organisation with one member cannot lower a severity. It can still close the incident,
+with the post-mortem when it applies.
+
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 
 The owner asked for Red Hat Display on titles, 2026-12-29. The text face and the icons:

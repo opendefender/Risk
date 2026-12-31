@@ -71,7 +71,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
   const nextLocaleLabel = (() => {
     const offered = ENABLED_LOCALES;
     const next = offered[(offered.indexOf(lang) + 1) % offered.length];
-    return `${localeDefinition(next).nativeName} — ${localeDefinition(lang).nativeName}`;
+    return `${localeDefinition(next).nativeName} / ${localeDefinition(lang).nativeName}`;
   })();
 
   const densityMeta = {
@@ -357,7 +357,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'INITIALIZING':
         m = {
           color: 'var(--medium)',
-          label: ['Reconnexion au flux…', 'Reconnecting to the live stream…'],
+          label: ['Reconnexion au direct…', 'Reconnecting live updates…'],
           pulse: false,
         };
         liveState = 'live-reconnecting';
@@ -365,7 +365,7 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
       case 'RESYNCING':
         m = {
           color: 'var(--medium)',
-          label: ['Resynchronisation en cours', 'Resynchronising'],
+          label: ['Actualisation des données', 'Refreshing the data'],
           pulse: false,
         };
         liveState = 'live-resyncing';
@@ -388,8 +388,8 @@ function ConnectionDot({ lang }: { lang: LocaleCode }) {
         m = {
           color: 'var(--fg-muted)',
           label: [
-            'Direct interrompu — rechargez pour actualiser',
-            'Live updates stopped — reload to refresh',
+            'Direct interrompu. Rechargez pour actualiser',
+            'Live updates stopped. Reload to refresh',
           ],
           pulse: false,
         };

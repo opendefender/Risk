@@ -184,7 +184,7 @@ export function RiskRegisterPage() {
   // /risks?focus=<id>&tab=<name> (universal search, the timeline redirect, the
   // vulnerability page, a row): the drawer is open while the param is there. A
   // risk that is not on the loaded page is fetched on its own.
-  const { openId, tab, open: openDrawer, setTab, close: closeDrawer } = useRiskPanel();
+  const { openId, target, open: openDrawer, setTab, close: closeDrawer } = useRiskPanel();
   const inList = openId ? ui.find((r) => r.id === openId) : undefined;
   const detail = useQuery({
     queryKey: ['risks', 'detail', openId],
@@ -823,7 +823,7 @@ export function RiskRegisterPage() {
         <RiskDrawer
           key={drawerRisk.id}
           r={drawerRisk}
-          tab={tab}
+          target={target}
           onTab={setTab}
           writer={writer}
           members={members}

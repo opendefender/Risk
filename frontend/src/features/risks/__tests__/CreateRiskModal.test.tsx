@@ -299,7 +299,7 @@ describe('CreateRiskModal', () => {
     renderModal();
     expect(screen.getByRole('button', { name: 'Create risk' })).toBeInTheDocument();
     expect(
-      screen.getByText('It will be added to the register with the status “Open”.'),
+      screen.getByText('It will be added to the register with the status "Open".'),
     ).toBeInTheDocument();
   });
 });

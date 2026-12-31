@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // The risk drawer on the October 2026 redesign (#913): 560 px, a header with
-// id · category, copy-link and close, the title, band and status pills, then a
-// strip of tabs: the design's Aperçu / Mitigations / Historique first, and after
-// them every tab the product already had (responsibilities and control mappings,
-// lifecycle, score working, SmartScore, financial, CTI, AI). Nothing is hidden
-// behind a menu; the strip scrolls sideways inside its own box.
+// id · category, copy-link and close, the title, band and status pills, then five
+// tabs that all fit (#1967), one per question: Aperçu (how bad, whose), Traitement
+// (what is being done), Score (where the figure comes from), Contexte (what it is
+// tied to), Historique (who changed what). Each tab but the first and the last is
+// a stack of sections, and a deep link may name one.
 //
 // Aperçu edits in place and saves as you go: P and I through the 5-level
 // pickers (level k writes the midpoint of its bucket), status and owner through
@@ -16,7 +16,7 @@
 // "Demander l'acceptation" and "Clore le risque" go through the lifecycle
 // transitions endpoint, so they are enabled only when the server offers them.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -36,7 +36,6 @@ import {
 } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
 import type { Assignee } from '../../services/ownershipService';
-import { mappingHref, mappingLabel } from '../../services/taxonomyService';
 import { millions } from '../financial/money';
 import { TabLabel } from './RegisterToolbar';
 import { InlineText } from './InlineText';
@@ -47,26 +46,34 @@ import type { RiskWriter } from './useRiskWrite';
 import {
   DrawerAI,
   DrawerCTI,
-  DrawerDetails,
+  DrawerControls,
   DrawerFinancial,
   DrawerLifecycle,
+  DrawerOwnership,
   DrawerScore,
   DrawerSmart,
   DrawerTimeline,
 } from './RiskDrawerSections';
 import { LinkedIncidents } from '../incidents/LinkedIncidents';
-import { DRAWER_TABS, type DrawerTab } from './riskDrawerTarget';
+import { DrawerSectionBlock } from './DrawerSectionBlock';
+import { useSectionInView } from './useSectionInView';
+import {
+  DRAWER_TABS,
+  drawerSectionId,
+  type DrawerSection,
+  type DrawerTab,
+  type DrawerTarget,
+} from './riskDrawerTarget';
 import { formatScoreOf30 } from './riskFormat';
 import type { UiRisk } from './riskMap';
 import { registerStatusIntent, reviewState } from './riskViews';
 import type { RegisterMoney } from './useRiskRegisterData';
 import { useRiskTransitions, useTransitionRisk, type RiskState } from './useLifecycle';
-import { useRiskMappings } from './useTaxonomy';
 
 interface RiskDrawerProps {
   r: UiRisk;
-  /** The tab shown; it lives in the address (useRiskPanel). */
-  tab: DrawerTab;
+  /** The tab and section shown; they live in the address (useRiskPanel). */
+  target: DrawerTarget;
   onTab: (tab: DrawerTab) => void;
   /** Changes one field, with "Undo". */
   writer: RiskWriter;
@@ -82,7 +89,7 @@ interface RiskDrawerProps {
 
 export function RiskDrawer({
   r,
-  tab,
+  target,
   onTab,
   writer,
   members,
@@ -95,6 +102,7 @@ export function RiskDrawer({
 }: RiskDrawerProps) {
   const { t, locale } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
+  const { tab } = target;
   const panelRef = useRef<HTMLDivElement>(null);
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
@@ -108,19 +116,42 @@ export function RiskDrawer({
   const tabItems: TabItem<DrawerTab>[] = DRAWER_TABS.map((id) => ({
     id,
     label:
-      id === 'miti' ? (
+      id === 'treatment' ? (
         <TabLabel text={t(`riskRegister.drawer.tab.${id}`)} count={mitiCount} />
       ) : (
         t(`riskRegister.drawer.tab.${id}`)
       ),
     testId: `risk-tab-${id}`,
   }));
-  // Keep the active tab in view when it changes (click, deep link, arrows).
-  useEffect(() => {
-    document
-      .getElementById(`${tabsId}-tab-${tab}`)
-      ?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
-  }, [tab, tabsId]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // The section the address names. "score" is also the name its tab writes there,
+  // and it is the first section: the top of the tab already shows it.
+  const linked = useMemo(
+    () =>
+      target.section && target.section !== 'score'
+        ? { id: drawerSectionId(r.id, target.section) }
+        : null,
+    [r.id, target],
+  );
+  // A section asked for from inside the panel holds until the address changes.
+  const [asked, setAsked] = useState<{ id: string; at: DrawerTarget } | null>(null);
+  useSectionInView(contentRef, asked?.at === target ? asked : linked);
+  const goToMitigations = () => {
+    const id = drawerSectionId(r.id, 'miti');
+    setAsked({ id, at: target });
+    document.getElementById(id)?.focus({ preventScroll: true });
+  };
+
+  const section = (id: DrawerSection, children: ReactNode, ownHeading = false) => (
+    <DrawerSectionBlock
+      riskId={r.id}
+      section={id}
+      label={t(`riskRegister.drawer.section.${id}`)}
+      ownHeading={ownHeading}
+    >
+      {children}
+    </DrawerSectionBlock>
+  );
 
   const copyLink = async () => {
     const at = tab === 'overview' ? '' : `&tab=${tab}`;
@@ -246,37 +277,62 @@ export function RiskDrawer({
               {t(`riskRegister.status.${r.statusValue}`)}
             </Badge>
           </div>
-          {/* Every tab stays a visible tab. The strip scrolls sideways inside its
-              own box: no scrollbar chrome, a fade on the right edge says there is
-              more, the active tab is scrolled into view, and the arrows, Home and
-              End of the Tabs pattern move through it (focus scrolls natively). */}
-          <div className="relative mt-4">
-            <Tabs<DrawerTab>
-              id={tabsId}
-              label={t('riskRegister.drawer.sections')}
-              className="gap-5 pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]"
-              value={tab}
-              onChange={onTab}
-              items={tabItems}
-            />
-          </div>
+          {/* All five fit the 560 px panel, and a 360 px phone with the tighter
+              padding. Larger text still scrolls inside the strip. */}
+          <Tabs<DrawerTab>
+            id={tabsId}
+            label={t('riskRegister.drawer.sections')}
+            className="mt-4 justify-between gap-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[&_[role=tab]]:px-0.5 max-sm:[&_[role=tab]]:gap-1 max-sm:[&_[role=tab]]:text-[13px]"
+            value={tab}
+            onChange={onTab}
+            items={tabItems}
+          />
         </div>
 
-        <TabPanel tabsId={tabsId} id={tab} active className="flex-1 min-h-0 overflow-y-auto">
-          {tab === 'overview' && <Overview r={r} members={members} money={money} writer={writer} />}
-          {tab === 'miti' && (
-            <Mitigations r={r} onCreateMiti={onCreateMiti} canUpdate={canUpdate} />
-          )}
-          {tab === 'history' && <DrawerTimeline r={r} />}
-          {tab === 'ownership' && (
-            <DrawerDetails r={r} writer={writer} onCreateMiti={onCreateMiti} />
-          )}
-          {tab === 'lifecycle' && <DrawerLifecycle r={r} onOpenMitigations={() => onTab('miti')} />}
-          {tab === 'score' && <DrawerScore r={r} />}
-          {tab === 'smart' && <DrawerSmart r={r} />}
-          {tab === 'financial' && <DrawerFinancial r={r} />}
-          {tab === 'cti' && <DrawerCTI r={r} />}
-          {tab === 'ai' && <DrawerAI r={r} />}
+        <TabPanel
+          // One scroller per tab, so a tab never opens at the last one's position.
+          key={tab}
+          tabsId={tabsId}
+          id={tab}
+          active
+          className="flex-1 min-h-0 overflow-y-auto"
+        >
+          <div ref={contentRef}>
+            {tab === 'overview' && (
+              <Overview r={r} members={members} money={money} writer={writer} />
+            )}
+            {tab === 'treatment' && (
+              <>
+                {section(
+                  'lifecycle',
+                  <DrawerLifecycle r={r} onOpenMitigations={goToMitigations} />,
+                )}
+                {section('miti', <Mitigations r={r} onCreateMiti={onCreateMiti} />)}
+                {section('ai', <DrawerAI r={r} />, true)}
+              </>
+            )}
+            {tab === 'score' && (
+              <>
+                {section('score', <DrawerScore r={r} />, true)}
+                {section('smart', <DrawerSmart r={r} />, true)}
+                {section(
+                  'financial',
+                  <DrawerFinancial r={r} formOpen={target.section === 'financial'} />,
+                )}
+              </>
+            )}
+            {tab === 'context' && (
+              <>
+                {section('ownership', <DrawerOwnership r={r} writer={writer} />)}
+                {section('assets', <Assets r={r} />)}
+                {section('controls', <DrawerControls r={r} />)}
+                {/* #1933: the incidents in which this risk materialised. */}
+                {section('incidents', <LinkedIncidents filter={{ risk_id: r.id }} />)}
+                {section('cti', <DrawerCTI r={r} />)}
+              </>
+            )}
+            {tab === 'history' && <DrawerTimeline r={r} />}
+          </div>
         </TabPanel>
 
         <Footer r={r} onChanged={onChanged} onClose={onClose} />
@@ -509,31 +565,6 @@ function Overview({
         />
       </div>
 
-      <div className={`${sectionLabel} mb-2`}>{t('riskRegister.drawer.assets')}</div>
-      <div className="flex gap-1.5 flex-wrap mb-[18px]">
-        {r.assetRefs.length === 0 ? (
-          <span className="text-[12.5px] text-ink-muted">{t('riskRegister.drawer.noAssets')}</span>
-        ) : (
-          r.assetRefs.map((a) => (
-            <Link
-              key={a.id}
-              to={`/assets?focus=${encodeURIComponent(a.id)}`}
-              className="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-lg border border-border-default bg-surface-2 text-[12.5px] text-ink hover:border-border-strong"
-            >
-              <Database size={13} aria-hidden="true" className="text-ink-muted" />
-              {a.name}
-            </Link>
-          ))
-        )}
-      </div>
-
-      <div className={`${sectionLabel} mb-2`}>{t('riskRegister.drawer.controls')}</div>
-      <Controls riskId={r.id} />
-
-      {/* #1933: the incidents in which this risk materialised. */}
-      <div className={`${sectionLabel} mb-2`}>{t('incidents.linked.title', 'Incidents')}</div>
-      <LinkedIncidents filter={{ risk_id: r.id }} className="mb-[18px]" />
-
       <div className="flex items-center justify-between text-[12.5px] pt-3.5 border-t border-border-subtle">
         <span className="text-ink-soft">{t('riskRegister.drawer.nextReview')}</span>
         <ReviewPicker
@@ -554,64 +585,48 @@ function Overview({
   );
 }
 
-function Controls({ riskId }: { riskId: string }) {
-  const { t } = useI18n();
-  const { data, isLoading, isError, refetch } = useRiskMappings(riskId);
+/* ------------------------------------------------------------------ assets */
 
-  if (isLoading) {
-    return (
-      <div className="flex gap-1.5 mb-[18px]" aria-busy="true">
-        <span className="or-skeleton h-[26px] w-24 rounded-lg" />
-        <span className="or-skeleton h-[26px] w-20 rounded-lg" />
-      </div>
-    );
-  }
-  if (isError) {
-    return (
-      <p className="m-0 mb-[18px] text-[12.5px] text-ink-muted">
-        {t('riskRegister.drawer.controlsError')}{' '}
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="font-medium text-accent-strong hover:underline"
-        >
-          {t('riskRegister.retry')}
-        </button>
-      </p>
-    );
-  }
-  const mappings = data ?? [];
-  return (
-    <div className="flex gap-1.5 flex-wrap mb-[18px]">
-      {mappings.length === 0 ? (
-        <span className="text-[12.5px] text-ink-muted">{t('riskRegister.drawer.noControls')}</span>
-      ) : (
-        mappings.map((m) => (
-          <Link
-            key={m.id}
-            to={mappingHref(m)}
-            className="mono inline-flex items-center h-[26px] px-2.5 rounded-lg bg-surface-3 text-[12px] text-ink-soft hover:text-ink"
-          >
-            {mappingLabel(m)}
-          </Link>
-        ))
-      )}
+function Assets({ r }: { r: UiRisk }) {
+  const { t } = useI18n();
+  const fact = (label: string, value: string) => (
+    <div className="min-w-0">
+      <div className={`${sectionLabel} mb-1`}>{label}</div>
+      <div className="text-[13px] text-ink break-words">{value}</div>
     </div>
+  );
+  return (
+    <>
+      <div className="flex gap-1.5 flex-wrap">
+        {r.assetRefs.length === 0 ? (
+          <span className="text-[12.5px] text-ink-muted">{t('riskRegister.drawer.noAssets')}</span>
+        ) : (
+          r.assetRefs.map((a) => (
+            <Link
+              key={a.id}
+              to={`/assets?focus=${encodeURIComponent(a.id)}`}
+              className="inline-flex items-center gap-1.5 min-h-[26px] px-2.5 rounded-lg border border-border-default bg-surface-2 text-[12.5px] text-ink hover:border-border-strong"
+            >
+              <Database size={13} aria-hidden="true" className="text-ink-muted" />
+              {a.name}
+            </Link>
+          ))
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-3 mt-4">
+        {fact(t('riskRegister.drawer.tags'), r.tags.length ? r.tags.join(', ') : '—')}
+        {fact(t('riskRegister.drawer.modified'), r.mod)}
+      </div>
+    </>
   );
 }
 
 /* ------------------------------------------------------------- mitigations */
 
-function Mitigations({
-  r,
-  onCreateMiti,
-  canUpdate,
-}: {
-  r: UiRisk;
-  onCreateMiti: () => void;
-  canUpdate: boolean;
-}) {
+function Mitigations({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void }) {
   const { t } = useI18n();
+  // The permission the server route asks for, not the one to edit the risk.
+  const canCreate = useAuthStore((s) => s.hasPermission('mitigations:create'));
   const linked = r.raw.mitigations ?? [];
 
   const statusLabel = (status: string): string => {
@@ -628,9 +643,9 @@ function Mitigations({
   };
 
   return (
-    <div className="px-5 py-[18px]" data-testid="risk-mitigations">
+    <div data-testid="risk-mitigations">
       {linked.length === 0 ? (
-        <div className="p-6 text-center border border-dashed border-border-default rounded-xl text-[13px] text-ink-muted">
+        <div className="mb-2.5 p-6 text-center border border-dashed border-border-default rounded-xl text-[13px] text-ink-muted">
           {t('riskRegister.drawer.miti.empty')}
         </div>
       ) : (
@@ -665,7 +680,7 @@ function Mitigations({
           </Link>
         ))
       )}
-      {canUpdate && (
+      {canCreate && (
         <Button variant="secondary" icon={Plus} onClick={onCreateMiti} data-testid="risk-add-miti">
           {t('riskRegister.drawer.miti.add')}
         </Button>
