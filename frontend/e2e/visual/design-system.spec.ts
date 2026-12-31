@@ -418,8 +418,8 @@ for (const { name, row } of DENSITIES) {
     // The token resolved, so anything below is the table and not the CSS layer.
     expect(measured.token).toBe(`${row}px`);
 
-    // THE REGRESSION GUARD. This is the value DataTable puts on every row and
-    // hands the virtualiser; it was hardcoded to 48 and ignored density entirely.
+    // THE REGRESSION GUARD. This is the value DataTable puts on every row;
+    // it was hardcoded to 48 and ignored density entirely.
     expect(measured.applied).toBe(`${row}px`);
 
     // Rendered height is 1-2px more than the token, and that is correct rather

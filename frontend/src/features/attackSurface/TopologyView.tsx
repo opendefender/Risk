@@ -70,6 +70,7 @@ import {
 import { DependencyEditor, NodePanel, PathsPanel } from './TopologyPanel';
 import { TopologyList } from './TopologyList';
 import { ExposureDeclareDialog } from './ExposureDeclareDialog';
+import { AssetViews } from '../../shared/pageViews';
 
 const EXPOSED_COLOR = 'var(--risk-critical)';
 const INTERNAL_COLOR = 'var(--risk-low)';
@@ -525,13 +526,14 @@ export default function TopologyView() {
         }));
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-4"
         title={t('topology.title')}
         subtitle={t('topology.subtitle')}
         actions={
           <>
+            <AssetViews active="topology" />
             <Menu
               label={t('topology.export')}
               trigger={
@@ -628,7 +630,7 @@ export default function TopologyView() {
       </div>
 
       <div className="flex flex-wrap gap-4 items-stretch">
-        <section className="flex-[2_1_600px] min-w-0 rounded-[14px] border border-border-subtle bg-surface-1 overflow-hidden flex flex-col">
+        <section className="flex-[2_1_600px] min-w-0 or-card overflow-hidden flex flex-col">
           <TabPanel tabsId="topo-view" id={view} active>
             {isLoading ? (
               <div className="p-5">
@@ -795,7 +797,7 @@ export default function TopologyView() {
               }
             />
           ) : isLoading ? (
-            <div className="bg-surface-1 border border-border-subtle rounded-[14px] p-5">
+            <div className="or-card p-5">
               <BlockSkeleton lines={5} height={28} />
             </div>
           ) : data ? (
@@ -968,7 +970,7 @@ function DisplaySettings({
   setCritFilter: (f: Set<string>) => void;
 }) {
   const { t } = useI18n();
-  const group = 'text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted mb-1.5';
+  const group = 'text-[10.5px] font-medium text-ink-muted mb-1.5';
   return (
     <div className="grid gap-3 p-3 w-[300px]" data-testid="topo-display">
       <div>
@@ -1053,7 +1055,7 @@ function Opt({
       aria-pressed={on}
       onClick={onClick}
       data-testid={testId}
-      className={`h-7 px-2.5 rounded-full border text-[12px] font-semibold ${
+      className={`h-7 px-2.5 rounded-full border text-[12px] font-medium ${
         on
           ? 'bg-surface-3 border-border-strong text-ink'
           : 'border-border-default text-ink-soft hover:border-border-strong'
@@ -1079,7 +1081,7 @@ function MapBtn({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-2 text-ink-soft hover:text-ink"
+      className="flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle bg-surface-2 text-ink-soft hover:text-ink"
     >
       {children}
     </button>

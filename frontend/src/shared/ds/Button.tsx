@@ -5,7 +5,7 @@
  * Button — the canonical control.
  *
  * ANATOMY   [ optional leading icon ][ label ][ optional trailing icon ]
- *           inside a token-sized box; loading swaps the leading slot for a
+ *           inside a token-sized, fully rounded box; loading swaps the leading slot for a
  *           spinner so the label never moves.
  *
  * VARIANTS  primary | secondary | ghost | destructive | link
@@ -74,7 +74,7 @@ function SuccessCheck() {
   );
 }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'link';
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'destructive' | 'link';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonBase extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -109,6 +109,10 @@ const VARIANT: Record<ButtonVariant, string> = {
      identifiable as a control at 3:1 without being loud. */
   secondary:
     'bg-surface-2 text-fg-primary border border-control hover:bg-surface-3 active:bg-surface-3',
+  /* A tint of the accent and no outline: the action at the end of a
+     list row, where a stack of outlined boxes reads as a form. The label
+     carries the affordance, at text contrast. */
+  soft: 'bg-accent-soft text-accent-strong border border-transparent hover:bg-surface-3 active:scale-[0.97]',
   /* No border, no fill until hover. For toolbars and row actions, where five
      bordered buttons in a row would read as a fence. */
   ghost:
@@ -123,12 +127,12 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'h-(--control-h-sm) px-(--control-px-sm) text-xs rounded-sm gap-(--control-gap)',
-  md: 'h-(--control-h-md) px-(--control-px-md) text-sm rounded-md gap-(--control-gap)',
-  lg: 'h-(--control-h-lg) px-(--control-px-lg) text-base rounded-md gap-(--control-gap)',
+  sm: 'h-(--control-h-sm) px-(--control-px-sm) text-xs rounded-full gap-(--control-gap)',
+  md: 'h-(--control-h-md) px-(--control-px-md) text-sm rounded-full gap-(--control-gap)',
+  lg: 'h-(--control-h-lg) px-(--control-px-lg) text-base rounded-full gap-(--control-gap)',
 };
 
-/** Square when there is no label, so an icon button is not a wide pill. */
+/** As wide as it is high when there is no label: a circle, not a wide pill. */
 const ICON_ONLY_SIZE: Record<ButtonSize, string> = {
   sm: 'w-(--control-h-sm) px-0',
   md: 'w-(--control-h-md) px-0',
@@ -176,7 +180,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center font-semibold',
+        'inline-flex shrink-0 select-none items-center justify-center font-medium',
         'transition-[background-color,color,border-color,filter,transform] duration-fast ease-out',
         /* Presses move 1px. Enough to feel mechanical, small enough that it
            never reads as the button falling over. */

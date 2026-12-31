@@ -69,7 +69,7 @@ export const AssetHistoryDrawer = ({ assetId, onClose }: AssetHistoryDrawerProps
                   <Clock size={12} />
                   {snapshot.created_at ? new Date(snapshot.created_at).toLocaleString() : '—'}
                 </span>
-                <span className="rounded-full bg-surface-1/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-fg-secondary">
+                <span className="rounded-full bg-surface-1/5 px-2 py-0.5 text-[10px] font-medium text-fg-secondary">
                   {t(`assets.historyReason.${snapshot.reason ?? 'update'}`)}
                 </span>
               </div>

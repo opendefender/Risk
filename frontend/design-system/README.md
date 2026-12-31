@@ -11,7 +11,7 @@ the OpenRisk console and the OpenDefender marketing site.
 It is not imported at build time. The product's own token files
 (`src/styles/primitives.css`, `tokens.css`, `components.css`) are what ship,
 because the product carries three things the canonical file does not and should
-not: the azure/iris accent variants, the `--select-caret` glyph, and ~2000 call
+not: the accent variants, the `--select-caret` glyph, and ~2000 call
 sites' worth of legacy aliases.
 
 So the copy exists to be **compared against**, not consumed:

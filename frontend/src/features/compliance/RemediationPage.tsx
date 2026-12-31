@@ -98,10 +98,10 @@ export function RemediationPage() {
     });
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <button
         onClick={() => navigate('/compliance')}
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft hover:text-ink mb-3 transition-colors"
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft hover:text-ink mb-3 transition-colors"
       >
         <ArrowLeft size={15} /> {tr('Conformité', 'Compliance')}
       </button>
@@ -178,19 +178,17 @@ export function RemediationPage() {
               <table className="w-full text-left" style={{ minWidth: 820 }}>
                 <thead>
                   <tr
-                    className="text-[11px] uppercase tracking-[.04em] text-ink-muted"
+                    className="text-[11px] text-ink-muted"
                     style={{ borderBottom: '1px solid var(--border)' }}
                   >
-                    <th className="px-4 py-3 font-semibold">{tr('Plan', 'Plan')}</th>
-                    <th className="px-4 py-3 font-semibold">
+                    <th className="px-4 py-3 font-medium">{tr('Plan', 'Plan')}</th>
+                    <th className="px-4 py-3 font-medium">
                       {tr('Contrôle lié', 'Linked control')}
                     </th>
-                    <th className="px-4 py-3 font-semibold">{tr('Priorité', 'Priority')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Échéance', 'Due')}</th>
-                    <th className="px-4 py-3 font-semibold">{tr('Statut', 'Status')}</th>
-                    <th className="px-4 py-3 font-semibold text-right">
-                      {tr('Actions', 'Actions')}
-                    </th>
+                    <th className="px-4 py-3 font-medium">{tr('Priorité', 'Priority')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Échéance', 'Due')}</th>
+                    <th className="px-4 py-3 font-medium">{tr('Statut', 'Status')}</th>
+                    <th className="px-4 py-3 font-medium text-right">{tr('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -211,7 +209,7 @@ export function RemediationPage() {
                               it must be openable in a new tab and shareable. */}
                           <Link
                             to={`/compliance/remediation/${p.id}`}
-                            className="font-semibold text-ink hover:text-accent-strong transition-colors"
+                            className="font-medium text-ink hover:text-accent-strong transition-colors"
                           >
                             {p.title}
                           </Link>
@@ -235,7 +233,7 @@ export function RemediationPage() {
                         </td>
                         <td className="px-4 py-3">
                           <span
-                            className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-2.5 py-1 rounded-full"
+                            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full"
                             style={{
                               background: `color-mix(in srgb,${pm.color} 12%,transparent)`,
                               color: pm.color,
@@ -253,7 +251,7 @@ export function RemediationPage() {
                             className="inline-flex items-center gap-1.5 text-ink-soft"
                             style={
                               isOverdue(p)
-                                ? { color: 'var(--critical)', fontWeight: 600 }
+                                ? { color: 'var(--critical)', fontWeight: 500 }
                                 : undefined
                             }
                           >
@@ -266,7 +264,7 @@ export function RemediationPage() {
                             <select
                               value={p.status}
                               onChange={(e) => setStatus(p, e.target.value as RemediationStatus)}
-                              className="h-8 px-2 rounded-[8px] text-[12px] font-semibold outline-none"
+                              className="h-8 px-2 rounded-[8px] text-[12px] font-medium outline-none"
                               style={{
                                 border: `1px solid ${STATUS_META[p.status].color}`,
                                 background: `color-mix(in srgb,${STATUS_META[p.status].color} 12%,transparent)`,
@@ -281,7 +279,7 @@ export function RemediationPage() {
                             </select>
                           ) : (
                             <span
-                              className="inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded-full"
+                              className="inline-flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full"
                               style={{
                                 background: `color-mix(in srgb,${STATUS_META[p.status].color} 12%,transparent)`,
                                 color: STATUS_META[p.status].color,

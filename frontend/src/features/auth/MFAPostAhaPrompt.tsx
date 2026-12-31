@@ -119,13 +119,13 @@ export function MFAPostAhaPrompt() {
           >
             <ShieldCheck size={18} aria-hidden="true" />
           </div>
-          <div id="mfa-aha-title" className="disp text-[17px] font-bold text-ink flex-1">
+          <div id="mfa-aha-title" className="disp text-[17px] font-medium text-ink flex-1">
             {tr('Protégez ce que vous venez de construire', 'Protect what you just built')}
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft hover:text-ink transition-colors"
             style={{ background: 'var(--bg-hover)' }}
             aria-label={tr('Fermer', 'Close')}
           >
@@ -147,7 +147,7 @@ export function MFAPostAhaPrompt() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-ink-soft hover:text-ink transition-colors"
+            className="h-9 px-3.5 rounded-full text-[13px] font-medium text-ink-soft hover:text-ink transition-colors"
             style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           >
             {tr('Plus tard', 'Later')}
@@ -155,7 +155,7 @@ export function MFAPostAhaPrompt() {
           <button
             type="button"
             onClick={() => setEnrolling(true)}
-            className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-fg-primary transition-all"
+            className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-primary transition-all"
             style={{
               border: 'none',
               background: 'var(--accent-solid)',

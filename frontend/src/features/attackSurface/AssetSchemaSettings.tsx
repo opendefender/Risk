@@ -106,7 +106,7 @@ export default function AssetSchemaSettings() {
         </p>
         <button
           onClick={() => refetch()}
-          className="mt-3 rounded-lg border px-3 py-1.5 text-sm"
+          className="mt-3 rounded-full border px-3 py-1.5 text-sm"
           style={{ borderColor: 'var(--border)', color: 'var(--fg-primary)' }}
         >
           Réessayer
@@ -118,7 +118,7 @@ export default function AssetSchemaSettings() {
   return (
     <div className="p-6 space-y-5">
       <header>
-        <h1 className="text-xl font-semibold" style={{ color: 'var(--fg-primary)' }}>
+        <h1 className="text-xl font-medium" style={{ color: 'var(--fg-primary)' }}>
           Attributs par catégorie d'actif
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
@@ -177,7 +177,7 @@ export default function AssetSchemaSettings() {
                 <button
                   onClick={reset}
                   disabled={resetSchema.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm"
                   style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                 >
                   <RotateCcw size={14} /> Valeurs par défaut
@@ -185,7 +185,7 @@ export default function AssetSchemaSettings() {
                 <button
                   onClick={save}
                   disabled={!dirty || updateSchema.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium disabled:opacity-50"
                   style={{ background: 'var(--accent)', color: 'var(--fg-inverse)' }}
                 >
                   <Save size={14} />
@@ -346,7 +346,7 @@ export default function AssetSchemaSettings() {
                 { key: '', label: '', type: 'string', group: 'Général' } as AttributeDef,
               ])
             }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-sm"
+            className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-3 py-2 text-sm"
             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
           >
             <Plus size={14} /> Ajouter un attribut
@@ -373,7 +373,7 @@ function IconBtn({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded p-1.5 transition disabled:opacity-30"
+      className="rounded-full p-1.5 transition disabled:opacity-30"
       style={{ color: danger ? 'var(--critical)' : 'var(--fg-muted)' }}
     >
       {children}

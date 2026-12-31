@@ -29,6 +29,7 @@
     "name": "Nom",
     "description": "Description",
     "noResults": "Aucun résultat trouvé",
+    "roleRefused": "Votre rôle ne permet pas cette action.",
     "emptyState": "Rien à afficher ici",
     "planName": "Plan {plan}",
     "rowDetails": "Détails",
@@ -1174,10 +1175,22 @@
         "other": "{count} contrôles mis en œuvre sur {applicable} applicables"
       },
       "level": {
-        "critical": { "one": "{count} critique", "other": "{count} critiques" },
-        "high": { "one": "{count} élevé", "other": "{count} élevés" },
-        "medium": { "one": "{count} modéré", "other": "{count} modérés" },
-        "low": { "one": "{count} faible", "other": "{count} faibles" }
+        "critical": {
+          "one": "{count} critique",
+          "other": "{count} critiques"
+        },
+        "high": {
+          "one": "{count} élevé",
+          "other": "{count} élevés"
+        },
+        "medium": {
+          "one": "{count} modéré",
+          "other": "{count} modérés"
+        },
+        "low": {
+          "one": "{count} faible",
+          "other": "{count} faibles"
+        }
       },
       "topRisks": "Vos expositions les plus fortes",
       "inherent": "Inhérent",
@@ -1361,7 +1374,7 @@
     },
     "exposure": {
       "label": "Exposition annualisée (ALE)",
-      "link": "CRQ",
+      "link": "Quantification",
       "unit": "M {currency}",
       "residual": "Résiduelle après plan",
       "p95": "Pire cas (P95)",
@@ -1429,7 +1442,8 @@
       "title": "Exposition de l'organisation sur {count} mois",
       "range": "de {from} à {to}",
       "building": "L'historique se construit jour après jour. Premier relevé : {date}.",
-      "aria": "Évolution mensuelle de l'exposition de l'organisation, de {from} en {fromMonth} à {to} en {toMonth}"
+      "aria": "Évolution mensuelle de l'exposition de l'organisation, de {from} en {fromMonth} à {to} en {toMonth}",
+      "ariaSingle": "Exposition de l’organisation en {month} : {value} sur 100"
     },
     "matrix": {
       "title": "Matrice des risques",
@@ -1446,7 +1460,7 @@
       "empty": "La matrice se remplit avec votre premier risque."
     },
     "priorities": {
-      "rssi": "À traiter en priorité",
+      "rssi": "Prochaines actions",
       "rm": "Risques et plans à faire avancer",
       "audit": "Contrôles et preuves à traiter",
       "exec": "Décisions et risques à suivre",
@@ -1467,7 +1481,59 @@
       "system": "OpenDefender Risk"
     },
     "retry": "Réessayer",
-    "loadError": "Impossible de charger ce bloc."
+    "loadError": "Impossible de charger ce bloc.",
+    "queue": {
+      "title": "À traiter",
+      "count": {
+        "one": "{count} élément",
+        "other": "{count} éléments"
+      },
+      "tag": {
+        "incident": "Incident",
+        "security": "Sécurité",
+        "onboarding": "Prise en main"
+      },
+      "source": {
+        "incidents": "les incidents",
+        "mfa": "l’état du MFA de votre compte",
+        "onboarding": "la prise en main"
+      },
+      "loadError": "Impossible de charger : {sources}.",
+      "mfa": {
+        "recommendedTitle": "Sécurisez votre compte",
+        "recommendedDetail": "L’authentification à deux facteurs protège votre compte même si votre mot de passe fuite.",
+        "graceTitle": "Le MFA sera requis pour votre compte",
+        "graceTitleDays": {
+          "one": "MFA requis pour votre compte dans {count} jour",
+          "other": "MFA requis pour votre compte dans {count} jours"
+        },
+        "graceDetail": "Votre rôle donne accès à des données et à des réglages sensibles.",
+        "expiringTitle": "Activez le MFA maintenant",
+        "expiringTitleDays": {
+          "one": "Activez le MFA : plus que {count} jour",
+          "other": "Activez le MFA : plus que {count} jours"
+        },
+        "expiringDetail": "Passé ce délai, l’accès sera bloqué jusqu’à l’activation du MFA.",
+        "expiringDetailImminent": "L’accès à OpenDefender Risk sera bloqué très prochainement tant que le MFA ne sera pas activé.",
+        "requiredTitle": "MFA requis",
+        "requiredDetail": "Le délai est écoulé. Activez une application d’authentification pour retrouver l’accès.",
+        "cta": "Activer le MFA",
+        "dismiss": "Masquer ce rappel"
+      },
+      "onboarding": {
+        "start": "Commencer",
+        "allSteps": {
+          "one": "L’étape",
+          "other": "Les {count} étapes"
+        },
+        "hide": "Masquer la liste de démarrage",
+        "progress": "Progression de la prise en main",
+        "now": "À faire maintenant",
+        "tour": "Revoir la visite guidée"
+      }
+    },
+    "newRisk": "Nouveau risque",
+    "noAccess": "Votre rôle n’y a pas accès"
   },
   "executive": {
     "title": "Tableau exécutif",
@@ -2740,7 +2806,29 @@
     }
   },
   "dangerZone": {
-    "deleteNotice": "Action irréversible après le délai de grâce. Un export est effectué automatiquement, tous les administrateurs sont notifiés, et vous disposez de {days} jours pour annuler."
+    "deleteNotice": "Action irréversible après le délai de grâce. Un export est effectué automatiquement, tous les administrateurs sont notifiés, et vous disposez de {days} jours pour annuler.",
+    "exportTitle": "Exporter vos données",
+    "exportAbout": "Une archive JSON complète de votre organisation : risques, actifs, conformité, incidents.",
+    "export": "Exporter mon organisation",
+    "title": "Supprimer l’organisation",
+    "confirmName": "Tapez « {name} » pour confirmer",
+    "mfa": "Code MFA",
+    "mfaHint": "Si le MFA est activé sur votre compte.",
+    "reason": "Motif (facultatif)",
+    "submit": "Programmer la suppression",
+    "scheduled": "Suppression programmée. Vous avez 30 jours pour l’annuler.",
+    "mfaBad": "Code MFA invalide ou manquant.",
+    "nameBad": "Le nom saisi ne correspond pas à l’organisation.",
+    "failed": "Suppression impossible.",
+    "cancelled": "Suppression annulée.",
+    "cancelFailed": "Annulation impossible.",
+    "pendingTitle": "Suppression programmée",
+    "pendingBody": "{name} sera définitivement supprimée le {date}. Un export complet a été généré avant la programmation.",
+    "daysLeft": {
+      "one": "Il reste {count} jour pour annuler.",
+      "other": "Il reste {count} jours pour annuler."
+    },
+    "cancel": "Annuler la suppression"
   },
   "evidence": {
     "provenance": {
@@ -2844,7 +2932,10 @@
       "placeholderFr": "Période (ex. Juillet 2026)",
       "placeholderEn": "Période, en anglais (ex. July 2026)"
     },
-    "status": { "draft": "Brouillon", "approved": "Approuvé" },
+    "status": {
+      "draft": "Brouillon",
+      "approved": "Approuvé"
+    },
     "approve": {
       "action": "Approuver",
       "confirmTitle": "Approuver ce rapport ?",
@@ -2858,6 +2949,247 @@
       "frozen": "Ce rapport est approuvé et ne peut plus être modifié.",
       "by": "Approuvé par {name} le {date}.",
       "on": "Approuvé le {date}."
+    }
+  },
+  "settings": {
+    "menu": "Menu des paramètres",
+    "group": {
+      "account": "Mon compte",
+      "organization": "Organisation",
+      "connections": "Connexions et données",
+      "danger": "Suppression"
+    },
+    "tab": {
+      "profile": {
+        "label": "Mon profil",
+        "about": "Votre identité, votre langue et votre affichage."
+      },
+      "security": {
+        "label": "Connexion et sécurité",
+        "about": "La protection de votre compte : MFA, mot de passe et appareils connectés."
+      },
+      "notif": {
+        "label": "Notifications",
+        "about": "Ce que vous recevez, dans l’application et par e-mail."
+      },
+      "general": {
+        "label": "Général",
+        "about": "L’identité et les réglages régionaux de l’organisation."
+      },
+      "members": {
+        "label": "Membres et accès",
+        "about": "Qui entre dans l’organisation, avec quel rôle, et qui a changé quoi."
+      },
+      "policies": {
+        "label": "Règles",
+        "about": "Ce que l’organisation impose à tous ses membres."
+      },
+      "billing": {
+        "label": "Facturation",
+        "about": "L’offre de l’organisation et ses limites."
+      },
+      "integrations": {
+        "label": "Intégrations",
+        "about": "Les outils reliés à l’organisation. Chacun se configure sur l’écran qui l’utilise."
+      },
+      "tokens": {
+        "label": "Jetons API",
+        "about": "Les clés qui donnent accès à l’API en votre nom."
+      },
+      "fields": {
+        "label": "Champs personnalisés",
+        "about": "Les champs que votre organisation ajoute aux fiches."
+      },
+      "danger": {
+        "label": "Zone de danger",
+        "about": "Récupérer vos données ou supprimer l’organisation."
+      }
+    },
+    "back": "Retour à l’application"
+  },
+  "views": {
+    "dashboard": {
+      "label": "Vues du tableau de bord",
+      "overview": "Quotidien",
+      "executive": "Comité"
+    },
+    "assets": {
+      "label": "Vues des actifs",
+      "list": "Liste",
+      "topology": "Topologie"
+    },
+    "assistant": {
+      "label": "Assistant",
+      "questions": "Questions",
+      "emerging": "Risques émergents"
+    }
+  },
+  "accent": {
+    "title": "Couleur d’accent",
+    "about": "Boutons, liens et repères. Le changement est immédiat et ne concerne que cet appareil.",
+    "azure": "OpenDefender",
+    "sky": "Océan",
+    "teal": "Lagon",
+    "iris": "Violet",
+    "plum": "Prune",
+    "graphite": "Graphite"
+  },
+  "accessDenied": {
+    "title": "Vous n’avez pas accès à cette page",
+    "role": "Votre rôle actuel ne permet pas de l’ouvrir.",
+    "adminOnly": "Elle est réservée aux administrateurs de l’organisation.",
+    "roles": "Rôles qui y donnent accès : {roles}.",
+    "ask": "Si vous en avez besoin, demandez à un administrateur de changer votre rôle.",
+    "back": "Retour"
+  },
+  "delegation": {
+    "who": "Confier à",
+    "scope": "Droits confiés",
+    "all": "Tous mes droits",
+    "some": "Certains droits seulement",
+    "pick": "Choisissez les droits à confier",
+    "other": "Autre droit",
+    "more": "{count} droits",
+    "required": "Choisissez une personne, au moins un droit et une date de fin."
+  },
+  "telemetry": {
+    "title": "Télémétrie anonyme",
+    "about": "Aidez-nous à améliorer OpenDefender Risk en partageant des statistiques d’usage, jamais vos risques, vos actifs ni votre identité.",
+    "forced": "Désactivée sur cette instance par la variable d’environnement OPENRISK_TELEMETRY.",
+    "schema": "Voir ce qui est envoyé"
+  },
+  "frameworkPicker": {
+    "title": "Importer des référentiels",
+    "subtitle": "Cochez ceux qui s’appliquent à vous. Leurs contrôles sont prêts à suivre dès l’import.",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "search": "Rechercher une norme, une loi, un pays…",
+    "region": "Région",
+    "regions": {
+      "all": "Tous",
+      "africa": "Afrique",
+      "europe": "Europe",
+      "northAmerica": "Amérique du Nord",
+      "international": "International"
+    },
+    "selected": {
+      "one": "{count} référentiel choisi · {controls} contrôles",
+      "other": "{count} référentiels choisis · {controls} contrôles"
+    },
+    "submit": {
+      "one": "Importer",
+      "other": "Importer les {count}"
+    },
+    "progress": "Import {done} sur {total}…",
+    "controls": {
+      "one": "{count} contrôle",
+      "other": "{count} contrôles"
+    },
+    "owned": "Déjà importé",
+    "done": {
+      "one": "{count} référentiel importé, {controls} contrôles ajoutés.",
+      "other": "{count} référentiels importés, {controls} contrôles ajoutés."
+    },
+    "renumbered": "« {name} » mis à jour : {count} contrôle(s) renuméroté(s), {added} ajouté(s). Statuts et preuves conservés. À vérifier : {codes}.",
+    "failed": "Échec de l’import.",
+    "error": "Impossible de charger les référentiels.",
+    "retry": "Réessayer",
+    "none": "Aucun référentiel disponible.",
+    "noMatch": "Aucun référentiel ne correspond."
+  },
+  "table": {
+    "fit": "Ajuster à l’écran",
+    "folded": {
+      "one": "Afficher {count} colonne de plus",
+      "other": "Afficher {count} colonnes de plus"
+    }
+  },
+  "incidents": {
+    "declare": {
+      "assets": "Actifs concernés",
+      "risks": "Risques réalisés",
+      "risksHint": "Les actions correctives du post-mortem viendront s’y rattacher.",
+      "searchAssets": "Rechercher un actif",
+      "searchRisks": "Rechercher un risque",
+      "loadingAssets": "Chargement de l’inventaire…",
+      "loadingRisks": "Chargement du registre…",
+      "errorAssets": "L’inventaire n’a pas pu être chargé. Vous pouvez déclarer l’incident sans actif et le relier plus tard.",
+      "errorRisks": "Le registre n’a pas pu être chargé. Vous pouvez déclarer l’incident sans risque et le relier plus tard.",
+      "retry": "Réessayer",
+      "emptyAssets": "Aucun actif dans l’inventaire.",
+      "emptyRisks": "Aucun risque au registre.",
+      "noMatch": "Aucun résultat pour cette recherche.",
+      "moreRisks": "{shown} risques affichés sur {total}. Affinez la recherche pour trouver les autres.",
+      "selected": "{count} sélectionné(s)",
+      "descriptionRequired": "Décrivez ce que l’on sait, même en une phrase.",
+      "titleRequired": "Donnez un titre d’au moins 3 caractères."
+    },
+    "reporterDeleted": "Utilisateur supprimé",
+    "timeline": {
+      "created": "Incident déclaré",
+      "openedAutomatically": "Incident ouvert automatiquement",
+      "byRule": " par la règle « {rule} »",
+      "linked": {
+        "risk": "Risque relié : {name}",
+        "asset": "Actif relié : {name}",
+        "control": "Contrôle relié : {name}"
+      },
+      "unlinked": {
+        "risk": "Risque retiré : {name}",
+        "asset": "Actif retiré : {name}",
+        "control": "Contrôle retiré : {name}"
+      }
+    },
+    "type": {
+      "breach": "Violation de données",
+      "attack": "Attaque",
+      "vulnerability": "Vulnérabilité",
+      "data_loss": "Perte de données",
+      "phishing": "Hameçonnage",
+      "malware": "Logiciel malveillant",
+      "unspecified": "Autre"
+    },
+    "role": {
+      "admin": "Administrateur",
+      "rssi": "RSSI",
+      "dsi": "DSI",
+      "security_analyst": "Analyste sécurité"
+    },
+    "channel": {
+      "in_app": "Dans l’application",
+      "email": "E-mail",
+      "slack": "Slack",
+      "teams": "Teams",
+      "sms": "SMS"
+    },
+    "links": {
+      "title": "Liens",
+      "edit": "Modifier les liens",
+      "save": "Enregistrer les liens",
+      "cancel": "Annuler",
+      "saved": "Liens enregistrés.",
+      "saveFailed": "Les liens n’ont pas pu être enregistrés.",
+      "risks": "Risques",
+      "assets": "Actifs",
+      "controls": "Contrôles",
+      "none": "Aucun",
+      "deleted": "Élément supprimé",
+      "loading": "Chargement des liens…",
+      "error": "Les liens n’ont pas pu être chargés.",
+      "searchControls": "Rechercher un contrôle",
+      "loadingControls": "Chargement des contrôles…",
+      "errorControls": "Les contrôles n’ont pas pu être chargés.",
+      "emptyControls": "Aucun contrôle interne.",
+      "controlsCeiling": "Seuls les {count} premiers contrôles sont proposés.",
+      "suggested": "Risques déjà liés aux actifs choisis",
+      "suggestedTag": "Suggéré"
+    },
+    "linked": {
+      "title": "Incidents",
+      "loading": "Chargement des incidents…",
+      "error": "Les incidents n’ont pas pu être chargés.",
+      "empty": "Aucun incident relié.",
+      "open": "Ouvrir l’incident {ref}"
     }
   },
   "setup": {
@@ -2950,94 +3282,6 @@
       "missingBody": "Cette page a besoin du lien de l’e-mail de confirmation. Rouvrez-le depuis votre boîte de réception.",
       "errorTitle": "Confirmation impossible",
       "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien."
-    }
-  },
-  "incidents": {
-    "declare": {
-      "assets": "Actifs concernés",
-      "risks": "Risques réalisés",
-      "risksHint": "Les actions correctives du post-mortem viendront s’y rattacher.",
-      "searchAssets": "Rechercher un actif",
-      "searchRisks": "Rechercher un risque",
-      "loadingAssets": "Chargement de l’inventaire…",
-      "loadingRisks": "Chargement du registre…",
-      "errorAssets": "L’inventaire n’a pas pu être chargé. Vous pouvez déclarer l’incident sans actif et le relier plus tard.",
-      "errorRisks": "Le registre n’a pas pu être chargé. Vous pouvez déclarer l’incident sans risque et le relier plus tard.",
-      "retry": "Réessayer",
-      "emptyAssets": "Aucun actif dans l’inventaire.",
-      "emptyRisks": "Aucun risque au registre.",
-      "noMatch": "Aucun résultat pour cette recherche.",
-      "moreRisks": "{shown} risques affichés sur {total}. Affinez la recherche pour trouver les autres.",
-      "selected": "{count} sélectionné(s)",
-      "descriptionRequired": "Décrivez ce que l’on sait, même en une phrase.",
-      "titleRequired": "Donnez un titre d’au moins 3 caractères."
-    },
-    "reporterDeleted": "Utilisateur supprimé",
-    "timeline": {
-      "created": "Incident déclaré",
-      "openedAutomatically": "Incident ouvert automatiquement",
-      "byRule": " par la règle « {rule} »",
-      "linked": {
-        "risk": "Risque relié : {name}",
-        "asset": "Actif relié : {name}",
-        "control": "Contrôle relié : {name}"
-      },
-      "unlinked": {
-        "risk": "Risque retiré : {name}",
-        "asset": "Actif retiré : {name}",
-        "control": "Contrôle retiré : {name}"
-      }
-    },
-    "type": {
-      "breach": "Violation de données",
-      "attack": "Attaque",
-      "vulnerability": "Vulnérabilité",
-      "data_loss": "Perte de données",
-      "phishing": "Hameçonnage",
-      "malware": "Logiciel malveillant",
-      "unspecified": "Autre"
-    },
-    "role": {
-      "admin": "Administrateur",
-      "rssi": "RSSI",
-      "dsi": "DSI",
-      "security_analyst": "Analyste sécurité"
-    },
-    "channel": {
-      "in_app": "Dans l’application",
-      "email": "E-mail",
-      "slack": "Slack",
-      "teams": "Teams",
-      "sms": "SMS"
-    },
-    "links": {
-      "title": "Liens",
-      "edit": "Modifier les liens",
-      "save": "Enregistrer les liens",
-      "cancel": "Annuler",
-      "saved": "Liens enregistrés.",
-      "saveFailed": "Les liens n’ont pas pu être enregistrés.",
-      "risks": "Risques",
-      "assets": "Actifs",
-      "controls": "Contrôles",
-      "none": "Aucun",
-      "deleted": "Élément supprimé",
-      "loading": "Chargement des liens…",
-      "error": "Les liens n’ont pas pu être chargés.",
-      "searchControls": "Rechercher un contrôle",
-      "loadingControls": "Chargement des contrôles…",
-      "errorControls": "Les contrôles n’ont pas pu être chargés.",
-      "emptyControls": "Aucun contrôle interne.",
-      "controlsCeiling": "Seuls les {count} premiers contrôles sont proposés.",
-      "suggested": "Risques déjà liés aux actifs choisis",
-      "suggestedTag": "Suggéré"
-    },
-    "linked": {
-      "title": "Incidents",
-      "loading": "Chargement des incidents…",
-      "error": "Les incidents n’ont pas pu être chargés.",
-      "empty": "Aucun incident relié.",
-      "open": "Ouvrir l’incident {ref}"
     }
   }
 }

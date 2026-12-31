@@ -33,7 +33,7 @@ export function ProgressState({
       aria-live="polite"
     >
       <div className="w-full max-w-[360px]">
-        <div className="text-[15px] font-semibold text-ink mb-1">{title}</div>
+        <div className="text-[15px] font-medium text-ink mb-1">{title}</div>
         {stat != null && <div className="text-[13px] text-ink-soft mb-4">{stat}</div>}
 
         <div
@@ -84,7 +84,7 @@ export function ProgressState({
                   >
                     {done ? '✓' : i + 1}
                   </span>
-                  <span style={{ fontWeight: active ? 600 : 400 }}>{s}</span>
+                  <span style={{ fontWeight: active ? 500 : 400 }}>{s}</span>
                 </div>
               );
             })}

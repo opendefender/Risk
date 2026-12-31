@@ -20,6 +20,7 @@ import {
   revokeSession,
   type SessionRecord,
 } from './authService';
+import { Button } from '../../shared/ds';
 
 const copyFor = (lang: LocaleCode) =>
   lang === 'en'
@@ -48,6 +49,7 @@ const copyFor = (lang: LocaleCode) =>
         device: 'Device',
         ipAddress: 'IP address',
         unknown: 'unknown',
+        showAll: (n: number) => `Show all ${n} devices`,
       }
     : {
         title: 'Sessions actives',
@@ -75,6 +77,7 @@ const copyFor = (lang: LocaleCode) =>
         device: 'Appareil',
         ipAddress: 'Adresse IP',
         unknown: 'inconnue',
+        showAll: (n: number) => `Afficher les ${n} appareils`,
       };
 
 function formatWhen(iso: string | undefined, lang: LocaleCode, fallback: string): string {
@@ -87,6 +90,13 @@ function formatWhen(iso: string | undefined, lang: LocaleCode, fallback: string)
   });
 }
 
+/** How many devices show before the reader asks for the rest. */
+const FIRST = 5;
+
+/** The server names a device in English ("Chrome on Linux"). */
+const deviceName = (device: string, lang: LocaleCode) =>
+  lang === 'en' ? device : device.replace(' on ', ' sur ');
+
 export function SessionsPanel() {
   const lang = useUIStore((s) => s.lang);
   const t = copyFor(lang);
@@ -97,6 +107,7 @@ export function SessionsPanel() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<SessionRecord | null>(null);
   const [confirmingAll, setConfirmingAll] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -143,11 +154,15 @@ export function SessionsPanel() {
   };
 
   const others = sessions.filter((s) => !s.current);
+  // This device first, then the most recent. Beyond a few, on request: a list of
+  // thirty devices pushed the button that signs them all out off the screen.
+  const ordered = [...sessions.filter((s) => s.current), ...others];
+  const shown = expanded ? ordered : ordered.slice(0, FIRST);
 
   return (
     <div data-testid="sessions-panel">
       <div className="mb-4">
-        <h2 className="text-[15px] font-semibold text-ink">{t.title}</h2>
+        <h2 className="text-[15px] font-medium text-ink">{t.title}</h2>
         <p className="text-[12.5px] text-ink-soft mt-0.5">{t.subtitle}</p>
       </div>
 
@@ -179,24 +194,22 @@ export function SessionsPanel() {
 
       {!loading && !error && (
         <>
-          <ul className="space-y-2 list-none p-0 m-0">
-            {sessions.map((s) => (
+          <ul className="list-none p-0 m-0">
+            {shown.map((s) => (
               <li
                 key={s.id}
                 data-testid="session-row"
-                className="flex items-center gap-3 px-3.5 py-3 rounded-[11px]"
-                style={{
-                  border: '1px solid var(--border-strong)',
-                  background: 'var(--bg-elevated)',
-                }}
+                className="flex items-center gap-3 py-3 border-b border-border-subtle last:border-b-0"
               >
                 <Monitor size={18} className="text-ink-muted shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13.5px] font-medium text-ink truncate">{s.device}</span>
+                    <span className="text-[13.5px] font-medium text-ink truncate">
+                      {deviceName(s.device, lang)}
+                    </span>
                     {s.current && (
                       <span
-                        className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded"
+                        className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                       >
                         {t.thisDevice}
@@ -218,8 +231,8 @@ export function SessionsPanel() {
                     data-testid="revoke-session"
                     onClick={() => setConfirming(s)}
                     disabled={busyId === s.id}
-                    className="shrink-0 h-8 px-3 rounded-[9px] text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
-                    style={{ border: '1px solid var(--border-strong)', color: 'var(--critical)' }}
+                    className="shrink-0 h-8 px-3 rounded-full text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
+                    style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-primary)' }}
                   >
                     {busyId === s.id ? (
                       <Loader2 size={14} className="animate-spin" />
@@ -233,6 +246,12 @@ export function SessionsPanel() {
             ))}
           </ul>
 
+          {ordered.length > shown.length && (
+            <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}>
+              {t.showAll(ordered.length)}
+            </Button>
+          )}
+
           {others.length === 0 && (
             <div className="text-[12.5px] text-ink-muted mt-3">{t.empty}</div>
           )}
@@ -243,7 +262,7 @@ export function SessionsPanel() {
               data-testid="revoke-other-sessions"
               onClick={() => setConfirmingAll(true)}
               disabled={busyId === 'others'}
-              className="mt-4 h-9 px-3.5 rounded-[10px] text-[12.5px] font-semibold flex items-center gap-2 transition-colors"
+              className="mt-4 h-9 px-3.5 rounded-full text-[12.5px] font-medium flex items-center gap-2 transition-colors"
               style={{ border: '1px solid var(--border-strong)', color: 'var(--critical)' }}
             >
               {busyId === 'others' ? (
@@ -261,10 +280,10 @@ export function SessionsPanel() {
         <DangerConfirm
           open
           title={t.confirmTitle}
-          subject={confirming.device}
+          subject={deviceName(confirming.device, lang)}
           intro={t.confirmBody}
           impact={[
-            { label: t.device, value: confirming.device },
+            { label: t.device, value: deviceName(confirming.device, lang) },
             { label: t.ipAddress, value: confirming.ip_address || t.unknown },
             {
               label: t.lastUsed,

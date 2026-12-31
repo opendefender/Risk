@@ -59,16 +59,19 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
           className="w-[74px] h-[74px] rounded-full flex flex-col items-center justify-center shrink-0"
           style={{ background: 'var(--bg-hover)', border: `3px solid ${accent}` }}
         >
-          <span className="mono text-[22px] font-bold leading-none" style={{ color: accent }}>
+          <span
+            className="tabular-nums text-[22px] font-medium leading-none"
+            style={{ color: accent }}
+          >
             {data.score.toFixed(0)}
           </span>
           <span className="text-[9px] text-ink-muted mt-0.5">/ 100</span>
         </div>
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+          <div className="text-xs font-medium text-ink-muted mb-1">
             {tr('Priorité (SmartScore)', 'Priority (SmartScore)')}
           </div>
-          <div className="text-[13px] font-semibold capitalize" style={{ color: accent }}>
+          <div className="text-[13px] font-medium capitalize" style={{ color: accent }}>
             {data.criticality}
           </div>
           <div className="text-[11.5px] text-ink-soft mt-0.5 leading-snug">{data.explanation}</div>
@@ -100,7 +103,7 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
 
       {/* Ranked factor breakdown */}
       <div className="mt-4 space-y-2.5">
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+        <div className="text-xs font-medium text-ink-muted">
           {tr('Détail par facteur', 'Per-factor breakdown')}
         </div>
         {ranked.map((f) => (

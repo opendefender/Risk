@@ -323,7 +323,7 @@ layer(base);
     padding: 10px 16px;
     border-radius: 10px;
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--fg-on-solid);
     background: var(--accent-solid);
   }
@@ -353,12 +353,25 @@ layer(base);
     border: 1px solid var(--glass-border);
   }
 
-  /* Solid content card (opaque). */
+  /* Solid content card (opaque): a white sheet with no outline (#1333). */
   .or-card {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    box-shadow: var(--shadow-sm);
+    background: var(--surface-2);
+    border-radius: var(--radius-xl);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 2px 12px rgba(0, 0, 0, 0.04);
+  }
+  /* A shadow says nothing on a dark ground; the lighter surface does the work. */
+  :root[data-theme='dark'] .or-card {
+    box-shadow: none;
+  }
+  /* A card inside a card or a dialog has no page ground to stand on: a quiet
+     fill separates it. */
+  .or-card .or-card,
+  [role='dialog'] .or-card {
+    background: var(--surface-0);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
   }
 
   /* Shimmer skeleton (no full-page spinners). */
@@ -493,14 +506,17 @@ layer(base);
     top: 0;
     z-index: 1;
     text-align: left;
-    font-size: var(--text-2xs);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 500;
     color: var(--fg-muted);
-    background: var(--bg-secondary);
+    background: var(--surface-2);
+    height: var(--den-row);
     padding: var(--den-cell-y) 12px;
-    border-bottom: 1px solid var(--border);
+    /* A shadow, not a border: in a collapsed table the border stays behind when
+       the header sticks, and the rows slid under it with nothing between them. */
+    box-shadow: inset 0 -1px 0 var(--border);
+    /* Transparent: it only keeps the first row as tall as the others. */
+    border-bottom: 1px solid transparent;
     white-space: nowrap;
     user-select: none;
   }
@@ -512,10 +528,12 @@ layer(base);
   }
   .or-table tbody td {
     padding: var(--den-cell-y) 12px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-subtle);
     height: var(--den-row);
   }
   .or-table tbody tr {
+    /* Keyboard focus must not stop under the sticky header or the pager. */
+    scroll-margin-block: 56px;
     transition: background var(--dur-fast) var(--ease-out);
   }
   .or-table tbody tr:hover {
@@ -535,9 +553,12 @@ layer(base);
     height: auto;
     padding: 16px 20px 18px 48px;
   }
+  /* One line per row: a chip, an icon and plain text used to sit 2-3px apart. */
+  .or-table tbody td > * {
+    vertical-align: middle;
+  }
   .or-table .num {
     text-align: right;
-    font-family: 'JetBrains Mono', monospace;
     font-variant-numeric: tabular-nums;
   }
   .or-table .frozen {
@@ -574,7 +595,7 @@ layer(base);
   }
   .or-empty h3 {
     font-size: var(--text-md);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--fg-primary);
     margin: 0;
   }
@@ -634,6 +655,60 @@ layer(base);
   border-radius: 2px;
   animation: or-confetti-fall 900ms var(--ease-in) forwards;
 }
+/* The dashboard (#1333): figures in the interface family with tabular digits, so
+   a number reads as a number and not as code. */
+@layer components {
+  .or-dash .mono {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .or-dash-open {
+    display: grid;
+    animation: or-dash-open 320ms var(--ease-out);
+  }
+  .or-dash-open > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* Bars draw to their value once, from the left: the length is the information. */
+  .or-dash-bar {
+    transform-origin: left;
+    animation: or-dash-bar 700ms var(--ease-out) both;
+  }
+}
+@keyframes or-dash-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+@keyframes or-dash-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Theme change (#1333): the new theme opens as a circle from the pressed control,
+   the same motion as opendefender.app. shared/themeTransition.ts sets the class
+   and the circle's centre and radius, and skips all of it under reduced motion. */
+html.vt-theme::view-transition-old(root) {
+  animation: none;
+}
+html.vt-theme::view-transition-new(root) {
+  animation: vt-theme-reveal 680ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes vt-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 100%) var(--vt-y, 0));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 100%) var(--vt-y, 0));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .or-confetti-layer {
     display: none;
@@ -703,4 +778,69 @@ layer(base);
     transform: translateX(0);
     transition: transform var(--motion-panel);
   }
+}
+
+/* Toasts. Sonner injects its own unlayered stylesheet at runtime, so these
+   rules are unlayered too: anything inside an @layer would lose to it. The
+   repeated `.or-toast` lifts them above sonner's dark-theme selectors, whatever
+   order the two sheets load in. `transform` is left alone: sonner uses it for
+   the stack. themedToasterStyles.test.ts fails if this block goes missing, which
+   has already happened once. */
+[data-sonner-toast][data-styled='true'].or-toast.or-toast {
+  padding: 14px 48px 14px 16px;
+  gap: 10px;
+  background: var(--bg-elevated);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-3);
+  font-family: var(--font-sans);
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out);
+}
+[data-sonner-toast][data-removed='true'].or-toast.or-toast {
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-in);
+}
+.or-toast.or-toast [data-title].or-toast-title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+[data-sonner-toast].or-toast.or-toast [data-description].or-toast-description {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--fg-secondary);
+}
+/* The icon sits on the title's line, not halfway down a long description. */
+[data-sonner-toast][data-styled='true'].or-toast.or-toast [data-icon].or-toast-icon {
+  align-self: flex-start;
+  margin: 2px 0 0;
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast [data-button] {
+  height: 28px;
+  margin: -4px 0 -4px auto;
+  padding-inline: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--fg-primary);
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast [data-close-button] {
+  inset: 10px 10px auto auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  transform: none;
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast
+  :is([data-button], [data-close-button]):hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+[data-sonner-toast][data-styled='true'].or-toast.or-toast
+  :is([data-button], [data-close-button]):focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
 }

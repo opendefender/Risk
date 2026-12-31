@@ -76,11 +76,11 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
   return (
     <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
       <div className="flex flex-wrap items-center gap-2 mb-1.5">
-        <h2 className="text-[15px] font-semibold text-ink m-0">
+        <h2 className="text-[15px] font-medium text-ink m-0">
           {tr("E-mails d'avis", 'Notice e-mails')}
         </h2>
         <span
-          className="text-[11px] font-semibold px-2 py-0.5 rounded-full text-ink-soft"
+          className="text-[11px] font-medium px-2 py-0.5 rounded-full text-ink-soft"
           style={{ background: 'var(--bg-hover)' }}
         >
           {policy.configured
@@ -100,24 +100,25 @@ export function NoticeEmailPolicyPanel({ tr }: { tr: Tr }) {
         disabled={!canEdit}
         aria-describedby="notice-email-summary"
       >
-        <legend className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-2">
+        <legend className="text-[11px] font-medium text-ink-muted mb-2">
           {tr('Regrouper les changements sur', 'Group changes over')}
         </legend>
-        <div
-          className="inline-flex flex-wrap rounded-[10px] p-1 gap-1"
-          style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-        >
+        <div className="inline-flex flex-wrap rounded-[10px] p-1 gap-1 bg-surface-3">
           {policy.options.map((minutes) => {
             const selected = minutes === policy.window_minutes;
             return (
               <label
                 key={minutes}
-                className={`relative h-9 min-w-[64px] px-3 rounded-[8px] text-[13px] font-semibold inline-flex items-center justify-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--focus-ring-color)] ${
+                className={`relative h-9 min-w-[64px] px-3 rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--focus-ring-color)] ${
                   canEdit ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'
                 }`}
                 style={
                   selected
-                    ? { background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }
+                    ? {
+                        background: 'var(--surface-2)',
+                        color: 'var(--fg-primary)',
+                        boxShadow: 'var(--shadow-sm)',
+                      }
                     : { color: 'var(--fg-secondary)' }
                 }
               >

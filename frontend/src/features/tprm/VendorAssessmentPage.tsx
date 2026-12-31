@@ -110,12 +110,12 @@ export function VendorAssessmentPage() {
             <Card className="p-5">
               <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div>
-                  <p className="text-[12.5px] font-semibold text-ink-soft">
+                  <p className="text-[12.5px] font-medium text-ink-soft">
                     {t('vendors.review.score')}
                   </p>
                   {a.score !== null && a.score !== undefined ? (
                     <p className="flex items-baseline gap-2">
-                      <span className="text-[32px] font-bold tabular-nums text-ink">
+                      <span className="text-[32px] font-medium tabular-nums text-ink">
                         {num(a.score)}
                       </span>
                       <span className="text-[13px] text-ink-muted">
@@ -157,7 +157,7 @@ export function VendorAssessmentPage() {
               </dl>
             </Card>
 
-            <h2 className="text-[15px] font-bold text-ink mt-6 mb-1">
+            <h2 className="text-[15px] font-medium text-ink mt-6 mb-1">
               {t('vendors.review.answers')} ({items.length})
             </h2>
             {a.score_breakdown && a.score_breakdown.length > 0 && (
@@ -176,7 +176,7 @@ export function VendorAssessmentPage() {
                           ? ` · ${t('vendors.review.controlRef', { ref: item.control_ref })}`
                           : ''}
                       </p>
-                      <p className="text-[14px] font-semibold text-ink break-words">{item.text}</p>
+                      <p className="text-[14px] font-medium text-ink break-words">{item.text}</p>
                       <p className="mt-2 text-[13.5px] text-ink break-words">
                         {t('vendors.review.answerLine', { answer: answer(item) })}
                       </p>

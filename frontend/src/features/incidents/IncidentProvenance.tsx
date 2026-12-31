@@ -68,7 +68,7 @@ export function IncidentProvenance({ incident }: { incident: Incident }) {
           {incident.origin_rule_id && (
             <Link
               to={`/automation?tab=rules&focus=${incident.origin_rule_id}`}
-              className="text-[12px] font-semibold inline-flex items-center gap-1"
+              className="text-[12px] font-medium inline-flex items-center gap-1"
               style={{ color: 'var(--accent-500)' }}
             >
               {tr('Voir la règle', 'View the rule')} <ExternalLink size={12} />
@@ -101,7 +101,7 @@ export function OriginChip({ incident }: { incident: Incident }) {
           ? `${lang === 'fr' ? 'Règle' : 'Rule'}: ${incident.origin_rule_name}`
           : undefined
       }
-      className="h-5 px-1.5 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1"
+      className="h-5 px-1.5 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1"
       style={{
         background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
         color: 'var(--accent-500)',

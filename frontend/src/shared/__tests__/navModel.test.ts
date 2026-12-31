@@ -11,7 +11,14 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { NAV_GROUPS, pinnedItems, visibleNavGroups } from '../navModel';
+import {
+  NAV_GROUPS,
+  activeNavKey,
+  ALL_NAV_ITEMS,
+  pinnedItems,
+  sidebarGroups,
+  visibleNavGroups,
+} from '../navModel';
 
 const target = (i: { href?: string; path: string }) => i.href ?? i.path;
 
@@ -49,6 +56,35 @@ describe('navigation model (UX-16)', () => {
     expect(groupOf('incidents')).toBe('g_treat');
     expect(groupOf('automation')).toBe('g_treat');
     expect(groupOf('compliance')).toBe('g_prove');
+  });
+
+  // #1333: a second view of a page is reached from the page, not from a second
+  // sidebar entry. It stays in the model so search and the breadcrumb know it.
+  it('shows one sidebar entry for a page and its other views', () => {
+    const shown = sidebarGroups(NAV_GROUPS).flatMap((g) => g.items.map((i) => i.key));
+    for (const view of ['analytics', 'universe', 'emerging', 'roles']) {
+      expect(shown).not.toContain(view);
+    }
+    const paths = sidebarGroups(NAV_GROUPS).flatMap((g) => g.items.map((i) => i.path));
+    expect(paths.filter((p, i) => paths.indexOf(p) !== i)).toEqual([]);
+  });
+
+  it('points every folded view at an entry the sidebar draws', () => {
+    const shown = new Set(sidebarGroups(NAV_GROUPS).flatMap((g) => g.items.map((i) => i.key)));
+    for (const item of ALL_NAV_ITEMS.filter((i) => i.within)) {
+      expect(shown.has(item.within!), item.key).toBe(true);
+    }
+    expect(activeNavKey(ALL_NAV_ITEMS, '/settings/members', '')).toBe('settings');
+    expect(activeNavKey(ALL_NAV_ITEMS, '/ai/emerging-risks', '')).toBe('ai');
+  });
+
+  it('never hides a folded view from a role that could open its parent entry', () => {
+    // A folded view must not need a page its reader cannot open.
+    for (const item of ALL_NAV_ITEMS.filter((i) => i.within)) {
+      const parent = ALL_NAV_ITEMS.find((i) => i.key === item.within)!;
+      expect(parent.perm === undefined || parent.perm === item.perm, item.key).toBe(true);
+      expect(parent.adminOnly ?? false, item.key).toBe(false);
+    }
   });
 
   it('drops a group a restricted role cannot use, without duplicating the rest', () => {

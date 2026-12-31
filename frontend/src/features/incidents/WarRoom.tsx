@@ -219,7 +219,7 @@ export function WarRoom() {
       >
         <button
           onClick={() => navigate('/incidents')}
-          className="w-9 h-9 rounded-[9px] flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors shrink-0"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover hover:text-ink transition-colors shrink-0"
           aria-label={tr('Retour', 'Back')}
         >
           <ArrowLeft size={18} />
@@ -227,7 +227,7 @@ export function WarRoom() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5 mb-1 flex-wrap">
             <span
-              className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-[.06em] uppercase px-[9px] py-[3px] rounded-full"
+              className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-[9px] py-[3px] rounded-full"
               style={{
                 color: st.color,
                 background: `color-mix(in srgb,${st.color} 14%,transparent)`,
@@ -243,16 +243,16 @@ export function WarRoom() {
             </span>
             <span className="mono text-[12px] text-ink-muted">INC-{incident.id}</span>
           </div>
-          <div className="disp text-[19px] font-bold text-ink truncate">{incident.title}</div>
+          <div className="disp text-[19px] font-medium text-ink truncate">{incident.title}</div>
         </div>
         <div className="text-center">
-          <div className="disp mono text-[22px] font-bold text-ink leading-none">
+          <div className="disp tabular-nums text-[22px] font-medium text-ink leading-none">
             {elapsedParts(incident.created_at, frozenMs)}
           </div>
           <div className="text-[10.5px] text-ink-muted mt-[3px]">{tr('Durée', 'Elapsed')}</div>
         </div>
         <div className="text-center">
-          <div className="text-[13px] font-bold" style={{ color: sev.color }}>
+          <div className="text-[13px] font-medium" style={{ color: sev.color }}>
             {tr(sev.fr, sev.en)}
           </div>
           <div className="text-[10.5px] text-ink-muted mt-[3px]">{tr('Sévérité', 'Severity')}</div>
@@ -261,7 +261,7 @@ export function WarRoom() {
           {!closed && (
             <button
               onClick={() => setConfirmClose(true)}
-              className="h-9 px-[15px] rounded-[10px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5 transition-all hover:brightness-110"
+              className="h-9 px-[15px] rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all hover:brightness-110"
               style={{ background: 'var(--danger-solid)' }}
             >
               <Check size={16} /> {tr('Clore l’incident', 'Close incident')}
@@ -277,7 +277,7 @@ export function WarRoom() {
           className="w-[240px] shrink-0 overflow-y-auto p-4 hidden md:block"
           style={{ borderRight: '1px solid var(--border)' }}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-[.05em] text-ink-muted mb-3.5">
+          <div className="text-[11px] font-medium text-ink-muted mb-3.5">
             {tr('Participants', 'Responders')} · {parts.length}
           </div>
           {parts.length === 0 ? (
@@ -295,7 +295,7 @@ export function WarRoom() {
               >
                 <Avatar initials={pp.init} size={34} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-semibold text-ink truncate">{pp.name}</div>
+                  <div className="text-[13px] font-medium text-ink truncate">{pp.name}</div>
                   <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                     {pp.role}
                   </div>
@@ -345,7 +345,7 @@ export function WarRoom() {
           className="w-[290px] shrink-0 overflow-y-auto p-4 hidden lg:block"
           style={{ borderLeft: '1px solid var(--border)' }}
         >
-          <div className="text-[12px] font-semibold text-ink mb-2.5">
+          <div className="text-[12px] font-medium text-ink mb-2.5">
             {tr('Tâches de réponse', 'Response tasks')}
             {!actionsLoading && !actionsError && actions.length > 0 && (
               <span className="text-ink-muted font-normal"> · {actions.length}</span>
@@ -386,7 +386,7 @@ export function WarRoom() {
               <button
                 onClick={() => void addAction()}
                 disabled={!newAction.trim() || create.isPending}
-                className="h-9 rounded-[10px] text-[12.5px] font-semibold text-fg-on-solid inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="h-9 rounded-full text-[12.5px] font-medium text-fg-on-solid inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 style={{ background: 'var(--accent)' }}
                 data-testid="warroom-action-add"
               >
@@ -492,7 +492,7 @@ export function WarRoom() {
             aria-labelledby="warroom-close-title"
             aria-describedby="warroom-close-body"
             onClick={(e) => e.stopPropagation()}
-            className="glass-strong rounded-[18px] shadow-card-lg p-[26px]"
+            className="bg-surface-2 border border-border-default rounded-[18px] shadow-card-lg p-[26px]"
             style={{ width: 'min(90vw,420px)', animation: 'or-scalein var(--motion-enter)' }}
           >
             <div
@@ -504,7 +504,7 @@ export function WarRoom() {
             >
               <AlertTriangle size={24} />
             </div>
-            <h2 id="warroom-close-title" className="disp text-[18px] font-bold text-ink mb-2">
+            <h2 id="warroom-close-title" className="disp text-[18px] font-medium text-ink mb-2">
               {tr('Clore cet incident ?', 'Close this incident?')}
             </h2>
             <div
@@ -543,7 +543,7 @@ export function WarRoom() {
             <div className="flex gap-2.5">
               <button
                 onClick={() => setConfirmClose(false)}
-                className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-semibold text-ink"
+                className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-ink"
                 style={{ border: '1px solid var(--border-strong)' }}
               >
                 {tr('Annuler', 'Cancel')}
@@ -551,7 +551,7 @@ export function WarRoom() {
               {reviewBlocksClosure ? (
                 <button
                   onClick={openPostMortem}
-                  className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-semibold text-fg-on-solid inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid inline-flex items-center justify-center gap-1.5"
                   style={{ background: 'var(--accent-solid)' }}
                 >
                   <ClipboardList size={15} />
@@ -561,7 +561,7 @@ export function WarRoom() {
                 <button
                   onClick={closeIncident}
                   disabled={updateIncident.isPending}
-                  className="flex-1 h-[42px] rounded-[11px] text-[13.5px] font-semibold text-fg-on-solid disabled:opacity-60"
+                  className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid disabled:opacity-60"
                   style={{ background: 'var(--danger-solid)' }}
                 >
                   {tr('Clore', 'Close')}

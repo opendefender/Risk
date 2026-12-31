@@ -26,6 +26,7 @@ import {
   type T,
 } from './customImportSchema';
 import type { FrameworkExportDocument } from '../../types/compliance';
+import { PageFrame } from '../../shared/ui';
 
 type Failure =
   | { kind: 'rejected'; message: string; problems: Problem[] }
@@ -157,7 +158,7 @@ export const CustomFrameworkImportPage = () => {
   const showError = !submitting && (showTable || (failure !== null && failure.kind !== 'rejected'));
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <PageFrame>
       <div className="mb-6">
         <Link
           to="/compliance"
@@ -165,7 +166,7 @@ export const CustomFrameworkImportPage = () => {
         >
           <ArrowLeft size={15} aria-hidden /> {t('compliance.customImport.back')}
         </Link>
-        <h1 className="text-2xl font-semibold text-fg-primary mb-1">
+        <h1 className="text-2xl font-medium text-fg-primary mb-1">
           {t('compliance.customImport.title')}
         </h1>
         <p className="text-sm text-fg-secondary">{t('compliance.customImport.intro')}</p>
@@ -392,6 +393,6 @@ export const CustomFrameworkImportPage = () => {
           </div>
         )}
       </div>
-    </div>
+    </PageFrame>
   );
 };

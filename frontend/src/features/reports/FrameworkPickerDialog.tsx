@@ -48,7 +48,7 @@ export function FrameworkPickerDialog({ frameworks, busy, onClose, onPick }: Pro
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-strong rounded-[18px] shadow-card-lg flex flex-col"
+        className="bg-surface-2 border border-border-default rounded-[18px] shadow-card-lg flex flex-col"
         style={{
           width: 'min(92vw,460px)',
           maxHeight: '80vh',
@@ -59,13 +59,13 @@ export function FrameworkPickerDialog({ frameworks, busy, onClose, onPick }: Pro
           className="shrink-0 flex items-center justify-between px-5 py-4"
           style={{ borderBottom: '1px solid var(--border)' }}
         >
-          <span className="text-[15px] font-semibold text-ink">
+          <span className="text-[15px] font-medium text-ink">
             {tr('Quel référentiel ?', 'Which framework?')}
           </span>
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="p-1 rounded-md hover:bg-hover"
+            className="p-1 rounded-full hover:bg-hover"
           >
             <X size={18} className="text-ink-muted" />
           </button>

@@ -66,7 +66,7 @@ export function StarterRiskList({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-[14px] font-bold text-ink">{t('riskModel.listTitle')}</h2>
+        <h2 className="m-0 text-[14px] font-medium text-ink">{t('riskModel.listTitle')}</h2>
         {open.length > 0 && (
           <div className="flex items-center gap-3">
             <span className="text-[12.5px] text-ink-soft" aria-live="polite">
@@ -87,7 +87,7 @@ export function StarterRiskList({
           <section key={scope} aria-labelledby={`risk-model-${scope}`}>
             <h3
               id={`risk-model-${scope}`}
-              className="mb-1.5 mt-4 text-[12.5px] font-semibold text-ink-soft"
+              className="mb-1.5 mt-4 text-[12.5px] font-medium text-ink-soft"
             >
               {t(`riskModel.scope.${scope}`)}
             </h3>
@@ -102,7 +102,7 @@ export function StarterRiskList({
                     checked={r.already_added || selected.includes(r.key)}
                     disabled={r.already_added}
                     onChange={() => toggle(r.key)}
-                    label={<span className="font-semibold">{i18n(r.title_i18n, locale)}</span>}
+                    label={<span className="font-medium">{i18n(r.title_i18n, locale)}</span>}
                     description={
                       <>
                         {i18n(r.description_i18n, locale)}

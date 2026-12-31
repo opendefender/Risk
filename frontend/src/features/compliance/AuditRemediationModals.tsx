@@ -244,7 +244,7 @@ export function CreateRemediationDialog({
           style={{ background: 'var(--bg-hover)', border: '1px solid var(--border)' }}
         >
           {tr('Lié au contrôle', 'Linked to control')} :{' '}
-          <span className="font-semibold text-ink">{controlLabel}</span>
+          <span className="font-medium text-ink">{controlLabel}</span>
         </div>
       )}
       <Field

@@ -98,6 +98,13 @@ export function categoryForType(type: string): NotifCategory {
   }
 }
 
+/** Types that call for action now. They alone carry colour in the panel: a
+ *  finished scan shares the security category with a critical risk, and must not
+ *  look like one. */
+export function isAlertType(type: string): boolean {
+  return type === 'critical_risk' || type === 'sla_breach' || type === 'mfa_disabled';
+}
+
 export function categoryMeta(key: NotifCategory): NotifCategoryMeta {
   return NOTIF_CATEGORIES.find((c) => c.key === key) ?? NOTIF_CATEGORIES[0];
 }

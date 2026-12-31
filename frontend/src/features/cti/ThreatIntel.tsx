@@ -162,7 +162,7 @@ function ThreatIntelScreen() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
         {statCards.map(([v, lbl, col]) => (
           <Card key={lbl} style={{ padding: '16px 18px' }}>
-            <div className="disp mono text-[28px] font-bold" style={{ color: col }}>
+            <div className="disp tabular-nums text-[28px] font-medium" style={{ color: col }}>
               {v}
             </div>
             <div className="text-[12.5px] text-ink-soft mt-1">{lbl}</div>
@@ -185,7 +185,7 @@ function ThreatIntelScreen() {
           <button
             key={s || 'all'}
             onClick={() => setSev(s)}
-            className="h-9 px-3 rounded-[10px] text-[12.5px] font-semibold transition-colors"
+            className="h-9 px-3 rounded-full text-[12.5px] font-medium transition-colors"
             style={
               sev === s
                 ? { background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }
@@ -248,7 +248,10 @@ function ThreatIntelScreen() {
                 style={{ borderTop: i ? '1px solid var(--border)' : 'none' }}
               >
                 <div className="w-[52px] shrink-0 text-center">
-                  <div className="mono text-[17px] font-bold" style={{ color: critColor[crit] }}>
+                  <div
+                    className="tabular-nums text-[17px] font-medium"
+                    style={{ color: critColor[crit] }}
+                  >
                     {v.cvss_v3 > 0 ? nf.fixed(v.cvss_v3, 1) : '—'}
                   </div>
                   <div className="text-[9px] text-ink-muted tracking-[.04em]">CVSS</div>
@@ -261,7 +264,7 @@ function ThreatIntelScreen() {
                     <span className="mono text-[11.5px] text-ink-muted">{v.cve_id}</span>
                     {v.cisa_known && (
                       <span
-                        className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded"
+                        className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
                         style={{
                           background: 'color-mix(in srgb, var(--critical) 16%, transparent)',
                           color: 'var(--critical)',
@@ -273,7 +276,7 @@ function ThreatIntelScreen() {
                     {techniques.map((t) => (
                       <span
                         key={t}
-                        className="mono text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                        className="mono text-[10px] font-medium px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--bg-hover)', color: 'var(--text-soft)' }}
                       >
                         {t}
@@ -285,7 +288,7 @@ function ThreatIntelScreen() {
                   {relTime(v.published_at, tr)}
                 </span>
                 <span
-                  className="inline-flex items-center gap-1.5 text-[12px] font-semibold w-[92px]"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-medium w-[92px]"
                   style={{ color: critColor[crit] }}
                 >
                   <span

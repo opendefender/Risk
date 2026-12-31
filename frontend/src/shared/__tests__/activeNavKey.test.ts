@@ -11,11 +11,16 @@ const key = (path: string, search = '') => activeNavKey(ALL_NAV_ITEMS, path, sea
 describe('activeNavKey', () => {
   it('takes the longest matching path', () => {
     expect(key('/assets/topology')).toBe(key('/assets/topology/x'));
-    expect(key('/assets/topology')).not.toBe(key('/assets'));
+    expect(key('/compliance/evidence')).toBe('evidence');
+    expect(key('/compliance/gaps')).toBe('compliance');
   });
 
-  it('tells Dashboard from Executive by ?view=', () => {
-    expect(key('/', '')).not.toBe(key('/', '?view=executive'));
+  // #1333: one entry lights for a page and all its views; the breadcrumb still
+  // names the view.
+  it('keeps the page entry lit on its other views', () => {
+    expect(key('/', '?view=executive')).toBe('dashboard');
+    expect(key('/assets/topology')).toBe('assets');
+    expect(navItemFor('/', 'executive')).not.toBe(navItemFor('/', null));
   });
 
   // #911: the CVE feed moved under Threat Intel and keeps it lit.

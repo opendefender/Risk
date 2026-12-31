@@ -104,19 +104,19 @@ export function IntegrationsPanel({
           {view !== 'list' && (
             <button
               onClick={() => setView('list')}
-              className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
               style={{ background: 'var(--bg-hover)' }}
             >
               <ChevronLeft size={18} />
             </button>
           )}
-          <h2 id="integrations-title" className="text-[15px] font-bold text-ink flex-1">
+          <h2 id="integrations-title" className="text-[15px] font-medium text-ink flex-1">
             {title}
           </h2>
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} />
@@ -144,7 +144,7 @@ export function IntegrationsPanel({
                       <Icon size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[13.5px] font-semibold text-ink">{meta.label}</div>
+                      <div className="text-[13.5px] font-medium text-ink">{meta.label}</div>
                       <div className="text-[12px] text-ink-muted flex items-center gap-1.5 mt-0.5">
                         {cfg ? (
                           <>
@@ -170,7 +170,7 @@ export function IntegrationsPanel({
                     <div className="flex items-center gap-1.5 shrink-0">
                       {meta.livePull && (
                         <span
-                          className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[10.5px] font-semibold"
+                          className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[10.5px] font-medium"
                           style={{ color: 'var(--accent-500)', background: 'var(--accent-soft)' }}
                         >
                           <Radio size={11} /> Live
@@ -191,14 +191,14 @@ export function IntegrationsPanel({
             >
               <button
                 onClick={() => setView('ticketing')}
-                className="h-9 px-4 rounded-[9px] text-[13px] font-semibold inline-flex items-center gap-1.5"
+                className="h-9 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5"
                 style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
               >
                 <Ticket size={15} /> {tr('Ticketing', 'Ticketing')}
               </button>
               <button
                 onClick={onImport}
-                className="ml-auto h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5"
+                className="ml-auto h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5"
                 style={{ background: 'var(--accent-solid)' }}
               >
                 <Upload size={15} /> {tr('Import manuel', 'Manual import')}
@@ -389,7 +389,7 @@ function IntegrationForm({
           </div>
         )}
 
-        <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+        <label className="block text-[11px] font-medium text-ink-muted mb-1">
           {tr('Nom', 'Name')}
         </label>
         <input
@@ -402,7 +402,7 @@ function IntegrationForm({
 
         {meta.baseUrl && (
           <>
-            <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               {pick(meta.baseUrl.label)}
               {meta.baseUrl.required && ' *'}
             </label>
@@ -428,7 +428,7 @@ function IntegrationForm({
           </>
         )}
 
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5 mt-1">
+        <div className="text-[11px] font-medium text-ink-muted mb-1.5 mt-1">
           {tr('Identifiants API', 'API credentials')}
         </div>
         {meta.creds.map((f) => (
@@ -530,7 +530,7 @@ function IntegrationForm({
         )}
 
         <div className="h-px my-3" style={{ background: 'var(--border)' }} />
-        <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+        <div className="text-[11px] font-medium text-ink-muted mb-1">
           {tr('Automatisation', 'Automation')}
         </div>
         <Row
@@ -558,7 +558,7 @@ function IntegrationForm({
           {existing && (
             <button
               onClick={del}
-              className="h-9 px-3 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+              className="h-9 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5"
               style={{
                 color: 'var(--critical)',
                 background: 'color-mix(in srgb,var(--critical) 12%,transparent)',
@@ -571,7 +571,7 @@ function IntegrationForm({
             <button
               onClick={runPull}
               disabled={pull.isPending}
-              className="h-9 px-3 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="h-9 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
               style={{ border: '1px solid var(--border-strong)', color: 'var(--accent-500)' }}
             >
               <PlayCircle size={14} /> {tr('Pull maintenant', 'Pull now')}
@@ -580,7 +580,7 @@ function IntegrationForm({
           <button
             onClick={() => submit(false)}
             disabled={save.isPending}
-            className="ml-auto h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="ml-auto h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Save size={15} /> {tr('Enregistrer', 'Save')}
@@ -670,7 +670,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
   return (
     <>
       <div className="flex-1 overflow-y-auto px-5 py-4">
-        <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5">
+        <label className="block text-[11px] font-medium text-ink-muted mb-1.5">
           {tr('Fournisseur', 'Provider')}
         </label>
         <div className="flex gap-2 mb-4">
@@ -678,7 +678,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
             <button
               key={p || 'none'}
               onClick={() => canWrite && setProvider(p)}
-              className="h-9 px-3.5 rounded-[9px] text-[12.5px] font-semibold"
+              className="h-9 px-3.5 rounded-full text-[12.5px] font-medium"
               style={{
                 border: `1px solid ${provider === p ? 'var(--accent)' : 'var(--border-strong)'}`,
                 color: provider === p ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -696,7 +696,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
               <Toggle on={enabled} onChange={setEnabled} disabled={!canWrite} />
             </Row>
 
-            <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1 mt-2">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1 mt-2">
               {pick(meta.baseUrl.label)}
             </label>
             <input
@@ -719,7 +719,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
               </p>
             )}
 
-            <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               {pick(meta.projectLabel)}
             </label>
             <input
@@ -733,7 +733,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
 
             {provider === 'jira' && (
               <>
-                <label className="block text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1">
+                <label className="block text-[11px] font-medium text-ink-muted mb-1">
                   {tr('Type de ticket', 'Issue type')}
                 </label>
                 <input
@@ -747,7 +747,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
               </>
             )}
 
-            <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5 mt-1">
+            <div className="text-[11px] font-medium text-ink-muted mb-1.5 mt-1">
               {tr('Identifiants', 'Credentials')}
             </div>
             {meta.creds.map((f) => (
@@ -777,7 +777,7 @@ function TicketingForm({ canWrite }: { canWrite: boolean }) {
           <button
             onClick={submit}
             disabled={save.isPending}
-            className="h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
             <Save size={15} /> {tr('Enregistrer', 'Save')}

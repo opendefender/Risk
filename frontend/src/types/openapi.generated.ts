@@ -5624,7 +5624,7 @@ export interface components {
             date_format?: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD";
             has_logo?: boolean;
             /** @enum {string} */
-            accent?: "azure" | "iris";
+            accent?: "azure" | "sky" | "teal" | "iris" | "plum" | "graphite";
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -5652,13 +5652,13 @@ export interface components {
              * @description A design-system accent preset; free colours are refused
              * @enum {string}
              */
-            accent?: "" | "azure" | "iris";
+            accent?: "" | "azure" | "sky" | "teal" | "iris" | "plum" | "graphite";
         };
         OrganizationBranding: {
             name: string;
             has_logo: boolean;
             /** @enum {string} */
-            accent?: "azure" | "iris";
+            accent?: "azure" | "sky" | "teal" | "iris" | "plum" | "graphite";
         };
         MyProfile: {
             /** Format: uuid */

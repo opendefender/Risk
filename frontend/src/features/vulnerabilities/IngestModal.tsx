@@ -100,13 +100,16 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
           style={{ borderBottom: '1px solid var(--border)' }}
         >
           {/* A dialog's name should come from a heading, not a styled div. */}
-          <h2 id="ingest-title" className="flex items-center gap-2 text-[15px] font-bold text-ink">
+          <h2
+            id="ingest-title"
+            className="flex items-center gap-2 text-[15px] font-medium text-ink"
+          >
             <Upload size={17} aria-hidden="true" /> {tr('Importer des findings', 'Import findings')}
           </h2>
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} aria-hidden="true" />
@@ -115,7 +118,7 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5">
+            <div className="text-[11px] font-medium text-ink-muted mb-1.5">
               {tr('Source', 'Source')}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -123,7 +126,7 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                 <button
                   key={s}
                   onClick={() => setSource(s)}
-                  className="h-8 px-3 rounded-[8px] text-[12.5px] font-semibold"
+                  className="h-8 px-3 rounded-full text-[12.5px] font-medium"
                   style={{
                     border: `1px solid ${source === s ? 'var(--accent)' : 'var(--border-strong)'}`,
                     color: source === s ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -138,13 +141,13 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted">
+              <div className="text-[11px] font-medium text-ink-muted">
                 {tr('Findings (JSON du tableau exporté)', 'Findings (exported array JSON)')}
               </div>
               {FORMAT_EXAMPLES[source] && (
                 <button
                   onClick={() => setRaw(FORMAT_EXAMPLES[source])}
-                  className="text-[11.5px] font-semibold"
+                  className="text-[11.5px] font-medium"
                   style={{ color: 'var(--accent-500)' }}
                 >
                   {tr('Insérer un exemple', 'Insert sample')}
@@ -175,7 +178,7 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
         >
           <button
             onClick={onClose}
-            className="h-9 px-4 rounded-[9px] text-[13px] font-semibold"
+            className="h-9 px-4 rounded-full text-[13px] font-medium"
             style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
           >
             {tr('Annuler', 'Cancel')}
@@ -183,7 +186,7 @@ export function IngestModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
           <button
             onClick={submit}
             disabled={ingest.isPending || !raw.trim()}
-            className="h-9 px-4 rounded-[9px] text-[13px] font-semibold text-fg-on-solid disabled:opacity-60"
+            className="h-9 px-4 rounded-full text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
             style={{ background: 'var(--accent-solid)' }}
           >
             {ingest.isPending ? tr('Import…', 'Importing…') : tr('Importer', 'Import')}

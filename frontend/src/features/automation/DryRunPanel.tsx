@@ -126,11 +126,11 @@ function StepRow({ step, isFailure }: { step: DryRunStep; isFailure: boolean }) 
         <Icon size={16} style={{ color: meta.color }} className="shrink-0 mt-0.5" />
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-2 flex-wrap">
-            <span className="text-[13px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+            <span className="text-[13px] font-medium" style={{ color: 'var(--fg-primary)' }}>
               {action ? pick(action.label, lang) : step.action}
             </span>
             <span
-              className="text-[10.5px] font-bold px-1.5 py-0.5 rounded"
+              className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
               style={{
                 background: `color-mix(in srgb, ${meta.color} 15%, transparent)`,
                 color: meta.color,
@@ -158,10 +158,7 @@ function StepRow({ step, isFailure }: { step: DryRunStep; isFailure: boolean }) 
       {open && (
         <div className="px-3 pb-3 pl-10 grid gap-3 md:grid-cols-2">
           <div>
-            <p
-              className="text-[11px] font-bold uppercase tracking-wide mb-1"
-              style={{ color: 'var(--fg-secondary)' }}
-            >
+            <p className="text-[11px] font-medium mb-1" style={{ color: 'var(--fg-secondary)' }}>
               {lang === 'fr' ? 'Données à cet instant' : 'Payload at this point'}
             </p>
             <PayloadTable payload={step.payload} />
@@ -170,7 +167,7 @@ function StepRow({ step, isFailure }: { step: DryRunStep; isFailure: boolean }) 
             {step.params && Object.keys(step.params).length > 0 && (
               <>
                 <p
-                  className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                  className="text-[11px] font-medium mb-1"
                   style={{ color: 'var(--fg-secondary)' }}
                 >
                   {lang === 'fr' ? 'Paramètres de l’action' : 'Action parameters'}
@@ -181,7 +178,7 @@ function StepRow({ step, isFailure }: { step: DryRunStep; isFailure: boolean }) 
             {step.produces && Object.keys(step.produces).length > 0 && (
               <>
                 <p
-                  className="text-[11px] font-bold uppercase tracking-wide mb-1 mt-2"
+                  className="text-[11px] font-medium mb-1 mt-2"
                   style={{ color: 'var(--fg-secondary)' }}
                 >
                   {lang === 'fr' ? 'Ajouterait au contexte' : 'Would add to the context'}
@@ -253,7 +250,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
               <FlaskConical size={16} style={{ color: 'var(--accent-500)' }} />
               <h2
                 id="dry-run-title"
-                className="text-[15px] font-bold truncate"
+                className="text-[15px] font-medium truncate"
                 style={{ color: 'var(--fg-primary)' }}
               >
                 {tr('Tester', 'Test')} — {rule.name}
@@ -266,7 +263,11 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
               )}
             </p>
           </div>
-          <button onClick={onClose} aria-label={tr('Fermer', 'Close')} className="p-1.5 rounded-lg">
+          <button
+            onClick={onClose}
+            aria-label={tr('Fermer', 'Close')}
+            className="p-1.5 rounded-full"
+          >
             <X size={18} />
           </button>
         </div>
@@ -293,7 +294,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
             <div className="p-4 flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1">
                 <span
-                  className="text-[11.5px] font-semibold"
+                  className="text-[11.5px] font-medium"
                   style={{ color: 'var(--fg-secondary)' }}
                 >
                   {tr('Et si la criticité était…', 'What if the severity were…')}
@@ -369,7 +370,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                 ].map((s) => (
                   <span
                     key={s.label}
-                    className="text-[12px] px-2.5 py-1 rounded-[8px] font-semibold"
+                    className="text-[12px] px-2.5 py-1 rounded-[8px] font-medium"
                     style={{
                       background: `color-mix(in srgb, ${s.color} 12%, transparent)`,
                       color: s.color,
@@ -391,7 +392,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
               <Card>
                 <div className="p-4">
                   <p
-                    className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                    className="text-[11px] font-medium mb-1"
                     style={{ color: 'var(--fg-secondary)' }}
                   >
                     {tr('Conditions', 'Conditions')}
@@ -421,7 +422,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                       className="shrink-0 mt-0.5"
                     />
                     <div className="min-w-0">
-                      <p className="text-[13px] font-bold" style={{ color: 'var(--critical)' }}>
+                      <p className="text-[13px] font-medium" style={{ color: 'var(--critical)' }}>
                         {tr('Point d’échec : étape ', 'Failure point: step ')}
                         {(report.failed_at_index ?? 0) + 1}
                         {report.failed_action ? ` — ${report.failed_action}` : ''}
@@ -432,7 +433,7 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                       {report.payload_at_failure && (
                         <div className="mt-2">
                           <p
-                            className="text-[11px] font-bold uppercase tracking-wide mb-1"
+                            className="text-[11px] font-medium mb-1"
                             style={{ color: 'var(--fg-secondary)' }}
                           >
                             {tr('Données à cet instant', 'Payload at that moment')}

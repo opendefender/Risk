@@ -293,7 +293,7 @@ const ALL_PAIRS = [
  * themes, in index.css, and measured 3.65:1 on white everywhere it was used as
  * text. Checking each variant in each theme is what makes that unrepeatable.
  */
-const VARIANTS = ['azure', 'iris'];
+const VARIANTS = ['azure', 'sky', 'teal', 'iris', 'plum', 'graphite'];
 
 const ACCENT_PAIRS = [
   // The mark step: non-text, 3:1.
@@ -303,6 +303,9 @@ const ACCENT_PAIRS = [
   // default ultramarine while its rules and fills turned violet, so the variant
   // blocks declare both and this pair is what proves they did.
   ...SURFACES.map((surface) => ({ text: '--accent-500', surface, min: AA_NORMAL })),
+  // The primary button. A variant that forgets --accent-solid keeps the brand's
+  // blue on every filled button (#1333).
+  { text: '--fg-on-solid', surface: '--accent-solid', min: AA_NORMAL },
   // The accent chip (the risk drawer's phase pill, #793): the text step on the
   // --accent-soft tint, wherever the chip can land.
   ...CHIP_BACKDROPS.map((over) => ({

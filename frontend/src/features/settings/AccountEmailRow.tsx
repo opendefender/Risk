@@ -60,7 +60,7 @@ export function AccountEmailRow({ fallback }: { fallback: string }) {
 
   return (
     <section aria-labelledby="account-email-title" data-testid="account-email-card">
-      <h3 id="account-email-title" className="text-[14px] font-semibold text-ink mb-3.5">
+      <h3 id="account-email-title" className="text-[14px] font-medium text-ink mb-3.5">
         {t('accountEmail.section')}
       </h3>
       <div className="flex items-center gap-3 flex-wrap">
@@ -208,7 +208,7 @@ function ChangeEmailModal({
         </p>
       ) : sentTo !== null ? (
         <div role="status" aria-live="polite" data-testid="change-email-sent">
-          <p className="text-[14px] font-semibold text-ink mb-1.5">{t('accountEmail.sentTitle')}</p>
+          <p className="text-[14px] font-medium text-ink mb-1.5">{t('accountEmail.sentTitle')}</p>
           <p className="text-[13px] text-ink-soft leading-relaxed mb-2">
             {t('accountEmail.sentBody').replace('{email}', () => sentTo)}
           </p>

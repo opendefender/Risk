@@ -67,7 +67,7 @@ function initialsFrom(email: string): string {
 function AvatarDot({ initials, size = 24 }: { initials: string; size?: number }) {
   return (
     <span
-      className="inline-flex items-center justify-center rounded-full border border-border-default bg-surface-3 font-semibold text-fg-secondary shrink-0"
+      className="inline-flex items-center justify-center rounded-full border border-border-default bg-surface-3 font-medium text-fg-secondary shrink-0"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
       aria-hidden
     >
@@ -321,14 +321,14 @@ export function UserPicker({
                           question to a support ticket. */}
                       {permission && !u.can_act ? (
                         <span
-                          className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                          className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
                           style={{
                             background: 'color-mix(in srgb, var(--medium) 16%, transparent)',
                             color: 'var(--medium)',
                           }}
                           title={tr(
-                            `Ce membre n'a pas la permission ${permission}.`,
-                            `This member lacks the ${permission} permission.`,
+                            'Le rôle de ce membre ne permet pas cette action.',
+                            'This member’s role does not allow this action.',
                           )}
                         >
                           {tr('sans droit', 'no access')}
@@ -346,7 +346,7 @@ export function UserPicker({
                     bucket helps a user find the right person inside it. */}
                 {groups.length > 0 && !query ? (
                   <div className="border-t border-border px-3 py-2">
-                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                    <p className="mb-1.5 text-xs font-medium text-ink-muted">
                       {tr('Rôles', 'Roles')}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -414,7 +414,7 @@ export function OwnershipFields({
         const meta = ROLE_LABELS[role];
         return (
           <div key={role} className="space-y-1.5">
-            <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+            <label className="block text-xs font-medium text-ink-muted">
               {lang === 'fr' ? meta.fr : meta.en}
             </label>
             <UserPicker

@@ -112,7 +112,7 @@ export function VendorsPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <FeatureGate feature="vendor_risk">
         <PageHeader
           className="!mb-[18px]"
@@ -161,7 +161,7 @@ export function VendorsPage() {
                 data-testid="vendor-search"
               />
             </label>
-            <div className="bg-surface-1 border border-border-subtle rounded-[14px] overflow-hidden">
+            <div className="or-card overflow-hidden">
               {register.isLoading ? (
                 <div className="p-4">
                   <BlockSkeleton lines={6} height={44} />
@@ -176,7 +176,7 @@ export function VendorsPage() {
                     <BlockEmpty>{t('vendors.board.noMatch')}</BlockEmpty>
                   ) : (
                     <>
-                      <h2 className="m-0 text-[15px] font-semibold text-ink mb-1.5">
+                      <h2 className="m-0 text-[15px] font-medium text-ink mb-1.5">
                         {t('vendors.emptyTitle')}
                       </h2>
                       <p className="m-0 text-[13px] text-ink-soft mb-4 max-w-xl mx-auto">
@@ -264,12 +264,12 @@ function VendorRow({ v, on, onPick }: { v: VendorRegisterEntry; on: boolean; onP
       >
         <LetterTile letter={letter} tier={la?.tier} />
         <span className="min-w-0">
-          <span className="block text-[14px] font-semibold text-ink truncate">{v.name}</span>
+          <span className="block text-[14px] font-medium text-ink truncate">{v.name}</span>
           <span className="block text-[12.5px] text-ink-muted truncate">
             {v.service_provided || v.legal_name || '—'}
           </span>
         </span>
-        <span className="hidden md:block text-[12px] font-semibold text-ink-soft">
+        <span className="hidden md:block text-[12px] font-medium text-ink-soft">
           {v.service_criticality
             ? t('vendors.board.service', {
                 level: labels.serviceCriticality(v.service_criticality),
@@ -310,7 +310,7 @@ function LetterTile({
     : t('vendors.board.unrated');
   return (
     <span
-      className="inline-flex items-center justify-center rounded-[9px] border border-border-default bg-surface-0 mono font-bold"
+      className="inline-flex items-center justify-center rounded-[9px] border border-border-default bg-surface-0 mono font-medium"
       style={{ width: size, height: size, color, fontSize: size * 0.5 }}
       title={label}
       aria-label={label}
@@ -331,17 +331,12 @@ function EmptyPanel({ rows, loading }: { rows: VendorRegisterEntry[]; loading: b
   const action = count('action');
   const never = count('never');
   return (
-    <section
-      className="bg-surface-1 border border-border-subtle rounded-[14px] px-5 py-[18px]"
-      data-testid="vendor-panel-empty"
-    >
-      <h2 className="m-0 text-[15px] font-semibold text-ink">
-        {t('vendors.board.panelEmptyTitle')}
-      </h2>
+    <section className="or-card px-5 py-[18px]" data-testid="vendor-panel-empty">
+      <h2 className="m-0 text-[15px] font-medium text-ink">{t('vendors.board.panelEmptyTitle')}</h2>
       <p className="m-0 mt-1 text-[12.5px] text-ink-soft">{t('vendors.board.panelEmptyBody')}</p>
       {!loading && rows.length > 0 && (
         <>
-          <div className="text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted mt-5 mb-2">
+          <div className="text-[10.5px] font-medium text-ink-muted mt-5 mb-2">
             {t('vendors.board.attention')}
           </div>
           {overdue + action + never === 0 ? (
@@ -411,33 +406,30 @@ function VendorPanel({
   }, [detail.data]);
 
   const dt = 'text-ink-muted';
-  const dd = 'm-0 font-semibold text-ink';
+  const dd = 'm-0 font-medium text-ink';
   const date = (v?: string | null) => (v ? formatDate(locale, v) : '—');
 
   if (!row && record.isLoading) {
     return (
-      <section className="bg-surface-1 border border-border-subtle rounded-[14px] p-5">
+      <section className="or-card p-5">
         <BlockSkeleton lines={6} height={22} />
       </section>
     );
   }
   if (!row && record.isError) {
     return (
-      <section className="bg-surface-1 border border-border-subtle rounded-[14px] p-5">
+      <section className="or-card p-5">
         <BlockError onRetry={() => void record.refetch()} />
       </section>
     );
   }
 
   return (
-    <section
-      className="bg-surface-1 border border-border-subtle rounded-[14px] px-5 py-5"
-      data-testid="vendor-panel"
-    >
+    <section className="or-card px-5 py-5" data-testid="vendor-panel">
       <div className="flex items-start gap-3.5">
         <LetterTile letter={letter} tier={scored?.tier ?? la?.tier} size={56} />
         <div className="flex-1 min-w-0">
-          <h2 className="m-0 text-[19px] font-semibold text-ink leading-tight">{name}</h2>
+          <h2 className="m-0 text-[19px] font-medium text-ink leading-tight">{name}</h2>
           <div className="text-[12.5px] text-ink-soft mt-0.5">
             {[
               row?.service_provided,
@@ -462,7 +454,7 @@ function VendorPanel({
       </div>
 
       <div className="mt-5" title={t('vendors.board.riskScoreHint')}>
-        <div className="flex items-center justify-between text-[11px] tracking-[.06em] uppercase font-semibold text-ink-muted mb-1.5">
+        <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted mb-1.5">
           <span>{t('vendors.board.riskScore')}</span>
           {score !== null && tier && <Badge intent={tierIntent(tier)}>{labels.tier(tier)}</Badge>}
         </div>
@@ -476,7 +468,7 @@ function VendorPanel({
               }}
             />
           </span>
-          <span className="mono text-[13px] font-semibold text-ink" data-testid="vendor-score">
+          <span className="mono text-[13px] font-medium text-ink" data-testid="vendor-score">
             {score !== null
               ? `${formatNumber(locale, score, { maximumFractionDigits: 0 })}/100`
               : '—'}
@@ -495,7 +487,7 @@ function VendorPanel({
         {open && (
           <>
             <dt className={dt}>{t('vendors.board.questionnaireDue')}</dt>
-            <dd className={standing === 'overdue' ? 'm-0 font-semibold text-danger-text' : dd}>
+            <dd className={standing === 'overdue' ? 'm-0 font-medium text-danger-text' : dd}>
               {date(la?.due_at)}
             </dd>
           </>
@@ -508,7 +500,7 @@ function VendorPanel({
         </dd>
       </dl>
 
-      <div className="text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted mt-6 mb-1">
+      <div className="text-[10.5px] font-medium text-ink-muted mt-6 mb-1">
         {t('vendors.board.weakest')}
       </div>
       {assessments.isLoading || (scored && detail.isLoading) ? (
@@ -533,7 +525,7 @@ function VendorPanel({
                 className="grid grid-cols-[1fr_auto] gap-3 items-baseline text-[12.5px]"
               >
                 <span className="text-ink-soft">{w.text}</span>
-                <span className="mono text-ink font-semibold">
+                <span className="mono text-ink font-medium">
                   {t('vendors.board.points', {
                     pts: formatNumber(locale, w.pts, { maximumFractionDigits: 1 }),
                   })}
@@ -543,7 +535,7 @@ function VendorPanel({
           </ul>
           <Link
             to={`/vendors/${id}/assessments/${scored.id}`}
-            className="inline-block mt-2 text-[12px] font-semibold text-accent hover:underline"
+            className="inline-block mt-2 text-[12px] font-medium text-accent hover:underline"
           >
             {t('vendors.board.openAssessment')}
           </Link>

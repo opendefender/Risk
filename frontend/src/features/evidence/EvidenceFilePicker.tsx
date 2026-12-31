@@ -121,7 +121,7 @@ function FileRow({
         {status !== 'done' && !disabled ? (
           <button
             type="button"
-            className="p-1 rounded-md hover:bg-surface-3 text-ink-muted shrink-0"
+            className="p-1 rounded-full hover:bg-surface-3 text-ink-muted shrink-0"
             aria-label={t('evidence.upload.remove', { name: file.name })}
             onClick={() => onRemove(item.id)}
           >

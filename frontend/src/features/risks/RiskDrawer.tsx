@@ -140,7 +140,7 @@ export function RiskDrawer({
     }
   };
 
-  const iconBtn = 'size-[30px] rounded-lg inline-flex items-center justify-center text-ink-muted';
+  const iconBtn = 'size-[30px] rounded-full inline-flex items-center justify-center text-ink-muted';
 
   // Portalled to document.body: the page frame carries a transform (animation
   // fill-mode), and a transformed ancestor would become the containing block of
@@ -224,7 +224,7 @@ export function RiskDrawer({
           </div>
           <h2
             id="risk-drawer-title"
-            className="disp m-0 mt-2 mb-2.5 text-[21px] font-semibold leading-tight tracking-[-0.01em] text-ink"
+            className="disp m-0 mt-2 mb-2.5 text-[21px] font-medium leading-tight tracking-[-0.01em] text-ink"
           >
             {r.name}
           </h2>
@@ -354,7 +354,7 @@ function Footer({
         <button
           type="button"
           onClick={() => void transitions.refetch()}
-          className="text-[12px] font-semibold text-accent-strong hover:underline"
+          className="text-[12px] font-medium text-accent-strong hover:underline"
         >
           {t('riskRegister.retry')}
         </button>
@@ -387,7 +387,7 @@ function Footer({
 
 /* ---------------------------------------------------------------- overview */
 
-const sectionLabel = 'text-[12px] font-semibold text-ink-soft';
+const sectionLabel = 'text-[12px] font-medium text-ink-soft';
 
 function Overview({
   r,
@@ -465,11 +465,9 @@ function Overview({
 
   const figure = (label: string, value: ReactNode, tone?: string, hint?: string) => (
     <div className="px-3.5 py-3 min-w-0" title={hint}>
-      <div className="text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted">
-        {label}
-      </div>
+      <div className="text-xs font-medium text-ink-muted">{label}</div>
       <div
-        className="mono mt-1 flex flex-wrap items-baseline gap-x-1 text-[22px] font-semibold leading-tight"
+        className="tabular-nums mt-1 flex flex-wrap items-baseline gap-x-1 text-[22px] font-medium leading-tight"
         style={tone ? { color: tone } : undefined}
       >
         {value}
@@ -605,7 +603,7 @@ function Overview({
 
       <div className="flex justify-between text-[12.5px] pt-3.5 border-t border-border-subtle">
         <span className="text-ink-soft">{t('riskRegister.drawer.nextReview')}</span>
-        <span className={`font-semibold ${reviewTone}`} data-testid="risk-next-review">
+        <span className={`font-medium ${reviewTone}`} data-testid="risk-next-review">
           {reviewText}
         </span>
       </div>
@@ -632,7 +630,7 @@ function Controls({ riskId }: { riskId: string }) {
         <button
           type="button"
           onClick={() => void refetch()}
-          className="font-semibold text-accent-strong hover:underline"
+          className="font-medium text-accent-strong hover:underline"
         >
           {t('riskRegister.retry')}
         </button>
@@ -700,7 +698,7 @@ function Mitigations({
             className="block p-3.5 border border-border-subtle rounded-xl mb-2.5 hover:border-border-strong"
           >
             <div className="flex justify-between gap-2.5">
-              <span className="text-[13.5px] font-semibold text-ink">{m.title}</span>
+              <span className="text-[13.5px] font-medium text-ink">{m.title}</span>
               <span className="mono text-[12px] text-ink-muted shrink-0">{m.id.slice(0, 8)}</span>
             </div>
             <div className="flex items-center gap-2.5 mt-2.5">
@@ -776,14 +774,14 @@ export function DrawerStatus({
             type="button"
             onClick={onClose}
             aria-label={t('riskRegister.drawer.close')}
-            className="size-[30px] rounded-lg inline-flex items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink"
+            className="size-[30px] rounded-full inline-flex items-center justify-center text-ink-muted hover:bg-surface-3 hover:text-ink"
           >
             <X size={17} aria-hidden="true" />
           </button>
         </div>
         {error ? (
           <div className="px-5 py-8 text-center">
-            <p className="m-0 text-[14px] font-semibold text-ink">
+            <p className="m-0 text-[14px] font-medium text-ink">
               {t('riskRegister.drawer.loadFailedTitle')}
             </p>
             <p className="m-0 mt-1 mb-4 text-[13px] text-ink-muted">

@@ -479,6 +479,7 @@ financière + un plan de traitement suggéré ». Une branche par phase, commits
   Le composant de tableau, la virtualisation, le tri et la pagination serveur, les facettes
   dans l'URL, la sélection page-vs-N-résultats, l'export CSV et la navigation clavier ont été
   livrés en août (`frontend/src/shared/datatable/`, 2374 lignes, `docs/JOURNAL.md:119-129`).
+  La virtualisation a été retirée ensuite : les lignes sont paginées et la page défile (#1333).
   Wave 1 a livré les trois manques qui restaient : les vues enregistrées côté serveur (W1-05a),
   les actions en masse transactionnelles et auditées sur les risques (W1-05b), et le mécanisme
   partagé d'aperçu + application gouvernée, appliqué aux vulnérabilités et aux actifs (W1-05c).

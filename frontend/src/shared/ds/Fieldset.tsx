@@ -49,9 +49,7 @@ export function Fieldset({
       disabled={disabled}
       aria-describedby={descriptionId}
     >
-      <legend className="text-xs font-semibold uppercase tracking-caps text-fg-secondary">
-        {legend}
-      </legend>
+      <legend className="text-xs font-medium text-fg-secondary">{legend}</legend>
       {description && (
         <p id={descriptionId} className="text-2xs leading-snug text-fg-muted">
           {description}

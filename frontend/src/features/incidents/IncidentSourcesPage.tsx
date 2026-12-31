@@ -75,11 +75,14 @@ export function IncidentSourcesPage() {
                 </span>
                 <div className="flex-1 min-w-[240px]">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[14px] font-bold" style={{ color: 'var(--fg-primary)' }}>
+                    <span
+                      className="text-[14px] font-medium"
+                      style={{ color: 'var(--fg-primary)' }}
+                    >
                       {lang === 'fr' ? origin.label : origin.label_en}
                     </span>
                     <span
-                      className="h-5 px-2 rounded-full text-[10.5px] font-semibold"
+                      className="h-5 px-2 rounded-full text-[10.5px] font-medium"
                       style={{
                         background: origin.automatic
                           ? 'color-mix(in srgb, var(--accent) 12%, transparent)'
@@ -96,7 +99,7 @@ export function IncidentSourcesPage() {
                   {origin.where_to_configure && (
                     <Link
                       to={origin.where_to_configure}
-                      className="text-[12px] font-semibold inline-flex items-center gap-1 mt-1.5"
+                      className="text-[12px] font-medium inline-flex items-center gap-1 mt-1.5"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Settings2 size={12} />{' '}
@@ -107,7 +110,7 @@ export function IncidentSourcesPage() {
                 </div>
                 <div className="text-right shrink-0">
                   <div
-                    className="mono text-[22px] font-bold"
+                    className="tabular-nums text-[22px] font-medium"
                     style={{ color: 'var(--fg-primary)' }}
                   >
                     {count}

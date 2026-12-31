@@ -12,18 +12,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import {
-  Siren,
-  Plus,
-  Trash2,
-  Radio,
-  ShieldAlert,
-  CheckCircle2,
-  Activity,
-  X,
-  Loader2,
-  Download,
-} from 'lucide-react';
+import { Siren, Trash2, Radio, ShieldAlert, CheckCircle2, Activity, Download } from 'lucide-react';
 import { PageFrame, PageHeader, Btn, Card, EmptyState, softFill } from '../../shared/ui';
 import {
   DataTable,
@@ -248,7 +237,7 @@ export function IncidentsScreen() {
         exportValue: (inc) => inc.severity,
         render: (inc) => (
           <span
-            className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-[9px] py-[3px] rounded-full"
+            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-[9px] py-[3px] rounded-full"
             style={{
               color: sevMeta(inc.severity).color,
               background: softFill(sevMeta(inc.severity).color, 15),
@@ -278,7 +267,7 @@ export function IncidentsScreen() {
               disabled={!canUpdate}
               aria-label={tr('Statut de l’incident', 'Incident status')}
               onChange={(e) => setStatus(inc, e.target.value as IncidentStatus)}
-              className="appearance-none text-[12px] font-semibold rounded-full pl-6 pr-6 py-1.5 outline-none disabled:opacity-70"
+              className="appearance-none text-[12px] font-medium rounded-full pl-6 pr-6 py-1.5 outline-none disabled:opacity-70"
               style={{
                 color: statusMeta(inc.status).color,
                 background: `color-mix(in srgb,${statusMeta(inc.status).color} 12%,transparent)`,
@@ -380,7 +369,7 @@ export function IncidentsScreen() {
   ); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Incidents', 'Incidents')}
         count={stats ? `${stats.open_incidents} ${tr('ouverts', 'open')}` : undefined}
@@ -426,7 +415,7 @@ export function IncidentsScreen() {
                 <k.icon size={19} strokeWidth={1.9} />
               </div>
               <div>
-                <div className="disp mono text-[22px] font-bold text-ink leading-none">
+                <div className="disp tabular-nums text-[22px] font-medium text-ink leading-none">
                   {k.value}
                 </div>
                 <div className="text-[12px] text-ink-muted mt-1">{k.label}</div>

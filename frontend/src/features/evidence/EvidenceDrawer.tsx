@@ -56,7 +56,7 @@ export function EvidenceDrawer({
       >
         <header className="sticky top-0 bg-surface border-b border-line px-5 py-4 flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 id="evidence-drawer-title" className="text-ink font-semibold text-[15px] truncate">
+            <h2 id="evidence-drawer-title" className="text-ink font-medium text-[15px] truncate">
               {isLoading ? tr('Chargement…', 'Loading…') : evidence?.title}
             </h2>
             {evidence && meta ? (
@@ -81,7 +81,7 @@ export function EvidenceDrawer({
           </div>
           <button
             aria-label={tr('Fermer', 'Close')}
-            className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
+            className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
             onClick={onClose}
           >
             <X size={16} />
@@ -214,7 +214,7 @@ export function EvidenceDrawer({
                       </div>
                       {canWrite ? (
                         <button
-                          className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted shrink-0"
+                          className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted shrink-0"
                           title={tr('Détacher', 'Unlink')}
                           onClick={() =>
                             unlink.mutate(

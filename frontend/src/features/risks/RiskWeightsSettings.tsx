@@ -209,7 +209,7 @@ export function RiskWeightsSettings() {
               <div key={k}>
                 <div className="flex items-baseline justify-between mb-1.5">
                   <div>
-                    <span className="text-[13.5px] font-semibold text-ink">
+                    <span className="text-[13.5px] font-medium text-ink">
                       {meta.label[lang === 'fr' ? 0 : 1]}
                     </span>
                     <span className="text-[11.5px] text-ink-muted ml-2">

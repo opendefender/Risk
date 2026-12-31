@@ -42,7 +42,7 @@ const ACTIONS: AutomationActionType[] = [
 const CHANNELS: NotifyChannel[] = ['in_app', 'email', 'slack', 'teams'];
 const SEVERITIES = ['', 'low', 'medium', 'high', 'critical'];
 
-const lbl = 'text-[11px] font-semibold uppercase tracking-[.04em] text-ink-muted mb-1.5';
+const lbl = 'text-[11px] font-medium text-ink-muted mb-1.5';
 const inputCls = 'w-full h-9 px-3 rounded-[9px] text-[13px] text-ink bg-transparent outline-none';
 const inputStyle = {
   border: '1px solid var(--border-strong)',
@@ -209,7 +209,7 @@ export function RuleEditorModal({
           {/* A dialog's name should come from a heading, not a styled div. */}
           <h2
             id="rule-editor-title"
-            className="flex items-center gap-2 text-[15px] font-bold text-ink"
+            className="flex items-center gap-2 text-[15px] font-medium text-ink"
           >
             <Workflow size={17} aria-hidden="true" />{' '}
             {rule
@@ -219,7 +219,7 @@ export function RuleEditorModal({
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} />
@@ -290,7 +290,7 @@ export function RuleEditorModal({
                       }}
                     />
                     <div>
-                      <div className="text-[12.5px] font-semibold text-ink">
+                      <div className="text-[12.5px] font-medium text-ink">
                         {pick(meta.label, lang)}
                       </div>
                       <div className="text-[11px] text-ink-muted">{pick(meta.hint, lang)}</div>
@@ -389,13 +389,13 @@ export function RuleEditorModal({
                     <div className="flex items-center gap-2">
                       <span className="mono text-[11px] text-ink-muted w-4">{i + 1}</span>
                       <Icon size={15} style={{ color: meta.color }} />
-                      <span className="text-[12.5px] font-semibold text-ink flex-1">
+                      <span className="text-[12.5px] font-medium text-ink flex-1">
                         {pick(meta.label, lang)}
                       </span>
                       <button
                         title={tr('Monter', 'Up')}
                         onClick={() => move(i, -1)}
-                        className="w-6 h-6 rounded-[7px] flex items-center justify-center text-ink-soft"
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-ink-soft"
                         style={{ background: 'var(--bg-hover)' }}
                       >
                         <ArrowUp size={13} />
@@ -403,7 +403,7 @@ export function RuleEditorModal({
                       <button
                         title={tr('Descendre', 'Down')}
                         onClick={() => move(i, 1)}
-                        className="w-6 h-6 rounded-[7px] flex items-center justify-center text-ink-soft"
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-ink-soft"
                         style={{ background: 'var(--bg-hover)' }}
                       >
                         <ArrowDown size={13} />
@@ -411,7 +411,7 @@ export function RuleEditorModal({
                       <button
                         title={tr('Retirer', 'Remove')}
                         onClick={() => removeAction(i)}
-                        className="w-6 h-6 rounded-[7px] flex items-center justify-center"
+                        className="w-6 h-6 rounded-full flex items-center justify-center"
                         style={{ background: 'var(--bg-hover)', color: 'var(--critical)' }}
                       >
                         <Trash2 size={13} />
@@ -425,7 +425,7 @@ export function RuleEditorModal({
                             <button
                               key={ch}
                               onClick={() => toggleChannel(i, ch)}
-                              className="h-7 px-2.5 rounded-[7px] text-[11.5px] font-medium"
+                              className="h-7 px-2.5 rounded-full text-[11.5px] font-medium"
                               style={{
                                 border: `1px solid ${on ? 'var(--accent)' : 'var(--border-strong)'}`,
                                 color: on ? 'var(--accent)' : 'var(--fg-secondary)',
@@ -487,7 +487,7 @@ export function RuleEditorModal({
                   <button
                     key={t}
                     onClick={() => addAction(t)}
-                    className="h-7 px-2.5 rounded-[7px] text-[11.5px] inline-flex items-center gap-1.5"
+                    className="h-7 px-2.5 rounded-full text-[11.5px] inline-flex items-center gap-1.5"
                     style={{
                       border: '1px dashed var(--border-strong)',
                       color: 'var(--fg-secondary)',

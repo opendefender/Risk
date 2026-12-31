@@ -156,7 +156,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                     <div className="rounded-2xl bg-primary/10 p-2 text-primary">
                       <Server size={20} />
                     </div>
-                    <h2 id="edit-asset-title" className="text-xl font-semibold text-ink">
+                    <h2 id="edit-asset-title" className="text-xl font-medium text-ink">
                       {t('assets.editAsset')}
                     </h2>
                   </div>
@@ -197,7 +197,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                       <div className="space-y-1.5">
                         <label
                           htmlFor="edit-asset-type"
-                          className="text-xs font-medium text-ink-muted uppercase tracking-wider"
+                          className="text-xs font-medium text-ink-muted"
                         >
                           {t('assets.form.type')}
                         </label>
@@ -227,7 +227,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                       <div className="space-y-1.5">
                         <label
                           htmlFor="edit-asset-criticality"
-                          className="text-xs font-medium text-ink-muted uppercase tracking-wider"
+                          className="text-xs font-medium text-ink-muted"
                         >
                           {t('assets.form.criticality')}
                         </label>
@@ -264,7 +264,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                     {/* #1933: the incidents that touched this asset. */}
                     {asset?.id ? (
                       <div className="space-y-2">
-                        <span className="text-xs font-medium text-ink-muted uppercase tracking-wider">
+                        <span className="text-xs font-medium text-ink-muted">
                           {t('incidents.linked.title', 'Incidents')}
                         </span>
                         <LinkedIncidents filter={{ asset_id: asset.id }} />
@@ -277,7 +277,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
                       <button
                         type="button"
                         onClick={() => setConfirmingDelete(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-danger-text hover:bg-danger/10 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-danger-text hover:bg-danger/10 transition-colors"
                       >
                         <Trash2 size={15} />
                         <span>{t('common.delete', 'Delete')}</span>

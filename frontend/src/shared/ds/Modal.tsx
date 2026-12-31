@@ -162,7 +162,7 @@ export function Modal({
         <header className="flex items-start gap-3 border-b border-subtle px-(--modal-padding) py-4">
           {leading}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-md font-semibold text-fg-primary">
+            <h2 id={titleId} className="truncate text-md font-medium text-fg-primary">
               {title}
             </h2>
             {subtitle && (

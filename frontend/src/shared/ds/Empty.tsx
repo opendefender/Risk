@@ -141,7 +141,7 @@ export function Empty({
           extra needed here for it to show final, in place, at once. */}
       <div
         key={title}
-        className="text-md font-semibold text-ink mb-1.5"
+        className="text-md font-medium text-ink mb-1.5"
         style={{ animation: 'or-rise-xs var(--dur-base) var(--ease-out) both' }}
       >
         {title}

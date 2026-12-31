@@ -10992,7 +10992,7 @@ components:
         default_locale: { type: string, enum: [fr, en] }
         date_format: { type: string, enum: [DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD] }
         has_logo: { type: boolean }
-        accent: { type: string, enum: [azure, iris] }
+        accent: { type: string, enum: [azure, sky, teal, iris, plum, graphite] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         counts:
@@ -11010,14 +11010,14 @@ components:
         timezone: { type: string, description: 'IANA time zone, or empty to clear' }
         default_locale: { type: string, enum: ['', fr, en] }
         date_format: { type: string, enum: ['', DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD] }
-        accent: { type: string, enum: ['', azure, iris], description: 'A design-system accent preset; free colours are refused' }
+        accent: { type: string, enum: ['', azure, sky, teal, iris, plum, graphite], description: 'A design-system accent preset; free colours are refused' }
     OrganizationBranding:
       type: object
       required: [name, has_logo]
       properties:
         name: { type: string }
         has_logo: { type: boolean }
-        accent: { type: string, enum: [azure, iris] }
+        accent: { type: string, enum: [azure, sky, teal, iris, plum, graphite] }
     MyProfile:
       type: object
       required: [id, email, username, full_name, job_title, phone, bio, timezone, locale, date_format, theme_mode, has_avatar, effective, updated_at]

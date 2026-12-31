@@ -8,10 +8,12 @@
 // ANTHROPIC_API_KEY is set, deterministic template otherwise (badge shows which).
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, MessageCircle } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAskAssistant, useAIStatus } from './useAi';
 import type { ChatTurn, KnowledgeSnippet } from './aiService';
+import { useI18n } from '../../hooks/useI18n';
+import { AssistantViews } from '../../shared/pageViews';
 
 interface AiMsg {
   role: 'ai' | 'user';
@@ -21,6 +23,7 @@ interface AiMsg {
 }
 
 export function AiAdvisor() {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const locale = lang === 'fr' ? 'fr' : 'en';
@@ -102,15 +105,16 @@ export function AiAdvisor() {
           it from the headings list. It is visually hidden because the screen's
           own chrome (the provenance badge, the conversation) already tells a
           sighted user where they are. */}
-      <h1 className="sr-only">{tr('IA Advisor', 'AI Advisor')}</h1>
+      <h1 className="sr-only">{t('views.assistant.label')}</h1>
 
-      {/* Provenance badge */}
+      {/* The page's two views, and the provenance badge */}
       <div
-        className="shrink-0 flex items-center justify-center gap-2 py-2.5"
+        className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-8 py-2.5"
         style={{ borderBottom: '1px solid var(--border)' }}
       >
+        <AssistantViews active="questions" />
         <span
-          className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+          className="text-[11px] font-medium px-2.5 py-1 rounded-full order-last"
           style={{
             background: llmOn ? 'var(--accent-soft)' : 'var(--bg-elevated)',
             color: llmOn ? 'var(--accent)' : 'var(--ink-muted)',
@@ -134,7 +138,7 @@ export function AiAdvisor() {
                   className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-accent-strong shrink-0"
                   style={{ background: 'var(--accent-soft)' }}
                 >
-                  <Sparkles size={18} />
+                  <MessageCircle size={18} />
                 </div>
                 <div className="min-w-0">
                   <div
@@ -178,7 +182,7 @@ export function AiAdvisor() {
                 className="w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-accent-strong shrink-0"
                 style={{ background: 'var(--accent-soft)' }}
               >
-                <Sparkles size={18} />
+                <MessageCircle size={18} />
               </div>
               <div className="flex items-center gap-2 text-[13px] text-ink-muted pt-1">
                 <Loader2 size={15} className="animate-spin" />
@@ -230,7 +234,7 @@ export function AiAdvisor() {
               disabled={ask.isPending}
               aria-label={ask.isPending ? tr('Envoi en cours…', 'Sending…') : tr('Envoyer', 'Send')}
               title={ask.isPending ? tr('Envoi en cours…', 'Sending…') : tr('Envoyer', 'Send')}
-              className="w-12 h-12 rounded-[14px] flex items-center justify-center text-fg-primary shrink-0 disabled:opacity-60"
+              className="w-12 h-12 rounded-full flex items-center justify-center text-fg-primary shrink-0 disabled:opacity-60"
               style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
             >
               {ask.isPending ? (

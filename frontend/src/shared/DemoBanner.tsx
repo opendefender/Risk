@@ -56,7 +56,7 @@ export function DemoBanner() {
       data-testid="demo-banner"
       role="status"
       aria-live="polite"
-      className="shrink-0 w-full flex items-center justify-center gap-2 px-4 py-2 text-[12.5px] font-semibold"
+      className="shrink-0 w-full flex items-center justify-center gap-2 px-4 py-2 text-[12.5px] font-medium"
       style={{
         background: 'color-mix(in srgb, var(--high) 16%, transparent)',
         borderBottom: '1px solid color-mix(in srgb, var(--high) 34%, transparent)',

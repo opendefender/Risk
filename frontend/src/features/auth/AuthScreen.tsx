@@ -184,7 +184,6 @@ function LoginForm({
         return;
       }
 
-      toast.success(copy.signInTitle);
       navigate(landingForBusinessRole(useAuthStore.getState().user?.business_role));
     } catch (err) {
       // The server only says password_reset_required to someone who typed the
@@ -243,7 +242,7 @@ function LoginForm({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.signInTitle}</h1>
+        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.signInTitle}</h1>
         <div className="text-[14px] text-ink-soft mb-[26px]">{copy.signInSubtitle}</div>
       </div>
 
@@ -356,7 +355,7 @@ function LoginForm({
                 type="button"
                 data-testid={`oauth-${id}`}
                 onClick={() => startOAuth(id)}
-                className="h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
+                className="h-11 rounded-full text-[12.5px] font-medium text-ink flex items-center justify-center gap-2 hover:bg-hover transition-colors"
                 style={{
                   border: '1px solid var(--border-strong)',
                   background: 'var(--bg-elevated)',
@@ -370,7 +369,7 @@ function LoginForm({
                 type="button"
                 data-testid="oauth-saml2"
                 onClick={() => startOAuth('saml2')}
-                className="h-11 rounded-[11px] text-[12.5px] font-semibold text-ink flex items-center justify-center hover:bg-hover transition-colors"
+                className="h-11 rounded-[11px] text-[12.5px] font-medium text-ink flex items-center justify-center hover:bg-hover transition-colors"
                 style={{
                   gridColumn: '1 / -1',
                   border: '1px solid var(--border-strong)',
@@ -392,7 +391,7 @@ function LoginForm({
             e.preventDefault();
             onRegister();
           }}
-          className="font-semibold"
+          className="font-medium"
         >
           {copy.createAccount}
         </a>
@@ -511,7 +510,7 @@ export function MFAChallenge({
         >
           <ShieldCheck size={22} />
         </div>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.mfaTitle}</h1>
+        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.mfaTitle}</h1>
         <p className="text-[14px] text-ink-soft mb-[26px] leading-relaxed">{copy.mfaSubtitle}</p>
       </div>
 
@@ -565,7 +564,7 @@ export function MFAChallenge({
       <div className="text-center text-[13px] text-ink-soft mt-[18px]" style={cascade(3, reduced)}>
         {/* Not while a code is in flight: its session would land after the user
             chose to leave, and override that choice. */}
-        <button type="button" onClick={onCancel} disabled={busy} className="font-semibold">
+        <button type="button" onClick={onCancel} disabled={busy} className="font-medium">
           {cancelLabel ?? copy.backToSignIn}
         </button>
       </div>
@@ -685,7 +684,7 @@ export function MFAEnrollment({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.mfaEnrolTitle}</h1>
+        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.mfaEnrolTitle}</h1>
         <p className="text-[14px] text-ink-soft mb-5 leading-relaxed">{copy.mfaEnrolSubtitle}</p>
       </div>
 
@@ -716,9 +715,7 @@ export function MFAEnrollment({
           style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
           data-testid="backup-codes"
         >
-          <div className="text-[12.5px] font-semibold text-ink mb-1">
-            {copy.mfaEnrolBackupTitle}
-          </div>
+          <div className="text-[12.5px] font-medium text-ink mb-1">{copy.mfaEnrolBackupTitle}</div>
           <p className="text-[11.5px] text-ink-muted mb-2 leading-snug">
             {copy.mfaEnrolBackupBody}
           </p>
@@ -764,7 +761,7 @@ export function MFAEnrollment({
 
       {onCancel && (
         <div className="text-center text-[13px] text-ink-soft mt-[18px]">
-          <button type="button" onClick={onCancel} disabled={busy} className="font-semibold">
+          <button type="button" onClick={onCancel} disabled={busy} className="font-medium">
             {cancelLabel ?? copy.backToSignIn}
           </button>
         </div>
@@ -917,7 +914,7 @@ function RegisterForm({
   return (
     <form onSubmit={submit} noValidate>
       <div style={cascade(0, reduced)}>
-        <h1 className="disp text-[24px] font-bold text-ink mb-1.5">{copy.registerTitle}</h1>
+        <h1 className="disp text-[24px] font-medium text-ink mb-1.5">{copy.registerTitle}</h1>
         <div className="text-[14px] text-ink-soft mb-[26px]">{copy.registerSubtitle}</div>
       </div>
 
@@ -926,7 +923,7 @@ function RegisterForm({
         <Link
           to="/setup"
           data-testid="register-setup-link"
-          className="block -mt-2 mb-4 text-[12.5px] font-semibold"
+          className="block -mt-2 mb-4 text-[12.5px] font-medium"
         >
           {copy.registerSetupPendingLink}
         </Link>
@@ -937,7 +934,7 @@ function RegisterForm({
             type="button"
             data-testid="register-conflict-signin"
             onClick={() => onLogin(existing)}
-            className="font-semibold"
+            className="font-medium"
           >
             {copy.registerConflictSignIn}
           </button>
@@ -1039,7 +1036,7 @@ function RegisterForm({
             e.preventDefault();
             onLogin();
           }}
-          className="font-semibold"
+          className="font-medium"
         >
           {copy.signInLink}
         </a>

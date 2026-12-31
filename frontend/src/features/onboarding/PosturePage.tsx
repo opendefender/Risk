@@ -57,7 +57,7 @@ function PostureReveal({ summary }: { summary: PostureSummary }) {
   return (
     <div className="w-full px-5 sm:px-8 py-8" data-testid="posture-reveal">
       <header className="mb-7">
-        <h1 className="text-[26px] font-bold text-ink m-0">{t('onboarding.posture.title')}</h1>
+        <h1 className="text-[26px] font-medium text-ink m-0">{t('onboarding.posture.title')}</h1>
         <p className="text-[13.5px] text-ink-soft mt-1.5 m-0">{t('onboarding.posture.lead')}</p>
       </header>
 
@@ -87,7 +87,7 @@ function PostureReveal({ summary }: { summary: PostureSummary }) {
       </div>
 
       <section aria-labelledby="posture-top-risks">
-        <h2 id="posture-top-risks" className="text-[15px] font-bold text-ink m-0 mb-3">
+        <h2 id="posture-top-risks" className="text-[15px] font-medium text-ink m-0 mb-3">
           {t('onboarding.posture.topRisks')}
         </h2>
         <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
@@ -126,7 +126,7 @@ function LandingCta() {
       type="button"
       onClick={() => navigate(landing)}
       data-testid="posture-continue"
-      className="mt-8 px-5 py-2.5 rounded-lg text-[13.5px] font-semibold inline-flex items-center gap-2"
+      className="mt-8 px-5 py-2.5 rounded-full text-[13.5px] font-medium inline-flex items-center gap-2"
       style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
     >
       {t('onboarding.posture.continue')}
@@ -172,7 +172,7 @@ function InviteBlock() {
     >
       <Users size={18} aria-hidden="true" style={{ color: 'var(--accent-500)' }} />
       <div className="flex-1 min-w-[220px]">
-        <h2 id="posture-invite" className="text-[13.5px] font-semibold text-ink m-0">
+        <h2 id="posture-invite" className="text-[13.5px] font-medium text-ink m-0">
           {t('onboarding.posture.invite.heading')}
         </h2>
         <p className="text-[12px] text-ink-soft mt-0.5 m-0">
@@ -183,7 +183,7 @@ function InviteBlock() {
         type="button"
         onClick={copy}
         data-testid="posture-invite-copy"
-        className="h-9 px-3.5 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0"
+        className="h-9 px-3.5 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0"
         style={{ background: 'var(--bg-hover)', border: '1px solid var(--border-strong)' }}
       >
         {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -223,10 +223,10 @@ function Figure({
       {/* The number animates; the accessible name does not. A screen reader
           announcing every intermediate frame would be unusable, so the live
           value is aria-hidden and the settled label carries the meaning. */}
-      <div className="text-[34px] font-bold text-ink leading-none" aria-hidden="true">
+      <div className="text-[34px] font-medium text-ink leading-none" aria-hidden="true">
         {format(shown)}
       </div>
-      <div className="text-[13px] font-semibold text-ink mt-2">{label}</div>
+      <div className="text-[13px] font-medium text-ink mt-2">{label}</div>
       <div className="text-[12px] text-ink-soft mt-1">{detail}</div>
     </div>
   );
@@ -243,7 +243,7 @@ function RiskRow({ risk }: { risk: PostureRiskView }) {
       data-testid="posture-top-risk"
     >
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-semibold text-ink truncate">{risk.title}</div>
+        <div className="text-[13.5px] font-medium text-ink truncate">{risk.title}</div>
         {!measured && (
           <div className="text-[11.5px] text-ink-muted mt-0.5">
             {t('onboarding.posture.noResidual')}
@@ -280,9 +280,9 @@ function Score({
 }) {
   return (
     <div className="text-right" data-testid={testId}>
-      <div className="text-[10.5px] uppercase tracking-wide text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div
-        className="text-[17px] font-bold tabular-nums"
+        className="text-[17px] font-medium tabular-nums"
         style={{ color: muted ? 'var(--fg-secondary)' : levelColor(level) }}
       >
         {value}
@@ -322,14 +322,14 @@ function PostureError() {
     <div className="w-full px-5 sm:px-8 py-16 flex justify-center">
       <div className="max-w-[440px] text-center" role="alert" data-testid="posture-error">
         <AlertTriangle size={28} className="mx-auto mb-3" style={{ color: 'var(--high)' }} />
-        <h1 className="text-[19px] font-bold text-ink m-0">
+        <h1 className="text-[19px] font-medium text-ink m-0">
           {t('onboarding.posture.error.heading')}
         </h1>
         <p className="text-[13.5px] text-ink-soft mt-2 m-0">{t('onboarding.posture.error.body')}</p>
         <button
           type="button"
           onClick={() => navigate(0)}
-          className="mt-5 px-4 py-2 rounded-lg text-[13px] font-semibold"
+          className="mt-5 px-4 py-2 rounded-full text-[13px] font-medium"
           style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
         >
           {t('onboarding.posture.error.action')}

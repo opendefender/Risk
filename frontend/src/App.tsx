@@ -29,8 +29,6 @@ import {
 } from './features/onboarding/OnboardingGuard';
 
 // --- App shell ---
-import { PreferencesSync } from './features/profile/PreferencesSync';
-import { BrandingSync } from './features/organization/BrandingSync';
 import { Sidebar } from './components/layout/Sidebar';
 import { AppHeader } from './components/layout/AppHeader';
 // Command palette pulls @floating-ui + the search stack; it is only needed once
@@ -63,6 +61,7 @@ import { DemoBanner } from './shared/DemoBanner';
 import { OfflineBanner } from './shared/OfflineBanner';
 import { EntityDrawerHost } from './features/entity-drawer';
 import { useRealtimeQuerySync } from './features/realtime/useRealtime';
+import { changeTheme } from './shared/themeTransition';
 // The dc.html-redesign Create-Risk modal (crash-free, correct P×I×AC score scale).
 // The older duplicate (features/risks/components/CreateRiskModal, which embedded
 // ScoreEngineVisualizer and white-screened on a null response) was removed in RC1.
@@ -251,6 +250,13 @@ const ThreatIntel = lazyScreen(() =>
 );
 const ThreatsPage = lazyScreen(() =>
   import('./features/cti/ThreatsPage').then((m) => ({ default: m.ThreatsPage })),
+);
+// Both render nothing: they follow the first paint instead of delaying it.
+const PreferencesSync = lazyScreen(() =>
+  import('./features/profile/PreferencesSync').then((m) => ({ default: m.PreferencesSync })),
+);
+const BrandingSync = lazyScreen(() =>
+  import('./features/organization/BrandingSync').then((m) => ({ default: m.BrandingSync })),
 );
 const InfrastructurePage = lazyScreen(() =>
   import('./features/infrastructure/InfrastructurePage').then((m) => ({
@@ -482,7 +488,7 @@ const DashboardLayout = () => {
       key: 't',
       handler: () => {
         setShowShortcuts(false);
-        toggleTheme();
+        changeTheme(toggleTheme);
       },
     },
   ]);
@@ -494,9 +500,13 @@ const DashboardLayout = () => {
         {lang === 'fr' ? 'Aller au contenu principal' : 'Skip to main content'}
       </a>
       {/* Server-side profile preferences: theme, language, dates (#719). */}
-      <PreferencesSync />
-      {/* The organization's accent, worn by every member (#718). */}
-      <BrandingSync />
+      <QuietBoundary>
+        <Suspense fallback={null}>
+          <PreferencesSync />
+          {/* The organization's accent, worn by every member (#718). */}
+          <BrandingSync />
+        </Suspense>
+      </QuietBoundary>
       <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex-1 flex flex-col h-screen overflow-hidden relative min-w-0 bg-surface-0">
         {/* Demo (permanent, not dismissible by design — see shared/DemoBanner)

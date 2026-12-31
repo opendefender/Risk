@@ -58,6 +58,11 @@ import type {
   ApprovalWorkflow,
   WorkflowStep,
 } from './governanceService';
+import { useI18n } from '../../hooks/useI18n';
+import { usePermissions } from '../../hooks/usePermissions';
+import { UserPicker } from '../../shared/UserPicker';
+import { permissionLabel } from '../rbac/access';
+import { useRbacCatalog } from '../rbac/useRbac';
 
 type Tab = 'audit' | 'approvals' | 'delegations' | 'workflows';
 
@@ -149,7 +154,7 @@ export function GovernancePage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={tr('Gouvernance', 'Governance')}
         count={tr(
@@ -193,7 +198,7 @@ export function GovernancePage() {
           Those two call for different actions from whoever is reading, so they
           must not look the same (W0-05 / D14). */}
         {tab === 'audit' && !isAdmin && (
-          <AccessDenied permission="governance:audit:read" pathname={pathname} />
+          <AccessDenied adminOnly permission="governance:audit:read" pathname={pathname} />
         )}
       </TabPanel>
     </PageFrame>
@@ -275,7 +280,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         exportValue: (e) => e.action,
         render: (e) => (
           <span
-            className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md"
+            className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md"
             style={{ color: 'var(--fg-inverse)', background: ACTION_COLOR[e.action] }}
           >
             {e.action}
@@ -454,14 +459,14 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
         >
           <div className="flex-1">
             <span
-              className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md"
+              className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md"
               style={{ color: 'var(--fg-inverse)', background: ACTION_COLOR[e.action] }}
             >
               {e.action}
             </span>
             <h2
               id="governance-event-title"
-              className="disp text-[16px] font-bold text-ink leading-snug mt-2"
+              className="disp text-[16px] font-medium text-ink leading-snug mt-2"
             >
               {e.summary || `${e.action} ${e.entity_type}`}
             </h2>
@@ -480,7 +485,7 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
           <button
             onClick={onClose}
             aria-label={tr('Fermer', 'Close')}
-            className="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 text-ink-soft"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-ink-soft"
             style={{ background: 'var(--bg-hover)' }}
           >
             <X size={18} />
@@ -492,7 +497,7 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
             <div className="space-y-2">
               {changed.map((f) => (
                 <div key={f} className="flex items-start gap-2 flex-wrap">
-                  <span className="mono font-semibold" style={{ minWidth: 140 }}>
+                  <span className="mono font-medium" style={{ minWidth: 140 }}>
                     {f}
                   </span>
                   <span
@@ -675,7 +680,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
         <div className="flex-1 min-w-[240px]">
           <div className="flex items-center gap-2 flex-wrap">
             <span
-              className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md"
+              className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md"
               style={{
                 color: STATUS_COLOR[req.status],
                 background: `color-mix(in srgb, ${STATUS_COLOR[req.status]} 14%, transparent)`,
@@ -683,10 +688,10 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             >
               {req.status}
             </span>
-            <span className="text-[14px] font-semibold">{req.title}</span>
+            <span className="text-[14px] font-medium">{req.title}</span>
             {parallel && (
               <span
-                className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded"
+                className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--bg-hover)', color: 'var(--fg-secondary)' }}
               >
                 {tr('parallèle', 'parallel')}
@@ -694,7 +699,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             )}
             {isPending && hoursLeft !== null && (
               <span
-                className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded"
+                className="text-[10.5px] font-medium px-1.5 py-0.5 rounded"
                 style={{
                   background: `color-mix(in srgb, ${hoursLeft <= 12 ? 'var(--critical)' : 'var(--medium)'} 14%, transparent)`,
                   color: hoursLeft <= 12 ? 'var(--critical)' : 'var(--medium)',
@@ -743,7 +748,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                       : p.open
                         ? 'color-mix(in srgb, var(--accent) 16%, transparent)'
                         : 'transparent',
-                    fontWeight: p.open ? 700 : 500,
+                    fontWeight: p.open ? 500 : 400,
                   }}
                   title={p.approvers && p.approvers.length > 0 ? p.approvers.join(', ') : undefined}
                 >
@@ -839,7 +844,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
               <span
                 style={{
                   color: d.decision === 'approve' ? 'var(--success)' : 'var(--danger)',
-                  fontWeight: 700,
+                  fontWeight: 500,
                 }}
               >
                 {d.decision}
@@ -901,7 +906,7 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
     >
       {workflows.length > 0 && (
         <div>
-          <label className="text-[12px] font-semibold">{tr('Workflow', 'Workflow')}</label>
+          <label className="text-[12px] font-medium">{tr('Workflow', 'Workflow')}</label>
           <div className="flex gap-1.5 flex-wrap mt-1">
             {workflows
               .filter((w) => w.enabled)
@@ -949,6 +954,16 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
 // Delegations
 // ---------------------------------------------------------------------------
 function DelegationsView() {
+  const { t, locale } = useI18n();
+  const { data: catalog } = useRbacCatalog();
+  /** What was lent, in the catalogue's words; a long list is counted. */
+  const delegatedRights = (perms: string[]) => {
+    if (perms.includes('*')) return t('delegation.all');
+    if (perms.length > 3) return t('delegation.more', { count: perms.length });
+    return perms
+      .map((p) => permissionLabel(catalog, p, locale) ?? t('delegation.other'))
+      .join(', ');
+  };
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { data: delegations = [], isLoading } = useDelegations();
@@ -1005,7 +1020,7 @@ function DelegationsView() {
               style={{ borderBottom: '1px solid var(--border)' }}
             >
               <span
-                className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md"
+                className="text-[11px] font-medium capitalize px-2 py-0.5 rounded-md"
                 style={{
                   color: STATUS_COLOR[d.status],
                   background: `color-mix(in srgb, ${STATUS_COLOR[d.status]} 14%, transparent)`,
@@ -1015,7 +1030,7 @@ function DelegationsView() {
               </span>
               <div className="flex-1 min-w-[200px]">
                 <div className="text-[13px]">
-                  <span className="font-semibold">
+                  <span className="font-medium">
                     {d.delegator_email || d.delegator_id.slice(0, 8)}
                   </span>
                   <ArrowRight
@@ -1023,12 +1038,12 @@ function DelegationsView() {
                     className="inline mx-1.5"
                     style={{ color: 'var(--fg-secondary)' }}
                   />
-                  <span className="font-semibold">
+                  <span className="font-medium">
                     {d.delegate_email || d.delegate_id.slice(0, 8)}
                   </span>
                 </div>
                 <div className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-                  {d.permissions.join(', ')} · {fmt(d.starts_at)} → {fmt(d.ends_at)}
+                  {delegatedRights(d.permissions)} · {fmt(d.starts_at)} → {fmt(d.ends_at)}
                   {d.reason ? ` · ${d.reason}` : ''}
                 </div>
               </div>
@@ -1048,24 +1063,24 @@ function DelegationsView() {
 function CreateDelegationModal({ onClose }: { onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t, locale } = useI18n();
+  const { can } = usePermissions();
+  const { data: catalog } = useRbacCatalog();
   const { createDelegation } = useGovernanceMutations();
-  const [delegateId, setDelegateId] = useState('');
-  const [permissions, setPermissions] = useState('risks:read, risks:update');
+  const [delegateId, setDelegateId] = useState<string | null>(null);
+  // Lending every right is a choice to make, not one to miss. '*' is what the API
+  // calls it.
+  const [everything, setEverything] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  // One can only lend what one holds.
+  const lendable = (catalog?.permissions ?? []).filter((p) => can(p.key));
   const [reason, setReason] = useState('');
   const [endsAt, setEndsAt] = useState('');
 
   const submit = async () => {
-    const perms = permissions
-      .split(',')
-      .map((p) => p.trim())
-      .filter(Boolean);
+    const perms = everything ? ['*'] : picked;
     if (!delegateId || perms.length === 0 || !endsAt) {
-      toast.error(
-        tr(
-          'Délégataire, permissions et date de fin requis',
-          'Delegate, permissions and end date required',
-        ),
-      );
+      toast.error(t('delegation.required'));
       return;
     }
     try {
@@ -1090,20 +1105,48 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       submitLabel={tr('Créer', 'Create')}
     >
-      <Field
-        label={tr('ID de l’utilisateur délégataire', 'Delegate user ID')}
-        value={delegateId}
-        onChange={setDelegateId}
-        placeholder="user-uuid"
-      />
-      <Field
-        label={tr(
-          'Permissions (séparées par des virgules, ou *)',
-          'Permissions (comma-separated, or *)',
+      <div>
+        <div className="text-[12px] font-medium mb-1">{t('delegation.who')}</div>
+        <UserPicker value={delegateId} onChange={setDelegateId} className="w-full" />
+      </div>
+      <fieldset className="m-0 p-0 border-0">
+        <legend className="text-[12px] font-medium p-0 mb-1.5">{t('delegation.scope')}</legend>
+        {[true, false].map((all) => (
+          <label key={String(all)} className="flex items-center gap-2 h-8 text-[13px]">
+            <input
+              type="radio"
+              name="delegation-scope"
+              checked={everything === all}
+              onChange={() => setEverything(all)}
+              className="accent-(--accent)"
+            />
+            {t(all ? 'delegation.all' : 'delegation.some')}
+          </label>
+        ))}
+        {!everything && (
+          <div
+            role="group"
+            aria-label={t('delegation.pick')}
+            className="mt-1.5 max-h-[220px] overflow-y-auto rounded-lg bg-surface-0 px-3 py-1.5"
+          >
+            {lendable.map((p) => (
+              <label key={p.key} className="flex items-center gap-2 min-h-8 text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(p.key)}
+                  onChange={(e) =>
+                    setPicked((cur) =>
+                      e.target.checked ? [...cur, p.key] : cur.filter((k) => k !== p.key),
+                    )
+                  }
+                  className="accent-(--accent)"
+                />
+                {locale === 'fr' ? p.label_fr : p.label_en}
+              </label>
+            ))}
+          </div>
         )}
-        value={permissions}
-        onChange={setPermissions}
-      />
+      </fieldset>
       <Field
         label={tr('Raison', 'Reason')}
         value={reason}
@@ -1111,7 +1154,7 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
         placeholder={tr('Congés annuels', 'Annual leave')}
       />
       <div>
-        <label className="text-[12px] font-semibold">
+        <label className="text-[12px] font-medium">
           {tr('Fin de la délégation', 'Delegation ends')}
         </label>
         <input
@@ -1184,7 +1227,7 @@ function WorkflowsView() {
               <div className="flex items-start gap-3 flex-wrap">
                 <div className="flex-1 min-w-[240px]">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-semibold">{w.name}</span>
+                    <span className="text-[14px] font-medium">{w.name}</span>
                     {!w.enabled && (
                       <span
                         className="text-[11px] px-2 py-0.5 rounded-md"
@@ -1331,7 +1374,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         placeholder={tr('Acceptation de risque', 'Risk acceptance')}
       />
       <div>
-        <label className="text-[12px] font-semibold">{tr('Type de demande', 'Request type')}</label>
+        <label className="text-[12px] font-medium">{tr('Type de demande', 'Request type')}</label>
         <select
           value={requestType}
           onChange={(e) => setRequestType(e.target.value)}
@@ -1361,7 +1404,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
 
       <div className="flex gap-2">
         <div className="flex-1">
-          <label className="text-[12px] font-semibold">{tr('Déroulement', 'Flow')}</label>
+          <label className="text-[12px] font-medium">{tr('Déroulement', 'Flow')}</label>
           <select
             value={mode}
             onChange={(e) => setMode(e.target.value as 'sequential' | 'parallel')}
@@ -1377,7 +1420,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
           </select>
         </div>
         <div className="w-[170px]">
-          <label className="text-[12px] font-semibold">
+          <label className="text-[12px] font-medium">
             {tr('Expire après (h)', 'Expires after (h)')}
           </label>
           <input
@@ -1398,7 +1441,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
       </p>
       <div>
         <div className="flex items-center justify-between">
-          <label className="text-[12px] font-semibold">
+          <label className="text-[12px] font-medium">
             {tr('Étapes d’approbation', 'Approval steps')}
           </label>
           <button
@@ -1472,7 +1515,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="text-[12px] font-semibold">{label}</label>
+      <label className="text-[12px] font-medium">{label}</label>
       {textarea ? (
         <textarea
           value={value}
@@ -1537,7 +1580,7 @@ function ModalShell({
           className="flex items-center justify-between px-5 py-3.5"
           style={{ borderBottom: '1px solid var(--border)' }}
         >
-          <h2 id="governance-modal-title" className="text-[15px] font-semibold">
+          <h2 id="governance-modal-title" className="text-[15px] font-medium">
             {title}
           </h2>
           <button onClick={onClose} aria-label={tr('Fermer', 'Close')}>

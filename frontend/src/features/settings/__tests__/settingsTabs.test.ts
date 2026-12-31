@@ -4,7 +4,15 @@
 // #612 — billing does not show on a self-hosted instance.
 
 import { describe, it, expect } from 'vitest';
-import { settingsTabShown, settingsTabVisible } from '../settingsTabs';
+import {
+  SETTINGS_GROUPS,
+  TAB_KEYS,
+  settingsTabFrom,
+  settingsTabPath,
+  settingsTabShown,
+  settingsTabVisible,
+} from '../settingsTabs';
+import fr from '../../../locales/fr.json';
 
 describe('settings tabs on a self-hosted instance', () => {
   it('hides billing on self-hosted', () => {
@@ -22,5 +30,21 @@ describe('settings tabs on a self-hosted instance', () => {
       expect(settingsTabVisible(k, true)).toBe(true);
       expect(settingsTabShown(k, true, 'general')).toBe(k);
     }
+  });
+});
+
+describe('the settings menu', () => {
+  it('names each tab once, with a label and a sentence', () => {
+    expect(new Set(TAB_KEYS).size).toBe(TAB_KEYS.length);
+    expect(Object.keys(fr.settings.tab).sort()).toEqual([...TAB_KEYS].sort());
+    expect(Object.keys(fr.settings.group).sort()).toEqual(SETTINGS_GROUPS.map((g) => g.key).sort());
+  });
+
+  it('opens every tab from its own address', () => {
+    for (const k of TAB_KEYS) {
+      const url = new URL(settingsTabPath(k), 'http://x');
+      expect(settingsTabFrom(url.pathname, url.search)).toBe(k);
+    }
+    expect(settingsTabFrom('/settings', '?tab=nope')).toBe('general');
   });
 });

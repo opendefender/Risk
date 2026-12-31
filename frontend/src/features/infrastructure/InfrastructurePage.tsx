@@ -84,12 +84,9 @@ function Section({
   className?: string;
 }) {
   return (
-    <section
-      aria-label={title}
-      className={`rounded-[14px] border border-border-subtle bg-surface-1 overflow-hidden ${className}`}
-    >
+    <section aria-label={title} className={`or-card overflow-hidden ${className}`}>
       <div className="flex items-center justify-between gap-3 px-[18px] pt-4 pb-2.5">
-        <h2 className="m-0 text-[13.5px] font-semibold text-ink">{title}</h2>
+        <h2 className="m-0 text-[13.5px] font-medium text-ink">{title}</h2>
         {aside}
       </div>
       {children}
@@ -197,7 +194,7 @@ export function InfrastructurePage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('infra.title')}
@@ -223,13 +220,8 @@ export function InfrastructurePage() {
       </div>
 
       {canWrite && (
-        <section
-          aria-label={t('infra.launch.title')}
-          className="rounded-[14px] border border-border-subtle bg-surface-1 px-[18px] py-4 mb-4"
-        >
-          <h2 className="m-0 mb-3 text-[13.5px] font-semibold text-ink">
-            {t('infra.launch.title')}
-          </h2>
+        <section aria-label={t('infra.launch.title')} className="or-card px-[18px] py-4 mb-4">
+          <h2 className="m-0 mb-3 text-[13.5px] font-medium text-ink">{t('infra.launch.title')}</h2>
           {configsQ.isLoading ? (
             <BlockSkeleton lines={1} height={36} />
           ) : configsQ.error ? (
@@ -239,7 +231,7 @@ export function InfrastructurePage() {
           ) : (
             <div className="flex gap-2 flex-wrap items-end">
               <div className="grid gap-1.5 flex-[1_1_260px] min-w-0">
-                <span className="text-[12px] font-semibold text-ink-soft">
+                <span className="text-[12px] font-medium text-ink-soft">
                   {t('infra.launch.target')}
                 </span>
                 <Listbox
@@ -257,7 +249,7 @@ export function InfrastructurePage() {
                 />
               </div>
               <div className="grid gap-1.5 flex-[0_1_220px] min-w-0">
-                <span className="text-[12px] font-semibold text-ink-soft">
+                <span className="text-[12px] font-medium text-ink-soft">
                   {t('infra.launch.type')}
                 </span>
                 {target && isOnPrem(target.provider) ? (
@@ -321,7 +313,7 @@ export function InfrastructurePage() {
           aside={
             agents.length > 0 ? (
               <span
-                className="text-[12px] font-semibold"
+                className="text-[12px] font-medium"
                 style={{ color: onlineAgents.length ? 'var(--success)' : 'var(--fg-muted)' }}
               >
                 {onlineAgents.length}/{agents.length}
@@ -409,7 +401,7 @@ export function InfrastructurePage() {
                   </span>
                   {provider === 'nmap' && (
                     <span
-                      className="text-[11px] font-semibold"
+                      className="text-[11px] font-medium"
                       style={{
                         color: onlineAgents.length ? 'var(--success)' : 'var(--fg-muted)',
                       }}
@@ -418,7 +410,7 @@ export function InfrastructurePage() {
                     </span>
                   )}
                 </span>
-                <span className="block text-[13px] font-semibold text-ink leading-tight">
+                <span className="block text-[13px] font-medium text-ink leading-tight">
                   {title || t('infra.providers.onPrem')}
                 </span>
                 <span className="block text-[11.5px] text-ink-muted mt-0.5">
@@ -447,7 +439,7 @@ export function InfrastructurePage() {
         ) : configs.length === 0 ? (
           <div className="px-[18px] pb-4 grid gap-2 justify-items-start">
             <BlockEmpty>
-              <strong className="font-semibold text-ink">{t('infra.configs.emptyTitle')}</strong>{' '}
+              <strong className="font-medium text-ink">{t('infra.configs.emptyTitle')}</strong>{' '}
               {t('infra.configs.emptyBody')}
             </BlockEmpty>
             {canWrite && (
@@ -482,7 +474,7 @@ export function InfrastructurePage() {
                     <m.icon size={16} strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold text-ink truncate">
+                    <span className="block text-[13px] font-medium text-ink truncate">
                       {c.name}
                     </span>
                     <span className="block text-[11.5px] text-ink-muted truncate">
@@ -496,7 +488,7 @@ export function InfrastructurePage() {
                           ? t('infra.configs.next', { date: fmt.dateTime(c.next_run_at) })
                           : undefined
                       }
-                      className="text-[11px] font-semibold px-2 py-[3px] rounded-md shrink-0 inline-flex items-center gap-1"
+                      className="text-[11px] font-medium px-2 py-[3px] rounded-md shrink-0 inline-flex items-center gap-1"
                       style={{
                         color: 'var(--info)',
                         background: 'color-mix(in srgb,var(--info) 12%,transparent)',
@@ -507,7 +499,7 @@ export function InfrastructurePage() {
                     </span>
                   )}
                   <span
-                    className="text-[11px] font-semibold px-2 py-[3px] rounded-md shrink-0"
+                    className="text-[11px] font-medium px-2 py-[3px] rounded-md shrink-0"
                     style={{
                       color: m.color,
                       background: `color-mix(in srgb,${m.color} 13%,transparent)`,
@@ -647,7 +639,7 @@ function ScanRow({
         </span>
       </span>
       <span
-        className="flex items-center justify-end gap-1 text-[12px] font-semibold text-ink"
+        className="flex items-center justify-end gap-1 text-[12px] font-medium text-ink"
         // A finished scan reads as its findings count, in ink, as in the design.
         style={done ? undefined : { color }}
       >

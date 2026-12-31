@@ -56,7 +56,7 @@ function ThreatsPageScreen() {
   );
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('threats.title')}
@@ -67,7 +67,7 @@ function ThreatsPageScreen() {
             <div
               role="group"
               aria-label={t('threats.modeLabel')}
-              className="flex gap-0.5 p-[3px] rounded-[10px] bg-surface-1 border border-border-subtle"
+              className="flex gap-0.5 p-0.5 rounded-lg bg-surface-3"
             >
               {MODES.map((m) => {
                 const on = m === mode;
@@ -78,8 +78,8 @@ function ThreatsPageScreen() {
                     aria-pressed={on}
                     onClick={() => setMode(m)}
                     data-testid={`threat-mode-${m}`}
-                    className={`h-7 px-2.5 rounded-[7px] text-[12.5px] font-semibold transition-colors ${
-                      on ? 'bg-surface-3 text-ink' : 'text-ink-soft hover:text-ink'
+                    className={`h-7 px-2.5 rounded-md text-[12.5px] font-medium transition-colors ${
+                      on ? 'bg-surface-2 text-ink shadow-sm' : 'text-ink-soft hover:text-ink'
                     }`}
                   >
                     {t(`threats.mode.${m}`)}
@@ -94,15 +94,15 @@ function ThreatsPageScreen() {
       <div className="flex gap-4 flex-wrap items-start">
         <div className="flex-[1.5_1_520px] min-w-0 grid gap-3" data-testid="threat-list">
           {threats.isLoading ? (
-            <section className="rounded-[14px] border border-border-subtle bg-surface-1 px-[18px] py-4">
+            <section className="or-card px-[18px] py-4">
               <BlockSkeleton lines={6} height={18} />
             </section>
           ) : threats.isError ? (
-            <section className="rounded-[14px] border border-border-subtle bg-surface-1 px-[18px]">
+            <section className="or-card px-[18px]">
               <BlockError onRetry={() => void threats.refetch()} />
             </section>
           ) : list.length === 0 ? (
-            <section className="rounded-[14px] border border-border-subtle bg-surface-1 px-[18px] py-4 grid gap-3 justify-items-start">
+            <section className="or-card px-[18px] py-4 grid gap-3 justify-items-start">
               <BlockEmpty>
                 {mode === 'high' && (threats.data?.threats.length ?? 0) > 0
                   ? t('threats.emptyHigh')
@@ -117,7 +117,7 @@ function ThreatsPageScreen() {
               ) : (
                 <Link
                   to="/assets"
-                  className="text-[12.5px] font-semibold text-accent-strong hover:underline"
+                  className="text-[12.5px] font-medium text-accent-strong hover:underline"
                 >
                   {t('threats.toAssets')}
                 </Link>
@@ -169,7 +169,7 @@ function ThreatCard({ threat }: { threat: Threat }) {
 
   return (
     <article
-      className="rounded-[14px] border border-border-subtle bg-surface-1 px-[18px] py-4 transition-opacity"
+      className="or-card px-[18px] py-4 transition-opacity"
       style={{ opacity: dismissed ? 0.45 : 1 }}
       aria-label={title}
       data-testid={`threat-${threat.cve_id}`}
@@ -178,7 +178,7 @@ function ThreatCard({ threat }: { threat: Threat }) {
       <div className="flex gap-3.5 items-start">
         <div className="flex-1 min-w-0">
           <div className="text-[11.5px] text-ink-muted">{meta.join(' · ')}</div>
-          <h3 className="m-0 mt-1 text-[15px] font-semibold leading-[1.35] text-ink">{title}</h3>
+          <h3 className="m-0 mt-1 text-[15px] font-medium leading-[1.35] text-ink">{title}</h3>
         </div>
         <RelevanceScore threat={threat} />
       </div>
@@ -295,11 +295,11 @@ function RelevanceScore({ threat }: { threat: Threat }) {
           className="h-auto flex-col items-end gap-0 px-1.5 py-0.5 -mr-1.5 rounded-lg"
         >
           <span
-            className={`mono text-[22px] font-semibold leading-tight ${relevanceTone(threat.relevance)}`}
+            className={`tabular-nums text-[22px] font-medium leading-tight ${relevanceTone(threat.relevance)}`}
           >
             {threat.relevance}
           </span>
-          <span className="text-[10.5px] tracking-[.06em] uppercase font-semibold text-ink-muted inline-flex items-center gap-1">
+          <span className="text-[10.5px] font-medium text-ink-muted inline-flex items-center gap-1">
             {t('threats.relevance')}
             <Info size={11} aria-hidden="true" />
           </span>
@@ -307,9 +307,7 @@ function RelevanceScore({ threat }: { threat: Threat }) {
       }
     >
       <div className="w-[300px] grid gap-2 text-[12.5px]" data-testid="threat-why">
-        <div className="font-semibold text-ink">
-          {t('threats.why', { value: threat.relevance })}
-        </div>
+        <div className="font-medium text-ink">{t('threats.why', { value: threat.relevance })}</div>
         <ul className="m-0 p-0 list-none grid gap-1">
           {threat.factors.map((f) => (
             <li key={f.key} className="flex justify-between gap-3">
@@ -335,19 +333,19 @@ function IocPanel() {
   const { t } = useI18n();
   return (
     <section
-      className="flex-[1_1_340px] min-w-0 rounded-[14px] border border-border-subtle bg-surface-1 overflow-hidden"
+      className="flex-[1_1_340px] min-w-0 or-card overflow-hidden"
       aria-labelledby="ioc-title"
       data-testid="ioc-panel"
     >
       <div className="px-[18px] pt-4 pb-2.5">
-        <h2 id="ioc-title" className="m-0 text-[13.5px] font-semibold text-ink">
+        <h2 id="ioc-title" className="m-0 text-[13.5px] font-medium text-ink">
           {t('threats.ioc.title')}
         </h2>
         <div className="text-[12px] text-ink-muted mt-0.5">{t('threats.ioc.subtitle')}</div>
       </div>
       <div className="border-t border-border-subtle px-[18px] py-4 grid gap-2 justify-items-start">
         <Globe size={18} aria-hidden="true" className="text-ink-muted" />
-        <p className="m-0 text-[13px] font-semibold text-ink">{t('threats.ioc.unavailable')}</p>
+        <p className="m-0 text-[13px] font-medium text-ink">{t('threats.ioc.unavailable')}</p>
         <p className="m-0 text-[12.5px] text-ink-soft leading-relaxed">{t('threats.ioc.why')}</p>
       </div>
     </section>

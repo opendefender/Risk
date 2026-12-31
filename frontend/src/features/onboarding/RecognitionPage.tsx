@@ -57,7 +57,7 @@ export function RecognitionPage() {
 
   return (
     <div className="w-full max-w-[720px] mx-auto px-5 py-10" data-testid="recognition">
-      <h1 className="text-[24px] font-bold text-ink m-0">{t('onboarding.recognition.title')}</h1>
+      <h1 className="text-[24px] font-medium text-ink m-0">{t('onboarding.recognition.title')}</h1>
       <p className="text-[13.5px] text-ink-soft mt-2 mb-7 m-0">
         {t('onboarding.recognition.lead')}
       </p>
@@ -77,7 +77,7 @@ export function RecognitionPage() {
         onClick={enter}
         disabled={complete.isPending}
         data-testid="recognition-continue"
-        className="mt-8 px-5 py-2.5 rounded-lg text-[13.5px] font-semibold disabled:opacity-60"
+        className="mt-8 px-5 py-2.5 rounded-full text-[13.5px] font-medium disabled:opacity-60"
         style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
       >
         {complete.isPending ? t('onboarding.tunnel.saving') : t('onboarding.recognition.action')}
@@ -105,7 +105,7 @@ function CountTile({ value, label }: { value: number; label: string }) {
     >
       {/* The visible number animates and is hidden from assistive tech; the
           <dt>/<dd> pair below carries the settled, announceable value. */}
-      <div className="text-[28px] font-bold text-ink leading-none" aria-hidden="true">
+      <div className="text-[28px] font-medium text-ink leading-none" aria-hidden="true">
         {Math.round(shown)}
       </div>
       <dt className="sr-only">{label}</dt>

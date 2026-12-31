@@ -93,7 +93,7 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+      <span className="text-[12px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
         {label}
       </span>
       <span className="block text-[11.5px] mb-1" style={{ color: 'var(--fg-secondary)' }}>
@@ -114,7 +114,7 @@ function TextField({
 function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="text-[12px] font-semibold" style={{ color: 'var(--fg-secondary)' }}>
+      <h2 className="text-[12px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
         {children}
       </h2>
       {action}
@@ -166,7 +166,7 @@ function AutosaveStatus({
         <button
           type="button"
           onClick={onRetry}
-          className="font-semibold underline ml-1"
+          className="font-medium underline ml-1"
           style={{ color: 'var(--accent-500)' }}
         >
           {tr('Réessayer', 'Retry')}
@@ -470,7 +470,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                           { at: new Date().toISOString(), title: '', kind: 'note' },
                         ])
                       }
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Plus size={13} /> {tr('Ajouter un moment', 'Add a moment')}
@@ -547,7 +547,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                           newCorrectiveAction(),
                         ])
                       }
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Plus size={13} /> {tr('Ajouter une action', 'Add an action')}
@@ -651,7 +651,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                             {a.risk_id && <> — {riskLabel(a.risk_id)}</>}
                             <a
                               href={`/mitigations?focus=${a.mitigation_id}`}
-                              className="inline-flex items-center gap-0.5 font-semibold"
+                              className="inline-flex items-center gap-0.5 font-medium"
                               style={{ color: 'var(--accent-500)' }}
                             >
                               {tr('ouvrir', 'open')} <ArrowRight size={11} />
@@ -729,7 +729,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                       onClick={() =>
                         form && set('timeline', importTimelineEvents(form.timeline, events))
                       }
-                      className="text-[12px] font-semibold inline-flex items-center gap-1"
+                      className="text-[12px] font-medium inline-flex items-center gap-1"
                       style={{ color: 'var(--accent-500)' }}
                     >
                       <Download size={13} /> {tr('Tout importer', 'Import all')}
@@ -759,7 +759,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                   <button
                     type="button"
                     onClick={() => void refetchEvents()}
-                    className="font-semibold underline"
+                    className="font-medium underline"
                     style={{ color: 'var(--accent-500)' }}
                   >
                     {tr('Réessayer', 'Retry')}
@@ -799,7 +799,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                               onClick={() =>
                                 form && set('timeline', importTimelineEvents(form.timeline, [ev]))
                               }
-                              className="text-[11.5px] font-semibold shrink-0"
+                              className="text-[11.5px] font-medium shrink-0"
                               style={{ color: 'var(--accent-500)' }}
                             >
                               {tr('Importer', 'Import')}

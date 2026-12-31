@@ -48,6 +48,41 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-173 — One visual style for every screen: white sheets, round buttons, figures in the interface face (#1333) · decided 2026-12-29
+
+Decided by the owner during #1333, 2026-12-29.
+
+**Question.** #1333 covers the dashboard, the risk register and sign-in. Should the
+new style stop there?
+
+**Choice.** No: it applies to every screen, through the shared card, button and
+table, then through the screens that drew their own.
+
+- Cards are white sheets without an outline. Buttons are fully rounded
+  (segmented switches, choice chips and list rows keep their own radius). Labels are
+  in sentence case, headings and buttons at 400 or 500.
+- The brand palette does not change. No glass effect, no glow.
+- Sign-in keeps the galaxy (#1887), which replaces criterion 9's "drop orbit", and
+  loses the tagline beside the logo.
+- Switching theme uses the circle reveal of opendefender.app.
+- Every page of the console has the same width, 1600 px at most (`--content-max`). There were nine
+  widths, each centred, so the left edge moved from page to page. The assistant's
+  conversation keeps a reading column.
+- The shared table does not scroll inside its own box. The page scrolls, the header and the
+  pager stay in view, and the columns that do not fit fold away: the pager says how
+  many and shows them on request; only then does the table scroll sideways. A few
+  hand-built tables (members, audits, evidence…) still scroll in their box.
+- Views of the same thing share one menu entry and a switch in the page: Daily and
+  Committee dashboards, asset list and topology, assistant and emerging risks.
+  "Members and access" is a page of Settings, whose menu replaces the main one while
+  the reader is there.
+- Six accent colours, the brand blue first. A person's choice holds until their
+  organisation changes its own. The logo keeps the brand blue.
+- A page the reader cannot open names the roles that can, not the permission code.
+
+**Reason.** Two styles in one product read as unfinished, and a shared layer costs
+less to keep than two.
+
 ### D-172 — No default administrator address: `INITIAL_ADMIN_EMAIL` or a one-time setup token and a `/setup` page (#1917) · decided 2026-12-29
 **Decided (agent, 2026-12-29)** — under D-089 (auth and tenant-isolation design).
 

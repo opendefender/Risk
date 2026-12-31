@@ -130,11 +130,10 @@
   --leading-normal: 1.45;
   --leading-relaxed: 1.6;
 
-  /* Tracking. Negative on display sizes (large Inter is loose by default),
-     positive only on the uppercase micro-labels used for table headers.
-     --tracking-eyebrow is wider still and reserved for the 11px uppercase label
-     above a heading: at that size the letters need the air or the word reads as
-     a single grey smear. */
+  /* Tracking. Negative on display sizes (large Inter is loose by default). The
+     positive steps, --tracking-caps and --tracking-eyebrow, are for uppercase
+     text only, which the shell, dashboard, risk register and sign-in no longer
+     use: their labels are in sentence case (#1333). */
   --tracking-display: -0.02em;
   --tracking-normal: 0;
   --tracking-caps: 0.06em;
@@ -210,7 +209,6 @@
   /* ------------------------------------------------------- named line lengths */
   /* --container-* backs max-w-*. A measure, not a box width. */
   --container-content: var(--content-max);
-  --container-content-wide: var(--content-max-wide);
   --container-prose: var(--prose-max);
   --container-shell: var(--shell-max);
 }

@@ -15,7 +15,6 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import {
-  Atom,
   Boxes,
   History,
   MoreHorizontal,
@@ -62,6 +61,7 @@ import { AttributeSearchBar } from '../attackSurface/AttributeSearchBar';
 import { CATEGORY_LABELS, type AssetCategory } from '../attackSurface/schemaTypes';
 import type { Asset } from '../../types/asset';
 import { BulkPreviewDialog, useGovernedBulk, type BulkChangeInput } from '../../shared/bulk';
+import { AssetViews } from '../../shared/pageViews';
 
 const CRIT_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 };
 const critOf = (a: Asset) => (a.criticality ?? 'LOW').toLowerCase() as Criticality;
@@ -242,7 +242,9 @@ export function InventoryPage() {
         align: 'right',
         sortValue: (a) => a.risks?.length ?? 0,
         exportValue: (a) => a.risks?.length ?? 0,
-        render: (a) => <span className="mono font-semibold text-ink">{a.risks?.length ?? 0}</span>,
+        render: (a) => (
+          <span className="tabular-nums font-medium text-ink">{a.risks?.length ?? 0}</span>
+        ),
       },
       {
         key: 'vulns',
@@ -261,10 +263,12 @@ export function InventoryPage() {
           const n = e?.open_vulnerabilities ?? 0;
           return (
             <span className="whitespace-nowrap" data-testid="inv-vulns">
-              <span className={`mono font-semibold ${n ? 'text-ink' : 'text-ink-muted'}`}>{n}</span>
+              <span className={`tabular-nums font-medium ${n ? 'text-ink' : 'text-ink-muted'}`}>
+                {n}
+              </span>
               {(e?.kev_open ?? 0) > 0 && (
                 <span
-                  className="ml-1.5 text-[10px] font-bold tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
+                  className="ml-1.5 text-[10px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
                   title={t('inventory.kevTitle')}
                 >
                   {t('inventory.kev')}
@@ -319,7 +323,7 @@ export function InventoryPage() {
         render: (a) => {
           const sc = scoreOf(a);
           return sc != null ? (
-            <span className="mono font-semibold text-ink">{nf.fixed(sc, 1)}</span>
+            <span className="tabular-nums font-medium text-ink">{nf.fixed(sc, 1)}</span>
           ) : (
             <span className="text-ink-muted">—</span>
           );
@@ -424,7 +428,7 @@ export function InventoryPage() {
   ].join(' · ');
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         className="!mb-[18px]"
         title={t('inventory.title')}
@@ -443,6 +447,7 @@ export function InventoryPage() {
         }
         actions={
           <>
+            <AssetViews active="list" />
             <Menu
               label={t('inventory.more')}
               trigger={
@@ -450,9 +455,6 @@ export function InventoryPage() {
               }
               items={moreItems}
             />
-            <Button variant="secondary" icon={Atom} onClick={() => navigate('/assets/topology')}>
-              {t('inventory.topology')}
-            </Button>
             <DiscoverButton />
           </>
         }
@@ -505,14 +507,14 @@ export function InventoryPage() {
                   onClick={() => setKevOnly((v) => !v)}
                   title={t('inventory.kevTitle')}
                   data-testid="inv-kev-only"
-                  className={`h-9 px-3 rounded-[10px] border text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                  className={`h-9 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                     kevOnly
                       ? 'bg-danger-surface border-danger-text text-danger-text'
                       : 'bg-transparent border-border-default text-ink-soft hover:border-border-strong'
                   }`}
                 >
                   {t('inventory.kevOnly')}
-                  <span className="mono text-[11px]">{kevAssets}</span>
+                  <span className="tabular-nums text-[11px]">{kevAssets}</span>
                 </button>
               )}
               <Button

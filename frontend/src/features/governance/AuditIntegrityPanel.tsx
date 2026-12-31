@@ -147,7 +147,7 @@ export function AuditIntegrityPanel({
 
           <div className="flex-1 min-w-[280px]">
             <p
-              className="text-[13.5px] font-bold"
+              className="text-[13.5px] font-medium"
               style={{ color: valid ? 'var(--low)' : 'var(--critical)' }}
             >
               {report.isLoading
@@ -212,10 +212,10 @@ export function AuditIntegrityPanel({
                   color: 'var(--fg-primary)',
                 }}
               >
-                <span className="mono font-bold" style={{ color: 'var(--critical)' }}>
+                <span className="mono font-medium" style={{ color: 'var(--critical)' }}>
                   #{b.sequence}
                 </span>{' '}
-                <span className="font-semibold">{b.kind}</span> — {b.detail}
+                <span className="font-medium">{b.kind}</span> — {b.detail}
               </div>
             ))}
             {breaks.length > 8 && (
@@ -239,7 +239,7 @@ export function AuditIntegrityPanel({
           <div className="flex items-center gap-3 flex-wrap">
             <Clock size={16} style={{ color: 'var(--fg-secondary)' }} />
             <div className="flex-1 min-w-[240px]">
-              <p className="text-[13px] font-semibold" style={{ color: 'var(--fg-primary)' }}>
+              <p className="text-[13px] font-medium" style={{ color: 'var(--fg-primary)' }}>
                 {tr('Rétention', 'Retention')}
               </p>
               <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>

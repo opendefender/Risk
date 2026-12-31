@@ -13,10 +13,10 @@ import {
   Siren,
   ShieldAlert,
   Atom,
-  Sparkles,
   Plus,
   CalendarClock,
   type LucideIcon,
+  FilePlus,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -135,7 +135,7 @@ export function ReportsScreen() {
             >
               <Icon size={21} />
             </div>
-            <div className="text-[14.5px] font-semibold text-ink mb-1.5">{title}</div>
+            <div className="text-[14.5px] font-medium text-ink mb-1.5">{title}</div>
             <div
               className="text-[12.5px] text-ink-soft leading-relaxed mb-4"
               style={{ minHeight: 36 }}
@@ -144,10 +144,10 @@ export function ReportsScreen() {
             </div>
             <button
               onClick={run}
-              className="w-full h-9 rounded-[10px] text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
+              className="w-full h-9 rounded-full text-[13px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)' }}
             >
-              <Sparkles size={15} /> {tr('Générer', 'Generate')}
+              <FilePlus size={15} /> {tr('Générer', 'Generate')}
             </button>
           </Card>
         ))}
@@ -179,11 +179,11 @@ export function ReportsScreen() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <span className="text-[14px] font-semibold text-ink">
+              <span className="text-[14px] font-medium text-ink">
                 {tr('Rapports programmés', 'Scheduled reports')}
               </span>
               <span
-                className="text-[10.5px] font-bold uppercase tracking-[.06em] px-2 py-0.5 rounded-full"
+                className="text-[10.5px] font-medium px-2 py-0.5 rounded-full"
                 style={{ color: 'var(--fg-muted)', background: 'var(--bg-hover)' }}
                 data-testid="scheduled-reports-unavailable"
               >
@@ -198,7 +198,7 @@ export function ReportsScreen() {
             </div>
             <button
               onClick={() => navigate('/reports/library')}
-              className="mt-3 h-9 px-3.5 rounded-[10px] text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
+              className="mt-3 h-9 px-3.5 rounded-full text-[12.5px] font-medium text-ink inline-flex items-center gap-1.5 hover:bg-hover transition-colors"
               style={{ border: '1px solid var(--border-strong)' }}
             >
               <FileText size={14} /> {tr('Ouvrir la bibliothèque', 'Open the library')}
@@ -208,7 +208,7 @@ export function ReportsScreen() {
       </Card>
 
       <Card style={{ padding: '18px 22px' }}>
-        <div className="text-[14px] font-semibold text-ink mb-3.5">
+        <div className="text-[14px] font-medium text-ink mb-3.5">
           {tr('Rapports récents', 'Recent reports')}
         </div>
         {/* The tenant's actual generated board reports. This list used to be three
@@ -269,7 +269,7 @@ export function ReportsScreen() {
                 </div>
               </div>
               <span
-                className="text-[11.5px] font-semibold px-2 py-[3px] rounded-md shrink-0"
+                className="text-[11.5px] font-medium px-2 py-[3px] rounded-md shrink-0"
                 style={{ color: 'var(--fg-secondary)', background: 'var(--bg-hover)' }}
               >
                 {r.status === 'approved' ? tr('Approuvé', 'Approved') : tr('Brouillon', 'Draft')}

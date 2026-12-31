@@ -110,7 +110,7 @@ export function ScanConfigDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="scan-config-title"
-        className="relative h-full w-full max-w-[460px] flex flex-col glass-strong"
+        className="relative h-full w-full max-w-[460px] flex flex-col bg-surface-2 border border-border-default"
         style={{
           borderLeft: '1px solid var(--border-strong)',
           animation: 'or-slidein var(--motion-panel)',
@@ -132,7 +132,7 @@ export function ScanConfigDrawer({
               <meta.icon size={18} strokeWidth={1.8} />
             </div>
             <div>
-              <h2 id="scan-config-title" className="text-[15px] font-semibold text-ink">
+              <h2 id="scan-config-title" className="text-[15px] font-medium text-ink">
                 {tr('Nouvelle configuration', 'New scan config')}
               </h2>
               <div className="text-[12px] text-ink-soft">{meta.short}</div>
@@ -140,7 +140,7 @@ export function ScanConfigDrawer({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-soft hover:bg-hover"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-hover"
             aria-label="Close"
           >
             <X size={18} />
@@ -276,7 +276,7 @@ export function ScanConfigDrawer({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-semibold text-ink-soft">{label}</span>
+      <span className="text-[12px] font-medium text-ink-soft">{label}</span>
       {children}
     </label>
   );

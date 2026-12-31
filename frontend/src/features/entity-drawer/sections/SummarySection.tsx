@@ -50,7 +50,7 @@ function ScoreBlock({ score }: { score: EntityScore }) {
   if (!score.available) {
     return (
       <div className="rounded-md border border-subtle bg-surface-sunken px-3 py-2.5">
-        <div className="text-2xs uppercase tracking-wide text-fg-muted">{score.label}</div>
+        <div className="text-2xs text-fg-muted">{score.label}</div>
         <div className="mt-0.5" data-testid="score-unavailable">
           {/* The one intent that says "no data here" — and, per its own
               definition in the design system, must never be mistaken for a
@@ -68,8 +68,8 @@ function ScoreBlock({ score }: { score: EntityScore }) {
   return (
     <div className="rounded-md border border-subtle bg-surface-sunken px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-2xs uppercase tracking-wide text-fg-muted">{score.label}</span>
-        <span className="font-mono text-md font-semibold tabular-nums text-fg-primary">
+        <span className="text-2xs text-fg-muted">{score.label}</span>
+        <span className="font-mono text-md font-medium tabular-nums text-fg-primary">
           {formatNumber(score.value)}
           <span className="ml-0.5 text-2xs font-normal text-fg-muted">
             / {formatNumber(score.max)}
@@ -184,7 +184,7 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
         <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
           {compact.map((f) => (
             <div key={f.key} className="min-w-0">
-              <dt className="text-2xs uppercase tracking-wide text-fg-muted">{f.label}</dt>
+              <dt className="text-2xs text-fg-muted">{f.label}</dt>
               <dd className="mt-0.5 wrap-break-word">
                 <FieldValue field={f} />
               </dd>
@@ -195,7 +195,7 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
 
       {wide.map((f) => (
         <div key={f.key} className="min-w-0">
-          <div className="text-2xs uppercase tracking-wide text-fg-muted">{f.label}</div>
+          <div className="text-2xs text-fg-muted">{f.label}</div>
           <div className="mt-1">
             <FieldValue field={f} />
           </div>
@@ -205,20 +205,20 @@ export function SummarySection({ summary }: { summary: EntitySummary }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-subtle pt-3">
         {summary.owner && (
           <div className="col-span-2">
-            <dt className="text-2xs uppercase tracking-wide text-fg-muted">Owner</dt>
+            <dt className="text-2xs text-fg-muted">Owner</dt>
             <dd className="mt-0.5 text-sm text-fg-primary">
               {summary.owner.email || summary.owner.label || shortId(summary.owner.id)}
             </dd>
           </div>
         )}
         <div>
-          <dt className="text-2xs uppercase tracking-wide text-fg-muted">Created</dt>
+          <dt className="text-2xs text-fg-muted">Created</dt>
           <dd className="mt-0.5 font-mono text-2xs tabular-nums text-fg-secondary">
             {formatDate(summary.created_at)}
           </dd>
         </div>
         <div>
-          <dt className="text-2xs uppercase tracking-wide text-fg-muted">Updated</dt>
+          <dt className="text-2xs text-fg-muted">Updated</dt>
           <dd className="mt-0.5 font-mono text-2xs tabular-nums text-fg-secondary">
             {formatDate(summary.updated_at)}
           </dd>

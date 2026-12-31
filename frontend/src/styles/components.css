@@ -97,10 +97,9 @@
   --keyline-w: 2px;
 
   /* --------------------------------------------------------------- layout ---
-     Content measure. Prose caps at 68ch for readability; a data page runs wide
-     because a table with 9 columns needs the room. */
-  --content-max: 1180px;
-  --content-max-wide: 1320px;
+     Content measure. Prose caps at 68ch for readability; every page shares one
+     width, so the left edge never moves between two pages. */
+  --content-max: 1600px;
   --prose-max: 68ch;
   --sidebar-w: 248px;
   --sidebar-w-collapsed: 64px;

@@ -114,11 +114,11 @@ export function CreateEvidenceModal({
         className="relative w-full max-w-[560px] max-h-[90vh] flex flex-col rounded-xl bg-surface border border-line or-scalein"
       >
         <header className="px-5 py-4 border-b border-line flex items-center justify-between shrink-0">
-          <h2 id="create-evidence-title" className="text-ink font-semibold text-[15px]">
+          <h2 id="create-evidence-title" className="text-ink font-medium text-[15px]">
             {tr('Enregistrer une preuve', 'Record evidence')}
           </h2>
           <button
-            className="p-1.5 rounded-md hover:bg-surface-3 text-ink-muted"
+            className="p-1.5 rounded-full hover:bg-surface-3 text-ink-muted"
             onClick={close}
             aria-label={tr('Fermer', 'Close')}
           >

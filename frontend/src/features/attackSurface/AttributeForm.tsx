@@ -76,10 +76,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
     <div className="space-y-5">
       {groups.map((group) => (
         <fieldset key={group.name} className="space-y-3">
-          <legend
-            className="text-xs font-semibold uppercase tracking-wide"
-            style={{ color: 'var(--fg-muted)' }}
-          >
+          <legend className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
             {group.name}
           </legend>
           <div className="grid gap-3 sm:grid-cols-2">

@@ -110,15 +110,12 @@ export function MitigationsBoard() {
   ];
 
   return (
-    <PageFrame wide>
+    <PageFrame>
       <PageHeader
         title={L.mitiTitle}
         actions={
           <>
-            <div
-              className="inline-flex rounded-[10px] p-0.5"
-              style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-elevated)' }}
-            >
+            <div className="inline-flex gap-0.5 rounded-lg p-0.5 bg-surface-3">
               {viewBtns.map(([v, Icon, lbl]) => (
                 <button
                   key={v}
@@ -126,11 +123,9 @@ export function MitigationsBoard() {
                   title={lbl}
                   aria-pressed={view === v}
                   data-testid={`miti-view-${v}`}
-                  className="h-8 px-2.5 rounded-[8px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors"
-                  style={{
-                    background: view === v ? 'var(--accent-soft)' : 'transparent',
-                    color: view === v ? 'var(--accent)' : 'var(--fg-secondary)',
-                  }}
+                  className={`h-8 px-2.5 rounded-md text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    view === v ? 'bg-surface-2 text-ink shadow-sm' : 'text-ink-soft hover:text-ink'
+                  }`}
                 >
                   <Icon size={15} /> <span className="hidden sm:inline">{lbl}</span>
                 </button>
@@ -160,20 +155,12 @@ export function MitigationsBoard() {
             style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))', minWidth: 760 }}
           >
             {cols.map(([key, label, col]) => (
-              <div
-                key={key}
-                className="rounded-[14px] p-3"
-                style={{
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border)',
-                  minHeight: 200,
-                }}
-              >
+              <div key={key} className="rounded-xl p-3 bg-surface-3/60" style={{ minHeight: 200 }}>
                 <div className="flex items-center justify-between mb-3 px-1">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full" style={{ background: col }} />
-                    <span className="text-[12.5px] font-semibold text-ink">{label}</span>
-                    <span className="text-[11px] font-semibold text-ink-muted">
+                    <span className="text-[12.5px] font-medium text-ink">{label}</span>
+                    <span className="text-[11px] font-medium text-ink-muted">
                       {columns[key].length}
                     </span>
                   </div>
@@ -181,7 +168,7 @@ export function MitigationsBoard() {
                     onClick={() => navigate('/risks')}
                     aria-label={L.addPlan}
                     title={L.addPlan}
-                    className="w-[22px] h-[22px] rounded-md flex items-center justify-center text-ink-muted hover:bg-hover transition-colors"
+                    className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-ink-muted hover:bg-hover transition-colors"
                   >
                     <Plus size={14} />
                   </button>
@@ -257,7 +244,7 @@ function KanbanCard({ c, onOpen }: { c: UiMiti; onOpen: () => void }) {
       <div className="flex items-center justify-between">
         <Avatar initials={c.owner} size={24} />
         <span
-          className="text-[11px] font-semibold inline-flex items-center gap-1"
+          className="text-[11px] font-medium inline-flex items-center gap-1"
           style={{ color: c.overdue ? 'var(--critical)' : 'var(--fg-muted)' }}
         >
           {c.overdue && <Clock size={12} />}
@@ -432,7 +419,7 @@ function TableView({
         exportValue: (m) => m.crit,
         render: (m) => (
           <span
-            className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-[9px] py-[3px] rounded-full"
+            className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-[9px] py-[3px] rounded-full"
             style={{ color: critColor[m.crit], background: softFill(critColor[m.crit], 15) }}
           >
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: critColor[m.crit] }} />
@@ -614,10 +601,7 @@ function GanttView({
     );
 
   return (
-    <div
-      className="rounded-[14px] p-4 overflow-x-auto"
-      style={{ border: '1px solid var(--border)' }}
-    >
+    <div className="or-card p-4 overflow-x-auto">
       <div style={{ minWidth: 720 }}>
         {/* axis */}
         <div

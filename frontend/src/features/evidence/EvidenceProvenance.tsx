@@ -110,7 +110,7 @@ export function EvidenceProvenance({ evidence }: { evidence: Evidence }) {
                 </code>
                 <button
                   type="button"
-                  className="p-1 rounded-md hover:bg-surface-3 text-ink-muted"
+                  className="p-1 rounded-full hover:bg-surface-3 text-ink-muted"
                   aria-label={p('copyFingerprint')}
                   title={p('copyFingerprint')}
                   onClick={copyHash}

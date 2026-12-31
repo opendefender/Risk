@@ -192,7 +192,7 @@ export function OrgSwitcher({
       >
         {badge ?? (
           <div
-            className="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center text-[11px] font-bold shrink-0 text-accent-strong"
+            className="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center text-[11px] font-medium shrink-0 text-accent-strong"
             style={{ background: 'var(--accent-soft)' }}
             aria-hidden="true"
           >
@@ -200,7 +200,7 @@ export function OrgSwitcher({
           </div>
         )}
         <div className="min-w-0 flex-1 text-left">
-          <div className="text-[12.5px] font-semibold text-ink truncate">{orgName}</div>
+          <div className="text-[12.5px] font-medium text-ink truncate">{orgName}</div>
           <OrgPlanLabel />
         </div>
         <ChevronsUpDown size={14} className="text-ink-muted shrink-0" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function OrgSwitcher({
             animation: 'or-scalein var(--motion-enter)',
           }}
         >
-          <div className="px-3 pt-2.5 pb-1.5 text-[10.5px] tracking-[0.08em] uppercase font-semibold text-ink-muted">
+          <div className="px-3 pt-2.5 pb-1.5 text-xs font-medium text-ink-muted">
             {t('orgSwitcher.title')}
           </div>
 
@@ -246,7 +246,7 @@ export function OrgSwitcher({
                   type="button"
                   role="menuitem"
                   onClick={() => void orgs.refetch()}
-                  className="mt-1.5 text-[12px] font-semibold text-accent hover:underline outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+                  className="mt-1.5 text-[12px] font-medium text-accent hover:underline outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                 >
                   {t('orgSwitcher.retry')}
                 </button>
@@ -271,14 +271,14 @@ export function OrgSwitcher({
                   )}
                 >
                   <div
-                    className="w-[22px] h-[22px] rounded-[6px] flex items-center justify-center text-[10px] font-bold shrink-0 text-accent-strong"
+                    className="w-[22px] h-[22px] rounded-[6px] flex items-center justify-center text-[10px] font-medium shrink-0 text-accent-strong"
                     style={{ background: 'var(--accent-soft)' }}
                     aria-hidden="true"
                   >
                     {initials(org.name)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12.5px] font-semibold text-ink truncate">{org.name}</div>
+                    <div className="text-[12.5px] font-medium text-ink truncate">{org.name}</div>
                     <div className="text-[10.5px] text-ink-soft truncate">
                       {pending ? t('orgSwitcher.switching') : roleLabel(org)}
                     </div>

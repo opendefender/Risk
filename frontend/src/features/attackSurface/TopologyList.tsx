@@ -39,15 +39,15 @@ export function TopologyList({
         .map((n) => ({ n, nb: neighbourhood(edges, n.id as string) })),
     [nodes, edges],
   );
-  const th = 'h-9 px-3 text-left font-semibold border-b border-border-subtle';
+  const th = 'h-9 px-3 text-left font-medium border-b border-border-subtle';
   const names = (ids: string[]) => (ids.length ? ids.map(nameOf).join(', ') : '—');
 
   return (
-    <div className="overflow-auto max-h-[68vh]" data-testid="topo-list">
+    <div className="overflow-x-auto" data-testid="topo-list">
       <table className="w-full border-collapse text-[13px] min-w-[720px]">
         <caption className="sr-only">{t('topology.listCaption')}</caption>
         <thead className="sticky top-0 bg-surface-1">
-          <tr className="text-ink-muted text-[10.5px] tracking-[.06em] uppercase">
+          <tr className="text-ink-muted text-[10.5px]">
             <th scope="col" className={th}>
               {t('topology.colAsset')}
             </th>
