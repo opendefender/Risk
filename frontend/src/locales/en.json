@@ -30,6 +30,7 @@
     "description": "Description",
     "noResults": "No results found",
     "roleRefused": "Your role does not allow this action.",
+    "emailNotConfirmed": "Confirm your email address first: the banner at the top of the page can send you a new link.",
     "emptyState": "Nothing to show here",
     "planName": "{plan} plan",
     "rowDetails": "Details",
@@ -3305,6 +3306,29 @@
       "generic": "The account could not be created. Nothing was spent: your setup token is still valid. Try again.",
       "alreadyDone": "An administrator account already exists. Sign in instead.",
       "notAvailable": "Setup is closed on this install. Sign in instead."
+    }
+  },
+  "verifyEmail": {
+    "region": "Email address to confirm",
+    "banner": "Confirm your address {email} to invite colleagues, export your data and create API tokens.",
+    "resend": "Send the email again",
+    "sending": "Sending…",
+    "fixAddress": "Correct the address",
+    "sent": "Email sent. The link is valid for 24 hours.",
+    "already": "Your address is already confirmed.",
+    "rateLimited": "Too many emails sent. Try again in an hour.",
+    "sendFailed": "The email could not be sent. Try again.",
+    "screen": {
+      "loading": "Confirming your email address…",
+      "successTitle": "Email address confirmed",
+      "successBody": "You can now invite colleagues, export your data and create API tokens.",
+      "invalidTitle": "This link is no longer valid",
+      "invalidBody": "It has expired, was already used, or was replaced by a newer one. Ask for a new link.",
+      "invalidSignedOut": "It has expired, was already used, or was replaced by a newer one. Sign in: if the address still needs confirming, a banner can send you a new link.",
+      "errorTitle": "Confirmation failed",
+      "errorBody": "Something went wrong. Check your connection, then open the link again.",
+      "continue": "Continue",
+      "signIn": "Sign in"
     }
   },
   "accountEmail": {

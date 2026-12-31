@@ -15,10 +15,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from './shared/system/ErrorBoundary';
 import { installGlobalErrorReporting } from './lib/observability';
 import { registerQueryClient } from './lib/sessionScope';
-import { onMFARequired } from './lib/api';
+import { onEmailNotConfirmed, onMFARequired } from './lib/api';
 import { MFA_STATUS_KEY } from './features/auth/useMfa';
-import { loadCatalog } from './i18n/catalog';
+import { catalogs, loadCatalog } from './i18n/catalog';
 import { lazyScreen } from './i18n/lazyScreen';
+import { translate } from './i18n/translate';
 import { useUIStore } from './store/uiStore';
 import { ListboxI18nProvider } from './shared/ListboxI18n';
 import { retryUnlessPlanRefusal } from './lib/retryPolicy';
@@ -64,6 +65,17 @@ registerQueryClient(queryClient);
 // refuses the next request regardless of whether anything listened.
 onMFARequired(() => {
   void queryClient.invalidateQueries({ queryKey: MFA_STATUS_KEY });
+});
+
+// #1869 — an action refused until the address is confirmed: say so, and bring the
+// banner back if this tab had missed it. Sonner loads here, never at start-up.
+onEmailNotConfirmed(() => {
+  void queryClient.invalidateQueries({ queryKey: ['auth', 'email-verified'] });
+  void import('sonner').then(({ toast }) =>
+    toast.error(translate(catalogs, useUIStore.getState().lang, 'common.emailNotConfirmed'), {
+      id: 'email-not-confirmed',
+    }),
+  );
 });
 
 // Report uncaught errors and unhandled rejections (Sentry when present).

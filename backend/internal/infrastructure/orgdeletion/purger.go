@@ -137,7 +137,7 @@ var ChildTables = []ChildRule{
 // (users, mfa_secrets, mfa_backup_codes, user_oauth_providers).
 var AccountTables = []string{
 	"mfa_secrets", "mfa_backup_codes", "user_oauth_providers", "password_reset_tokens",
-	"email_change_tokens", "refresh_tokens", "personal_access_tokens", "user_tenants",
+	"email_change_tokens", "email_verification_tokens", "refresh_tokens", "personal_access_tokens", "user_tenants",
 }
 
 // restampTables are account-level tables stamped with a tenant: for a person

@@ -30,6 +30,7 @@
     "description": "Description",
     "noResults": "Aucun résultat trouvé",
     "roleRefused": "Votre rôle ne permet pas cette action.",
+    "emailNotConfirmed": "Confirmez d’abord votre adresse e-mail : le bandeau en haut de la page permet de recevoir un nouveau lien.",
     "emptyState": "Rien à afficher ici",
     "planName": "Plan {plan}",
     "rowDetails": "Détails",
@@ -3305,6 +3306,29 @@
       "generic": "Le compte n'a pas pu être créé. Rien n'a été consommé : votre jeton d'installation reste valable. Réessayez.",
       "alreadyDone": "Un compte administrateur existe déjà. Connectez-vous.",
       "notAvailable": "L'installation est fermée sur ce serveur. Connectez-vous."
+    }
+  },
+  "verifyEmail": {
+    "region": "Adresse e-mail à confirmer",
+    "banner": "Confirmez votre adresse {email} pour inviter des collègues, exporter vos données et créer des jetons d’API.",
+    "resend": "Renvoyer l’e-mail",
+    "sending": "Envoi…",
+    "fixAddress": "Corriger l’adresse",
+    "sent": "E-mail envoyé. Le lien est valable 24 heures.",
+    "already": "Votre adresse est déjà confirmée.",
+    "rateLimited": "Trop d’envois. Réessayez dans une heure.",
+    "sendFailed": "L’e-mail n’a pas pu être envoyé. Réessayez.",
+    "screen": {
+      "loading": "Confirmation de votre adresse e-mail…",
+      "successTitle": "Adresse e-mail confirmée",
+      "successBody": "Vous pouvez maintenant inviter des collègues, exporter vos données et créer des jetons d’API.",
+      "invalidTitle": "Ce lien n’est plus valide",
+      "invalidBody": "Il a expiré, a déjà servi ou a été remplacé par un lien plus récent. Demandez-en un nouveau.",
+      "invalidSignedOut": "Il a expiré, a déjà servi ou a été remplacé par un lien plus récent. Connectez-vous : si l’adresse reste à confirmer, un bandeau permet de recevoir un nouveau lien.",
+      "errorTitle": "Confirmation impossible",
+      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien.",
+      "continue": "Continuer",
+      "signIn": "Se connecter"
     }
   },
   "accountEmail": {

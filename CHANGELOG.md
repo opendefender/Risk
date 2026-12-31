@@ -9,6 +9,14 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **The sign-up address is confirmed** (#1869, D-181). On an install that sends mail, a new
+  account receives a single-use link valid 24 hours. Until it is opened the product can be
+  explored, but inviting, exporting and creating an API token answer 403
+  `EMAIL_NOT_CONFIRMED`. A banner sends another link or leads to the address change. The
+  welcome mail is in the reader's language. An account never confirmed and never used is
+  erased after 30 days, with a notice 7 days before. Existing, invited and provider accounts
+  have nothing to confirm. `EMAIL_VERIFICATION=off` turns this off; without a mail server
+  nothing is asked. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#outgoing-mail-and-address-confirmation).
 - **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
   institutions COBAC supervises, next to COBAC R-2016/04 and separate from it. Onboarding
   suggests it to CEMAC countries and for the COBAC goal. Articles 35 and 41 are not covered
@@ -35,6 +43,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- Sign-up refuses an address mail cannot be sent to, such as `a@b`, with `INVALID_EMAIL` (#1869).
+- `.env.example` names the mail variables the server reads: `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `EMAIL_FROM` and `APP_BASE_URL`. `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL` were
+  never read (#1869).
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).

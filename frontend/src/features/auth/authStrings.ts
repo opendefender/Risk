@@ -167,6 +167,7 @@ export interface AuthCopy {
   signInLink: string;
   registerNameRequired: string;
   registerEmailExists: string;
+  registerEmailInvalid: string;
   registerConflictSignIn: string;
   registerConflictReset: string;
   registerFailed: string;
@@ -305,6 +306,7 @@ const fr: AuthCopy = {
   signInLink: 'Se connecter',
   registerNameRequired: 'Indiquez votre nom.',
   registerEmailExists: 'Un compte existe déjà avec cette adresse e-mail.',
+  registerEmailInvalid: 'Saisissez une adresse e-mail complète, par exemple prenom@entreprise.com.',
   registerConflictSignIn: 'Se connecter avec cette adresse',
   registerConflictReset: 'Mot de passe oublié ?',
   registerFailed: 'La création du compte a échoué. Réessayez dans un instant.',
@@ -457,6 +459,7 @@ const en: AuthCopy = {
   signInLink: 'Sign in',
   registerNameRequired: 'Please enter your name.',
   registerEmailExists: 'An account already exists with this email address.',
+  registerEmailInvalid: 'Enter a full email address, for example name@company.com.',
   registerConflictSignIn: 'Sign in with this address',
   registerConflictReset: 'Forgot password?',
   registerFailed: "We couldn't create your account. Please try again shortly.",

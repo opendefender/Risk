@@ -6,6 +6,7 @@
 import axios from 'axios';
 import { CSRF_HEADER, getAccessToken, getCsrfToken, setAccessToken } from './session';
 import { markApiFailure, markApiSuccess } from './connection';
+import { isEmailNotConfirmed } from './emailRefusal';
 import { hidePermissionCode } from './permissionMessage';
 import { useUIStore } from '../store/uiStore';
 
@@ -255,9 +256,25 @@ api.interceptors.response.use(
     if (status === 403 && code === 'MFA_ENROLLMENT_REQUIRED') {
       notifyMFARequired();
     }
+    // #1869 — invitations, exports and API tokens wait for a confirmed address.
+    // Screens word their own failure ("export failed"); this says why.
+    if (await isEmailNotConfirmed(error.response)) {
+      emailNotConfirmedListeners.forEach((fn) => fn());
+    }
     return Promise.reject(error);
   },
 );
+
+const emailNotConfirmedListeners = new Set<() => void>();
+
+/** Called when the server refuses because the address is unconfirmed (#1869). */
+export function onEmailNotConfirmed(fn: () => void): () => void {
+  emailNotConfirmedListeners.add(fn);
+  return () => {
+    emailNotConfirmedListeners.delete(fn);
+  };
+}
+
 // ---------------------------------------------------------------------------
 // OR26-03 — MFA enforcement signal
 // ---------------------------------------------------------------------------

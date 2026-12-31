@@ -48,6 +48,32 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
+
+The owner asked for the step and for what it holds back, 2026-12-31 (BUG-009). The rest:
+Decided (agent, 2026-12-31). This replaces part C, point 4 of D-106, which gated nothing.
+
+**Question.** Anyone could sign up as `a@b` and at once invite people in that name. What
+waits for a confirmed address, for how long, and on which installs?
+
+**Options.** Block sign-in until confirmed; show a banner only (D-106); let people explore
+and hold back what leaves the organisation.
+
+**Choice.** The third. The server refuses invitations, exports and new API tokens with 403
+`EMAIL_NOT_CONFIRMED`; everything else works.
+
+- The link is single use, valid 24 hours, stored as a hash. A new one cancels the earlier
+  ones, five per hour at most. It proves the address it was sent to, and no other.
+- Confirming a change of address or completing a password reset also proves the mailbox, so
+  both confirm the account.
+- It applies only when the install sends mail over SMTP. Without a mail server nobody could
+  open a link. `EMAIL_VERIFICATION=off` turns it off anywhere, and frees accounts that wait.
+- Existing accounts, invited people, the first administrator and provider accounts have
+  nothing to confirm. No backfill marks them "verified", because nobody checked.
+- An account never confirmed after 30 days, alone in an organisation nobody used, is erased
+  by the existing organisation deletion, after a notice 7 days before.
+  `EMAIL_VERIFICATION_PURGE_DAYS=0` keeps them all.
+
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 
 The owner asked for Red Hat Display on titles, 2026-12-29. The text face and the icons:

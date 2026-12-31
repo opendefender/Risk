@@ -161,6 +161,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a sign-up address from the emailed link
+         * @description Public: the token from the link `<app>/verify-email?token=...` is the credential. It is valid 24 hours, works once, and proves only the address it was sent to. One 400 covers unknown, expired, used and replaced links. No session is opened or ended. Rate limited per IP like the password reset.
+         */
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/verify/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the signed-in user a new confirmation link
+         * @description Mails a new link to the account's own address and makes the earlier ones unusable. At most 5 links per account per hour, the one sent at sign-up included. Sends nothing when the address is already confirmed or the install does not ask for confirmation.
+         */
+        post: operations["resendEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/email/confirm": {
         parameters: {
             query?: never;
@@ -5725,6 +5765,8 @@ export interface components {
             organization_id: string;
             /** @description False for an identity-provider account with no local password. */
             has_password: boolean;
+            /** @description False while a self-registered account has not confirmed its address. Until then invitations, exports and API token creation answer 403 `EMAIL_NOT_CONFIRMED`. True when there is nothing to confirm, which does not assert that a check took place. */
+            email_verified: boolean;
             mfa?: components["schemas"]["MFAStatus"];
             /** @description The caller's current business role in this organization, when they have one. */
             business_role?: string;
@@ -6092,6 +6134,8 @@ export interface components {
             user?: components["schemas"]["UserAccount"];
             organization?: components["schemas"]["Organization"];
             message?: string;
+            /** @description False when a confirmation link was mailed and must be opened first (#1869). */
+            email_verified?: boolean;
         };
         /** @description A user as domain.User serialises it. The password hash is never included. */
         UserAccount: {
@@ -6790,6 +6834,124 @@ export interface operations {
             503: components["responses"]["MFAStatusUnavailable"];
         };
     };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    /** @enum {string} */
+                    locale?: "fr" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Address confirmed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "confirmed";
+                    };
+                };
+            };
+            /** @description `invalid_token`: unknown, expired, already used or replaced */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthError"];
+                };
+            };
+            /** @description Per-IP limit reached; carries `Retry-After` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resendEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    locale?: "fr" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description Nothing to confirm; no mail sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "confirmed";
+                    };
+                };
+            };
+            /** @description Link sent */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "sent";
+                    };
+                };
+            };
+            /** @description No session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `CSRF_FAILED` or `MFA_ENROLLMENT_REQUIRED`, from the middleware */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The session's user no longer exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `rate_limited`: more than 5 links in the last hour. Carries `Retry-After` (seconds) and `retry_after` in the body */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["MFAStatusUnavailable"];
+        };
+    };
     confirmEmailChange: {
         parameters: {
             query?: never;
@@ -7060,7 +7222,7 @@ export interface operations {
                     "application/json": components["schemas"]["RegisterResponse"];
                 };
             };
-            /** @description Malformed body, a missing field, or a password the policy refuses */
+            /** @description Malformed body, a missing field, an address mail cannot be sent to (`INVALID_EMAIL`), or a password the policy refuses */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -8334,7 +8496,7 @@ export interface operations {
                     "application/json": components["schemas"]["TokenError"] | components["schemas"]["AuthError"];
                 };
             };
-            /** @description Called with a personal access token; or, from the middleware, `CSRF_FAILED` (cookie session without a valid CSRF token) or `MFA_ENROLLMENT_REQUIRED` (the account must enrol an authenticator first) */
+            /** @description Called with a personal access token; or, from the middleware, `CSRF_FAILED` (cookie session without a valid CSRF token) or `MFA_ENROLLMENT_REQUIRED` (the account must enrol an authenticator first) or `EMAIL_NOT_CONFIRMED`, the sign-up address is not confirmed yet */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10186,7 +10348,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Forbidden — requires compliance:frameworks:read */
+            /** @description Forbidden — requires compliance:frameworks:read, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10309,6 +10471,13 @@ export interface operations {
                 content: {
                     "application/pdf": string;
                 };
+            };
+            /** @description Missing permission, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Framework not found. */
             404: {
@@ -13248,6 +13417,13 @@ export interface operations {
                     "application/pdf": string;
                 };
             };
+            /** @description Missing permission, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Report not found. */
             404: {
                 headers: {
@@ -14328,7 +14504,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The caller lacks risks:read */
+            /** @description The caller lacks risks:read, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet */
             403: {
                 headers: {
                     [name: string]: unknown;

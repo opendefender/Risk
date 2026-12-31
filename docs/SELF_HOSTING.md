@@ -307,6 +307,24 @@ optional keys:
 - **Public URL / CORS:** `APP_BASE_URL`, `CORS_ORIGINS`, `VITE_API_URL` when you
   put OpenRisk behind a real domain / reverse proxy.
 
+### Outgoing mail and address confirmation
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `EMAIL_FROM` to send
+mail. `APP_BASE_URL` must be the address your users open: the links use it.
+
+With SMTP set, someone who signs up gets a link, valid 24 hours, to confirm their address.
+Until they open it they can use the product, but they cannot invite anyone, export data or
+create an API token. Accounts that existed before, invited people and accounts that sign in
+with a provider have nothing to confirm.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `EMAIL_VERIFICATION` | `auto` | `auto` asks for confirmation when SMTP is set. `off` never asks. Without a mail server nothing is asked either way. |
+| `EMAIL_VERIFICATION_PURGE_DAYS` | `30` | Erases an account that never confirmed its address and whose organisation was never used, after a notice sent 7 days before. `0` never erases. Any other value must be above 7. |
+
+Another value stops the boot. If your mail server breaks after people have signed up, set
+`EMAIL_VERIFICATION=off` and restart: everyone regains invitations, exports and tokens.
+
 ### Applying a plan by hand (operator)
 
 A paid plan is applied by hand, **only by the operator of the instance**. A tenant

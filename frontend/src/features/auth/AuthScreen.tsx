@@ -885,6 +885,8 @@ function RegisterForm({
         // the person already owns, with the address carried over.
         setError(copy.registerEmailExists);
         setExisting(email.trim());
+      } else if (status === 400 && body?.code === 'INVALID_EMAIL') {
+        setError(copy.registerEmailInvalid);
       } else if (status === 400) {
         const msg = axios.isAxiosError(err)
           ? (err.response?.data as { error?: string })?.error

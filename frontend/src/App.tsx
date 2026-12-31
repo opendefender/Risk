@@ -112,6 +112,12 @@ const SetupScreen = lazyScreen(() =>
 const ConfirmEmailScreen = lazyScreen(() =>
   import('./features/auth/ConfirmEmailScreen').then((m) => ({ default: m.ConfirmEmailScreen })),
 );
+const VerifyEmailScreen = lazyScreen(() =>
+  import('./features/auth/VerifyEmailScreen').then((m) => ({ default: m.VerifyEmailScreen })),
+);
+const VerifyEmailBanner = lazyScreen(() =>
+  import('./features/auth/VerifyEmailBanner').then((m) => ({ default: m.VerifyEmailBanner })),
+);
 const ResetPasswordScreen = lazyScreen(() =>
   import('./features/auth/ResetPasswordScreen').then((m) => ({ default: m.ResetPasswordScreen })),
 );
@@ -496,9 +502,15 @@ const DashboardLayout = () => {
       <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex-1 flex flex-col h-screen overflow-hidden relative min-w-0 bg-surface-0">
         {/* Demo (permanent, not dismissible by design — see shared/DemoBanner)
-            on top; Offline below it, closest to the header it pushes. */}
+            on top, then the unconfirmed address; Offline last, closest to the
+            header it pushes. */}
         <BannerStack>
           <DemoBanner />
+          <QuietBoundary>
+            <Suspense fallback={null}>
+              <VerifyEmailBanner />
+            </Suspense>
+          </QuietBoundary>
           <OfflineBanner />
         </BannerStack>
         <AppHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
@@ -661,6 +673,8 @@ function App() {
           {/* #1916 — the link sent to a NEW email address. Public for the same
             reason: it is opened from a mailbox, with or without a session. */}
           <Route path="/confirm-email" element={<ConfirmEmailScreen />} />
+          {/* #1869 — the link sent at sign-up. Public for the same reason. */}
+          <Route path="/verify-email" element={<VerifyEmailScreen />} />
           {/* SSO landing (#803). Public: the user holds session cookies but the
             SPA has no profile yet, so ProtectedRoute would bounce them to /login.
             The screen loads the session from the cookies and moves on. */}

@@ -51,6 +51,12 @@ type User struct {
 	// (D-064, #879). Set with the sessions: password reset or change, or
 	// "sign out everywhere".
 	DevicesRevokedAt *time.Time `gorm:"column:devices_revoked_at" json:"-"`
+	// EmailUnconfirmedSince is set when somebody signs up on their own and cleared
+	// once the address is proved (#1869). Nil means nothing to confirm: accounts
+	// older than the feature, invited, provider-made or created by the setup.
+	// Create-only for GORM: a user read before the confirmation and saved after it
+	// must not put the old value back. GormEmailVerificationRepository clears it.
+	EmailUnconfirmedSince *time.Time `gorm:"column:email_unconfirmed_since;<-:create" json:"-"`
 
 	// RBAC Extensions (Phase 5 Priority #5)
 	TenantID     *uuid.UUID `gorm:"type:uuid;index" json:"tenant_id,omitempty"` // NULL for system-wide users

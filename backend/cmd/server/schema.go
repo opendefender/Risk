@@ -50,6 +50,8 @@ func schemaModels() []interface{} {
 		&domain.PasswordResetToken{},
 		// Account email change (#1916, migration 0096). Keyed by user_id; no tenant_id.
 		&domain.EmailChangeToken{},
+		// Sign-up address confirmation (#1869, migration 0100). Keyed by user_id; no tenant_id.
+		&domain.EmailVerificationToken{},
 		&domain.Risk{},
 		// Risk taxonomy (spec §3): the tenant's CONTROLLED category vocabulary and
 		// the risk↔compliance-control references. tags need no table — they are a
