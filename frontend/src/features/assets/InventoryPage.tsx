@@ -58,7 +58,7 @@ import {
 import { useFocusParam } from '../../shared/useFocusParam';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { AttributeSearchBar } from '../attackSurface/AttributeSearchBar';
-import { CATEGORY_LABELS, type AssetCategory } from '../attackSurface/schemaTypes';
+import { type AssetCategory } from '../attackSurface/schemaTypes';
 import type { Asset } from '../../types/asset';
 import { BulkPreviewDialog, useGovernedBulk, type BulkChangeInput } from '../../shared/bulk';
 import { AssetViews } from '../../shared/pageViews';
@@ -194,6 +194,12 @@ export function InventoryPage() {
             <div className="min-w-0">
               <div className="text-[13px] font-medium text-ink truncate">{a.name}</div>
               {slug && <div className="mono text-[11px] text-ink-muted truncate">{slug}</div>}
+              {/* The columns fold on a phone; how critical it is must not. */}
+              {a.criticality && (
+                <div className="mt-1 sm:hidden">
+                  <CritBadge crit={critOf(a)} />
+                </div>
+              )}
             </div>
           );
         },
@@ -268,7 +274,7 @@ export function InventoryPage() {
               </span>
               {(e?.kev_open ?? 0) > 0 && (
                 <span
-                  className="ml-1.5 text-[10px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
+                  className="ml-1.5 text-[11px] font-medium tracking-[.04em] px-[5px] py-0.5 rounded bg-danger-surface text-danger-text"
                   title={t('inventory.kevTitle')}
                 >
                   {t('inventory.kev')}
@@ -307,7 +313,7 @@ export function InventoryPage() {
         render: (a) =>
           a.category ? (
             <span className="text-[12.5px] text-ink-soft">
-              {CATEGORY_LABELS[a.category as AssetCategory] ?? a.category}
+              {t(`assetSchemas.category.${a.category}`, a.category)}
             </span>
           ) : (
             <span className="text-[12px] text-ink-muted">{t('inventory.untyped')}</span>
@@ -407,7 +413,6 @@ export function InventoryPage() {
   const moreItems: MenuItem[] = [
     ...(canCreate
       ? [
-          { label: t('inventory.newAsset'), icon: Plus, onSelect: () => setCreating(true) },
           {
             label: t('inventory.import'),
             icon: Upload,
@@ -456,6 +461,11 @@ export function InventoryPage() {
               items={moreItems}
             />
             <DiscoverButton />
+            {canCreate && (
+              <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
+                {t('inventory.newAsset')}
+              </Button>
+            )}
           </>
         }
       />
@@ -562,7 +572,7 @@ export function InventoryPage() {
       />
       <AssetHistoryDrawer assetId={historyAssetId} onClose={() => setHistoryAssetId(null)} />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('inventory.delete.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="assets" />
 
       <ImpactDialog
         open={!!toDelete}

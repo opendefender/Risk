@@ -15,7 +15,16 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Download, Network, Route, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  Download,
+  Network,
+  Pause,
+  Play,
+  Route,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
@@ -40,6 +49,7 @@ import { highlightFor, neighbourhood, searchNodes, type Highlight } from './topo
 import { DependencyEditor, FirstPanel, NodePanel, PathsPanel } from './TopologyPanel';
 import { LayersView } from './LayersView';
 import { UniverseView } from './UniverseView';
+import { pathDirections, useReducedMotion } from './linkFlow';
 import { layoutUniverse } from './universeLayout';
 import './space.css';
 import { impactCounts, LAYERS, layoutLayers, NODE_SIZE, lightOf, reach } from './layerModel';
@@ -91,6 +101,10 @@ export default function TopologyView() {
   const [activePath, setActivePath] = useState<number | null>(null);
   // Hovering or focusing a path card previews it; a click pins it.
   const [previewPath, setPreviewPath] = useState<number | null>(null);
+  // Moving unless the reader stops it, or asked the system for less motion.
+  const [flow, setFlow] = useState<boolean | null>(null);
+  const reducedMotion = useReducedMotion();
+  const playing = flow ?? !reducedMotion;
   const [declaring, setDeclaring] = useState(false);
   const [editOnOpen, setEditOnOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -152,6 +166,17 @@ export default function TopologyView() {
   );
 
   // What the user asked to follow: a compromise chain or exposure paths.
+  const shownPaths = useMemo(
+    () =>
+      activePath !== null
+        ? [paths[activePath]]
+        : previewPath !== null && paths[previewPath]
+          ? [paths[previewPath]]
+          : pathsOn
+            ? paths
+            : null,
+    [paths, activePath, previewPath, pathsOn],
+  );
   const route: Highlight | null = useMemo(() => {
     const chainSet = chain
       ? {
@@ -165,17 +190,14 @@ export default function TopologyView() {
       : null;
     return highlightFor({
       chain: chainSet,
-      paths:
-        activePath !== null
-          ? [paths[activePath]]
-          : previewPath !== null && paths[previewPath]
-            ? [paths[previewPath]]
-            : pathsOn
-              ? paths
-              : null,
+      paths: shownPaths,
       edges,
     });
-  }, [chain, paths, activePath, previewPath, pathsOn, edges]);
+  }, [chain, shownPaths, edges]);
+  const forward = useMemo(
+    () => pathDirections(edges, { chain: chain ?? null, paths: shownPaths }),
+    [edges, chain, shownPaths],
+  );
   const light = useMemo(
     () => lightOf({ selectedId, hit, needs, route }),
     [selectedId, hit, needs, route],
@@ -351,6 +373,17 @@ export default function TopologyView() {
               : t('topology.count', { count: nodes.length, links: edges.length })
             : null}
         </span>
+        {edges.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={playing ? Pause : Play}
+            onClick={() => setFlow(!playing)}
+            data-testid="topo-flow"
+          >
+            {t(playing ? 'topology.flowPause' : 'topology.flowPlay')}
+          </Button>
+        )}
         <Popover
           label={t('topology.display')}
           placement="bottom"
@@ -400,6 +433,8 @@ export default function TopologyView() {
                   light={light}
                   colorOf={colorOf}
                   exposedMark={EXPOSED_MARK}
+                  playing={playing}
+                  forward={forward}
                   onSelect={(id) => focusOn(id)}
                 />
               ) : (
@@ -412,6 +447,8 @@ export default function TopologyView() {
                   colorOf={colorOf}
                   exposedMark={EXPOSED_MARK}
                   moved={moved}
+                  playing={playing}
+                  forward={forward}
                   onSelect={(id) => focusOn(id)}
                 />
               )}
@@ -444,10 +481,11 @@ export default function TopologyView() {
                 )}
                 {view === 'universe' && (
                   <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-ink-soft" />
                     {t('topology.legendMoon')}
                   </span>
                 )}
+                {view === 'universe' && <span className="h-0 basis-full" />}
                 {view === 'universe' &&
                   TOPOLOGY_EDGE_TYPES.map((ty) => (
                     <span key={ty} className="flex items-center gap-1.5">
@@ -455,10 +493,24 @@ export default function TopologyView() {
                       {t(`topology.rel.${ty}`)}
                     </span>
                   ))}
-                <span className="flex-1" />
-                {route ? (
-                  <LineKey label={t('topology.legendRoute')} />
-                ) : (
+                <span className="h-0 basis-full" />
+                {edges.length > 0 && (
+                  <span className="flex items-center gap-1.5">
+                    <svg width="26" height="8" aria-hidden="true">
+                      <path
+                        d="M2 4h18"
+                        stroke="var(--flow)"
+                        strokeOpacity="0.45"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="21" cy="4" r="3" fill="var(--flow)" />
+                    </svg>
+                    {t(route ? 'topology.legendFlowRoute' : 'topology.legendFlow')}
+                  </span>
+                )}
+                {route && <LineKey label={t('topology.legendRoute')} />}
+                {!route && light.on && (
                   <>
                     <LineKey label={t('topology.legendHit')} />
                     <LineKey label={t('topology.legendNeeds')} needs dotted={view === 'layers'} />
@@ -702,7 +754,7 @@ function DisplaySettings({
   setCritFilter: (f: Set<string>) => void;
 }) {
   const { t } = useI18n();
-  const group = 'text-[10.5px] font-medium text-ink-muted mb-1.5';
+  const group = 'text-[11px] font-medium text-ink-muted mb-1.5';
   return (
     <div className="grid gap-3 p-3 w-[300px]" data-testid="topo-display">
       <div>

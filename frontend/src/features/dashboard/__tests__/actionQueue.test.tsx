@@ -125,7 +125,7 @@ describe('ActionQueue', () => {
     expect(onboarding).toHaveTextContent('Créez votre premier risque');
     expect(screen.getByRole('heading', { level: 2, name: 'À traiter' })).toBeInTheDocument();
     expect(screen.getByText('3 éléments')).toBeInTheDocument();
-    expect(within(incident).getByRole('link', { name: 'Rejoindre la war room' })).toHaveAttribute(
+    expect(within(incident).getByRole('link', { name: 'Rejoindre la cellule' })).toHaveAttribute(
       'href',
       '/incidents/12/war-room',
     );

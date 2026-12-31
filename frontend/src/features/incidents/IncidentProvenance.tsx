@@ -101,7 +101,7 @@ export function OriginChip({ incident }: { incident: Incident }) {
           ? `${lang === 'fr' ? 'Règle' : 'Rule'}: ${incident.origin_rule_name}`
           : undefined
       }
-      className="h-5 px-1.5 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1"
+      className="h-5 px-1.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1"
       style={{
         background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
         color: 'var(--accent-500)',

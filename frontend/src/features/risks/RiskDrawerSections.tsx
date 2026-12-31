@@ -604,7 +604,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       {mitiCount > 0 ? (
         <button
           onClick={() => navigate(`/risks/mitigations?risk_id=${r.id}`)}
-          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium transition-all hover:brightness-110"
+          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium transition hover:brightness-110"
           style={{
             background: 'var(--bg-elevated)',
             border: '1px solid var(--border-strong)',
@@ -617,7 +617,7 @@ export function DrawerDetails({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: ()
       ) : (
         <button
           onClick={onCreateMiti}
-          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid transition-all hover:brightness-110"
+          className="mt-2 w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid transition hover:brightness-110"
           style={{ background: 'var(--accent-solid)' }}
         >
           <Wrench size={16} /> {L.createMiti}
@@ -668,7 +668,7 @@ export function DrawerSmart({ r }: { r: UiRisk }) {
       <SmartRiskRadar data={data} lang={lang} />
       <button
         onClick={() => navigate('/risks/weighting')}
-        className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition-all hover:bg-hover"
+        className="mt-4 w-full h-9 rounded-full flex items-center justify-center gap-2 text-[12.5px] font-medium transition hover:bg-hover"
         style={{ border: '1px solid var(--border-strong)', color: 'var(--fg-secondary)' }}
       >
         <SlidersHorizontal size={15} /> {tr('Configurer les pondérations', 'Configure weights')}

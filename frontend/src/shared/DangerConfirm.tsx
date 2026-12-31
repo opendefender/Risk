@@ -71,7 +71,7 @@ export function DangerConfirm({
       }
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
             {tr('Annuler', 'Cancel')}
           </Button>
           <Button variant="destructive" onClick={onConfirm} loading={busy}>

@@ -115,6 +115,7 @@ export function EvidenceLibraryPage() {
           canWrite ? (
             <Btn
               icon={Plus}
+              primary
               onClick={() => setCreating(true)}
               label={tr('Enregistrer une preuve', 'Record evidence')}
             />

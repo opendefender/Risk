@@ -34,6 +34,10 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+/** A field the user can type in or choose from. */
+const FIELD =
+  'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
+
 /** Open layers, innermost last. Only the last one reacts to Escape. */
 const layerStack: symbol[] = [];
 
@@ -71,6 +75,8 @@ export interface DismissableLayerOptions {
   lockScroll?: boolean;
   /** Element to focus on open. Defaults to the first focusable in the panel. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Focus the first field rather than the close button that precedes it. */
+  preferField?: boolean;
 }
 
 export function useDismissableLayer<T extends HTMLElement>(
@@ -81,6 +87,7 @@ export function useDismissableLayer<T extends HTMLElement>(
     closeOnEscape = true,
     lockScroll: shouldLock = true,
     initialFocusRef,
+    preferField = false,
   }: DismissableLayerOptions,
 ) {
   // Kept in a ref so changing the handler between renders does not tear down
@@ -108,6 +115,7 @@ export function useDismissableLayer<T extends HTMLElement>(
       if (panelRef.current?.contains(document.activeElement)) return;
       const target =
         initialFocusRef?.current ??
+        (preferField ? panelRef.current?.querySelector<HTMLElement>(FIELD) : null) ??
         panelRef.current?.querySelector<HTMLElement>(FOCUSABLE) ??
         panelRef.current;
       target?.focus({ preventScroll: true });
@@ -164,7 +172,7 @@ export function useDismissableLayer<T extends HTMLElement>(
       // legitimately be gone — a row menu whose row was just deleted.
       if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
     };
-  }, [open, closeOnEscape, shouldLock, initialFocusRef, panelRef]);
+  }, [open, closeOnEscape, shouldLock, initialFocusRef, panelRef, preferField]);
 }
 
 /**

@@ -82,7 +82,7 @@ export function IncidentSourcesPage() {
                       {lang === 'fr' ? origin.label : origin.label_en}
                     </span>
                     <span
-                      className="h-5 px-2 rounded-full text-[10.5px] font-medium"
+                      className="h-5 px-2 rounded-full text-[11px] font-medium"
                       style={{
                         background: origin.automatic
                           ? 'color-mix(in srgb, var(--accent) 12%, transparent)'

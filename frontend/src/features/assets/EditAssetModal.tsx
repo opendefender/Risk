@@ -3,14 +3,13 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, dialogMotion, motion } from '../../shared/motion';
+import { controlClasses } from '../../shared/ds/fieldContext';
+import { useEffect, useState, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, Server, History, Trash2 } from 'lucide-react';
-import { Button, Field, Input } from '../../shared/ds';
+import { History, Trash2 } from 'lucide-react';
+import { Button, Field, Input, Modal } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { useUIStore } from '../../store/uiStore';
@@ -18,7 +17,6 @@ import { useAuthStore } from '../../hooks/useAuthStore';
 import { ImpactDialog } from '../../shared/ImpactDialog';
 import { useAssets } from './useAssets';
 import { ASSET_CRITICALITIES, ASSET_TYPES, type Asset } from '../../types/asset';
-import { useEscapeToClose } from '../../shared/useBackTo';
 import { apiErrorMessage } from '../../lib/apiError';
 import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
@@ -44,8 +42,7 @@ interface EditAssetModalProps {
 }
 
 export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModalProps) => {
-  // Esc closes this overlay (spec §2).
-  useEscapeToClose(true, onClose);
+  const formId = useId();
   const { t } = useI18n();
   const toast = useToast();
   const lang = useUIStore((s) => s.lang);
@@ -124,182 +121,127 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
     }
   };
 
-  // Portalled: see CreateAssetModal. <PageFrame>'s `animate-or-fadeup` holds a
-  // translateY, which makes it the containing block for these fixed layers and
-  // anchors them to the page content box instead of the viewport.
-  return createPortal(
+  return (
     <>
-      <AnimatePresence>
-        {isOpen && (
+      <Modal
+        open={isOpen}
+        onClose={handleClose}
+        title={t('assets.editAsset')}
+        closeLabel={t('common.close')}
+        footer={
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleClose}
-              className="fixed inset-0 z-40 bg-surface-overlay backdrop-blur-sm"
-            />
-            <motion.div
-              {...dialogMotion}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            >
-              {/* Announced as a dialog and named by its own heading — the
-                  inventory table behind it stays in the tree otherwise. */}
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="edit-asset-title"
-                className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-elevated shadow-card-lg"
+            {canDelete && (
+              <Button
+                variant="ghost"
+                icon={Trash2}
+                className="mr-auto text-danger-text"
+                onClick={() => setConfirmingDelete(true)}
               >
-                <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-5">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-2xl bg-primary/10 p-2 text-primary">
-                      <Server size={20} />
-                    </div>
-                    <h2 id="edit-asset-title" className="text-xl font-medium text-ink">
-                      {t('assets.editAsset')}
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {onShowHistory && asset?.id && (
-                      <button
-                        type="button"
-                        onClick={() => onShowHistory(asset.id as string)}
-                        className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-ink-soft hover:bg-hover hover:text-ink transition-colors"
-                        title={t('assets.history')}
-                      >
-                        <History size={16} />
-                        <span className="hidden sm:inline">{t('assets.history')}</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleClose}
-                      aria-label={t('common.close')}
-                      className="rounded-full p-2 text-ink-soft hover:bg-hover hover:text-ink transition-colors"
-                    >
-                      <X size={20} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-                  <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6 scrollbar-thin">
-                    <Field
-                      label={t('assets.form.name')}
-                      message={errors.name?.message}
-                      status={errors.name?.message ? 'invalid' : 'default'}
-                    >
-                      <Input {...register('name')} disabled={isSubmitting} autoFocus />
-                    </Field>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="edit-asset-type"
-                          className="text-xs font-medium text-ink-muted"
-                        >
-                          {t('assets.form.type')}
-                        </label>
-                        <select
-                          id="edit-asset-type"
-                          {...register('type', {
-                            // Re-typing may select another attribute schema; the previous
-                            // bag does not belong to it.
-                            onChange: (e: { target: { value: string } }) => {
-                              const next =
-                                CATEGORY_FOR_TYPE[e.target.value as (typeof ASSET_TYPES)[number]] ??
-                                '';
-                              if (next !== category) setAttributes({});
-                              setCategory(next);
-                            },
-                          })}
-                          disabled={isSubmitting}
-                          className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                        >
-                          {ASSET_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {assetTypeLabel(t, type)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="edit-asset-criticality"
-                          className="text-xs font-medium text-ink-muted"
-                        >
-                          {t('assets.form.criticality')}
-                        </label>
-                        <select
-                          id="edit-asset-criticality"
-                          {...register('criticality')}
-                          disabled={isSubmitting}
-                          className="w-full h-10 rounded-lg border border-border bg-elevated px-3 text-sm text-ink outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                        >
-                          {ASSET_CRITICALITIES.map((level) => (
-                            <option key={level} value={level}>
-                              {t(`assets.criticality.${level}`)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <Field label={t('assets.form.owner')}>
-                      <Input {...register('owner')} disabled={isSubmitting} />
-                    </Field>
-
-                    {category && defs.length > 0 ? (
-                      <div className="rounded-2xl border border-border p-4">
-                        <AttributeForm
-                          defs={defs}
-                          values={attributes}
-                          onChange={setAttributes}
-                          disabled={isSubmitting}
-                        />
-                      </div>
-                    ) : null}
-
-                    {/* #1933: the incidents that touched this asset. */}
-                    {asset?.id ? (
-                      <div className="space-y-2">
-                        <span className="text-xs font-medium text-ink-muted">
-                          {t('incidents.linked.title', 'Incidents')}
-                        </span>
-                        <LinkedIncidents filter={{ asset_id: asset.id }} />
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-elevated px-6 py-4">
-                    {canDelete ? (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmingDelete(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-danger-text hover:bg-danger/10 transition-colors"
-                      >
-                        <Trash2 size={15} />
-                        <span>{t('common.delete', 'Delete')}</span>
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    <div className="flex items-center gap-3">
-                      <Button type="button" variant="ghost" onClick={handleClose}>
-                        {t('common.cancel', 'Cancel')}
-                      </Button>
-                      <Button type="submit" variant="primary" loading={isSubmitting}>
-                        {t('common.save', 'Save')}
-                      </Button>
-                    </div>
-                  </div>
-                </form>
-              </div>
-            </motion.div>
+                {t('common.delete', 'Delete')}
+              </Button>
+            )}
+            {onShowHistory && asset?.id && (
+              <Button
+                variant="ghost"
+                icon={History}
+                onClick={() => onShowHistory(asset.id as string)}
+              >
+                {t('assets.history')}
+              </Button>
+            )}
+            <Button variant="secondary" onClick={handleClose}>
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button variant="primary" type="submit" form={formId} loading={isSubmitting}>
+              {t('common.save', 'Save')}
+            </Button>
           </>
-        )}
-      </AnimatePresence>
+        }
+      >
+        <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <Field
+            label={t('assets.form.name')}
+            message={errors.name?.message}
+            status={errors.name?.message ? 'invalid' : 'default'}
+          >
+            <Input {...register('name')} disabled={isSubmitting} autoFocus />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label htmlFor="edit-asset-type" className="text-xs font-medium text-ink-muted">
+                {t('assets.form.type')}
+              </label>
+              <select
+                id="edit-asset-type"
+                {...register('type', {
+                  // Re-typing may select another attribute schema; the previous
+                  // bag does not belong to it.
+                  onChange: (e: { target: { value: string } }) => {
+                    const next =
+                      CATEGORY_FOR_TYPE[e.target.value as (typeof ASSET_TYPES)[number]] ?? '';
+                    if (next !== category) setAttributes({});
+                    setCategory(next);
+                  },
+                })}
+                disabled={isSubmitting}
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
+              >
+                {ASSET_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {assetTypeLabel(t, type)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-asset-criticality"
+                className="text-xs font-medium text-ink-muted"
+              >
+                {t('assets.form.criticality')}
+              </label>
+              <select
+                id="edit-asset-criticality"
+                {...register('criticality')}
+                disabled={isSubmitting}
+                className={controlClasses('default', 'h-(--control-h-md) text-sm')}
+              >
+                {ASSET_CRITICALITIES.map((level) => (
+                  <option key={level} value={level}>
+                    {t(`assets.criticality.${level}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <Field label={t('assets.form.owner')}>
+            <Input {...register('owner')} disabled={isSubmitting} />
+          </Field>
+
+          {category && defs.length > 0 ? (
+            <div className="rounded-2xl border border-border p-4">
+              <AttributeForm
+                defs={defs}
+                values={attributes}
+                onChange={setAttributes}
+                disabled={isSubmitting}
+              />
+            </div>
+          ) : null}
+
+          {/* #1933: the incidents that touched this asset. */}
+          {asset?.id ? (
+            <div className="space-y-2">
+              <span className="text-xs font-medium text-ink-muted">
+                {t('incidents.linked.title', 'Incidents')}
+              </span>
+              <LinkedIncidents filter={{ asset_id: asset.id }} />
+            </div>
+          ) : null}
+        </form>
+      </Modal>
 
       <ImpactDialog
         open={confirmingDelete && !!asset}
@@ -345,7 +287,6 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
         onConfirm={confirmDelete}
         onClose={() => setConfirmingDelete(false)}
       />
-    </>,
-    document.body,
+    </>
   );
 };

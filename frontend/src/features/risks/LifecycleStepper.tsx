@@ -62,8 +62,8 @@ export function LifecycleStepper({ riskId, onOpenMitigations, onOpenGovernance }
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy>
-        <div className="h-3 w-40 animate-pulse rounded-full bg-app" />
-        <div className="h-16 animate-pulse rounded-3xl bg-app" />
+        <div className="h-3 w-40 or-skeleton rounded-full" />
+        <div className="h-16 or-skeleton rounded-3xl" />
       </div>
     );
   }

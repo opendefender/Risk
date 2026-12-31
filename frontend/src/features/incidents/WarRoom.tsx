@@ -23,10 +23,11 @@
 // Everything on this screen is real; the Preview badge is gone with the fixtures
 // that justified it.
 
+import { AlertDialog } from '../../shared/ds';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
-import { Check, Send, AlertTriangle, ArrowLeft, ClipboardList } from 'lucide-react';
+import { Check, Send, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Avatar, SkeletonRows, EmptyState } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { relTime } from '../risks/riskMap';
@@ -227,7 +228,7 @@ export function WarRoom() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5 mb-1 flex-wrap">
             <span
-              className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-[9px] py-[3px] rounded-full"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-[9px] py-[3px] rounded-full"
               style={{
                 color: st.color,
                 background: `color-mix(in srgb,${st.color} 14%,transparent)`,
@@ -249,19 +250,19 @@ export function WarRoom() {
           <div className="disp tabular-nums text-[22px] font-medium text-ink leading-none">
             {elapsedParts(incident.created_at, frozenMs)}
           </div>
-          <div className="text-[10.5px] text-ink-muted mt-[3px]">{tr('Durée', 'Elapsed')}</div>
+          <div className="text-[11px] text-ink-muted mt-[3px]">{tr('Durée', 'Elapsed')}</div>
         </div>
         <div className="text-center">
           <div className="text-[13px] font-medium" style={{ color: sev.color }}>
             {tr(sev.fr, sev.en)}
           </div>
-          <div className="text-[10.5px] text-ink-muted mt-[3px]">{tr('Sévérité', 'Severity')}</div>
+          <div className="text-[11px] text-ink-muted mt-[3px]">{tr('Sévérité', 'Severity')}</div>
         </div>
         <div className="flex gap-2.5">
           {!closed && (
             <button
               onClick={() => setConfirmClose(true)}
-              className="h-9 px-[15px] rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition-all hover:brightness-110"
+              className="h-9 px-[15px] rounded-full text-[13px] font-medium text-fg-on-solid inline-flex items-center gap-1.5 transition hover:brightness-110"
               style={{ background: 'var(--danger-solid)' }}
             >
               <Check size={16} /> {tr('Clore l’incident', 'Close incident')}
@@ -474,103 +475,51 @@ export function WarRoom() {
         </div>
       </div>
 
-      {confirmClose && (
-        <div
-          className="fixed inset-0 z-90 flex items-center justify-center"
-          style={{
-            background: 'var(--surface-overlay)',
-            backdropFilter: 'blur(var(--overlay-blur))',
-            animation: 'or-fadein var(--motion-enter)',
-          }}
-          onClick={() => setConfirmClose(false)}
-        >
-          {/* alertdialog, not dialog: a question with exactly two answers is
-              announced whole on open rather than waiting to be explored. */}
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="warroom-close-title"
-            aria-describedby="warroom-close-body"
-            onClick={(e) => e.stopPropagation()}
-            className="bg-surface-2 border border-border-default rounded-[18px] shadow-card-lg p-[26px]"
-            style={{ width: 'min(90vw,420px)', animation: 'or-scalein var(--motion-enter)' }}
-          >
-            <div
-              className="w-[46px] h-[46px] rounded-[13px] flex items-center justify-center mb-4"
-              style={{
-                background: 'color-mix(in srgb,var(--critical) 14%,transparent)',
-                color: 'var(--critical)',
-              }}
-            >
-              <AlertTriangle size={24} />
-            </div>
-            <h2 id="warroom-close-title" className="disp text-[18px] font-medium text-ink mb-2">
-              {tr('Clore cet incident ?', 'Close this incident?')}
-            </h2>
-            <div
-              id="warroom-close-body"
-              className="text-[13.5px] text-ink-soft leading-relaxed mb-[22px]"
-            >
-              {!reviewBlocksClosure &&
-                tr(
-                  'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
-                  'The status will be set to "Closed" and it will leave the active incidents.',
-                )}
-              {reviewBlocksClosure && (
-                <>
-                  <p>
-                    {tr(
-                      'Un incident critique ne peut être clos qu’une fois son post-mortem publié.',
-                      'A critical incident can only be closed once its post-mortem is published.',
-                    )}
-                  </p>
-                  <p className="mt-2" data-testid="warroom-review-missing">
-                    {reviewMissing.length > 0 ? (
-                      <>
-                        {tr('Reste à remplir : ', 'Still to fill in: ')}
-                        <strong className="text-ink">{reviewMissing.join(' · ')}</strong>
-                      </>
-                    ) : (
-                      tr(
-                        'Le post-mortem est complet mais pas encore publié.',
-                        'The post-mortem is complete but not published yet.',
-                      )
-                    )}
-                  </p>
-                </>
-              )}
-            </div>
-            <div className="flex gap-2.5">
-              <button
-                onClick={() => setConfirmClose(false)}
-                className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-ink"
-                style={{ border: '1px solid var(--border-strong)' }}
-              >
-                {tr('Annuler', 'Cancel')}
-              </button>
-              {reviewBlocksClosure ? (
-                <button
-                  onClick={openPostMortem}
-                  className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid inline-flex items-center justify-center gap-1.5"
-                  style={{ background: 'var(--accent-solid)' }}
-                >
-                  <ClipboardList size={15} />
-                  {tr('Compléter le post-mortem', 'Complete the post-mortem')}
-                </button>
-              ) : (
-                <button
-                  onClick={closeIncident}
-                  disabled={updateIncident.isPending}
-                  className="flex-1 h-[42px] rounded-full text-[13.5px] font-medium text-fg-on-solid disabled:opacity-60"
-                  style={{ background: 'var(--danger-solid)' }}
-                >
-                  {tr('Clore', 'Close')}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog
+        open={confirmClose}
+        tone={reviewBlocksClosure ? 'default' : 'destructive'}
+        title={
+          reviewBlocksClosure
+            ? tr('Publiez d’abord le post-mortem', 'Publish the post-mortem first')
+            : tr('Clore cet incident ?', 'Close this incident?')
+        }
+        description={
+          reviewBlocksClosure
+            ? tr(
+                'Un incident critique ne peut être clos qu’une fois son post-mortem publié.',
+                'A critical incident can only be closed once its post-mortem is published.',
+              )
+            : tr(
+                'Le statut passera à « Clos » et l’incident sortira des incidents actifs.',
+                'The status will be set to "Closed" and it will leave the active incidents.',
+              )
+        }
+        confirmLabel={
+          reviewBlocksClosure
+            ? tr('Compléter le post-mortem', 'Complete the post-mortem')
+            : tr('Clore', 'Close')
+        }
+        cancelLabel={tr('Annuler', 'Cancel')}
+        busy={updateIncident.isPending}
+        onCancel={() => setConfirmClose(false)}
+        onConfirm={reviewBlocksClosure ? openPostMortem : closeIncident}
+      >
+        {reviewBlocksClosure && (
+          <p className="m-0 text-[13px] text-ink-soft" data-testid="warroom-review-missing">
+            {reviewMissing.length > 0 ? (
+              <>
+                {tr('Reste à remplir : ', 'Still to fill in: ')}
+                <strong className="font-medium text-ink">{reviewMissing.join(' · ')}</strong>
+              </>
+            ) : (
+              tr(
+                'Le post-mortem est complet mais pas encore publié.',
+                'The post-mortem is complete but not published yet.',
+              )
+            )}
+          </p>
+        )}
+      </AlertDialog>
     </div>
   );
 }

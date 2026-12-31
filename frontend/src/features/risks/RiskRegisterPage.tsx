@@ -905,7 +905,7 @@ export function RiskRegisterPage() {
         onClose={() => setToDelete(null)}
       />
 
-      <BulkPreviewDialog bulk={bulk} entityLabel={t('riskRegister.bulk.entity')} />
+      <BulkPreviewDialog bulk={bulk} entity="risks" />
     </PageFrame>
   );
 }

@@ -299,7 +299,7 @@ function RelevanceScore({ threat }: { threat: Threat }) {
           >
             {threat.relevance}
           </span>
-          <span className="text-[10.5px] font-medium text-ink-muted inline-flex items-center gap-1">
+          <span className="text-[11px] font-medium text-ink-muted inline-flex items-center gap-1">
             {t('threats.relevance')}
             <Info size={11} aria-hidden="true" />
           </span>

@@ -47,7 +47,7 @@ export function DiscoverButton() {
 
   const button = (onClick?: () => void) => (
     <Button
-      variant="primary"
+      variant="secondary"
       icon={ScanSearch}
       loading={run.isPending || configs.isLoading}
       onClick={onClick}

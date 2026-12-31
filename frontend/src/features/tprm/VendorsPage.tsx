@@ -336,7 +336,7 @@ function EmptyPanel({ rows, loading }: { rows: VendorRegisterEntry[]; loading: b
       <p className="m-0 mt-1 text-[12.5px] text-ink-soft">{t('vendors.board.panelEmptyBody')}</p>
       {!loading && rows.length > 0 && (
         <>
-          <div className="text-[10.5px] font-medium text-ink-muted mt-5 mb-2">
+          <div className="text-[11px] font-medium text-ink-muted mt-5 mb-2">
             {t('vendors.board.attention')}
           </div>
           {overdue + action + never === 0 ? (
@@ -500,7 +500,7 @@ function VendorPanel({
         </dd>
       </dl>
 
-      <div className="text-[10.5px] font-medium text-ink-muted mt-6 mb-1">
+      <div className="text-[11px] font-medium text-ink-muted mt-6 mb-1">
         {t('vendors.board.weakest')}
       </div>
       {assessments.isLoading || (scored && detail.isLoading) ? (

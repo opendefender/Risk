@@ -3,6 +3,8 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { useI18n } from './hooks/useI18n';
+import { PageScene } from './shared/PageScene';
 import { useEffect, useState, Suspense, type ReactNode } from 'react';
 
 import { lazyScreen } from './i18n/lazyScreen';
@@ -33,6 +35,13 @@ import { Sidebar } from './components/layout/Sidebar';
 import { AppHeader } from './components/layout/AppHeader';
 // Command palette pulls @floating-ui + the search stack; it is only needed once
 // the user opens it (⌘K / "/"), so it loads on first open, not at app start.
+// Both render nothing: they follow the first paint instead of delaying it.
+const PreferencesSync = lazyScreen(() =>
+  import('./features/profile/PreferencesSync').then((m) => ({ default: m.PreferencesSync })),
+);
+const BrandingSync = lazyScreen(() =>
+  import('./features/organization/BrandingSync').then((m) => ({ default: m.BrandingSync })),
+);
 const CommandPalette = lazyScreen(() =>
   import('./components/layout/CommandPalette').then((m) => ({ default: m.CommandPalette })),
 );
@@ -251,13 +260,6 @@ const ThreatIntel = lazyScreen(() =>
 const ThreatsPage = lazyScreen(() =>
   import('./features/cti/ThreatsPage').then((m) => ({ default: m.ThreatsPage })),
 );
-// Both render nothing: they follow the first paint instead of delaying it.
-const PreferencesSync = lazyScreen(() =>
-  import('./features/profile/PreferencesSync').then((m) => ({ default: m.PreferencesSync })),
-);
-const BrandingSync = lazyScreen(() =>
-  import('./features/organization/BrandingSync').then((m) => ({ default: m.BrandingSync })),
-);
 const InfrastructurePage = lazyScreen(() =>
   import('./features/infrastructure/InfrastructurePage').then((m) => ({
     default: m.InfrastructurePage,
@@ -354,32 +356,16 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 /**
- * Fades/slides the route content on every navigation, keyed by pathname, so
- * switching pages never feels like an abrupt jump-cut.
- *
- * CSS rather than framer-motion, since #462. This was the ONLY framer-motion
- * usage in the entry graph, and it alone kept the whole 37 KB motion chunk in
- * the preload for every cold load — for a 180ms fade. The other 55 files that
- * use framer-motion sit behind lazy routes and still get it, on demand.
- *
- * `key` on the element is what replays the animation: React remounts the
- * subtree when the pathname changes, and `both` fill-mode holds the start frame
- * until it does.
- *
- * WHAT IS LOST, deliberately: AnimatePresence's exit fade. CSS cannot animate an
- * element that is being unmounted, so the outgoing page is removed at once
- * instead of fading over 180ms. The entering animation is identical to what it
- * replaces. See the note in #462 — this is the one visible change in that issue.
+ * One scene per path: `key` replays the arrival (PageScene, #1948). CSS and the
+ * Web Animations API rather than framer-motion, which alone kept its 37 KB in the
+ * first load (#462).
  */
 const AnimatedOutlet = () => {
   const location = useLocation();
   return (
-    <div
-      key={location.pathname}
-      className="motion-safe:animate-route flex flex-1 flex-col min-h-0 h-full"
-    >
+    <PageScene key={location.pathname} path={location.pathname}>
       <Outlet />
-    </div>
+    </PageScene>
   );
 };
 
@@ -635,21 +621,19 @@ function RoutePermissionGuard({ children }: { children: ReactNode }) {
  * Fallback shown while a route's lazy chunk is being fetched. Kept minimal and
  * theme-aware — route chunks are small so this is only visible briefly.
  */
+/** The shape of a page while its code loads: a title, figures, a sheet. */
 function RouteFallback() {
+  const { t } = useI18n();
   return (
-    <div
-      className="flex-1 flex items-center justify-center"
-      style={{ background: 'var(--bg-primary)' }}
-    >
-      <div
-        className="h-8 w-8 rounded-full animate-spin"
-        style={{
-          border: '3px solid var(--border-subtle)',
-          borderTopColor: 'var(--accent)',
-        }}
-        role="status"
-        aria-label="Chargement…"
-      />
+    <div className="flex-1 px-5 pt-6 sm:px-8" role="status">
+      <span className="sr-only">{t('common.loading')}</span>
+      <div className="or-skeleton h-8 w-56 rounded-lg" />
+      <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="or-skeleton h-24 rounded-xl" />
+        ))}
+      </div>
+      <div className="or-skeleton mt-4 h-80 rounded-xl" />
     </div>
   );
 }

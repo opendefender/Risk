@@ -13,6 +13,8 @@ import { Maximize2, Minus, Plus } from 'lucide-react';
 
 import { useI18n } from '../../hooks/useI18n';
 import { kindOf, type Light } from './layerModel';
+import { FlowCanvas, type FlowHandle, type FlowScene } from './FlowCanvas';
+import { flowQuad } from './linkFlow';
 import { placeLabels, type LabelCandidate } from './topologyModel';
 import { EDGE_DASH, type TopologyEdge, type TopologyNode } from './topologyTypes';
 import { bend, layoutUniverse, onOrbit, TILT, universeExtent, type Planet } from './universeLayout';
@@ -50,7 +52,6 @@ const ICONS: Record<string, string> = {
 
 const MAX_ZOOM = 5;
 const MAX_MOONS = 2;
-const MAX_ANIMATED = 150;
 /** Zoom from which the belt's assets show their names. */
 const DOT_NAMES = 1.5;
 
@@ -97,6 +98,10 @@ interface UniverseViewProps {
   exposedMark: string;
   /** Where the user dragged assets. Kept by the page, so views and export agree. */
   moved: Map<string, { x: number; y: number }>;
+  /** The lights on the links move. */
+  playing: boolean;
+  /** Links whose light goes from source to target, along an attack path. */
+  forward: ReadonlySet<string>;
   onSelect: (id: string | null) => void;
 }
 
@@ -109,10 +114,17 @@ export function UniverseView({
   colorOf,
   exposedMark,
   moved,
+  playing,
+  forward,
   onSelect,
 }: UniverseViewProps) {
   const { t } = useI18n();
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  // Three sheets: sky and links, the lights on them, then planets and names. Only
+  // the lights are drawn again on every frame, so a large estate stays smooth.
+  const skyRef = useRef<HTMLCanvasElement | null>(null);
+  const flowRef = useRef<FlowHandle | null>(null);
+  const sceneRef = useRef<FlowScene>({ links: [], x: 0, y: 0, k: 1 });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   // The camera and the hover live in refs: they change on every pointer event,
   // and a render per event would be the whole frame budget.
@@ -120,8 +132,6 @@ export function UniverseView({
   const hoverRef = useRef<string | null>(null);
   const movedRef = useRef(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  /** Where the names went. Kept while only the light moves. */
-  const namesRef = useRef<{ text: string; x: number; y: number; pill: number; tone: string }[]>([]);
 
   const layout = useMemo(() => {
     const { orbits, planets } = layoutUniverse(
@@ -141,11 +151,12 @@ export function UniverseView({
   }, [nodes, edges, impact, size, moved]);
   const dust = useMemo(() => spiral(), []);
 
-  const paint = (time = 0) => {
+  const paint = () => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !wrap || !ctx || size.w === 0) return;
+    const ctx = skyRef.current?.getContext('2d');
+    const top = canvas?.getContext('2d');
+    if (!canvas || !wrap || !ctx || !top || size.w === 0) return;
     const color = resolver(wrap);
     const dpr = window.devicePixelRatio || 1;
     const cam = camRef.current;
@@ -161,16 +172,28 @@ export function UniverseView({
     const radius = (p: Planet) => (p.minor && !isDot(p) ? Math.max(p.r * 2.2, 7 * px) : p.r);
     const at = (x: number, y: number) => ({ x: x * cam.k + cam.x, y: y * cam.k + cam.y });
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size.w, size.h);
-    ctx.save();
-    ctx.translate(cam.x, cam.y);
-    ctx.scale(cam.k, cam.k);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    for (const c of [ctx, top]) {
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, size.w, size.h);
+      c.save();
+      c.translate(cam.x, cam.y);
+      c.scale(cam.k, cam.k);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+    }
 
-    // Dust, then orbits.
+    // The sun, dust, then orbits.
     if (outer) {
+      const reach = outer.rx * 0.62;
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
+      glow.addColorStop(0, color('var(--sun)'));
+      glow.addColorStop(0.18, color('var(--sun-halo)'));
+      glow.addColorStop(1, color('var(--sun-clear)'));
+      ctx.save();
+      ctx.scale(1, outer.ry / outer.rx);
+      ctx.fillStyle = glow;
+      ctx.fillRect(-reach, -reach, reach * 2, reach * 2);
+      ctx.restore();
       ctx.save();
       ctx.rotate(TILT);
       ctx.fillStyle = color('var(--dust)');
@@ -178,13 +201,19 @@ export function UniverseView({
         ctx.globalAlpha = d.alpha;
         ctx.fillRect(d.u * outer.rx, d.v * outer.ry, d.size * px, d.size * px);
       }
-      ctx.globalAlpha = 0.55;
       ctx.strokeStyle = color('var(--graph-edge)');
       ctx.lineWidth = px;
+      // Seen from the side: the near half of an orbit is stronger than the far one.
       for (const o of orbits) {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, o.rx, o.ry, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        for (const [alpha, from] of [
+          [0.28, Math.PI],
+          [0.7, 0],
+        ]) {
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, o.rx, o.ry, 0, from, from + Math.PI);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -201,7 +230,7 @@ export function UniverseView({
     const dash = (l: (typeof links)[number]) =>
       ctx.setLineDash((EDGE_DASH[l.edge.type] ?? []).map((d) => d * px));
     // Hundreds of links at full strength would hide the assets.
-    const rest = Math.max(0.16, Math.min(0.9, 90 / links.length));
+    const rest = Math.max(0.16, Math.min(0.6, 60 / links.length));
     const lit = [];
     for (const l of links) {
       const tone = light.edge(l.edge);
@@ -209,9 +238,11 @@ export function UniverseView({
         lit.push({ ...l, tone });
         continue;
       }
-      ctx.globalAlpha = tone === 'dim' ? Math.min(0.18, rest) : rest;
-      ctx.strokeStyle = color('var(--graph-edge)');
-      ctx.lineWidth = px;
+      // Pointing at an asset brings its own links forward.
+      const near = l.a.id === hoverRef.current || l.b.id === hoverRef.current;
+      ctx.globalAlpha = near ? 1 : tone === 'dim' ? Math.min(0.18, rest) : rest;
+      ctx.strokeStyle = color(near ? 'var(--fg-secondary)' : 'var(--graph-edge)');
+      ctx.lineWidth = near ? 1.6 * px : px;
       dash(l);
       trace(l);
     }
@@ -225,39 +256,40 @@ export function UniverseView({
       dash(l);
       trace(l);
       ctx.setLineDash([]);
-      if (l.tone === 'hit' && time > 0) {
-        // Light runs from the asset that stops to the ones that rely on it.
-        ctx.strokeStyle = color('var(--fg-primary)');
-        ctx.setLineDash([2 * px, 46 * px]);
-        ctx.lineDashOffset = (time / 40) * px;
-        trace(l);
-        ctx.setLineDash([]);
-        ctx.lineDashOffset = 0;
-      }
     }
-
-    for (const p of planets) if (isDot(p)) drawDot(ctx, p, px);
-    for (const p of planets) if (!isDot(p)) drawPlanet(ctx, p, px);
     ctx.restore();
+    Object.assign(sceneRef.current, {
+      ...cam,
+      links: links.flatMap(({ edge, a, b }) => {
+        const tone = light.edge(edge);
+        if (tone === 'dim') return [];
+        const [from, to] = forward.has(edge.id) ? [a, b] : [b, a];
+        return [flowQuad(edge.id, tone, from, bend(a, b), to)];
+      }),
+    });
+    flowRef.current?.redraw();
 
-    ctx.font = `${size.w < 500 ? 11 : 12}px 'Red Hat Text', ui-sans-serif, system-ui, sans-serif`;
-    if (time === 0) namesRef.current = placeNames(ctx, at);
-    ctx.textAlign = 'left';
-    ctx.lineJoin = 'round';
-    for (const n of namesRef.current) {
+    for (const p of planets) if (isDot(p)) drawDot(top, p, px);
+    for (const p of planets) if (!isDot(p)) drawPlanet(top, p, px);
+    top.restore();
+
+    top.font = `${size.w < 500 ? 11 : 12}px 'Red Hat Text', ui-sans-serif, system-ui, sans-serif`;
+    top.textAlign = 'left';
+    top.lineJoin = 'round';
+    for (const n of placeNames(top, at)) {
       if (n.pill > 0) {
-        ctx.fillStyle = color('var(--surface-1)');
-        ctx.beginPath();
-        ctx.roundRect(n.x - 7, n.y - 13, n.pill, 18, 9);
-        ctx.fill();
+        top.fillStyle = color('var(--surface-1)');
+        top.beginPath();
+        top.roundRect(n.x - 7, n.y - 13, n.pill, 18, 9);
+        top.fill();
       } else {
         // A halo in the colour of the sky keeps a name readable over a link.
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = color('var(--surface-1)');
-        ctx.strokeText(n.text, n.x, n.y);
+        top.lineWidth = 4;
+        top.strokeStyle = color('var(--surface-1)');
+        top.strokeText(n.text, n.x, n.y);
       }
-      ctx.fillStyle = color(n.tone);
-      ctx.fillText(n.text, n.x, n.y);
+      top.fillStyle = color(n.tone);
+      top.fillText(n.text, n.x, n.y);
     }
 
     /** Every name at screen size, whatever the zoom, none over another. */
@@ -351,8 +383,8 @@ export function UniverseView({
 
       const critical = p.node.criticality === 'CRITICAL';
       const ring = (from: number, to: number) => {
-        c.strokeStyle = color('var(--fg-primary)');
-        c.lineWidth = Math.max(1.6, 1.2 * unit);
+        c.strokeStyle = color(colorOf(p.node));
+        c.lineWidth = Math.max(2, 1.4 * unit);
         c.beginPath();
         c.ellipse(x, y, r * 1.55, r * 0.36, (-18 * Math.PI) / 180, from, to);
         c.stroke();
@@ -361,7 +393,11 @@ export function UniverseView({
       c.fillStyle = color(colorOf(p.node).replace('var(--', 'var(--planet-'));
       disc();
       c.fill();
-      const shade = c.createRadialGradient(x - r * 0.36, y - r * 0.44, 0, x, y, r * 1.15);
+      // Lit by the sun: the bright side faces the centre.
+      const far = Math.hypot(x, y) || 1;
+      const sx = x - (x / far) * r * 0.5;
+      const sy = y - (y / far) * r * 0.5;
+      const shade = c.createRadialGradient(sx, sy, 0, sx, sy, r * 1.55);
       shade.addColorStop(0, color('var(--planet-shine)'));
       shade.addColorStop(0.45, color('var(--planet-clear)'));
       shade.addColorStop(1, color('var(--planet-shade)'));
@@ -384,8 +420,19 @@ export function UniverseView({
       c.restore();
       if (critical) ring(0.12, Math.PI - 0.12);
 
-      c.fillStyle = color('var(--fg-primary)');
-      for (let i = 0; i < (p.minor ? 0 : Math.min(p.node.risk_count, MAX_MOONS)); i++) {
+      const moons = p.minor ? 0 : Math.min(p.node.risk_count, MAX_MOONS);
+      if (moons > 0) {
+        // Their path, so they read as moons and not as stray dots.
+        c.globalAlpha = dim ? 0.15 : 0.45;
+        c.strokeStyle = color('var(--fg-muted)');
+        c.lineWidth = unit;
+        c.beginPath();
+        c.arc(x, y, r + 9, -1.75, 0.05);
+        c.stroke();
+        c.globalAlpha = dim ? 0.35 : 1;
+      }
+      c.fillStyle = color('var(--fg-secondary)');
+      for (let i = 0; i < moons; i++) {
         const angle = -1.05 + i * 0.42;
         c.beginPath();
         c.arc(x + (r + 9) * Math.cos(angle), y + (r + 9) * Math.sin(angle), 3, 0, Math.PI * 2);
@@ -466,18 +513,6 @@ export function UniverseView({
     paintRef.current();
   }, [selectedId, layout, size]);
 
-  // The light moves only while something is lit, and never if motion is reduced.
-  // Past this size a frame costs too much to draw sixty times a second.
-  const moving = light.on && nodes.length <= MAX_ANIMATED;
-  useEffect(() => {
-    if (!moving || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    let frame = requestAnimationFrame(function step(time) {
-      paintRef.current(time);
-      frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [moving]);
-
   const zoomBy = useCallback((factor: number, cx?: number, cy?: number) => {
     const wrap = wrapRef.current;
     const cam = camRef.current;
@@ -529,59 +564,76 @@ export function UniverseView({
   return (
     <div className="relative">
       <div ref={wrapRef} className="h-[min(72vh,640px)] min-h-[380px] w-full overflow-hidden">
-        <canvas
-          ref={canvasRef}
-          role="img"
-          aria-label={t('topology.canvasLabel')}
-          width={Math.round(size.w * (window.devicePixelRatio || 1))}
-          height={Math.round(size.h * (window.devicePixelRatio || 1))}
-          className="block touch-none"
-          style={{ width: size.w, height: size.h, cursor: 'grab' }}
-          data-testid="topo-canvas"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-            dragRef.current = { x: e.clientX, y: e.clientY, far: false, planet: planetAt(e) };
-          }}
-          onPointerMove={(e) => {
-            const drag = dragRef.current;
-            if (!drag) {
-              const id = planetAt(e)?.id ?? null;
-              e.currentTarget.style.cursor = id ? 'pointer' : 'grab';
-              if (id !== hoverRef.current) {
-                hoverRef.current = id;
-                paintRef.current();
+        <div className="relative motion-safe:animate-[or-universe-in_1100ms_var(--ease-glide)_backwards]">
+          <canvas
+            ref={skyRef}
+            aria-hidden="true"
+            width={Math.round(size.w * (window.devicePixelRatio || 1))}
+            height={Math.round(size.h * (window.devicePixelRatio || 1))}
+            className="absolute inset-0 pointer-events-none"
+            style={{ width: size.w, height: size.h }}
+          />
+          <FlowCanvas
+            ref={flowRef}
+            scene={sceneRef}
+            width={size.w}
+            height={size.h}
+            playing={playing}
+          />
+          <canvas
+            ref={canvasRef}
+            role="img"
+            aria-label={t('topology.canvasLabel')}
+            width={Math.round(size.w * (window.devicePixelRatio || 1))}
+            height={Math.round(size.h * (window.devicePixelRatio || 1))}
+            className="relative block touch-none"
+            style={{ width: size.w, height: size.h, cursor: 'grab' }}
+            data-testid="topo-canvas"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              dragRef.current = { x: e.clientX, y: e.clientY, far: false, planet: planetAt(e) };
+            }}
+            onPointerMove={(e) => {
+              const drag = dragRef.current;
+              if (!drag) {
+                const id = planetAt(e)?.id ?? null;
+                e.currentTarget.style.cursor = id ? 'pointer' : 'grab';
+                if (id !== hoverRef.current) {
+                  hoverRef.current = id;
+                  paintRef.current();
+                }
+                return;
               }
-              return;
-            }
-            const dx = e.clientX - drag.x;
-            const dy = e.clientY - drag.y;
-            if (!drag.far && Math.hypot(dx, dy) < 4) return;
-            if (drag.planet) {
-              // Its links follow it, and it stays where it is dropped.
-              drag.planet.x += dx / camRef.current.k;
-              drag.planet.y += dy / camRef.current.k;
-              moved.set(drag.planet.id, { x: drag.planet.x, y: drag.planet.y });
-            } else {
-              camRef.current.x += dx;
-              camRef.current.y += dy;
-            }
-            movedRef.current = true;
-            dragRef.current = { ...drag, x: e.clientX, y: e.clientY, far: true };
-            paintRef.current();
-          }}
-          onPointerUp={(e) => {
-            // A click on the empty sky lets go of the selection.
-            if (dragRef.current && !dragRef.current.far) onSelect(planetAt(e)?.id ?? null);
-            dragRef.current = null;
-          }}
-          onPointerCancel={() => {
-            dragRef.current = null;
-          }}
-          onPointerLeave={() => {
-            hoverRef.current = null;
-            paintRef.current();
-          }}
-        />
+              const dx = e.clientX - drag.x;
+              const dy = e.clientY - drag.y;
+              if (!drag.far && Math.hypot(dx, dy) < 4) return;
+              if (drag.planet) {
+                // Its links follow it, and it stays where it is dropped.
+                drag.planet.x += dx / camRef.current.k;
+                drag.planet.y += dy / camRef.current.k;
+                moved.set(drag.planet.id, { x: drag.planet.x, y: drag.planet.y });
+              } else {
+                camRef.current.x += dx;
+                camRef.current.y += dy;
+              }
+              movedRef.current = true;
+              dragRef.current = { ...drag, x: e.clientX, y: e.clientY, far: true };
+              paintRef.current();
+            }}
+            onPointerUp={(e) => {
+              // A click on the empty sky lets go of the selection.
+              if (dragRef.current && !dragRef.current.far) onSelect(planetAt(e)?.id ?? null);
+              dragRef.current = null;
+            }}
+            onPointerCancel={() => {
+              dragRef.current = null;
+            }}
+            onPointerLeave={() => {
+              hoverRef.current = null;
+              paintRef.current();
+            }}
+          />
+        </div>
       </div>
       <div className="absolute top-3 left-3 flex flex-col gap-1">
         <MapBtn title={t('topology.zoomIn')} onClick={() => zoomBy(1.25)}>

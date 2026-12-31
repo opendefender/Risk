@@ -12,7 +12,7 @@
 // irreversible/vital actions (delete a tenant, a user, revoke a token) keep an
 // explicit confirmation with an impact summary instead.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useUIStore } from '../store/uiStore';
 import type { LocaleCode } from '../i18n/locales';
@@ -34,7 +34,6 @@ export function useSoftDelete<T>(opts: SoftDeleteOptions<T>) {
   const { onCommit, idOf, message, delayMs = 5000, failureMessage } = opts;
   const lang = useUIStore((s) => s.lang);
   const [pending, setPending] = useState<Set<string>>(new Set());
-  // Track live timers so we can flush/cleanup on unmount without losing a delete.
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const unhide = useCallback((id: string) => {
@@ -84,14 +83,8 @@ export function useSoftDelete<T>(opts: SoftDeleteOptions<T>) {
     [idOf, onCommit, message, delayMs, lang, unhide, failureMessage],
   );
 
-  // On unmount, fire any still-pending deletes so nothing is silently dropped.
-  useEffect(() => {
-    const map = timers.current;
-    return () => {
-      map.forEach((t) => clearTimeout(t));
-      map.clear();
-    };
-  }, []);
+  // Leaving the page does not stop the timer: the delete was announced, so it
+  // still happens, and the toast that offers to undo it is still on screen.
 
   return { pending, remove };
 }

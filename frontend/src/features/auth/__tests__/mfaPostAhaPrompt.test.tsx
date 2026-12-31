@@ -114,7 +114,9 @@ describe('MFAPostAhaPrompt', () => {
     await screen.findByTestId('mfa-post-aha-prompt');
     await userEvent.click(screen.getByRole('button', { name: /later|plus tard/i }));
 
-    expect(screen.queryByTestId('mfa-post-aha-prompt')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId('mfa-post-aha-prompt')).not.toBeInTheDocument(),
+    );
     // The only durable artefact is the cooldown timestamp. Nothing here says
     // "this user may skip MFA" — that decision is not the client's to record.
     expect(localStorage.getItem('openrisk_mfa_post_aha_prompt_at')).not.toBeNull();

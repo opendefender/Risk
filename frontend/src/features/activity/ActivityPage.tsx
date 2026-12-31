@@ -115,7 +115,7 @@ export function ActivityPage() {
         <>
           {days.map((d) => (
             <section key={d.day} className="mb-6" data-testid="act-day">
-              <h2 className="m-0 mb-1.5 text-[10.5px] font-medium text-ink-muted">
+              <h2 className="m-0 mb-1.5 text-[11px] font-medium text-ink-muted">
                 {dayLabel(d.day, d.events[0].occurred_at)}
               </h2>
               <ol className="list-none m-0 p-0 border-l border-border-default ml-[15px]">
@@ -157,7 +157,7 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
   const type = e.target.type;
 
   const objectText = object || null;
-  const objectClass = 'mono text-[12.5px] text-accent hover:underline';
+  const objectClass = 'text-[13px] text-accent hover:underline';
   let objectNode = null;
   if (objectText) {
     if (type && isEntityType(type)) {
@@ -173,14 +173,14 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
         </Link>
       );
     } else {
-      objectNode = <span className="mono text-[12.5px] text-ink">{objectText}</span>;
+      objectNode = <span className="text-[13px] text-ink">{objectText}</span>;
     }
   }
 
   return (
     <li className="flex gap-3 items-start py-2 -ml-4" data-testid="act-entry">
       <span
-        className="w-[31px] h-[31px] rounded-full bg-surface-1 border border-border-default flex items-center justify-center shrink-0 text-[10.5px] font-medium text-ink-soft"
+        className="w-[31px] h-[31px] rounded-full bg-surface-1 border border-border-default flex items-center justify-center shrink-0 text-[11px] font-medium text-ink-soft"
         aria-hidden="true"
         data-testid={system ? 'act-avatar-system' : 'act-avatar'}
       >

@@ -248,6 +248,8 @@ describe('#907 — topology page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Déclarer 1 actif' }));
     await waitFor(() =>
       expect(patches).toHaveBeenCalledWith(`/assets/${API}`, {
+        // Unclassified in the fixture: the category comes from its type.
+        category: 'application',
         attributes: { network_zone: 'dmz', internet_exposed: true },
       }),
     );

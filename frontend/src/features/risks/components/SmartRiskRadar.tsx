@@ -65,7 +65,7 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
           >
             {data.score.toFixed(0)}
           </span>
-          <span className="text-[9px] text-ink-muted mt-0.5">/ 100</span>
+          <span className="text-[11px] text-ink-muted mt-0.5">/ 100</span>
         </div>
         <div className="min-w-0">
           <div className="text-xs font-medium text-ink-muted mb-1">
@@ -130,7 +130,7 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
                 }}
               />
             </div>
-            {f.detail && <div className="text-[10.5px] text-ink-muted mt-0.5">{f.detail}</div>}
+            {f.detail && <div className="text-[11px] text-ink-muted mt-0.5">{f.detail}</div>}
           </div>
         ))}
       </div>

@@ -46,7 +46,7 @@
      table and a vulnerability queue all have to put a usable number of rows on
      screen at once. Ratio is ~1.2 so adjacent steps stay distinguishable
      without any step becoming marketing-sized. */
-  --text-2xs: 10.5px;
+  --text-2xs: 11px;
   --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 14px;
