@@ -48,6 +48,28 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-176 — Closing an untreated risk: a dedicated request, not a Governance workflow (#1965) · decided 2026-12-31
+Decided (agent, 2026-12-31). The rule itself is the owner's, of 2026-12-29: an untreated risk closes only with
+a reason and the agreement of its owner and of the CISO, two different people.
+
+**Question** — Where does the second agreement live, and what counts as treated?
+
+**Options** — (A) reuse the Governance approval engine, as residual acceptance does. (B) a request of its own,
+`risk_closure_requests`, decided on the risk.
+
+**Choice** — B. **Reason** — a tenant configures its Governance workflows, so A would let a one-step workflow
+undo the two-person rule. B also closes the risk in the same transaction as the approval.
+
+**Interpretations recorded with it**
+- The CISO is any active member with the business role `rssi`. With several, any of them who is not the
+  requester may approve. Both people must be able to edit risks.
+- A mitigation is finished when all its sub-actions are done or, without any, when its status is `DONE`.
+- A risk whose residual was accepted while a mitigation is still open also needs both agreements.
+- A risk whose mitigations were all cancelled is not treated: at least one must be finished. It closes with
+  the two agreements.
+- A mitigation cancelled before this rule, without a reason, must be given one before its risk is treated.
+
+
 ### D-174 — Topology has two views, layers and universe, and no list (#1946) · decided 2026-12-29
 
 Decided by the owner on a mockup, 2026-12-29.
