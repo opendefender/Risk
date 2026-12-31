@@ -81,7 +81,6 @@ export function SmartRiskRadar({ data, lang }: { data: SmartRiskScore; lang: Loc
           {data.previous && Math.round(data.previous.score) !== Math.round(data.score) && (
             <div className="text-[11.5px] text-ink-muted mt-1" data-testid="smart-previous">
               {t('riskRegister.smart.previous', {
-                score: nf.fixed(data.score, 0),
                 previous: nf.fixed(data.previous.score, 0),
               })}
             </div>

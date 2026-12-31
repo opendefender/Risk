@@ -61,12 +61,14 @@ SmartScore: a neutral 50 % for the missing factor, a silent change, or a version
 one recomputation. For old board reports: keep the FCFA total, recompute it, or show none.
 
 **Choice.** An amount and a frequency. A versioned model, recomputed once at boot, with the
-previous score kept and shown beside the new one. No amount on old reports, with the mention
-"Ancienne méthode"; their approved text is not touched.
+previous score kept and shown beside the new one. No total on old reports, with the mention
+"Montant retiré (ancienne méthode)"; their approved text is not touched, and a draft of the
+former method can no longer be approved.
 
 **Reason.** An amount without a frequency needs an assumed frequency. A neutral 50 % is still a
 figure nobody entered. Scores move with no change in the risk, so the reader has to be told.
-Recomputing an approved report would change a document someone signed.
+Recomputing an approved report would put a figure nobody approved in a signed document. Its
+headline total does disappear, since nobody had entered it; the stored value is kept.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

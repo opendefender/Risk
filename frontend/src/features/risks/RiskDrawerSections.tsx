@@ -967,15 +967,18 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
         <>
           <div className="grid grid-cols-3 gap-2 mb-3">
             {stat('SLE', fmtAmount(display?.sle, fin.sle.xaf))}
-            {stat(tr('Coût interruptions', 'Downtime cost'), fmtXAF(fin.downtime_cost.xaf || null))}
             {stat(
-              tr('Pire cas (ALE)', 'Worst-case ALE'),
+              t('riskRegister.drawer.financialFields.downtimeCost'),
+              fmtXAF(fin.downtime_cost.xaf || null),
+            )}
+            {stat(
+              t('riskRegister.drawer.financialFields.worstAle'),
               fmtAmount(display?.ale_worst, fin.ale_worst.xaf),
               'var(--critical)',
             )}
-            {stat(tr('ALE moyen', 'Average ALE'), fmtXAF(fin.ale_average.xaf))}
+            {stat(t('riskRegister.drawer.financialFields.averageAle'), fmtXAF(fin.ale_average.xaf))}
             {stat(
-              tr('ALE résiduel', 'Residual ALE'),
+              t('riskRegister.drawer.financialFields.residualAle'),
               fmtAmount(display?.ale_after, fin.ale_after.xaf),
               'var(--low)',
             )}
@@ -1035,13 +1038,12 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
         <div className="text-[11.5px] text-ink-muted mb-4 grid gap-1">
           {fin && fin.sle_basis !== 'none' && (
             <span>
-              {tr('Base SLE : ', 'SLE basis: ')}
-              {fin.sle_basis === 'explicit'
-                ? tr('saisie explicite', 'explicit input')
-                : tr(
-                    'composé (interruptions + amendes + perte de données)',
-                    'composed (downtime + fines + data loss)',
-                  )}
+              {t('riskRegister.drawer.financialFields.sleBasis', {
+                basis:
+                  fin.sle_basis === 'explicit'
+                    ? t('riskRegister.drawer.financialFields.basisExplicit')
+                    : t('riskRegister.drawer.financialFields.basisComposed'),
+              })}
             </span>
           )}
           {fin?.fx && currency !== 'FCFA' && (
@@ -1055,41 +1057,43 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
           className="rounded-[12px] p-3.5"
           style={{ border: '1px solid var(--border)', background: 'var(--bg-hover)' }}
         >
-          <div className="text-xs font-medium text-ink-muted mb-2">{tr('Pertes', 'Losses')}</div>
+          <div className="text-xs font-medium text-ink-muted mb-2">
+            {t('riskRegister.drawer.financialFields.losses')}
+          </div>
           {!rate && !finQ.isLoading && (
             <p className="m-0 mb-2 text-[11.5px] text-warning-text">
               {t('riskRegister.drawer.financialNoRate')}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3 mb-3">
-            {field(tr(`SLE explicite (${currency})`, `Explicit SLE (${currency})`), 'sle_xaf')}
-            {field(tr('ARO — Fréquence / an', 'ARO — Frequency / yr'), 'aro')}
-            {field(tr('Heures d’interruption', 'Downtime hours'), 'downtime_hours')}
+            {field(t('riskRegister.drawer.financialFields.sle', { currency }), 'sle_xaf')}
+            {field(t('riskRegister.drawer.financialFields.aro'), 'aro')}
+            {field(t('riskRegister.drawer.financialFields.downtimeHours'), 'downtime_hours')}
             {field(
-              tr(`Coût horaire (${currency})`, `Hourly cost (${currency})`),
+              t('riskRegister.drawer.financialFields.hourlyCost', { currency }),
               'hourly_downtime_cost_xaf',
             )}
             {field(
-              tr(`Perte de données (${currency})`, `Data loss (${currency})`),
+              t('riskRegister.drawer.financialFields.dataLoss', { currency }),
               'data_loss_cost_xaf',
             )}
-            {field(tr(`Amendes (${currency})`, `Fines (${currency})`), 'fines_xaf')}
+            {field(t('riskRegister.drawer.financialFields.fines', { currency }), 'fines_xaf')}
             {field(
-              tr(`Autre coût direct (${currency})`, `Other direct cost (${currency})`),
+              t('riskRegister.drawer.financialFields.otherCost', { currency }),
               'other_direct_cost_xaf',
             )}
           </div>
           <div className="text-xs font-medium text-ink-muted mb-2">
-            {tr('Remédiation (ROSI)', 'Remediation (ROSI)')}
+            {t('riskRegister.drawer.financialFields.remediation')}
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3 items-end">
             {field(
-              tr(`Coût de remédiation (${currency})`, `Remediation cost (${currency})`),
+              t('riskRegister.drawer.financialFields.remediationCost', { currency }),
               'remediation_cost_xaf',
             )}
             <label className="block">
               <span className="flex items-center justify-between text-xs font-medium text-ink-muted">
-                {tr('Efficacité', 'Effectiveness')}
+                {t('riskRegister.drawer.financialFields.effectiveness')}
                 <span className="mono text-ink">{Math.round(eff * 100)}%</span>
               </span>
               <input
@@ -1114,7 +1118,7 @@ export function DrawerFinancial({ r }: { r: UiRisk }) {
             className="w-full h-10 rounded-full flex items-center justify-center gap-2 text-[13px] font-medium text-fg-on-solid disabled:opacity-60"
             style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
           >
-            <Calculator size={16} /> {tr('Recalculer l’exposition', 'Recalculate exposure')}
+            <Calculator size={16} /> {t('riskRegister.drawer.financialFields.recalculate')}
           </button>
           <div className="text-[11px] text-ink-muted mt-2">
             {t('riskRegister.drawer.financialPrecedence')}

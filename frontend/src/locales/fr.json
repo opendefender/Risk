@@ -1616,18 +1616,19 @@
     "method": "méthode FAIR simplifiée, {iterations} tirages",
     "currencyLabel": "Devise d'affichage",
     "notQuantified": "Non quantifié",
+    "exposureNotQuantified": "Non quantifiée",
     "coverage": {
       "one": "{count, number} risque sur {total, number} chiffré",
       "other": "{count, number} risques sur {total, number} chiffrés"
     },
-    "minimum": "les autres sont exclus, le total est donc un minimum",
     "rate": "1 {currency} = {rate} FCFA au {date}, source : {source}",
     "rateStatic": "table de référence intégrée",
+    "rateOperator": "taux fixé par l'administrateur",
     "loadError": "Impossible de charger la posture financière.",
     "emptyRegister": "Aucun risque à quantifier. Ajoutez des risques et renseignez leurs pertes (SLE, ARO, coût des interruptions) pour voir l'exposition en argent.",
     "unquantified": {
-      "one": "Non quantifié : aucun risque du registre n'a encore un montant de perte et une fréquence annuelle, il n'y a donc aucun montant à afficher. Quantifiez au moins {count} risque (perte unitaire et fréquence annuelle) pour voir votre exposition en argent.",
-      "other": "Non quantifié : aucun risque du registre n'a encore un montant de perte et une fréquence annuelle, il n'y a donc aucun montant à afficher. Quantifiez au moins {count} risques (perte unitaire et fréquence annuelle) pour voir votre exposition en argent."
+      "one": "Exposition non quantifiée : aucun risque du registre n'a encore un montant de perte et une fréquence annuelle, il n'y a donc aucun montant à afficher. Quantifiez au moins {count} risque (montant de perte et fréquence annuelle) pour voir votre exposition en argent.",
+      "other": "Exposition non quantifiée : aucun risque du registre n'a encore un montant de perte et une fréquence annuelle, il n'y a donc aucun montant à afficher. Quantifiez au moins {count} risques (montant de perte et fréquence annuelle) pour voir votre exposition en argent."
     },
     "unquantifiedCta": "Ouvrir le registre des risques",
     "kpi": {
@@ -1724,7 +1725,8 @@
       "currentAle": "ALE actuel",
       "residualAle": "ALE résiduel",
       "avoided": "Perte évitée / an :"
-    }
+    },
+    "partial": "les autres sont exclus, le total est donc partiel"
   },
   "activity": {
     "title": "Activité",
@@ -2593,7 +2595,7 @@
     "smart": {
       "unmeasured": "Non mesuré",
       "unmeasuredHint": "Aucune donnée : le poids de ce facteur est réparti sur les autres.",
-      "previous": "{score}, contre {previous} avant le changement de méthode de calcul."
+      "previous": "Avant le changement de méthode de calcul, le score était de {previous}."
     },
     "fromModel": "Partir d’un modèle",
     "title": "Registre des risques",
@@ -2878,10 +2880,34 @@
       "financialBandLegend": "Perte annuelle : année favorable · médiane · année défavorable.",
       "financialMethodology": "Méthodologie",
       "financialBandLocked": "Votre plan chiffre ce risque par la formule fermée (ALE = SLE × ARO). La bande de pertes Monte-Carlo et sa méthodologie détaillée demandent la simulation.",
-      "financialBandUnlock": "Débloquer avec le plan {plan}"
+      "financialBandUnlock": "Débloquer avec le plan {plan}",
+      "financialFields": {
+        "downtimeCost": "Coût interruptions",
+        "worstAle": "Pire cas (ALE)",
+        "averageAle": "ALE moyen",
+        "residualAle": "ALE résiduel",
+        "sleBasis": "Base SLE : {basis}",
+        "basisExplicit": "saisie explicite",
+        "basisComposed": "composée (interruptions + amendes + perte de données)",
+        "losses": "Pertes",
+        "sle": "SLE explicite ({currency})",
+        "aro": "ARO — Fréquence / an",
+        "downtimeHours": "Heures d’interruption",
+        "hourlyCost": "Coût horaire ({currency})",
+        "dataLoss": "Perte de données ({currency})",
+        "fines": "Amendes ({currency})",
+        "otherCost": "Autre coût direct ({currency})",
+        "remediation": "Remédiation (ROSI)",
+        "remediationCost": "Coût de remédiation ({currency})",
+        "effectiveness": "Efficacité",
+        "recalculate": "Recalculer l’exposition"
+      }
     },
     "owner": {
       "none": "Non assigné"
+    },
+    "weights": {
+      "financialHint": "Montants de perte saisis ; non mesuré sans montant"
     }
   },
   "dangerZone": {
@@ -3007,14 +3033,15 @@
   },
   "boardReport": {
     "exposure": {
-      "label": "Exposition annuelle",
+      "label": "Exposition annuelle estimée",
       "none": "Non quantifiée",
       "toQuantify": {
         "one": "{count, number} risque à chiffrer",
         "other": "{count, number} risques à chiffrer"
       },
-      "oldMethod": "Ancienne méthode",
-      "oldMethodDetail": "Ce rapport a été généré avec des valeurs de référence par criticité, qui ne sont plus affichées. Générez un nouveau rapport pour voir l'exposition calculée sur les montants saisis."
+      "oldMethod": "Montant retiré (ancienne méthode)",
+      "oldMethodDetail": "Le total de ce rapport venait d'une valeur fixe par criticité ; il n'est plus affiché. Un montant cité dans le texte peut venir de ces valeurs. Générez un nouveau rapport pour voir l'exposition calculée sur les montants saisis.",
+      "oldMethodApproval": "Ce brouillon date de l'ancienne méthode : il ne peut plus être approuvé. Générez un nouveau rapport."
     },
     "generate": {
       "period": "Période du rapport",

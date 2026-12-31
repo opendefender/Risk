@@ -188,7 +188,7 @@ describe('#904 — financial page', () => {
     current = summary({ quantified_risks: 0, data_status: 'insufficient_data' });
     renderPage();
     const block = await screen.findByTestId('fin-unquantified');
-    expect(block).toHaveTextContent('Non quantifié');
+    expect(block).toHaveTextContent('Exposition non quantifiée');
     expect(block).toHaveTextContent('Quantifiez au moins 1 risque');
     expect(
       within(block).getByRole('link', { name: 'Ouvrir le registre des risques' }),
@@ -202,7 +202,7 @@ describe('#904 — financial page', () => {
     current = summary({ quantified_risks: 3, total_risks: 12 });
     renderPage();
     expect(await screen.findByTestId('fin-coverage')).toHaveTextContent(
-      '3 risques sur 12 chiffrés · les autres sont exclus, le total est donc un minimum',
+      '3 risques sur 12 chiffrés · les autres sont exclus, le total est donc partiel',
     );
   });
 

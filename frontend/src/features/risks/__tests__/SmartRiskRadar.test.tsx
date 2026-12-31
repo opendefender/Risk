@@ -47,7 +47,7 @@ describe('SmartRiskRadar (ADR 0019)', () => {
       />,
     );
     expect(screen.getByTestId('smart-previous')).toHaveTextContent(
-      '72, contre 75 avant le changement de méthode de calcul.',
+      'Avant le changement de méthode de calcul, le score était de 75.',
     );
   });
 });

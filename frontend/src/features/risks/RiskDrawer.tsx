@@ -473,7 +473,7 @@ function Overview({
       <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
     </>
   ) : (
-    <span className="text-[14px] text-ink-muted">{t('financial.notQuantified')}</span>
+    <span className="text-[14px] text-ink-muted">{t('financial.exposureNotQuantified')}</span>
   );
 
   const figure = (label: string, value: ReactNode, tone?: string, hint?: string) => (

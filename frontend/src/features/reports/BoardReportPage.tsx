@@ -359,6 +359,9 @@ function ReportDetail({
 
   const exposure = toExposure(report.exposure_snapshot ?? null);
   const readOnly = report.status === 'approved';
+  // A draft of the former method quotes amounts nobody entered: the API refuses
+  // its approval, and the page says so instead of offering it.
+  const formerDraft = !readOnly && !report.exposure_snapshot;
 
   const onSave = () => {
     update.mutate({
@@ -508,6 +511,8 @@ function ReportDetail({
                   setConfirmingApproval(true);
                 }}
                 loading={approve.isPending}
+                disabled={formerDraft}
+                aria-describedby={formerDraft ? 'board-former-draft' : undefined}
               >
                 <CheckCircle2 size={16} className="mr-2" /> {t('boardReport.approve.action')}
               </Button>
@@ -528,6 +533,11 @@ function ReportDetail({
           </Button>
         </div>
 
+        {formerDraft && (
+          <p id="board-former-draft" className="mt-3 text-sm text-fg-muted">
+            {t('boardReport.exposure.oldMethodApproval')}
+          </p>
+        )}
         {approve.isError && (
           <p
             role="alert"

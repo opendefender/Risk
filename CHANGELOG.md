@@ -39,12 +39,15 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   has a loss amount and an annual frequency; the fixed values per criticality are gone from the
   register, the financial tab, the dashboards, the exports, the SmartScore and the board
   report. Until then it reads "Not quantified". Totals say how many risks they add up ("3 of
-  12 quantified"), and amounts are typed and shown in your organisation's currency with the
-  rate, its date and its source. **Upgrading:** your exposure will fall, to nothing if no
-  amount was entered. Board reports generated before this version no longer show an amount;
-  generate a new one. The change since last quarter is blank until a comparable day exists.
+  12 quantified"), and amounts are typed and shown in your organisation's currency;
+  the rate, its date and its source are in the risk's Financial tab, the methodology panel and
+  the board and executive reports. **Upgrading:** your exposure will fall, to nothing if no
+  amount was entered. Board reports generated before this version no longer show a total. Their
+  text is not changed, so an amount written in it is still there: it was a fixed value per
+  criticality. Such a draft can no longer be approved; generate a new report. The change since
+  last quarter is blank until a comparable snapshot exists.
   The database gets migration 0099, which only adds columns.
-- **SmartScores move once, with no change in your risks** (#1880). The financial factor no
+- **SmartScores move once, because the model changed** (#1880). The financial factor no
   longer counts an amount nobody entered: it reads "Not measured" and its weight goes to the
   other factors. A critical risk around 75 goes to about 72 and may read "high"; a low one
   around 24 goes to about 27 and may read "medium". Stored scores are recomputed at the first

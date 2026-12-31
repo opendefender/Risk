@@ -24,14 +24,17 @@ The owner decided that no exposure is shown without an entered amount.
    five screens for an organisation in EUR and one in XAF.
 3. **The reference values are deleted**, not hidden: from the engine, the register, the
    financial tab, the SmartScore and the board report.
-4. **Every total says what it adds up** ("3 risques sur 12 chiffrés"), and every converted
-   amount carries its rate, date and source.
+4. **Every total says what it adds up** ("3 risques sur 12 chiffrés"), and the rate, its
+   date and its source are given in the financial tab of a risk, the methodology panel, and
+   the board and executive reports. A rate set by the operator is cited as such.
 5. **The board report freezes its exposure** (`board_reports.exposure_snapshot`). Earlier
-   reports have none: they read "Non quantifiée" with the mention "Ancienne méthode". Their
-   narrative is left as it was approved.
-6. **A generated narrative may not carry another amount.** If the text written by the
+   reports have none: they show no total, with the mention "Montant retiré (ancienne
+   méthode)". An approved narrative is left as it was signed, with any amount it quotes. A
+   draft of the former method can no longer be approved.
+6. **A generated board narrative may not carry another amount.** If the text written by the
    language model contains a sum that is not the report's exposure, it is dropped for the
-   deterministic text.
+   deterministic text. The check knows the usual ways of writing a sum, not all of them: the
+   reviewer still reads the draft before approving it.
 
 ### SmartScore
 
@@ -48,8 +51,8 @@ about 27, and some cross a band.
 
 - `smart_formula_version` says which model gave a stored score (`smart-2.0.0`).
 - At boot, one pass recomputes the scores of an older version.
-- The score replaced is kept and shown once: "72, contre 75 avant le changement de méthode
-  de calcul".
+- The score replaced is kept and shown beside the new one: "Avant le changement de méthode
+  de calcul, le score était de 75".
 - The factor is listed as "Non mesuré", with the weights really applied.
 
 The main score (probability × impact × asset criticality) does not change.
@@ -61,6 +64,7 @@ The main score (probability × impact × asset criticality) does not change.
 - Daily exposure snapshots taken before this change are not compared with new ones: the
   quarterly change is blank until a comparable snapshot exists.
 - Migration 0099 only adds columns.
+- A score is stored only when every signal could be read; otherwise the next boot retries.
 - Amounts stay stored in XAF, and the rate in force when an amount was typed is not kept.
   If the built-in table changes, the amount shown in another currency moves with it.
 - The scale of the financial factor (full weight at 50 M XAF of annual loss) is unchanged.

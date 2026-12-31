@@ -47,6 +47,13 @@ export function rateLine(
     currency: fx.currency,
     rate: formatNumber(locale, fx.rate_xaf, { maximumFractionDigits: 3 }),
     date: fx.as_of ? formatDate(locale, fx.as_of) : '—',
-    source: fx.source === 'static-reference' ? t('financial.rateStatic') : fx.source || '—',
+    source: sourceLabel(t, fx.source),
   });
+}
+
+/** Names where a rate comes from; an unknown source is shown as is. */
+function sourceLabel(t: (key: string) => string, source: string): string {
+  if (source === 'static-reference') return t('financial.rateStatic');
+  if (source === 'operator-configured') return t('financial.rateOperator');
+  return source || '—';
 }

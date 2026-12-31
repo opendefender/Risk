@@ -125,7 +125,7 @@ export function FinancialDashboard() {
           {data && (
             <p className="m-0 mb-3 text-[12.5px] text-ink-soft" data-testid="fin-coverage">
               {t('financial.coverage', { count: data.quantified_risks, total: data.total_risks })}
-              {data.quantified_risks < data.total_risks && ` · ${t('financial.minimum')}`}
+              {data.quantified_risks < data.total_risks && ` · ${t('financial.partial')}`}
             </p>
           )}
           <KpiTiles data={data} />

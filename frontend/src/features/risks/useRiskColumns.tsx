@@ -169,7 +169,7 @@ export function useRiskColumns({
                   </span>
                 ) : (
                   <span className="text-[12.5px] text-ink-muted whitespace-nowrap">
-                    {t('financial.notQuantified')}
+                    {t('financial.exposureNotQuantified')}
                   </span>
                 ),
             },

@@ -1616,13 +1616,14 @@
     "method": "simplified FAIR method, {iterations} draws",
     "currencyLabel": "Display currency",
     "notQuantified": "Not quantified",
+    "exposureNotQuantified": "Not quantified",
     "coverage": {
       "one": "{count, number} of {total, number} risks quantified",
       "other": "{count, number} of {total, number} risks quantified"
     },
-    "minimum": "the others are left out, so the total is a minimum",
     "rate": "1 {currency} = {rate} FCFA on {date}, source: {source}",
     "rateStatic": "built-in reference table",
+    "rateOperator": "rate set by the administrator",
     "loadError": "Could not load the financial posture.",
     "emptyRegister": "No risk to quantify. Add risks and fill in their losses (SLE, ARO, downtime cost) to see your exposure in money.",
     "unquantified": {
@@ -1724,7 +1725,8 @@
       "currentAle": "Current ALE",
       "residualAle": "Residual ALE",
       "avoided": "Loss avoided / yr:"
-    }
+    },
+    "partial": "the others are left out, so the total is partial"
   },
   "activity": {
     "title": "Activity",
@@ -2593,7 +2595,7 @@
     "smart": {
       "unmeasured": "Not measured",
       "unmeasuredHint": "No data: this factor's weight is spread over the others.",
-      "previous": "{score}, against {previous} before the calculation method changed."
+      "previous": "Before the calculation method changed, the score was {previous}."
     },
     "fromModel": "Start from a model",
     "title": "Risk register",
@@ -2878,10 +2880,34 @@
       "financialBandLegend": "Annual loss: good year · median · bad year.",
       "financialMethodology": "Methodology",
       "financialBandLocked": "Your plan quantifies this risk with the closed form (ALE = SLE × ARO). The Monte-Carlo loss band and its detailed methodology need the simulation.",
-      "financialBandUnlock": "Unlock with the {plan} plan"
+      "financialBandUnlock": "Unlock with the {plan} plan",
+      "financialFields": {
+        "downtimeCost": "Downtime cost",
+        "worstAle": "Worst-case ALE",
+        "averageAle": "Average ALE",
+        "residualAle": "Residual ALE",
+        "sleBasis": "SLE basis: {basis}",
+        "basisExplicit": "explicit input",
+        "basisComposed": "composed (downtime + fines + data loss)",
+        "losses": "Losses",
+        "sle": "Explicit SLE ({currency})",
+        "aro": "ARO — Frequency / yr",
+        "downtimeHours": "Downtime hours",
+        "hourlyCost": "Hourly cost ({currency})",
+        "dataLoss": "Data loss ({currency})",
+        "fines": "Fines ({currency})",
+        "otherCost": "Other direct cost ({currency})",
+        "remediation": "Remediation (ROSI)",
+        "remediationCost": "Remediation cost ({currency})",
+        "effectiveness": "Effectiveness",
+        "recalculate": "Recalculate exposure"
+      }
     },
     "owner": {
       "none": "Unassigned"
+    },
+    "weights": {
+      "financialHint": "Loss amounts entered; not measured without one"
     }
   },
   "dangerZone": {
@@ -3007,14 +3033,15 @@
   },
   "boardReport": {
     "exposure": {
-      "label": "Annual exposure",
+      "label": "Estimated annual exposure",
       "none": "Not quantified",
       "toQuantify": {
         "one": "{count, number} risk to quantify",
         "other": "{count, number} risks to quantify"
       },
-      "oldMethod": "Previous method",
-      "oldMethodDetail": "This report was generated with reference values per criticality, which are no longer shown. Generate a new report to see the exposure computed from the amounts entered."
+      "oldMethod": "Amount withdrawn (former method)",
+      "oldMethodDetail": "The total of this report came from a fixed value per criticality and is no longer shown. An amount quoted in the text may come from those values. Generate a new report to see the exposure computed from the amounts entered.",
+      "oldMethodApproval": "This draft uses the former method and can no longer be approved. Generate a new report."
     },
     "generate": {
       "period": "Report period",

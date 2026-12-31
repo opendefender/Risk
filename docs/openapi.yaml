@@ -5881,6 +5881,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoardReport' }
+        '400':
+          description: The draft predates exposure_snapshot and quotes amounts nobody entered. Generate a new report.
         '401':
           description: Not authenticated.
         '403':
@@ -9665,7 +9667,7 @@ components:
         risks_medium: { type: integer }
         risks_low: { type: integer }
         risks_total: { type: integer }
-        financial_exposure_fcfa: { type: integer, format: int64, description: Exposure in the storage currency (XAF); 0 when nothing is quantified. Read exposure_snapshot instead. }
+        financial_exposure_fcfa: { type: integer, format: int64, description: "Exposure in the storage currency (XAF); 0 when nothing is quantified, or on a report generated before exposure_snapshot existed. Read exposure_snapshot instead." }
         exposure_snapshot:
           description: >-
             Exposure frozen when the report was generated. Null on a report

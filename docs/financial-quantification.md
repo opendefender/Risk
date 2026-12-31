@@ -16,7 +16,7 @@ Without both, the risk reads "Non quantifié" and enters no total. No value is a
 its criticality. A field left at zero counts as not entered.
 
 When some risks are quantified and others are not, the total adds the quantified ones and
-says how many: "3 risques sur 12 chiffrés". It is a minimum, since the others are left out.
+says how many: "3 risques sur 12 chiffrés". It is partial, since the others are left out.
 Closed risks are never counted.
 
 ## Calculation
@@ -34,10 +34,11 @@ drawn independently of each other: no correlation is modelled.
 
 ## Currency
 
-Amounts are typed and shown in the organisation's currency and stored in XAF. Every
-converted amount comes with its rate, the date of that rate and where it comes from. Today
-the source is a table built into the product; an operator can override its USD rate with
-`XAF_USD_RATE`. It is not a live feed.
+Amounts are typed and shown in the organisation's currency and stored in XAF. The rate, its
+date and its source are in the financial tab of a risk, in the methodology panel of the
+quantification page, and in the board and executive reports. Today the source is a table
+built into the product; an operator can override its USD rate with `XAF_USD_RATE`, which is
+then cited as the administrator's. It is not a live feed.
 
 The rate is applied when an amount is read. If the table changes, an amount typed in euros
 is shown at the new rate. A board report keeps the amount and the rate of the day it was
@@ -47,5 +48,9 @@ generated.
 
 The report states the exposure, how many risks it adds up, the method, the assumptions and
 the rate. With no quantified risk it reads "Non quantifiée" with the number of risks left
-to quantify. A report generated before this rule shows no amount: its total came from a
-fixed value per criticality.
+to quantify. A report generated before this rule shows no total, because it came from a
+fixed value per criticality. Its text is not changed, so an amount quoted there remains, and
+such a draft can no longer be approved.
+
+The annual loss is an estimated average: a given year can cost less, or much more. It is not
+an accounting figure.

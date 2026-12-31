@@ -19,43 +19,41 @@ import { useRiskWeights, useUpdateRiskWeights } from './useSmartScore';
 import { FACTOR_KEYS, type FactorKey, type FactorWeightsInput } from './smartScoreService';
 
 // Bilingual labels + one-line descriptions for each factor.
-const FACTOR_META: Record<FactorKey, { label: [string, string]; hint: [string, string] }> = {
-  business_criticality: {
-    label: ['Criticité métier', 'Business criticality'],
-    hint: ['Importance de l’actif pour les opérations', 'Importance of the asset to operations'],
-  },
-  internet_exposure: {
-    label: ['Exposition Internet', 'Internet exposure'],
-    hint: ['Accessible publiquement ou isolé', 'Publicly reachable vs. isolated'],
-  },
-  vulnerabilities: {
-    label: ['Vulnérabilités', 'Vulnerabilities'],
-    hint: ['Nombre et gravité (CVSS) des failles', 'Number and severity (CVSS) of findings'],
-  },
-  control_maturity: {
-    label: ['Maturité des contrôles', 'Control maturity'],
-    hint: ['Efficacité des mesures en place', 'Effectiveness of controls in place'],
-  },
-  incident_history: {
-    label: ['Historique des incidents', 'Incident history'],
-    hint: ['Fréquence des compromissions passées', 'Frequency of past compromises'],
-  },
-  exploitability: {
-    label: ['Facilité d’exploitation', 'Exploitability'],
-    hint: ['Exploit public / complexité d’attaque', 'Public exploit / attack complexity'],
-  },
-  financial_value: {
-    label: ['Valeur financière', 'Financial value'],
-    hint: [
-      'Montants de perte saisis ; non mesuré sans montant',
-      'Loss amounts entered; not measured without one',
-    ],
-  },
-  threat_intel: {
-    label: ['Menaces actives (CTI)', 'Active threats (CTI)'],
-    hint: ['Corrélation Threat Intelligence temps réel', 'Real-time threat-intel correlation'],
-  },
-};
+const FACTOR_META: Record<FactorKey, { label: [string, string]; hint: [string, string] | string }> =
+  {
+    business_criticality: {
+      label: ['Criticité métier', 'Business criticality'],
+      hint: ['Importance de l’actif pour les opérations', 'Importance of the asset to operations'],
+    },
+    internet_exposure: {
+      label: ['Exposition Internet', 'Internet exposure'],
+      hint: ['Accessible publiquement ou isolé', 'Publicly reachable vs. isolated'],
+    },
+    vulnerabilities: {
+      label: ['Vulnérabilités', 'Vulnerabilities'],
+      hint: ['Nombre et gravité (CVSS) des failles', 'Number and severity (CVSS) of findings'],
+    },
+    control_maturity: {
+      label: ['Maturité des contrôles', 'Control maturity'],
+      hint: ['Efficacité des mesures en place', 'Effectiveness of controls in place'],
+    },
+    incident_history: {
+      label: ['Historique des incidents', 'Incident history'],
+      hint: ['Fréquence des compromissions passées', 'Frequency of past compromises'],
+    },
+    exploitability: {
+      label: ['Facilité d’exploitation', 'Exploitability'],
+      hint: ['Exploit public / complexité d’attaque', 'Public exploit / attack complexity'],
+    },
+    financial_value: {
+      label: ['Valeur financière', 'Financial value'],
+      hint: 'riskRegister.weights.financialHint',
+    },
+    threat_intel: {
+      label: ['Menaces actives (CTI)', 'Active threats (CTI)'],
+      hint: ['Corrélation Threat Intelligence temps réel', 'Real-time threat-intel correlation'],
+    },
+  };
 
 // The engine defaults (mirror pkg/scoring.defaultWeights), used by "Reset".
 const DEFAULT_WEIGHTS: FactorWeightsInput = {
@@ -71,7 +69,7 @@ const DEFAULT_WEIGHTS: FactorWeightsInput = {
 
 export function RiskWeightsSettings() {
   const lang = useUIStore((s) => s.lang);
-  const { fmt } = useI18n();
+  const { t, fmt } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const navigate = useNavigate();
   const isAdmin = useAuthStore((s) => s.hasRole('admin'));
@@ -218,7 +216,9 @@ export function RiskWeightsSettings() {
                       {meta.label[lang === 'fr' ? 0 : 1]}
                     </span>
                     <span className="text-[11.5px] text-ink-muted ml-2">
-                      {meta.hint[lang === 'fr' ? 0 : 1]}
+                      {typeof meta.hint === 'string'
+                        ? t(meta.hint)
+                        : meta.hint[lang === 'fr' ? 0 : 1]}
                     </span>
                   </div>
                   <span className="mono text-[12.5px] text-ink-soft shrink-0">

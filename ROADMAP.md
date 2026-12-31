@@ -325,7 +325,7 @@ couvrant Matériel/Logiciel-Cloud/**Données/Utilisateurs/Fournisseurs**), class
   `pkg/ai` (interface `Advisor` + `TemplateAdvisor` déterministe testé + `ClaudeAdvisor` `claude-opus-4-8`
   adaptive thinking, cf. skill `claude-api`) → `application/board` (`GenerateBoardReportUseCase` agrège la
   posture **réelle tenant-scoped** : risques par criticité via `CountRisksByCriticality`, conformité par
-  référentiel, **exposition FCFA** via `ExposureModel`, **fallback template si l'appel LLM échoue**) →
+  référentiel, **exposition** (valeurs par criticité retirées par #1880, montants saisis seulement), **fallback template si l'appel LLM échoue**) →
   `domain.BoardReport` (snapshot gelé + narration éditable + draft→approved, dans `AutoMigrate`) →
   `pkg/report/board_pdf.go` → handler `reports:board:*` → front React Query. **Preuve live** : login →
   génération (4 référentiels du tenant, 21,1 % global, 1 risque moyen → 3 000 000 FCFA, `created_by`

@@ -72,7 +72,7 @@ async function show(snapshot: Exposure | null) {
       <BoardReportPage />
     </QueryClientProvider>,
   );
-  await screen.findByText('Exposition annuelle');
+  await screen.findByText('Exposition annuelle estimée');
   return norm(document.body.textContent);
 }
 
@@ -85,6 +85,7 @@ describe('board report exposure', () => {
     expect(body).toContain('3 risques sur 12 chiffrés');
     expect(body).toMatch(/1 EUR = 655,957 FCFA au .*source : table de référence intégrée/);
     expect(body).not.toContain('103 500 000');
+    expect(screen.getByRole('button', { name: /approuver/i })).toBeEnabled();
   });
 
   it('in FCFA: the amount without a rate', async () => {
@@ -103,7 +104,14 @@ describe('board report exposure', () => {
   it('a report from the old method shows no amount and says why', async () => {
     const body = await show(null);
     expect(body).toContain('Non quantifiée');
-    expect(body).toContain('Ancienne méthode');
+    expect(body).toContain('Montant retiré (ancienne méthode)');
     expect(body).not.toContain('103 500 000');
+    expect(screen.getByRole('button', { name: /approuver/i })).toBeDisabled();
+    expect(body).toContain('il ne peut plus être approuvé');
+  });
+
+  it('names a rate the administrator set', async () => {
+    const body = await show(exposure({ currency: 'USD', fx_source: 'operator-configured' }));
+    expect(body).toContain("taux fixé par l'administrateur");
   });
 });

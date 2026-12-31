@@ -4950,7 +4950,7 @@ export interface components {
             risks_total?: number;
             /**
              * Format: int64
-             * @description Exposure in the storage currency (XAF); 0 when nothing is quantified. Read exposure_snapshot instead.
+             * @description Exposure in the storage currency (XAF); 0 when nothing is quantified, or on a report generated before exposure_snapshot existed. Read exposure_snapshot instead.
              */
             financial_exposure_fcfa?: number;
             /** @description Exposure frozen when the report was generated. Null on a report generated before the reference values were removed; its FCFA total is not to be shown. */
@@ -13267,6 +13267,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BoardReport"];
                 };
+            };
+            /** @description The draft predates exposure_snapshot and quotes amounts nobody entered. Generate a new report. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not authenticated. */
             401: {
