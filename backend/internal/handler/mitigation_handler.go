@@ -114,7 +114,7 @@ func CreateMitigation(c *fiber.Ctx) error {
 		Source:      domain.SourceManual,
 		SubActions:  subActions,
 		Ownership:   payload.OwnershipPatch,
-		Locale:      c.Query("locale", "fr"),
+		Locale:      locale(c, ""),
 	}
 
 	output, err := useCase.ExecuteContext(c.UserContext(), input)
@@ -308,7 +308,7 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		ClearDueDate: clearDueDate,
 		Ownership:    payload.OwnershipPatch,
 		Actor:        ctx.UserID,
-		Locale:       c.Query("locale", "fr"),
+		Locale:       locale(c, ""),
 	}
 
 	if err := useCase.Execute(input); err != nil {

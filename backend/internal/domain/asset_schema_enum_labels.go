@@ -5,7 +5,10 @@
 
 package domain
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"sync"
+)
 
 // EnumLabel is the display text of one enum value, per locale.
 //
@@ -124,6 +127,58 @@ func EnumLabelFor(value string) EnumLabel {
 	return EnumLabel{FR: value, EN: value}
 }
 
+// groupEN and helpEN give the English of the groups and helps the shipped
+// schemas carry (#1989), keyed by their French. They are looked up when the
+// attribute is served, for the reason EnumLabels are: schemas already stored
+// gain them with no migration. A group or help the organisation wrote itself is
+// not in the table and is served as written.
+var groupEN = map[string]string{
+	"Identité":     "Identity",
+	"Exploitation": "Operations",
+	"Exposition":   "Exposure",
+	"Rattachement": "Ownership",
+	"Sécurité":     "Security",
+	"Conformité":   "Compliance",
+	"Contrat":      "Contract",
+}
+
+var helpEN = map[string]string{
+	"Un actif de production pèse plus lourd dans le score de risque.":                                                   "A production asset weighs more in the risk score.",
+	"Sert au regroupement par zone dans la vue topologie.":                                                              "Used to group assets by zone in the topology view.",
+	"Accessible depuis un réseau non maîtrisé. Utilisé par la règle vulnérabilité → risque.":                            "Reachable from a network you do not control. Used by the vulnerability → risk rule.",
+	"cpe:2.3:a:apache:log4j:2.14.1 — sert à corréler les CVE à cet actif.":                                              "Example: cpe:2.3:a:apache:log4j:2.14.1. Used to match CVEs to this asset.",
+	"Exemple : cpe:2.3:a:apache:log4j:2.14.1. Sert à corréler les CVE à cet actif.":                                     "Example: cpe:2.3:a:apache:log4j:2.14.1. Used to match CVEs to this asset.",
+	"Le nom d'hôte de cette URL sert aussi d'empreinte de corrélation.":                                                 "The hostname in this URL is also used to recognise the asset.",
+	"ARN, resource id Azure ou self-link GCP. C'est l'empreinte la plus fiable pour corréler les vulnérabilités cloud.": "ARN, Azure resource ID or GCP self-link. The most reliable way to match cloud vulnerabilities.",
+	"EC2, S3, AKS, Cloud SQL…": "EC2, S3, AKS, Cloud SQL…",
+	"Article 28 RGPD.":         "GDPR Article 28.",
+}
+
+// shippedLabels gives, for each English label the shipped schemas carry, the
+// French labels it translates.
+var shippedLabels = sync.OnceValue(func() map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for _, cat := range AssetCategories {
+		for _, d := range DefaultAttributes(cat) {
+			if out[d.LabelEN] == nil {
+				out[d.LabelEN] = map[string]bool{}
+			}
+			out[d.LabelEN][d.Label] = true
+		}
+	}
+	return out
+})
+
+// servedLabelEN is the English label to serve. Renaming a shipped attribute
+// changes its label and leaves the English one behind: serving that one would
+// hide the organisation's own name from English readers.
+func servedLabelEN(d AttributeDef) string {
+	if french, shipped := shippedLabels()[d.LabelEN]; shipped && !french[d.Label] {
+		return ""
+	}
+	return d.LabelEN
+}
+
 // MarshalJSON serialises an attribute with an `enum_labels` map (value -> {fr,en})
 // for enum and multi-enum attributes, so every client renders the same accented
 // text without carrying its own copy of the table. The stored `enum` values are
@@ -131,10 +186,13 @@ func EnumLabelFor(value string) EnumLabel {
 // already stored (shipped or customised) gain them with no data migration.
 func (d AttributeDef) MarshalJSON() ([]byte, error) {
 	type plain AttributeDef
+	d.LabelEN = servedLabelEN(d)
 	out := struct {
 		plain
 		EnumLabels map[string]EnumLabel `json:"enum_labels,omitempty"`
-	}{plain: plain(d)}
+		GroupEN    string               `json:"group_en,omitempty"`
+		HelpEN     string               `json:"help_en,omitempty"`
+	}{plain: plain(d), GroupEN: groupEN[d.Group], HelpEN: helpEN[d.Help]}
 	if len(d.Enum) > 0 {
 		out.EnumLabels = make(map[string]EnumLabel, len(d.Enum))
 		for _, v := range d.Enum {

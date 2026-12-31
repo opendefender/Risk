@@ -9900,8 +9900,14 @@ components:
                 type: string
         group:
           type: string
+        group_en:
+          type: string
+          description: English name of the group. Absent when the organisation wrote the group itself.
         help:
           type: string
+        help_en:
+          type: string
+          description: English help text. Absent when the organisation wrote the help itself.
         min:
           type: number
         max:

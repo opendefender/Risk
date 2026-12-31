@@ -5028,7 +5028,11 @@ export interface components {
                 };
             };
             group?: string;
+            /** @description English name of the group. Absent when the organisation wrote the group itself. */
+            group_en?: string;
             help?: string;
+            /** @description English help text. Absent when the organisation wrote the help itself. */
+            help_en?: string;
             min?: number;
             max?: number;
             /**
