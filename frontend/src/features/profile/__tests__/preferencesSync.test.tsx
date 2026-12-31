@@ -60,10 +60,11 @@ beforeEach(() => {
 });
 
 describe('PreferencesSync', () => {
-  it('applies theme, effective language and date preferences from the server', async () => {
+  it('applies theme, own language and date preferences from the server', async () => {
     getMe.mockResolvedValue(
       profile({
         theme_mode: 'dark',
+        locale: 'en',
         effective: { locale: 'en', timezone: 'Africa/Douala', date_format: 'YYYY-MM-DD' },
       }),
     );
@@ -84,8 +85,16 @@ describe('PreferencesSync', () => {
     expect(useUIStore.getState().lang).toBe('fr');
   });
 
+  // #1923: the browser decides, not the organization.
+  it('does not take the organization language for a person who chose none', async () => {
+    getMe.mockResolvedValue(profile({ effective: { locale: 'en', timezone: 'Africa/Dakar' } }));
+    mount();
+    await waitFor(() => expect(usePreferenceStore.getState().timeZone).toBe('Africa/Dakar'));
+    expect(useUIStore.getState().lang).toBe('fr');
+  });
+
   it('never applies a locale that is not enabled', async () => {
-    getMe.mockResolvedValue(profile({ effective: { locale: 'ar' } }));
+    getMe.mockResolvedValue(profile({ locale: 'ar', effective: { locale: 'ar' } }));
     mount();
     await waitFor(() => expect(getMe).toHaveBeenCalled());
     expect(useUIStore.getState().lang).toBe('fr');

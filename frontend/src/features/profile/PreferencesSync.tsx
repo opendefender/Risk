@@ -42,6 +42,7 @@ export function PreferencesSync() {
   }, [t]);
   const setThemeMode = useUIStore((s) => s.setThemeMode);
   const setLang = useUIStore((s) => s.setLang);
+  const followBrowserLang = useUIStore((s) => s.followBrowserLang);
   const setDatePreferences = usePreferenceStore((s) => s.setDatePreferences);
   const applied = useRef<{ theme?: string; locale?: string }>({});
   /**
@@ -66,7 +67,9 @@ export function PreferencesSync() {
     }
     applied.current.theme = theme;
 
-    const locale = data.effective.locale;
+    // The person's own choice only. Without one the browser decides (#1923):
+    // the organization's language is for what the server writes, like emails.
+    const locale = data.locale;
     if (
       locale &&
       locale !== applied.current.locale &&
@@ -74,9 +77,12 @@ export function PreferencesSync() {
       ENABLED_LOCALES.includes(locale)
     ) {
       setLang(locale);
+    } else if (!locale && applied.current.locale) {
+      // The choice was just cleared in the profile.
+      followBrowserLang();
     }
     applied.current.locale = locale;
-  }, [data, setDatePreferences, setThemeMode, setLang]);
+  }, [data, setDatePreferences, setThemeMode, setLang, followBrowserLang]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

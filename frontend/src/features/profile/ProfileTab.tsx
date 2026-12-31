@@ -265,9 +265,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
           <div className="grid gap-4" style={grid}>
             <Field label={tr('Langue', 'Language')}>
               <Select {...register('locale')}>
-                <option value="">
-                  {orgDefault(profile.locale ? undefined : profile.effective.locale)}
-                </option>
+                <option value="">{tr('Selon ce navigateur', 'Follow this browser')}</option>
                 {ENABLED_LOCALES.map((c) => (
                   <option key={c} value={c}>
                     {LOCALES[c].nativeName}

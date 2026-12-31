@@ -7,6 +7,7 @@ import {
   DEFAULT_LOCALE,
   ENABLED_LOCALES,
   localeDirection,
+  negotiateLocale,
   resolveLocale,
   type LocaleCode,
 } from '../i18n/locales';
@@ -76,6 +77,8 @@ interface UIState {
   setVariant: (v: Variant) => void;
   setOrgAccent: (accent: string | undefined) => void;
   setLang: (l: Lang) => void;
+  /** Forget the language picked here and follow the browser again. */
+  followBrowserLang: () => void;
   toggleLang: () => void;
   setDensity: (d: Density) => void;
   cycleDensity: () => void;
@@ -109,22 +112,36 @@ function applyDensity(density: Density) {
 
 const DENSITY_CYCLE: Density[] = ['comfort', 'compact', 'spacious'];
 
+/** Where a language someone picked is kept. Absent = nobody picked one. */
+const CHOSEN_LANG_KEY = 'locale';
+
 /**
- * First language on a first visit: the legacy `locale` key if one was stored,
- * else French — the primary market, per the original design default.
+ * The language someone picked on this device, or null when nobody did.
  *
- * The registry also exposes `negotiateLocale()`, which would pick from
- * `navigator.languages` instead. It is deliberately NOT wired here: defaulting
- * to the browser's language is a product decision (it would open the app in
- * English for a French customer on an English laptop), and it is logged for the
- * owner in docs/DECISIONS.md rather than taken as a side effect of #315.
- *
- * The stored value is an untrusted string, so it goes through the registry.
+ * It is stored apart from the persisted UI state on purpose: that state is
+ * written whole on any change, so the language in it may only be the one the
+ * browser suggested. The stored value is an untrusted string, so it goes
+ * through the registry.
  */
-const legacyLocale: Lang = resolveLocale(
-  typeof localStorage !== 'undefined' ? localStorage.getItem('locale') : null,
-  DEFAULT_LOCALE,
-);
+function chosenLang(): Lang | null {
+  try {
+    const stored = localStorage.getItem(CHOSEN_LANG_KEY);
+    return stored ? resolveLocale(stored, null as unknown as Lang) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The browser's preferred language among those offered, else the default (#1923). */
+export function browserLang(): Lang {
+  if (typeof navigator === 'undefined') return DEFAULT_LOCALE;
+  return negotiateLocale(navigator.languages ?? navigator.language, DEFAULT_LOCALE);
+}
+
+/** What to open in: the choice made here, else the browser's language. */
+function initialLang(): Lang {
+  return chosenLang() ?? browserLang();
+}
 
 /** The language most recently asked for, so a slow catalogue fetch cannot
  *  overwrite a choice made after it. */
@@ -143,13 +160,47 @@ export function isSyncingFromOtherTab(): boolean {
   return syncingFromOtherTab;
 }
 
+/**
+ * Show the app in `lang`. `chosen` says whether someone picked it: only then is
+ * it remembered as a choice, which wins over the browser on the next visit.
+ */
+function switchLang(lang: Lang, chosen: boolean) {
+  const apply = () => {
+    if (typeof localStorage !== 'undefined') {
+      if (chosen) localStorage.setItem(CHOSEN_LANG_KEY, lang);
+      else localStorage.removeItem(CHOSEN_LANG_KEY);
+    }
+    const { theme, variant } = useUIStore.getState();
+    applyDom(theme, variant, lang);
+    useUIStore.setState({ lang });
+    // Keep any consumer listening on the legacy event in sync.
+    window.dispatchEvent(new CustomEvent('locale-change', { detail: { locale: lang } }));
+  };
+  latestLangRequest = lang;
+  // A loaded language switches synchronously, as it always has.
+  if (isCatalogLoaded(lang)) {
+    apply();
+    return;
+  }
+  // A lazy one switches once its words have arrived (#966), so the screen
+  // never flips to a language it cannot yet print. If the fetch fails the
+  // language stays as it was, and choosing it again retries. A second,
+  // later choice wins over a slow first one.
+  loadCatalog(lang).then(
+    () => {
+      if (latestLangRequest === lang) apply();
+    },
+    () => undefined,
+  );
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set, get) => ({
       theme: resolveTheme('system'),
       themeMode: 'system',
       variant: 'azure',
-      lang: legacyLocale,
+      lang: initialLang(),
       density: 'comfort',
       sidebarCollapsed: false,
       checklistHidden: false,
@@ -179,35 +230,11 @@ export const useUIStore = create<UIState>()(
         set({ variant });
       },
       setOrgAccent: (orgAccent) => set({ orgAccent }),
-      setLang: (requested) => {
-        // A registered-but-disabled locale (one with no catalogue yet) must never
-        // become the active language, however it arrives — a stale localStorage
-        // value, a deep link, or a switcher rendered from a stale build.
-        const lang = resolveLocale(requested, get().lang);
-        const apply = () => {
-          if (typeof localStorage !== 'undefined') localStorage.setItem('locale', lang);
-          applyDom(get().theme, get().variant, lang);
-          set({ lang });
-          // Keep any consumer listening on the legacy event in sync.
-          window.dispatchEvent(new CustomEvent('locale-change', { detail: { locale: lang } }));
-        };
-        latestLangRequest = lang;
-        // A loaded language switches synchronously, as it always has.
-        if (isCatalogLoaded(lang)) {
-          apply();
-          return;
-        }
-        // A lazy one switches once its words have arrived (#966), so the screen
-        // never flips to a language it cannot yet print. If the fetch fails the
-        // language stays as it was, and choosing it again retries. A second,
-        // later choice wins over a slow first one.
-        loadCatalog(lang).then(
-          () => {
-            if (latestLangRequest === lang) apply();
-          },
-          () => undefined,
-        );
-      },
+      // A registered-but-disabled locale (one with no catalogue yet) must never
+      // become the active language, however it arrives — a stale localStorage
+      // value, a deep link, or a switcher rendered from a stale build.
+      setLang: (requested) => switchLang(resolveLocale(requested, get().lang), true),
+      followBrowserLang: () => switchLang(browserLang(), false),
       /** Cycle through the languages actually offered, in registry order. */
       toggleLang: () => {
         const offered = ENABLED_LOCALES;
@@ -253,6 +280,9 @@ export const useUIStore = create<UIState>()(
         // waits for a lazy catalogue (#966). Taking it raw here would flip this
         // tab to a language it cannot print yet.
         if (syncingFromOtherTab) merged.lang = current.lang;
+        // Nobody picked a language: the browser's wins over the one stored with
+        // the rest of the state, which was only a default (#1923).
+        else merged.lang = initialLang();
         return merged;
       },
       onRehydrateStorage: () => (state) => {
@@ -261,9 +291,6 @@ export const useUIStore = create<UIState>()(
           // Re-resolve rather than trusting a stored resolved value: under
           // 'system' the OS may have changed since the last visit.
           state.theme = resolveTheme(state.themeMode ?? 'system');
-          // A persisted language from an older build may name a locale this
-          // build no longer offers; re-resolve instead of trusting it.
-          state.lang = resolveLocale(state.lang, DEFAULT_LOCALE);
           applyDom(state.theme, state.variant, state.lang);
           applyDensity(state.density);
         }
@@ -324,10 +351,14 @@ export async function syncFromStorage(): Promise<void> {
   }
   if (typeof stored !== 'string') return;
   const lang = resolveLocale(stored, useUIStore.getState().lang);
-  if (lang !== useUIStore.getState().lang) useUIStore.getState().setLang(lang);
+  if (lang !== useUIStore.getState().lang) switchLang(lang, chosenLang() !== null);
 }
 
 if (typeof window !== 'undefined') {
+  // The browser's language list changed while the app was open.
+  window.addEventListener('languagechange', () => {
+    if (chosenLang() === null) useUIStore.getState().followBrowserLang();
+  });
   window.addEventListener('storage', (e) => {
     // key === null is localStorage.clear() in another tab.
     if (e.key !== null && e.key !== 'openrisk-ui') return;

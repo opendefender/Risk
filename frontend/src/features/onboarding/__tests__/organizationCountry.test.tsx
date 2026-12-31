@@ -37,7 +37,7 @@ vi.mock('../../../services/activationService', async () => {
 });
 
 import { OrganizationStep } from '../wizard/steps';
-import { COUNTRIES } from '../countries';
+import { COUNTRIES, guessCountry } from '../countries';
 
 function renderStep() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -74,5 +74,18 @@ describe('OrganizationStep country', () => {
     const currency = (await screen.findByLabelText(/devise/i)) as HTMLSelectElement;
     const offered = Array.from(currency.options).map((o) => o.value);
     for (const c of COUNTRIES) expect(offered).toContain(c.currency);
+  });
+});
+
+describe('guessCountry (#1923)', () => {
+  it('trusts the time zone before the language', () => {
+    expect(guessCountry('Africa/Douala', ['fr-FR', 'fr'])).toBe('CM');
+  });
+  it('falls back to the region of the languages', () => {
+    expect(guessCountry('America/Vancouver', ['en', 'fr-CA'])).toBe('CA');
+    expect(guessCountry('Etc/UTC', ['zh-Hant-US'])).toBe('US');
+  });
+  it('suggests nothing it does not know', () => {
+    expect(guessCountry('Asia/Tokyo', ['ja-JP', 'fr'])).toBe('');
   });
 });

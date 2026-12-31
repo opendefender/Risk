@@ -35,6 +35,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **The browser chooses the language and the theme** (#1923) until you pick one with the
+  switch or in your profile. The organization's language no longer changes the screen.
+  Onboarding suggests your country from the browser's time zone.
 - Onboarding shows the whole model, everything selected, and accepts from one risk to all
   of them. It used to show eight and require exactly three (#1781).
 - The risk CSV template is in your language and holds the model for your sector (#1781).
