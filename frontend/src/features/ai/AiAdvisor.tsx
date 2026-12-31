@@ -35,8 +35,8 @@ export function AiAdvisor() {
     {
       role: 'ai',
       text: tr(
-        'Bonjour. Je suis votre assistant GRC OpenDefender Risk. Je réponds à vos questions à partir de votre base de connaissances (risques, contrôles de conformité, vulnérabilités). Posez-moi une question — par exemple sur vos risques critiques, votre conformité ISO 27001, ou une CVE.',
-        'Hello. I am your OpenDefender Risk GRC assistant. I answer from your knowledge base (risks, compliance controls, vulnerabilities). Ask me a question — e.g. about your critical risks, ISO 27001 compliance, or a CVE.',
+        'Posez une question sur vos risques critiques, votre conformité ISO 27001 ou une CVE. Les réponses viennent des risques, des contrôles et des vulnérabilités de votre organisation.',
+        'Ask about your critical risks, your ISO 27001 compliance or a CVE. Answers come from the risks, controls and vulnerabilities of your organization.',
       ),
     },
   ]);
@@ -79,8 +79,8 @@ export function AiAdvisor() {
             {
               role: 'ai',
               text: tr(
-                "Désolé, je n'ai pas pu traiter votre demande. Réessayez dans un instant.",
-                'Sorry, I could not process your request. Please try again shortly.',
+                "Votre question n'a pas pu être traitée. Réessayez dans un instant.",
+                'Your question could not be processed. Try again in a moment.',
               ),
             },
           ]),

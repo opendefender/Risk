@@ -24,7 +24,7 @@ export function profileSchema(tr: Tr) {
       .trim()
       .refine(
         (v) => v === '' || /^\+?[0-9 ().-]{4,32}$/.test(v),
-        tr('Numéro de téléphone invalide.', 'Invalid phone number.'),
+        tr('Ce numéro de téléphone n’est pas valide.', 'This phone number is not valid.'),
       ),
     bio: z.string().trim().max(500, tr('500 caractères au plus.', 'At most 500 characters.')),
     timezone: z.string(),

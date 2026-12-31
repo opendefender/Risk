@@ -7,6 +7,7 @@ package domain
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -193,7 +194,7 @@ type Risk struct {
 
 	// Core Risk Definition
 	Name        string `gorm:"size:255;not null;index" json:"name"`
-	Title       string `gorm:"size:255;not null;index" json:"title"` // Alias for Name, for compatibility
+	Title       string `gorm:"size:255;not null;index" json:"title"` // Source of truth; Name mirrors it (see BeforeSave)
 	Description string `gorm:"type:text" json:"description"`
 
 	// Risk Scoring (via Score Engine: P × I × AssetCriticality, 3 decimal places)
@@ -387,11 +388,11 @@ func (r *Risk) BeforeSave(tx *gorm.DB) error {
 		r.OrganizationID = r.TenantID
 	}
 
-	// Name is required (use Title as fallback for legacy code)
-	if r.Name == "" && r.Title != "" {
+	// Name and Title hold one text (#1972). Title is the one people edit, so it
+	// wins whenever the two differ; Name only fills a missing or blank Title.
+	if strings.TrimSpace(r.Title) != "" {
 		r.Name = r.Title
-	}
-	if r.Title == "" && r.Name != "" {
+	} else {
 		r.Title = r.Name
 	}
 

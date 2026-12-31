@@ -98,7 +98,7 @@ export function useCelebrateActivation(state: ActivationState | undefined, lang:
            feedback, and nothing downstream waits on it. */
         void import('sonner').then(({ toast }) =>
           toast.success(
-            `${lang === 'fr' ? 'Étape terminée' : 'Step complete'} — ${i18n(step.label_i18n, lang)}`,
+            `${lang === 'fr' ? 'Étape terminée' : 'Step complete'} · ${i18n(step.label_i18n, lang)}`,
           ),
         );
       } else {

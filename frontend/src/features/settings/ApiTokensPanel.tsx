@@ -43,7 +43,7 @@ function copyPrefix(prefix: string, tr: Tr) {
   void copyText(prefix).then((ok) =>
     ok
       ? toast.success(tr('Préfixe copié', 'Prefix copied'))
-      : toast.error(tr('Copie impossible', 'Could not copy')),
+      : toast.error(tr('Le préfixe n’a pas pu être copié.', 'Could not copy the prefix.')),
   );
 }
 
@@ -100,10 +100,15 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
               'Token created and copied to clipboard',
             ),
           );
-        else
-          toast.success(tr('Jeton créé — copiez-le ci-dessous', 'Token created — copy it below'));
+        else toast.success(tr('Jeton créé. Copiez-le ci-dessous', 'Token created. Copy it below'));
       },
-      onError: () => toast.error(tr('Création échouée', 'Creation failed')),
+      onError: () =>
+        toast.error(
+          tr(
+            'Le jeton n’a pas pu être créé. Réessayez.',
+            'The token could not be created. Try again.',
+          ),
+        ),
     });
   };
 
@@ -114,8 +119,8 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
         ? toast.success(tr('Jeton copié', 'Token copied'))
         : toast.error(
             tr(
-              'Copie impossible — sélectionnez le jeton et copiez-le à la main.',
-              'Could not copy — select the token and copy it by hand.',
+              'Copie impossible. Sélectionnez le jeton et copiez-le à la main.',
+              'Could not copy. Select the token and copy it by hand.',
             ),
           ),
     );
@@ -245,7 +250,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           <h3 id="api-token-reveal-title" className="text-[13.5px] font-medium text-ink">
             {tr(
               `Copiez le jeton « ${revealed.name} » maintenant`,
-              `Copy the “${revealed.name}” token now`,
+              `Copy the "${revealed.name}" token now`,
             )}
           </h3>
           <p className="mt-1 text-[12.5px] text-ink-soft">
@@ -333,7 +338,12 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
           revoke.mutate(target.id, {
             onSuccess: () => toast.success(tr('Jeton révoqué', 'Token revoked')),
             onError: () =>
-              toast.error(tr('Révocation échouée — réessayez.', 'Revocation failed — retry.')),
+              toast.error(
+                tr(
+                  'Le jeton n’a pas pu être révoqué : il peut encore fonctionner. Réessayez.',
+                  'The token could not be revoked, so it may still work. Try again.',
+                ),
+              ),
           });
         }}
         busy={revoke.isPending}

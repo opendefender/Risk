@@ -218,8 +218,8 @@ export function PasswordStrength({ password, email, name, onVerdict, override }:
       {assessment?.breach_check_skipped && blocking.length === 0 && (
         <div className="mt-1.5 text-[11px] text-ink-muted">
           {lang === 'fr'
-            ? 'Vérification des fuites indisponible pour le moment.'
-            : 'Breach check unavailable right now.'}
+            ? 'Impossible de vérifier les fuites de données pour le moment.'
+            : 'Could not check for data breaches right now.'}
         </div>
       )}
     </div>

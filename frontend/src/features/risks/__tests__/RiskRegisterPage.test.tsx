@@ -676,7 +676,7 @@ describe('the matrix', () => {
     );
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderPage('/risks?view=matrix');
-    expect(await screen.findByText('Chargement impossible')).toBeInTheDocument();
+    expect(await screen.findByText('Impossible de charger le registre')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     errors.mockRestore();
   });

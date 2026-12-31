@@ -107,8 +107,8 @@ export function MFADisableDialog({ onClose }: { onClose: () => void }) {
               toast.error(
                 body?.error ||
                   tr(
-                    'La désactivation a échoué. Réessayez dans un instant.',
-                    'Could not turn it off. Try again in a moment.',
+                    'Le MFA n’a pas pu être désactivé. Réessayez dans un instant.',
+                    'Could not turn off MFA. Try again in a moment.',
                   ),
               );
           }

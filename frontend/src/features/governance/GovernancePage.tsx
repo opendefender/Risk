@@ -290,7 +290,12 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
       URL.revokeObjectURL(url);
       toast.success(tr('Piste d’audit exportée', 'Audit trail exported'));
     } catch {
-      toast.error(tr('Échec de l’export', 'Export failed'));
+      toast.error(
+        tr(
+          'La piste d’audit n’a pas pu être exportée. Réessayez.',
+          'The audit trail could not be exported. Try again.',
+        ),
+      );
     } finally {
       setExporting(false);
     }
@@ -595,7 +600,7 @@ function ApprovalsView() {
           title={tr('Rien à approuver', 'Nothing to approve')}
           description={tr(
             'Les demandes à valider arrivent ici. Personne n’approuve sa propre demande.',
-            'Requests waiting for sign-off arrive here. Nobody approves their own request.',
+            'Requests waiting for approval arrive here. Nobody approves their own request.',
           )}
         />
       ) : (
@@ -657,7 +662,13 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
       setComment('');
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
-      toast.error(e.response?.data?.error || tr('Action refusée', 'Action refused'));
+      toast.error(
+        e.response?.data?.error ||
+          tr(
+            'Votre décision n’a pas pu être enregistrée. Réessayez.',
+            'Your decision could not be saved. Try again.',
+          ),
+      );
     }
   };
   const cancel = async () => {
@@ -665,7 +676,12 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
       await cancelApproval.mutateAsync(req.id);
       toast.success(tr('Annulée', 'Cancelled'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'La demande n’a pas pu être annulée. Réessayez.',
+          'The request could not be cancelled. Try again.',
+        ),
+      );
     }
   };
 
@@ -884,7 +900,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                 size={18}
               />{' '}
               · {fmt(d.decided_at)}
-              {d.comment ? ` — “${d.comment}”` : ''}
+              {d.comment ? ` · “${d.comment}”` : ''}
             </div>
           ))}
         </Collapse>
@@ -923,7 +939,13 @@ export function SubmitModal({ onClose }: { onClose: () => void }) {
       onClose();
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
-      toast.error(e.response?.data?.error || tr('Échec', 'Failed'));
+      toast.error(
+        e.response?.data?.error ||
+          tr(
+            'La demande n’a pas pu être envoyée. Réessayez.',
+            'The request could not be sent. Try again.',
+          ),
+      );
     }
   };
 
@@ -1008,7 +1030,12 @@ function DelegationsView() {
       await revokeDelegation.mutateAsync(d.id);
       toast.success(tr('Révoquée', 'Revoked'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'La délégation n’a pas pu être révoquée. Réessayez.',
+          'The delegation could not be revoked. Try again.',
+        ),
+      );
     }
   };
 
@@ -1127,7 +1154,13 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
       onClose();
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
-      toast.error(e.response?.data?.error || tr('Échec', 'Failed'));
+      toast.error(
+        e.response?.data?.error ||
+          tr(
+            'La délégation n’a pas pu être créée. Réessayez.',
+            'The delegation could not be created. Try again.',
+          ),
+      );
     }
   };
 
@@ -1230,7 +1263,12 @@ function WorkflowsView() {
       await deleteWorkflow.mutateAsync(w.id);
       toast.success(tr('Supprimé', 'Deleted'));
     } catch {
-      toast.error(tr('Échec', 'Failed'));
+      toast.error(
+        tr(
+          'Le workflow n’a pas pu être supprimé. Réessayez.',
+          'The workflow could not be deleted. Try again.',
+        ),
+      );
     }
   };
 
@@ -1263,7 +1301,7 @@ function WorkflowsView() {
           title={tr('Aucun workflow', 'No workflows')}
           description={tr(
             'Un workflow impose une chaîne d’approbations sur une action sensible (accepter un risque, par exemple) : à chaque étape, un rôle habilité doit signer.',
-            'A workflow enforces an approval chain over a sensitive action (accepting a risk, say): at each step an eligible role must sign off.',
+            'A workflow requires a chain of approvals for a sensitive action (accepting a risk, for example): at each step, someone with an allowed role must sign off.',
           )}
         />
       ) : (
@@ -1361,7 +1399,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
       approver_role: 'manager',
       min_approvals: 1,
     },
-    { name: tr('Validation du RSSI', 'CISO sign-off'), approver_role: 'admin', min_approvals: 1 },
+    { name: tr('Validation du RSSI', 'CISO approval'), approver_role: 'admin', min_approvals: 1 },
   ]);
   const selectedType = requestTypes.find((t) => t.key === requestType);
 
@@ -1382,8 +1420,8 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     if (!name || !requestType || clean.length === 0) {
       toast.error(
         tr(
-          'Nom, type de demande et au moins une étape requis',
-          'Name, request type and at least one step required',
+          'Indiquez le nom, le type de demande et au moins une étape.',
+          'Enter a name, a request type and at least one step.',
         ),
       );
       return;
@@ -1403,7 +1441,12 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
       toast.error(
-        planCapErrorMessage(err, lang) ?? (e.response?.data?.error || tr('Échec', 'Failed')),
+        planCapErrorMessage(err, lang) ??
+          (e.response?.data?.error ||
+            tr(
+              'Le workflow n’a pas pu être créé. Réessayez.',
+              'The workflow could not be created. Try again.',
+            )),
       );
     }
   };
