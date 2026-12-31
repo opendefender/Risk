@@ -119,6 +119,8 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 			return nil, domain.NewValidationError("title cannot be empty")
 		}
 		risk.Title = *input.Title
+		// Name is what the register and the search show (#1972).
+		risk.Name = *input.Title
 	}
 	if input.Description != nil {
 		risk.Description = *input.Description
