@@ -385,17 +385,14 @@ func seederTable() map[Kind]seeder {
 			return i
 		},
 		KindIncidentDowngrade: func(h *harness, p *principal) map[Kind]string {
-			// The requester may not approve their own downgrade, so a second user
-			// of the tenant asks and the root user answers in the control.
-			peer := h.peer(p)
 			i := h.seedFresh(p, KindIncident)
-			if peer == nil || i == nil {
+			if i == nil {
 				return nil
 			}
-			if st, resp := h.do(peer, "POST", "/api/v1/incidents/"+i[KindIncident]+"/severity-downgrade", jb(map[string]any{
+			if st, resp := h.do(p, "POST", "/api/v1/incidents/"+i[KindIncident]+"/severity-downgrade", jb(map[string]any{
 				"severity": "low", "reason": h.canary(p, KindIncidentDowngrade),
 			})); st != 200 {
-				h.t.Logf("seed: downgrade by %s's second user answered %d %.200s", p.name, st, resp)
+				h.t.Logf("seed: downgrade by %s answered %d %.200s", p.name, st, resp)
 				return nil
 			}
 			i[KindIncidentDowngrade] = i[KindIncident]

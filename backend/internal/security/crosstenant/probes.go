@@ -107,8 +107,9 @@ const (
 	KindMitigationInReview Kind = "mitigationreview" // status REVIEW, for validate
 	KindSubActionDone      Kind = "subactiondone"    // completed, for revert
 	KindIncidentPM         Kind = "incidentpm"       // has a post-mortem, for publish
-	// KindIncidentDowngrade is an incident whose severity downgrade was asked by
-	// a second user, so the root user may decide it (#1964).
+	// KindIncidentDowngrade is an incident with a pending severity downgrade
+	// (#1964). The root user asked for it, so its control withdraws it: approving
+	// one's own request is refused.
 	KindIncidentDowngrade Kind = "incidentdowngrade"
 
 	// Artefacts (#1531): objects that exist only once a file, a rendered
