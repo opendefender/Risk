@@ -193,8 +193,8 @@ func (s *IncidentService) DecideDowngrade(tenantID string, incidentID uint, in d
 		// Only the request that was read is decided: a concurrent decision,
 		// replacement or severity change leaves nothing to match.
 		res := tx.Model(&domain.Incident{}).
-			Where("tenant_id = ? AND id = ? AND severity = ? AND downgrade_to = ? AND downgrade_requested_by = ? AND downgrade_reason = ?",
-				tenantID, incidentID, inc.Severity, inc.DowngradeTo, inc.DowngradeRequestedBy, inc.DowngradeReason).
+			Where("tenant_id = ? AND id = ? AND severity = ? AND downgrade_to = ? AND downgrade_requested_by = ? AND downgrade_reason = ? AND COALESCE(peak_severity, '') = ?",
+				tenantID, incidentID, inc.Severity, inc.DowngradeTo, inc.DowngradeRequestedBy, inc.DowngradeReason, inc.PeakSeverity).
 			Updates(updates)
 		if res.Error != nil {
 			return fmt.Errorf("failed to decide the downgrade: %w", res.Error)
