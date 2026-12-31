@@ -48,6 +48,26 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
+
+The rule is the owner's, 2026-12-29: no financial exposure is shown without an entered
+amount. The mechanism: Decided (agent, 2026-12-31). [ADR 0019](adr/0019-entered-amounts-only.md).
+
+**Question.** What counts as entered, what replaces the values per criticality, and what
+happens to the scores and reports already produced with them?
+
+**Options.** For the definition: any amount, or an amount and a frequency. For the
+SmartScore: a neutral 50 % for the missing factor, a silent change, or a versioned model with
+one recomputation. For old board reports: keep the FCFA total, recompute it, or show none.
+
+**Choice.** An amount and a frequency. A versioned model, recomputed once at boot, with the
+previous score kept and shown beside the new one. No amount on old reports, with the mention
+"Ancienne méthode"; their approved text is not touched.
+
+**Reason.** An amount without a frequency needs an assumed frequency. A neutral 50 % is still a
+figure nobody entered. Scores move with no change in the risk, so the reader has to be told.
+Recomputing an approved report would change a document someone signed.
+
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 
 The owner asked for Red Hat Display on titles, 2026-12-29. The text face and the icons:

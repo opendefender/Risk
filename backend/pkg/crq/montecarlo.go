@@ -38,7 +38,7 @@ const (
 )
 
 // DocURL points to the methodology reference surfaced in the explainability panel.
-const DocURL = "/docs/financial-quantification.md"
+const DocURL = "https://github.com/opendefender/Risk/blob/master/docs/financial-quantification.md"
 
 // PERT is a 3-point loss-magnitude distribution: a minimum, a most-likely (mode)
 // and a maximum single-event loss, in XAF.

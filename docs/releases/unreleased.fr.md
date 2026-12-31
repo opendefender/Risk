@@ -1,0 +1,28 @@
+<!-- Notes en français de la prochaine version. À renommer <version>.fr.md lors de la coupe. -->
+
+## Modifié
+
+- **Un montant n'apparaît que si vous l'avez saisi (#1880).** Un risque a une perte annuelle dès
+  qu'il a un montant de perte et une fréquence annuelle. Les valeurs fixes par criticité
+  disparaissent du registre, de l'onglet Financier, des tableaux de bord, des exports, du
+  SmartScore et du rapport du conseil. Sans saisie, le risque est « Non quantifié ». Les totaux
+  indiquent le nombre de risques additionnés (« 3 risques sur 12 chiffrés »). Les montants se
+  saisissent et s'affichent dans la devise de votre organisation, avec le taux, sa date et sa
+  source.
+- **Les SmartScores bougent une fois, sans que vos risques aient changé (#1880).** Le facteur
+  financier ne compte plus un montant que personne n'a saisi : il est « Non mesuré » et son
+  poids passe aux autres facteurs. Un risque critique autour de 75 passe à environ 72 et peut
+  devenir « élevé » ; un risque faible autour de 24 passe à environ 27 et peut devenir
+  « moyen ». Les scores enregistrés sont recalculés au premier démarrage, et chaque risque
+  affiche son score précédent à côté du nouveau. Le score principal (probabilité × impact ×
+  criticité de l'actif) ne change pas.
+
+## Ce que vous verrez après la mise à jour
+
+- L'exposition affichée baisse. Elle disparaît si aucun montant n'a été saisi.
+- Les rapports du conseil déjà générés n'affichent plus de montant et portent la mention
+  « Ancienne méthode ». Leur texte ne change pas. Générez un nouveau rapport pour voir
+  l'exposition calculée sur vos montants.
+- L'évolution de l'exposition depuis le trimestre précédent reste vide tant qu'aucun relevé
+  comparable n'existe.
+- La migration 0099 ajoute des colonnes et ne supprime rien.
