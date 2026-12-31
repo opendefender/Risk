@@ -133,8 +133,13 @@ export interface LangChoice {
   lang: Lang;
 }
 
+/** A language just picked whose words are still loading. It is recorded with them
+ *  (#966), but it is already the choice for anyone who asks meanwhile. */
+let pendingChoice: LangChoice | null = null;
+
 /** The language picked for this device, or null when the browser decides. */
 export function langChoice(): LangChoice | null {
+  if (pendingChoice) return pendingChoice;
   try {
     const [source, stored] = (localStorage.getItem(LANG_CHOICE_KEY) ?? '').split(':');
     if (source !== 'switch' && source !== 'profile') return null;
@@ -202,6 +207,7 @@ function switchLang(lang: Lang, by: LangSource | 'browser' | 'keep') {
     if (by === 'switch') window.dispatchEvent(new Event(LANG_PICKED_EVENT));
   };
   latestLangRequest = lang;
+  pendingChoice = null;
   // A loaded language switches synchronously, as it always has.
   if (isCatalogLoaded(lang)) {
     apply();
@@ -211,11 +217,16 @@ function switchLang(lang: Lang, by: LangSource | 'browser' | 'keep') {
   // never flips to a language it cannot yet print. If the fetch fails the
   // language stays as it was, and choosing it again retries. A second,
   // later choice wins over a slow first one.
+  const pending = by === 'switch' || by === 'profile' ? { source: by, lang } : null;
+  pendingChoice = pending;
   loadCatalog(lang).then(
     () => {
+      if (pendingChoice === pending) pendingChoice = null;
       if (latestLangRequest === lang) apply();
     },
-    () => undefined,
+    () => {
+      if (pendingChoice === pending) pendingChoice = null;
+    },
   );
 }
 

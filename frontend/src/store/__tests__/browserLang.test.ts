@@ -101,6 +101,8 @@ describe('another tab', () => {
     browserSpeaks('fr-FR');
     const store = await openApp();
     const { syncFromStorage } = await import('../uiStore');
+    // The other tab wrote its state before leaving French.
+    localStorage.setItem('openrisk-ui', JSON.stringify({ state: { lang: 'fr' }, version: 0 }));
     localStorage.setItem('openrisk-lang', 'switch:en');
     await syncFromStorage();
     expect(store.getState().lang).toBe('en');

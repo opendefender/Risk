@@ -9,6 +9,7 @@ import { profileService, type MyProfile, type UserProfilePatch } from './profile
 import { ACTIVATION_QUERY_KEY } from '../onboarding/useActivation';
 
 export const MY_PROFILE_KEY = ['profile', 'me'] as const;
+const UPDATE_KEY = ['profile', 'me', 'update'] as const;
 export const avatarKey = (userId: string) => ['profile', 'avatar', userId] as const;
 
 export function useMyProfile(enabled = true) {
@@ -22,7 +23,11 @@ export function useMyProfile(enabled = true) {
 /** Optimistic: the edited values show at once and are put back on refusal. */
 export function useUpdateMyProfile() {
   const qc = useQueryClient();
+  // Another save is on its way, e.g. the theme while the language is being saved.
+  // This one is still counted while its own callbacks run.
+  const othersInFlight = () => qc.isMutating({ mutationKey: UPDATE_KEY }) > 1;
   return useMutation({
+    mutationKey: UPDATE_KEY,
     mutationFn: (patch: UserProfilePatch) => profileService.updateMe(patch),
     onMutate: async (patch) => {
       await qc.cancelQueries({ queryKey: MY_PROFILE_KEY });
@@ -35,11 +40,18 @@ export function useUpdateMyProfile() {
       }
       return { previous };
     },
-    onError: (_err, _patch, ctx) => {
-      if (ctx?.previous) qc.setQueryData(MY_PROFILE_KEY, ctx.previous);
+    onError: (_err, patch, ctx) => {
+      const previous = ctx?.previous;
+      if (!previous) return;
+      // Only what this save changed: a sibling saved meanwhile stays.
+      const refused = Object.fromEntries(
+        Object.keys(patch).map((field) => [field, previous[field as keyof MyProfile]]),
+      );
+      qc.setQueryData<MyProfile>(MY_PROFILE_KEY, (now) => now && { ...now, ...refused });
     },
     onSuccess: (profile) => {
-      qc.setQueryData(MY_PROFILE_KEY, profile);
+      // This answer may predate the other save, so the last one writes the cache.
+      if (!othersInFlight()) qc.setQueryData(MY_PROFILE_KEY, profile);
       // Saving a name ticks the "complete your profile" checklist step.
       void qc.invalidateQueries({ queryKey: ACTIVATION_QUERY_KEY });
     },

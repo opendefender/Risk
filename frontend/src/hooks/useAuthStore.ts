@@ -8,6 +8,7 @@ import { api } from '../lib/api';
 import { decodeAccessToken, permitted } from '../lib/jwt';
 import { activeOrgRole } from '../lib/orgRole';
 import { setAccessToken } from '../lib/session';
+import { useUIStore } from '../store/uiStore';
 import { clearSessionScope } from '../lib/sessionScope';
 import { isSecondFactorStep, orgSwitchService } from '../features/organization/orgSwitchService';
 
@@ -247,6 +248,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     // because logout and login are both soft navigations and the tab is never
     // torn down (W0-05 / D9, see lib/sessionScope).
     clearSessionScope();
+    // Any language picked up to now was this person's: the sign-in page goes
+    // back to the browser's, and the next person does not inherit it (#1923).
+    useUIStore.getState().followBrowserLang();
     set({
       token: null,
       user: null,

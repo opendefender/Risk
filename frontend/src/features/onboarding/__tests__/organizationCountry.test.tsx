@@ -78,6 +78,20 @@ describe('OrganizationStep country', () => {
 });
 
 describe('guessCountry (#1923)', () => {
+  it('preselects the country of the time zone', async () => {
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockImplementation(function (this: Intl.DateTimeFormat) {
+        return { ...real.call(this), timeZone: 'Africa/Douala' };
+      });
+    try {
+      renderStep();
+      expect(await screen.findByTestId('org-country')).toHaveValue('CM');
+    } finally {
+      spy.mockRestore();
+    }
+  });
   it('suggests the country of the time zone', () => {
     expect(guessCountry('Africa/Douala')).toBe('CM');
   });

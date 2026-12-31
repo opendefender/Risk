@@ -195,15 +195,19 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm<ProfileValues>({ resolver: zodResolver(schema), defaultValues: valuesOf(profile) });
 
   useEffect(() => {
-    if (!isDirty) reset(valuesOf(profile));
-  }, [profile, isDirty, reset]);
+    // Only the fields being edited keep what was typed: a language or a theme
+    // switched in the header meanwhile must not be undone by this form (#1923).
+    reset(valuesOf(profile), { keepDirtyValues: true });
+  }, [profile, reset]);
 
   const onSubmit = (values: ProfileValues) => {
-    const patch: UserProfilePatch = values;
+    const patch: UserProfilePatch = Object.fromEntries(
+      Object.entries(values).filter(([field]) => dirtyFields[field as keyof ProfileValues]),
+    );
     update.mutate(patch, {
       onSuccess: (saved) => {
         reset(valuesOf(saved));

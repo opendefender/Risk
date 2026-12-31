@@ -68,7 +68,8 @@ Details, decided (agent, 2026-12-31):
 - A language picked with the switch is saved to the profile, like the theme, so it follows
   the person and can be cleared there. If the profile already holds one when they sign in,
   the profile wins over a pick made on the sign-in page.
-- The copy of a profile's language leaves the device when that person signs out.
+- Signing out puts the device back on the browser's language. Nobody inherits the one the
+  previous person used.
 - "Follow this browser" replaces "Follow the organization" in the profile.
 - Onboarding preselects the country from the browser's time zone. No geolocation is asked,
   the region of the language is not used, and the field stays editable.

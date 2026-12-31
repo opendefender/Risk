@@ -244,4 +244,27 @@ describe('PreferencesSync — the language (#1923)', () => {
     await waitFor(() => expect(toastError).toHaveBeenCalled(), SAVE_WAIT);
     await waitFor(() => expect(useUIStore.getState().lang).toBe('fr'));
   });
+
+  it('keeps the new language when a theme save answers first', async () => {
+    getMe.mockResolvedValue(profile({ locale: 'fr' }));
+    let langAnswer: (p: MyProfile) => void = () => undefined;
+    updateMe.mockImplementation((patch: Partial<MyProfile>) =>
+      patch.locale
+        ? new Promise((resolve) => (langAnswer = resolve))
+        : // Read before the language was written.
+          new Promise((r) => setTimeout(() => r(profile({ locale: 'fr', ...patch })), 50)),
+    );
+    mount();
+    await waitFor(() => expect(langChoice()?.source).toBe('profile'));
+
+    useUIStore.getState().setLang('en');
+    useUIStore.getState().setThemeMode('dark');
+    await waitFor(() => expect(updateMe).toHaveBeenCalledTimes(2), SAVE_WAIT);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(useUIStore.getState().lang).toBe('en');
+
+    langAnswer(profile({ locale: 'en', theme_mode: 'dark' }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(useUIStore.getState()).toMatchObject({ lang: 'en', themeMode: 'dark' });
+  });
 });

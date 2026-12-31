@@ -690,6 +690,12 @@ function App() {
             element={
               <ProtectedRoute>
                 <Suspense fallback={<RouteFallback />}>
+                  {/* A language or theme picked in the wizard is saved like any other. */}
+                  <QuietBoundary>
+                    <Suspense fallback={null}>
+                      <PreferencesSync />
+                    </Suspense>
+                  </QuietBoundary>
                   <OnboardingCompletedRedirect>
                     <OnboardingWizard />
                   </OnboardingCompletedRedirect>

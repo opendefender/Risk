@@ -98,6 +98,22 @@ describe('ProfileTab', () => {
     );
   });
 
+  it('leaves alone a language switched in the header while the form is being edited', async () => {
+    getMe.mockResolvedValue(me({ locale: 'fr' }));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) =>
+      me({ locale: 'en', ...patch }),
+    );
+    const qc = renderTab();
+    await userEvent.type(await screen.findByLabelText('Phone'), '+237699000000');
+
+    qc.setQueryData(MY_PROFILE_KEY, me({ locale: 'en' }));
+    await waitFor(() => expect(screen.getByLabelText('Language')).toHaveValue('en'));
+    expect(screen.getByLabelText('Phone')).toHaveValue('+237699000000');
+
+    await userEvent.click(screen.getByTestId('profile-save'));
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ phone: '+237699000000' }));
+  });
+
   it('refuses an invalid phone number before calling the API', async () => {
     getMe.mockResolvedValue(me());
     renderTab();
