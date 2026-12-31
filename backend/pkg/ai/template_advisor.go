@@ -136,7 +136,7 @@ func financialFR(p BoardPosture) string {
 		return fmt.Sprintf("Exposition non quantifiée : %s. Aucun risque actif n'a à la fois un montant de perte et une fréquence annuelle. "+
 			"Renseignez-les dans l'onglet Financier de chaque risque pour obtenir une exposition.", p.Exposure.Coverage(false))
 	}
-	return fmt.Sprintf("L'exposition financière annuelle est de %s, pour %s.", p.Exposure.Label(false), p.Exposure.Coverage(false))
+	return fmt.Sprintf("L'exposition financière annuelle estimée est de %s, pour %s.", p.Exposure.Label(false), p.Exposure.Coverage(false))
 }
 
 func financialEN(p BoardPosture) string {
@@ -144,7 +144,7 @@ func financialEN(p BoardPosture) string {
 		return fmt.Sprintf("Exposure not quantified: %s. No active risk has both a loss amount and an annual frequency. "+
 			"Enter them in the Financial tab of each risk to obtain an exposure.", p.Exposure.Coverage(true))
 	}
-	return fmt.Sprintf("The annual financial exposure is %s, for %s.", p.Exposure.Label(true), p.Exposure.Coverage(true))
+	return fmt.Sprintf("The estimated annual financial exposure is %s, for %s.", p.Exposure.Label(true), p.Exposure.Coverage(true))
 }
 
 // weakestFrameworks returns up to n frameworks with the lowest completion,

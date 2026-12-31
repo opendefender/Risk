@@ -33,13 +33,16 @@ type StaticFXSource struct {
 	// built-in dollar rate, so a dollar organisation and the USD figure beside
 	// every amount are converted at the same rate.
 	XAFPerUSD float64
+	// Since is the date XAFPerUSD is cited with: when this server started using
+	// it. Unlike the date of a refresh, it does not make an old rate look new.
+	Since time.Time
 }
 
 func (StaticFXSource) Name() string { return "static-reference" }
 func (s StaticFXSource) Fetch(context.Context) (*crq.RateTable, error) {
 	t := crq.DefaultRateTable()
 	if s.XAFPerUSD > 0 {
-		t.Override(crq.CurrencyUSD, s.XAFPerUSD, time.Now().UTC())
+		t.Override(crq.CurrencyUSD, s.XAFPerUSD, s.Since)
 	}
 	return t, nil
 }

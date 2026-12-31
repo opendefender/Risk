@@ -43,8 +43,8 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   the rate, its date and its source are in the risk's Financial tab, the methodology panel and
   the board and executive reports. **Upgrading:** your exposure will fall, to nothing if no
   amount was entered. Board reports generated before this version no longer show a total. Their
-  text is not changed, so an amount written in it is still there: it was a fixed value per
-  criticality. Such a draft can no longer be approved; generate a new report. The change since
+  text is not changed, so an amount written in it is still there and may come from a fixed
+  value per criticality. Files already in the report library are not rewritten. Such a draft can no longer be approved; generate a new report. The change since
   last quarter is blank until a comparable snapshot exists.
   The database gets migration 0099, which only adds columns.
 - **SmartScores move once, because the model changed** (#1880). The financial factor no

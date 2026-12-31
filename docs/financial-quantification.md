@@ -19,6 +19,9 @@ When some risks are quantified and others are not, the total adds the quantified
 says how many: "3 risques sur 12 chiffrés". It is partial, since the others are left out.
 Closed risks are never counted.
 
+The plan cost adds every treatment cost entered, including on risks not quantified yet. The
+ROSI only counts the quantified ones, so it cannot be recomputed from that total.
+
 ## Calculation
 
 | Figure | Formula |
@@ -38,7 +41,7 @@ Amounts are typed and shown in the organisation's currency and stored in XAF. Th
 date and its source are in the financial tab of a risk, in the methodology panel of the
 quantification page, and in the board and executive reports. Today the source is a table
 built into the product; an operator can override its USD rate with `XAF_USD_RATE`, which is
-then cited as the administrator's. It is not a live feed.
+then cited as the administrator's, dated from the start of the server. It is not a live feed.
 
 The rate is applied when an amount is read. If the table changes, an amount typed in euros
 is shown at the new rate. A board report keeps the amount and the rate of the day it was

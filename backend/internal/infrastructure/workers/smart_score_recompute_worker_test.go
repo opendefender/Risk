@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
@@ -59,11 +60,12 @@ func TestSmartScoreRecomputeWorker_SurvivesAPanic(t *testing.T) {
 }
 
 func TestStaticFXSource_OperatorRateSaysSo(t *testing.T) {
-	table, err := StaticFXSource{XAFPerUSD: 560}.Fetch(context.Background())
+	since := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+	table, err := StaticFXSource{XAFPerUSD: 560, Since: since}.Fetch(context.Background())
 	assert.NoError(t, err)
 	at, source := table.Origin(crq.CurrencyUSD)
 	assert.Equal(t, crq.SourceOperator, source)
-	assert.True(t, at.After(table.AsOf), "not the date of the built-in table")
+	assert.Equal(t, since, at, "not the date of the built-in table, nor of the last refresh")
 	_, source = table.Origin(crq.CurrencyEUR)
 	assert.Equal(t, crq.SourceStatic, source)
 }

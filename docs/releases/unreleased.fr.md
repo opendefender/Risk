@@ -9,7 +9,7 @@
   indiquent le nombre de risques additionnés (« 3 risques sur 12 chiffrés »). Les montants se
   saisissent et s'affichent dans la devise de votre organisation. Le taux, sa date et sa source
   figurent dans l'onglet Financier du risque, dans la méthodologie et dans les rapports du
-  conseil et exécutif.
+  conseil et de direction.
 - **Les SmartScores bougent une fois, parce que le modèle change (#1880).** Le facteur
   financier ne compte plus un montant que personne n'a saisi : il est « Non mesuré » et son
   poids passe aux autres facteurs. Un risque critique autour de 75 passe à environ 72 et peut
@@ -23,7 +23,8 @@
 - L'exposition affichée baisse. Elle disparaît si aucun montant n'a été saisi.
 - Les rapports du conseil déjà générés n'affichent plus de total et portent la mention
   « Montant retiré (ancienne méthode) ». Leur texte ne change pas : un montant qui y est écrit
-  reste visible, et c'était une valeur fixe par criticité. Un tel brouillon ne peut plus être
+  reste visible et peut venir d'une valeur fixe par criticité. Les fichiers déjà générés dans
+  la bibliothèque de rapports ne sont pas réécrits. Un tel brouillon ne peut plus être
   approuvé. Générez un nouveau rapport pour voir l'exposition calculée sur vos montants.
 - L'évolution de l'exposition depuis le trimestre précédent reste vide tant qu'aucun relevé
   comparable n'existe.

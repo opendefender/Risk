@@ -97,7 +97,7 @@ type RateTable struct {
 	Source string               `json:"source"`  // provider label ("static", "ecb", …)
 	XAFPer map[Currency]float64 `json:"xaf_per"` // XAF per 1 unit of currency
 
-	overridden map[Currency]time.Time // rates the operator set, and since when they apply
+	overridden map[Currency]time.Time // rates the operator set, and the date each is cited with
 }
 
 // Rate sources. A client words them; see SourceLabel for the documents.

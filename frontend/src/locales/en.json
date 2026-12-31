@@ -2907,7 +2907,7 @@
       "none": "Unassigned"
     },
     "weights": {
-      "financialHint": "Loss amounts entered; not measured without one"
+      "financialHint": "Loss amount and annual frequency entered; not measured without both"
     }
   },
   "dangerZone": {

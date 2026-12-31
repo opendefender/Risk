@@ -15,21 +15,25 @@ import (
 const (
 	amountNumber     = `\d[\d.,'’ ]*`
 	amountMultiplier = `(?:k|m|md|mds|mn|mrds?|b|bn|tn|mille|thousand|millions?|milliards?|billions?|trillions?)`
-	amountCode       = `(?:f ?cfa|xaf|xof|eur|usd|us ?dollars?|ngn|mad|ghs|zar|cad|chf|gbp|tnd|dzd)`
+	amountCode       = `(?:f ?cfa|xaf|xof|eur|usd|us ?dollars?|ngn|mad|ghs|zar|cad|chf|gbp|tnd|dzd|kes)`
 	amountName       = `(?:cfa|francs?|euros?|dollars?|nairas?|dirhams?|cedis?|rands?|pounds?|livres?|dinars?)`
 	amountSymbol     = `[€$£₦₵]`
-	amountOf         = `(?:de |d['’]|of )?`
+	amountOf         = `(?:de |d['’]|of |\()?`
+	amountWord       = `(?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|soixante|cents?|one|two|three|four|five|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred)`
 )
 
 var (
 	amountInText = regexp.MustCompile(`(?i)` + strings.Join([]string{
 		amountNumber + amountMultiplier + `? ?` + amountOf + `(?:` + amountCode + `|` + amountName + `)\b`,
-		`\b` + amountCode + ` ?\d`,
+		`\b` + amountCode + ` ?:? ?\d`,
+		`\d{1,3}(?:[ .]\d{3})+ ?F\b`,
+		`\b` + amountWord + ` (?:millions?|milliards?|billions?|trillions?)\b`,
 		amountNumber + amountMultiplier + `? ?` + amountSymbol,
 		amountSymbol + ` ?\d`,
 		amountNumber + `(?:millions?|milliards?|billions?|trillions?)\b`,
 		`\b(?:cents?|mille|hundred|thousand|millions?|milliards?|billions?|trillions?) ` + amountOf + `(?:` + amountCode + `|` + amountName + `)\b`,
 	}, `|`))
+	emphasis  = strings.NewReplacer("*", "", "_", "") // Markdown a model may add
 	allSpaces = regexp.MustCompile(`[\s\x{00A0}\x{202F}]+`)
 	// digitBefore: what precedes is part of the same number, so "21 500 000 FCFA"
 	// is not read as "2" followed by the report's own "1 500 000 FCFA".
@@ -43,7 +47,7 @@ var (
 func (n BoardNarrative) HasForeignAmount(p BoardPosture) bool {
 	parts := append([]string{n.ExecutiveSummary, n.RiskCommentary, n.ComplianceCommentary, n.FinancialCommentary}, n.Recommendations...)
 	for _, text := range parts {
-		text = allSpaces.ReplaceAllString(text, " ")
+		text = allSpaces.ReplaceAllString(emphasis.Replace(text), " ")
 		if p.Exposure.Quantified() {
 			text = withoutAmount(text, p.Exposure.Label(p.Locale.Normalize() == LocaleEN))
 		}

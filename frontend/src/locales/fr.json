@@ -2907,7 +2907,7 @@
       "none": "Non assigné"
     },
     "weights": {
-      "financialHint": "Montants de perte saisis ; non mesuré sans montant"
+      "financialHint": "Montant de perte et fréquence annuelle saisis ; non mesuré sans les deux"
     }
   },
   "dangerZone": {

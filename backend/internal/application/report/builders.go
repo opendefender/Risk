@@ -592,7 +592,7 @@ func buildExecutive(ctx context.Context, s Sources, req Request, progress Progre
 			Status: coverageStatus(coverage)},
 		{Label: Localise(l, "Risques critiques", "Critical risks"), Value: fmt.Sprintf("%d", criticalRisks),
 			Status: openStatus(criticalRisks)},
-		{Label: Localise(l, "Exposition annuelle", "Annual exposure"), Value: exposure.Label(english)},
+		{Label: Localise(l, "Exposition annuelle estimée", "Estimated annual exposure"), Value: exposure.Label(english)},
 		{Label: Localise(l, "Risques chiffrés", "Risks quantified"),
 			Value: fmt.Sprintf("%d / %d", exposure.QuantifiedRisks, exposure.TotalRisks)},
 	}

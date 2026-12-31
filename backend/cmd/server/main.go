@@ -1636,7 +1636,7 @@ func main() {
 	if v := os.Getenv("XAF_USD_RATE"); v != "" {
 		if parsed, perr := strconv.ParseFloat(v, 64); perr == nil && parsed > 0 {
 			xafPerUSD = parsed
-			fxSource.XAFPerUSD = parsed
+			fxSource.XAFPerUSD, fxSource.Since = parsed, time.Now().UTC()
 		}
 	}
 	riskQuantifier := crq.NewQuantifier(xafPerUSD)

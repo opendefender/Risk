@@ -111,7 +111,7 @@ func TestBuildExecutive_Success(t *testing.T) {
 
 	// Only the quantified risk, and the same total the financial screen shows.
 	assert.InDelta(t, 10_000_000, screenTotalALE(t, q, risks), 0.01)
-	assert.Equal(t, "10 000 000 FCFA", summaryValue(c, "Exposition annuelle"))
+	assert.Equal(t, "10 000 000 FCFA", summaryValue(c, "Exposition annuelle estimée"))
 	assert.Equal(t, "1 / 2", summaryValue(c, "Risques chiffrés"))
 	body := strings.Join(c.Sections[0].Body, "\n")
 	assert.Contains(t, body, "exposition annuelle : 10 000 000 FCFA (1 risque sur 2 chiffré)")
@@ -134,7 +134,7 @@ func TestBuildExecutive_ClosedRisksOutOfExposure(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.InDelta(t, 10_000_000, screenTotalALE(t, q, risks), 0.01)
-	assert.Equal(t, "10 000 000 FCFA", summaryValue(c, "Exposition annuelle"))
+	assert.Equal(t, "10 000 000 FCFA", summaryValue(c, "Exposition annuelle estimée"))
 }
 
 // The only quantified risk is closed: the report says the exposure is not
@@ -149,7 +149,7 @@ func TestBuildExecutive_ClosedOnlyQuantified(t *testing.T) {
 
 	c, err := Build(context.Background(), src, execRequest(tenantID, domain.ReportTypeExecutiveSummary), nil)
 	require.NoError(t, err)
-	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle"))
+	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle estimée"))
 
 	sum, err := risk.NewFinancialSummaryUseCase(&fakeRisks{byTenant: map[uuid.UUID][]domain.Risk{tenantID: risks}}, q).
 		Execute(context.Background(), tenantID)
@@ -165,7 +165,7 @@ func TestBuildExecutive_NotFound(t *testing.T) {
 	c, err := Build(context.Background(), src, execRequest(tenantID, domain.ReportTypeExecutiveSummary), nil)
 	require.NoError(t, err)
 
-	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle"))
+	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle estimée"))
 	body := strings.Join(c.Sections[0].Body, "\n")
 	assert.Contains(t, body, "exposition annuelle : Non quantifiée (2 risques à chiffrer)")
 	assert.NotContains(t, body, "FCFA")
@@ -174,7 +174,7 @@ func TestBuildExecutive_NotFound(t *testing.T) {
 	empty, err := Build(context.Background(), Sources{Risks: &fakeRisks{}},
 		execRequest(uuid.New(), domain.ReportTypeExecutiveSummary), nil)
 	require.NoError(t, err)
-	assert.Equal(t, "Non quantifiée", summaryValue(empty, "Exposition annuelle"))
+	assert.Equal(t, "Non quantifiée", summaryValue(empty, "Exposition annuelle estimée"))
 }
 
 func TestBuildExecutive_Unauthorized(t *testing.T) {
@@ -189,7 +189,7 @@ func TestBuildExecutive_Unauthorized(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, []uuid.UUID{mine}, src.asked)
-	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle"))
+	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle estimée"))
 }
 
 func TestBuildRiskRegister_Success(t *testing.T) {
@@ -262,7 +262,7 @@ func TestBuildRiskRegister_IncompleteFigures(t *testing.T) {
 	}
 	c, err = Build(context.Background(), src, execRequest(tenantID, domain.ReportTypeBoard), nil)
 	require.NoError(t, err)
-	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle"))
+	assert.Equal(t, "Non quantifiée", summaryValue(c, "Exposition annuelle estimée"))
 }
 
 // A failing query fails the report: it must not come out as "not quantified".
