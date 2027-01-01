@@ -11,15 +11,12 @@
 //     sign-in response and keeps it in its cached profile; a token refresh does
 //     not re-read it (useAuthStore.refreshToken).
 //   - So the change does not repaint an open session. Instead the role change
-//     revokes the member's refresh tokens in that organization
-//     (membership/members.go SetRole -> RevokeUserTokensInTenant, #831). The
-//     open session lives until its 15-minute access cookie lapses; the renewal
-//     after that is refused and the member is sent back to sign in.
+//     ends the member's sessions in that organization (membership/members.go
+//     SetRole -> RevokeUserTokensInTenant, #831): the next request is refused
+//     and the member is sent back to sign in (#2025).
 //   - A fresh sign-in returns the new business role, which picks the landing
 //     route (navModel.ts landingForBusinessRole) and the dashboard view
 //     (dashboardVariant.ts).
-// The lapse is reproduced by dropping the access cookie, which is exactly what
-// the browser does when it expires: waiting 15 minutes is not a test.
 //
 // Both projects (chromium, Mobile Chrome) change the SAME membership, so the
 // test holds a cross-worker lock and each project moves the analyst to a
@@ -257,19 +254,22 @@ type StorageState = Awaited<ReturnType<typeof storageStateFor>>;
 
 /**
  * The analyst's browser session for the BEFORE half: the storageState
- * global-setup minted, while its access cookie has a few minutes left. A
- * previous run of this journey revoked its refresh token, so once the access
- * cookie lapses it can no longer be renewed; only then is a fresh session
- * minted, which costs one sign-in.
+ * global-setup minted, while the server still accepts it. A previous run of
+ * this journey (the other project, or a retry) changed the role and so ended
+ * that session at once (#2025); only then is a fresh one minted, which costs one
+ * sign-in.
  */
 async function analystState(): Promise<string | StorageState> {
   const file = authFileFor('analyst');
   const state = JSON.parse(fs.readFileSync(file, 'utf8')) as StorageState;
   const access = state.cookies.find((c) => c.name === 'or_access')?.value;
   const exp = access ? Number(decodeJwt(access).exp ?? 0) : 0;
-  if (exp - Date.now() / 1000 > 180) return file;
   const raw = await pwRequest.newContext({ baseURL: API_BASE });
   try {
+    if (exp - Date.now() / 1000 > 180) {
+      const me = await raw.get(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${access}` } });
+      if (me.ok()) return file;
+    }
     const login = await apiLogin(raw, ANALYST.email, ANALYST.password, undefined);
     return await storageStateFor(raw, login);
   } finally {
@@ -396,12 +396,11 @@ test.describe('rbac — role change propagation', () => {
         expect(after.business_role).toBe(target);
 
         // ---- AFTER, member side. ------------------------------------------
-        // The open session's access cookie lapses (reproduced: see header).
-        // Its renewal must be refused, because the role change revoked it, and
-        // the member is sent to sign in rather than left on the old view.
-        await member.clearCookies({ name: 'or_access' });
+        // The role change ended the open session (#2025). Its cookies are still
+        // in the browser, and the member is sent to sign in rather than left on
+        // the old view.
         await memberPage.goto('/', { waitUntil: 'domcontentloaded' });
-        await expect(memberPage, 'the old session is not renewed after a role change').toHaveURL(
+        await expect(memberPage, 'the old session is refused after a role change').toHaveURL(
           /\/login/,
           { timeout: 20_000 },
         );
