@@ -84,7 +84,9 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 		return err
 	}
 
-	if input.Title != nil {
+	// An empty title or priority is ignored, as it always was: the repository
+	// does not write it, so the entity must not carry it to the audit trail.
+	if input.Title != nil && *input.Title != "" {
 		mitigation.Title = *input.Title
 	}
 	if input.Description != nil {
@@ -117,7 +119,7 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 		// no sub-actions, from this very status) by RecalculateProgress below.
 		// Writing it here is what let the bar and the checklist disagree.
 	}
-	if input.Priority != nil {
+	if input.Priority != nil && *input.Priority != "" {
 		mitigation.Priority = *input.Priority
 	}
 	if input.AssignedTo != nil {
