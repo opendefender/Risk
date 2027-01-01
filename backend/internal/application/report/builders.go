@@ -16,6 +16,8 @@ import (
 	"github.com/opendefender/openrisk/internal/application/risk"
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/pkg/crq"
+
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // Sources are the narrow ports the builders read through. Every one is optional
@@ -291,9 +293,9 @@ func buildCompliance(ctx context.Context, s Sources, req Request, progress Progr
 	body := []string{}
 	if implemented > evidenced {
 		body = append(body, Localise(l,
-			fmt.Sprintf("%d contrôle(s) déclarés mis en œuvre ne sont pas justifiés par une preuve valide à ce jour.",
+			i18n.Agree(i18n.FR, "%d contrôle(s) déclaré(s) mis en œuvre sans preuve valide à ce jour.",
 				implemented-evidenced),
-			fmt.Sprintf("%d control(s) declared implemented are not substantiated by valid evidence today.",
+			i18n.Agree(i18n.EN, "%d control(s) declared implemented without valid evidence today.",
 				implemented-evidenced)))
 	}
 
@@ -622,14 +624,14 @@ func buildExecutive(ctx context.Context, s Sources, req Request, progress Progre
 		Heading: Localise(l, "Lecture d'ensemble", "At a glance"),
 		Body: []string{
 			Localise(l,
-				fmt.Sprintf("%d référentiel(s) suivis, %d contrôles au total, dont %d implémentés sur %d applicables.",
+				i18n.Agree(i18n.FR, "%d référentiel(s) suivi(s), %d contrôle(s) au total, dont %d implémenté(s) sur %d applicable(s).",
 					frameworks, controls, implemented, applicable),
-				fmt.Sprintf("%d framework(s) tracked, %d controls in total, %d implemented of %d applicable.",
+				i18n.Agree(i18n.EN, "%d framework(s) tracked, %d control(s) in total, %d implemented of %d applicable.",
 					frameworks, controls, implemented, applicable)),
 			Localise(l,
-				fmt.Sprintf("%d risque(s) au registre, dont %d critiques ; exposition annuelle : %s (%s).",
+				i18n.Agree(i18n.FR, "%d risque(s) au registre, dont %d critique(s) ; exposition annuelle : %s (%s).",
 					riskCount, criticalRisks, exposure.Label(english), exposure.Coverage(english)),
-				fmt.Sprintf("%d risk(s) on the register, %d of them critical; annual exposure: %s (%s).",
+				i18n.Agree(i18n.EN, "%d risk(s) on the register, %d of them critical; annual exposure: %s (%s).",
 					riskCount, criticalRisks, exposure.Label(english), exposure.Coverage(english))),
 			exposure.Method(english),
 		},

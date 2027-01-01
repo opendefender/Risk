@@ -14,6 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/application/bulk"
 	"github.com/opendefender/openrisk/internal/domain"
+
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // ClosureStore reads the closure requests of a risk. Tenant-scoped.
@@ -76,7 +78,11 @@ func unsettledReason(plans []MitigationSnapshot, en bool) string {
 				"Mitigation %s was cancelled without a reason. Give one, or resume it."), p.ref())
 		}
 		if remaining := p.RemainingSubActions(); remaining > 0 {
-			return fmt.Sprintf(pick(en,
+			lang := i18n.FR
+			if en {
+				lang = i18n.EN
+			}
+			return i18n.Agree(lang, pick(en,
 				"%d sous-action(s) restante(s) sur le plan de traitement %s",
 				"%d sub-action(s) remaining on mitigation %s"), remaining, p.ref())
 		}

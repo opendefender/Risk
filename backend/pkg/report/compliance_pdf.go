@@ -73,6 +73,7 @@ func tint(c rgb) rgb {
 // labels holds every fixed (non-data) string, per locale.
 type labels struct {
 	docTitle     string
+	colon        string
 	subtitle     string
 	notice       string
 	evidenceDef  string // what "valid evidence" means: accepted is not verified
@@ -103,6 +104,7 @@ type labels struct {
 func labelsFor(l Locale) labels {
 	if l == LocaleEN {
 		return labels{
+			colon:        ":",
 			docTitle:     "SELF-ASSESSMENT REPORT",
 			subtitle:     "Internal compliance status",
 			notice:       "Based on the organization's own declarations. This is not a certification.",
@@ -137,6 +139,7 @@ func labelsFor(l Locale) labels {
 		}
 	}
 	return labels{
+		colon:        " :",
 		docTitle:     "RAPPORT D'AUTO-ÉVALUATION",
 		subtitle:     "État des lieux interne de la conformité",
 		notice:       "Établi à partir des déclarations de l'organisation. Ne constitue pas une certification.",
@@ -338,7 +341,7 @@ func drawSummary(pdf *fpdf.Fpdf, tr func(string) string, lbl labels, data Compli
 	const square = 3.0
 	texts := make([]string, len(chips))
 	for i, ch := range chips {
-		texts[i] = tr(fmt.Sprintf(" %s: %d", lbl.statusNames[ch.s], ch.count))
+		texts[i] = tr(fmt.Sprintf(" %s%s %d", lbl.statusNames[ch.s], lbl.colon, ch.count))
 	}
 	// Large counts close the gaps first, then shrink the text, so the last chip
 	// stays inside the card (#1977).

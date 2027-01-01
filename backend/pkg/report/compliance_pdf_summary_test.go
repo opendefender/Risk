@@ -63,7 +63,7 @@ func TestRenderCompliancePDF_CountsStayInsideTheSummaryCard(t *testing.T) {
 
 				previousEnd := 0.0
 				for _, label := range labels {
-					start, end := printedSpan(t, stream, fmt.Sprintf(" %s: %d", label, n))
+					start, end := printedSpan(t, stream, fmt.Sprintf(" %s%s %d", label, labelsFor(locale).colon, n))
 					// 3 mm of coloured square sits between two counts.
 					assert.Greater(t, start-3, previousEnd, "%s overlaps the count before it", label)
 					assert.Less(t, end, cardRight-1, "%s leaves the card", label)

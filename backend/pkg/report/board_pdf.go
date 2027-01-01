@@ -32,6 +32,8 @@ type boardLabels struct {
 	generatedAt    string
 	generatedBy    string
 	writtenBy      string
+	byTemplate     string // what writtenBy says when no AI wrote the text
+	colon          string
 	statusDraft    string
 	statusApproved string
 	approvedBy     string
@@ -71,6 +73,8 @@ func boardLabelsFor(l Locale) boardLabels {
 			generatedAt:    "Generated on",
 			generatedBy:    "Prepared by",
 			writtenBy:      "Narrative by",
+			byTemplate:     "standard template, no AI",
+			colon:          ":",
 			statusDraft:    "DRAFT",
 			statusApproved: "APPROVED",
 			approvedBy:     "Approved by",
@@ -108,6 +112,8 @@ func boardLabelsFor(l Locale) boardLabels {
 		generatedAt:    "Généré le",
 		generatedBy:    "Préparé par",
 		writtenBy:      "Rédaction",
+		byTemplate:     "modèle type, sans IA",
+		colon:          " :",
 		statusDraft:    "BROUILLON",
 		statusApproved: "APPROUVÉ",
 		approvedBy:     "Approuvé par",
@@ -278,7 +284,11 @@ func drawBoardIdentity(pdf *fpdf.Fpdf, tr func(string) string, lbl boardLabels, 
 		line(lbl.generatedBy, data.GeneratedBy)
 	}
 	if data.GeneratedByModel != "" {
-		line(lbl.writtenBy, data.GeneratedByModel)
+		writer := data.GeneratedByModel
+		if writer == "template" {
+			writer = lbl.byTemplate
+		}
+		line(lbl.writtenBy, writer)
 	}
 	if data.Status == "approved" && data.ApprovedBy != "" {
 		val := data.ApprovedBy
@@ -339,7 +349,7 @@ func drawBoardKPIs(pdf *fpdf.Fpdf, tr func(string) string, lbl boardLabels, data
 		setText(pdf, textMuted)
 		pdf.CellFormat(cardW-8, 4, tr(text), "", 0, "L", false, 0, "")
 	}
-	note(pageMarginLeft+cardW+gap, fmt.Sprintf("%s: %d", lbl.critical, data.RisksCritical))
+	note(pageMarginLeft+cardW+gap, fmt.Sprintf("%s%s %d", lbl.critical, lbl.colon, data.RisksCritical))
 
 	card(pageMarginLeft+2*(cardW+gap), lbl.kpiExposure, data.FinancialExposureLabel, textDark)
 	note(pageMarginLeft+2*(cardW+gap), data.FinancialExposureNote)
@@ -366,7 +376,7 @@ func drawRiskChips(pdf *fpdf.Fpdf, tr func(string) string, lbl boardLabels, data
 		setFill(pdf, ch.color)
 		pdf.Rect(x, y+0.8, 3, 3, "F")
 		setText(pdf, textDark)
-		txt := fmt.Sprintf(" %s: %d", ch.label, ch.count)
+		txt := fmt.Sprintf(" %s%s %d", ch.label, lbl.colon, ch.count)
 		pdf.SetXY(x+3, y)
 		w := pdf.GetStringWidth(tr(txt)) + 6
 		pdf.CellFormat(w, 5, tr(txt), "", 0, "L", false, 0, "")

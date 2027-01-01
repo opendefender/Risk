@@ -185,3 +185,23 @@ func TestHasForeignAmount(t *testing.T) {
 		}
 	}
 }
+
+// A count of one reads in the singular, and "de" elides before a vowel (#1980).
+func TestTemplateAdvisor_CountsAgree(t *testing.T) {
+	p := BoardPosture{OrganizationName: "Orange", PeriodLabel: "janvier 2027", RisksTotal: 1, RisksCritical: 1, Locale: LocaleFR}
+	fr, _ := NewTemplateAdvisor().GenerateBoardNarrative(context.Background(), p)
+	p.Locale = LocaleEN
+	en, _ := NewTemplateAdvisor().GenerateBoardNarrative(context.Background(), p)
+	for _, n := range []BoardNarrative{fr, en} {
+		all := n.ExecutiveSummary + n.RiskCommentary + strings.Join(n.Recommendations, " ")
+		if strings.Contains(all, "(s)") {
+			t.Errorf("a count does not agree: %s", all)
+		}
+	}
+	if !strings.Contains(fr.ExecutiveSummary, "d'Orange") || !strings.Contains(fr.RiskCommentary, "comprend 1 risque actif : 1 critique, 0 élevé") {
+		t.Errorf("unexpected French: %s %s", fr.ExecutiveSummary, fr.RiskCommentary)
+	}
+	if !strings.Contains(en.RiskCommentary, "holds 1 active risk: 1 critical") {
+		t.Errorf("unexpected English: %s", en.RiskCommentary)
+	}
+}

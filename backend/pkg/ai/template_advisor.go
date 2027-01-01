@@ -10,6 +10,9 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // TemplateAdvisor writes a correct, board-appropriate narrative purely from the
@@ -41,7 +44,7 @@ func (a *TemplateAdvisor) grade(p BoardPosture) (fr, en string) {
 	case p.RisksCritical <= 2 && p.OverallCompliancePercent >= 50:
 		return "globalement satisfaisante mais perfectible", "broadly acceptable but improvable"
 	default:
-		return "à renforcer en priorité", "requiring priority attention"
+		return "à renforcer en priorité", "in need of priority attention"
 	}
 }
 
@@ -52,17 +55,17 @@ func (a *TemplateAdvisor) french(p BoardPosture) BoardNarrative {
 	}
 	gradeFR, _ := a.grade(p)
 
-	exec := fmt.Sprintf(
-		"Ce rapport présente au conseil d'administration la posture de risque et de conformité de %s pour la période de %s. "+
-			"La situation d'ensemble est %s. À ce jour, %d risque(s) sont suivis, dont %d de niveau critique et %d de niveau élevé. "+
+	exec := i18n.Agree(i18n.FR,
+		"Ce rapport présente au conseil d'administration la posture de risque et de conformité %s pour la période de %s. "+
+			"La situation d'ensemble est %s. À ce jour, le registre suit %d risque(s), dont %d de niveau critique et %d de niveau élevé. "+
 			"Le niveau de conformité réglementaire consolidé atteint %.0f %%, et %s.",
-		org, p.PeriodLabel, gradeFR, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, exposureClauseFR(p))
+		ofFR(org), p.PeriodLabel, gradeFR, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, exposureClauseFR(p))
 
-	risk := fmt.Sprintf(
+	risk := i18n.Agree(i18n.FR,
 		"Le registre des risques comprend %d risque(s) actif(s) : %d critique(s), %d élevé(s), %d moyen(s) et %d faible(s). ",
 		p.RisksTotal, p.RisksCritical, p.RisksHigh, p.RisksMedium, p.RisksLow)
 	if p.RisksCritical > 0 {
-		risk += fmt.Sprintf("Les %d risque(s) critique(s) appellent une attention et un plan de traitement immédiats. ", p.RisksCritical)
+		risk += i18n.Agree(i18n.FR, "À traiter immédiatement, avec un plan de traitement : %d risque(s) critique(s). ", p.RisksCritical)
 	} else {
 		risk += "Aucun risque de niveau critique n'est ouvert, ce qui traduit une bonne maîtrise des menaces les plus graves. "
 	}
@@ -88,23 +91,23 @@ func (a *TemplateAdvisor) english(p BoardPosture) BoardNarrative {
 	}
 	_, gradeEN := a.grade(p)
 
-	exec := fmt.Sprintf(
+	exec := i18n.Agree(i18n.EN,
 		"This report presents to the board of directors the risk and compliance posture of %s for the %s period. "+
-			"The overall situation is %s. As of today, %d risk(s) are tracked, including %d critical and %d high. "+
-			"Consolidated regulatory compliance stands at %.0f %%, and %s.",
+			"The overall situation is %s. As of today, the register tracks %d risk(s), including %d critical and %d high. "+
+			"Consolidated regulatory compliance stands at %.0f%%, and %s.",
 		org, p.PeriodLabel, gradeEN, p.RisksTotal, p.RisksCritical, p.RisksHigh, p.OverallCompliancePercent, exposureClauseEN(p))
 
-	risk := fmt.Sprintf(
+	risk := i18n.Agree(i18n.EN,
 		"The risk register holds %d active risk(s): %d critical, %d high, %d medium and %d low. ",
 		p.RisksTotal, p.RisksCritical, p.RisksHigh, p.RisksMedium, p.RisksLow)
 	if p.RisksCritical > 0 {
-		risk += fmt.Sprintf("The %d critical risk(s) call for immediate attention and a treatment plan. ", p.RisksCritical)
+		risk += i18n.Agree(i18n.EN, "To treat immediately, with a treatment plan: %d critical risk(s). ", p.RisksCritical)
 	} else {
 		risk += "No critical risk is open, reflecting good control over the most severe threats. "
 	}
 
 	comp := fmt.Sprintf(
-		"Consolidated regulatory compliance stands at %.0f %% of applicable controls implemented. ",
+		"Consolidated regulatory compliance stands at %.0f%% of applicable controls implemented. ",
 		p.OverallCompliancePercent)
 	comp += a.frameworkSentenceEN(p.Frameworks)
 
@@ -115,6 +118,14 @@ func (a *TemplateAdvisor) english(p BoardPosture) BoardNarrative {
 		FinancialCommentary:  financialEN(p),
 		Recommendations:      a.recommendationsEN(p),
 	}
+}
+
+// ofFR is "de" before a name, elided before a vowel: "d'Orange".
+func ofFR(name string) string {
+	if r, _ := utf8.DecodeRuneInString(name); strings.ContainsRune("aeiouyàâéèêëîïôùûAEIOUYÀÂÉÈÊËÎÏÔÙÛ", r) {
+		return "d'" + name
+	}
+	return "de " + name
 }
 
 func exposureClauseFR(p BoardPosture) string {
@@ -189,7 +200,7 @@ func (a *TemplateAdvisor) frameworkSentenceEN(fw []FrameworkPosture) string {
 func (a *TemplateAdvisor) recommendationsFR(p BoardPosture) []string {
 	var recs []string
 	if p.RisksCritical > 0 {
-		recs = append(recs, fmt.Sprintf("Traiter en priorité les %d risque(s) critique(s) sous 30 jours (plan d'action, responsable, échéance).", p.RisksCritical))
+		recs = append(recs, i18n.Agree(i18n.FR, "Traiter en priorité, sous 30 jours : %d risque(s) critique(s) (plan d'action, responsable, échéance).", p.RisksCritical))
 	}
 	if p.OverallCompliancePercent < 80 {
 		recs = append(recs, "Renforcer la mise en œuvre des contrôles de conformité pour atteindre un socle d'au moins 80 %.")
@@ -204,7 +215,7 @@ func (a *TemplateAdvisor) recommendationsFR(p BoardPosture) []string {
 func (a *TemplateAdvisor) recommendationsEN(p BoardPosture) []string {
 	var recs []string
 	if p.RisksCritical > 0 {
-		recs = append(recs, fmt.Sprintf("Treat the %d critical risk(s) as top priority within 30 days (action plan, owner, deadline).", p.RisksCritical))
+		recs = append(recs, i18n.Agree(i18n.EN, "Treat as top priority, within 30 days: %d critical risk(s) (action plan, owner, deadline).", p.RisksCritical))
 	}
 	if p.OverallCompliancePercent < 80 {
 		recs = append(recs, "Strengthen compliance control implementation to reach a baseline of at least 80%.")

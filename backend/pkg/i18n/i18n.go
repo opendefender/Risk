@@ -232,9 +232,20 @@ func (c *catalogue) lookup(l Lang, msg string, depth int) (string, bool) {
 			continue
 		}
 		out := p.rendering(l)
+		if out == "" && strings.Contains(p.src, "(s)") {
+			out = asTemplate(p.src) // right language, but the count has to agree
+		}
 		if out == "" {
 			return msg, true
 		}
+		out = agree(l, out, placeholder, func(ph string) (int, bool) {
+			i, err := strconv.Atoi(placeholder.FindStringSubmatch(ph)[1])
+			if err != nil || i < 1 || i >= len(m) {
+				return 0, false
+			}
+			n, err := strconv.Atoi(m[i])
+			return n, err == nil
+		})
 		return placeholder.ReplaceAllStringFunc(out, func(ph string) string {
 			parts := placeholder.FindStringSubmatch(ph)
 			n, _ := strconv.Atoi(parts[1])

@@ -382,7 +382,7 @@ func mfaDisabledCopy(locale, name string) copyBlock {
 func mfaBackupCodesPurgedCopy(locale, name string) copyBlock {
 	if locale == "en" {
 		return copyBlock{
-			subject: "Your OpenDefender Risk backup codes were replaced: get new ones",
+			subject: "Your OpenDefender Risk backup codes were deleted: get new ones",
 			heading: "Your backup codes no longer work",
 			paragraphs: []string{
 				fmt.Sprintf("Hello %s,", name),
