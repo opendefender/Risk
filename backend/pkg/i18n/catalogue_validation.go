@@ -240,6 +240,7 @@ var validationEntries = []entry{
 	{"name must be 255 characters or less", "Raccourcissez le nom à 255 caractères au plus.", "Shorten the name to 255 characters or fewer."},
 	{"title must be 255 characters or less", "Raccourcissez le titre à 255 caractères au plus.", "Shorten the title to 255 characters or fewer."},
 	{"comment must be 1000 characters or less", "Raccourcissez le commentaire à 1000 caractères au plus.", "Shorten the comment to 1000 characters or fewer."},
+	{"this risk is closed: reopen it before changing its status", "Ce risque est clos. Rouvrez-le avant de changer son statut.", "This risk is closed. Reopen it before you change its status."},
 	{"comment contains characters that cannot be saved", "Le commentaire contient des caractères non enregistrables. Supprimez-les.", "The comment holds characters that cannot be saved. Remove them."},
 	{"category name must be 120 characters or less", "Raccourcissez le nom à 120 caractères au plus.", "Shorten the name to 120 characters or fewer."},
 	{"category name must contain at least one letter or digit", "Le nom doit contenir au moins une lettre ou un chiffre.", "The name must hold at least one letter or digit."},

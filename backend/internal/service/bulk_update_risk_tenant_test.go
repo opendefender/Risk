@@ -73,3 +73,16 @@ func TestBulkUpdate_RefusesAStatusWithConditions(t *testing.T) {
 	}
 	require.NoError(t, checkBulkStatus(map[string]interface{}{"owner": "x"}))
 }
+
+// #1998: a closed risk is reopened before the job writes any status on it.
+func TestBulkUpdate_LeavesTheStatusOfAClosedRisk(t *testing.T) {
+	db := setupBulkTestDB(t)
+	tenant := uuid.New()
+	svc := &BulkOperationService{db: db}
+	for _, status := range []string{"open", "in_progress", "DRAFT", "ACTIVE"} {
+		risk := &domain.Risk{ID: uuid.New(), TenantID: tenant}
+		risk.SetState(domain.StateClosed)
+		require.ErrorIs(t, svc.updateRiskFromData(risk, map[string]interface{}{"status": status}), domain.ErrValidation, status)
+		require.Equal(t, domain.RiskClosed, risk.Status)
+	}
+}

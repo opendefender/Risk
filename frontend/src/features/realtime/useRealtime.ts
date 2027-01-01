@@ -33,7 +33,7 @@ const AGGREGATE_QUERY_KEYS: Record<string, string[][]> = {
   incident: [['incidents'], ['incident-stats'], ['dashboard'], ['executive']],
   control: [['compliance'], ['compliance', 'overview'], ['executive']],
   compliance_audit: [['compliance', 'audits'], ['compliance'], ['executive']],
-  mitigation: [['mitigations'], ['risks'], ['dashboard']],
+  mitigation: [['mitigations'], ['risks'], ['dashboard'], ['analytics'], ['executive']],
 };
 
 /** The live connection status, for anything that displays it. */

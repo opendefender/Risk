@@ -161,10 +161,11 @@ func (uc *BulkActionUseCase) Execute(
 			return nil, domain.NewValidationError("residual risk cannot be accepted in bulk: use the lifecycle transition, with a governance approval, on each risk")
 		}
 		// #1965 — one risk in the way refuses the batch, before anything is written.
-		if t := domain.RiskStateFromLegacy(*input.Status, ""); t == domain.StateMitigated || t == domain.StateClosed {
-			if uc.gate == nil {
-				return nil, errNoStatusGate
-			}
+		t := domain.RiskStateFromLegacy(*input.Status, "")
+		if uc.gate == nil && (t == domain.StateMitigated || t == domain.StateClosed) {
+			return nil, errNoStatusGate
+		}
+		if uc.gate != nil {
 			if err := uc.gate.CheckBulkStatus(ctx, tenantID, ids, *input.Status, input.Locale); err != nil {
 				return nil, err
 			}

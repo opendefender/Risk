@@ -422,6 +422,9 @@ func (s *BulkOperationService) updateRiskFromData(risk *domain.Risk, data map[st
 		return err
 	}
 	if status, ok := data["status"].(string); ok {
+		if risk.State().IsTerminal() {
+			return domain.NewValidationError("this risk is closed: reopen it before changing its status")
+		}
 		risk.Status = domain.RiskStatus(status)
 	}
 	if impact, ok := data["impact"].(float64); ok {

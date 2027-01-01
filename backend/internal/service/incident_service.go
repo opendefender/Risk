@@ -68,8 +68,9 @@ func (s *IncidentService) WithPostMortemGate(g PostMortemGate) *IncidentService 
 	return s
 }
 
-// CreateIncident creates a new incident
-func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCreateRequest) (*domain.Incident, error) {
+// CreateIncident creates a new incident. ctx carries the caller to the audit
+// trail: without it the creation is journaled twice, once unattributed (#1982).
+func (s *IncidentService) CreateIncident(ctx context.Context, tenantID string, req domain.IncidentCreateRequest) (*domain.Incident, error) {
 	// Validate severity
 	validSeverities := map[string]bool{"critical": true, "high": true, "medium": true, "low": true}
 	if !validSeverities[req.Severity] {
@@ -125,7 +126,7 @@ func (s *IncidentService) CreateIncident(tenantID string, req domain.IncidentCre
 		UpdatedAt: time.Now(),
 	}
 
-	if err := s.db.Create(incident).Error; err != nil {
+	if err := s.db.WithContext(ctx).Create(incident).Error; err != nil {
 		log.Printf("Error creating incident: %v", err)
 		return nil, fmt.Errorf("failed to create incident: %w", err)
 	}
@@ -240,6 +241,16 @@ func (s *IncidentService) checkOwnedIDs(tenantID string, rawIDs []string, src li
 
 // GetIncident retrieves an incident by ID
 func (s *IncidentService) GetIncident(tenantID string, incidentID uint) (*domain.Incident, error) {
+	incident, err := s.loadIncident(tenantID, incidentID)
+	if err != nil {
+		return nil, err
+	}
+	s.resolveReporters(incident)
+	return incident, nil
+}
+
+// loadIncident reads the row alone, tenant-scoped.
+func (s *IncidentService) loadIncident(tenantID string, incidentID uint) (*domain.Incident, error) {
 	var incident domain.Incident
 	// NOTE: no Preload("Risk") — domain.Incident has no Risk association (it only
 	// carries a RiskID), and risks use uuid PKs while RiskID is *uint, so the two
@@ -255,7 +266,6 @@ func (s *IncidentService) GetIncident(tenantID string, incidentID uint) (*domain
 		}
 		return nil, fmt.Errorf("incident not found: %w", err)
 	}
-	s.resolveReporters(&incident)
 	return &incident, nil
 }
 
@@ -625,9 +635,12 @@ func (s *IncidentService) resolveReporters(incidents ...*domain.Incident) {
 	}
 }
 
-// UpdateIncident updates an incident
-func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req domain.IncidentUpdateRequest, updatedBy string) (*domain.Incident, error) {
-	incident, err := s.GetIncident(tenantID, incidentID)
+// UpdateIncident updates an incident. ctx carries the caller to the audit
+// trail, as in CreateIncident.
+func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID string, incidentID uint, req domain.IncidentUpdateRequest, updatedBy string) (*domain.Incident, error) {
+	// Without the names computed on read: they are not columns, and the trail
+	// would list them as changed.
+	incident, err := s.loadIncident(tenantID, incidentID)
 	if err != nil {
 		return nil, err
 	}
@@ -728,7 +741,7 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 		clearDowngrade(updates)
 	}
 
-	err = s.db.Transaction(func(tx *gorm.DB) error {
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// The rules above were decided on the row as read. If its severity, peak
 		// or status moved since, they were decided on the wrong one. So does a
 		// downgrade requested since: a raise has to cancel it.
@@ -780,6 +793,7 @@ func (s *IncidentService) UpdateIncident(tenantID string, incidentID uint, req d
 		s.notifySeverityChanged(tenantID, incidentID, oldSeverity, req.Severity)
 	}
 
+	s.resolveReporters(incident)
 	return incident, nil
 }
 

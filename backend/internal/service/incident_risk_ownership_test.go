@@ -6,6 +6,7 @@
 package service
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -54,14 +55,14 @@ func TestCreateIncident_RiskIDs_Success(t *testing.T) {
 	svc := NewIncidentService(db)
 
 	// Own risks, one named twice.
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{
 		Title: "i", Severity: "high", RiskIDs: []string{a.String(), b.String(), a.String()},
 	})
 	require.NoError(t, err)
 	require.NotZero(t, inc.ID)
 
 	// No risk ids at all stays accepted.
-	_, err = svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	_, err = svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
 	require.NoError(t, err)
 	require.EqualValues(t, 2, incidentCount(t, db))
 }
@@ -72,7 +73,7 @@ func TestCreateIncident_RiskIDs_NotFound_ForeignAndUnknownAlike(t *testing.T) {
 	own, foreign := seedOwnedRisk(t, db, tenant), seedOwnedRisk(t, db, other)
 	svc := NewIncidentService(db)
 	create := func(ids ...string) error {
-		_, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", RiskIDs: ids})
+		_, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", RiskIDs: ids})
 		return err
 	}
 
@@ -99,7 +100,7 @@ func TestCreateIncident_RiskIDs_Unauthorized(t *testing.T) {
 	svc := NewIncidentService(db)
 
 	for _, tenantID := range []string{"", "not-a-uuid", uuid.Nil.String()} {
-		_, err := svc.CreateIncident(tenantID, domain.IncidentCreateRequest{Title: "i", Severity: "high", RiskIDs: []string{own.String()}})
+		_, err := svc.CreateIncident(context.Background(), tenantID, domain.IncidentCreateRequest{Title: "i", Severity: "high", RiskIDs: []string{own.String()}})
 		require.ErrorIs(t, err, domain.ErrUnauthorized, "tenant %q", tenantID)
 	}
 	require.EqualValues(t, 0, incidentCount(t, db))
@@ -112,7 +113,7 @@ func TestCreateIncident_RiskIDs_StoredCanonical(t *testing.T) {
 	a, b := seedOwnedRisk(t, db, tenant), seedOwnedRisk(t, db, tenant)
 	svc := NewIncidentService(db)
 
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{
 		Title: "i", Severity: "high",
 		RiskIDs: []string{"  " + a.String() + " ", "{" + b.String() + "}", strings.ToUpper(a.String())},
 	})
