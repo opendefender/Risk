@@ -40,6 +40,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **The browser chooses the language and the theme** (#1923) until you pick one with the
+  switch or in your profile. The organization's language no longer changes the screen.
+  Onboarding suggests your country from the browser's time zone.
 - `PATCH /risks/{id}` with `"asset_ids": []` removes every asset from the risk. The empty
   list used to be ignored; leave the field out to keep the links (#1976).
 - `POST /assets` accepts a `category` without `attributes`: the details can come later. A

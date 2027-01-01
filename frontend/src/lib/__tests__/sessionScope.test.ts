@@ -38,6 +38,12 @@ describe('clearSessionScope', () => {
     expect(client.getQueryCache().getAll()).toHaveLength(0);
   });
 
+  it('drops the language of the profile that was signed in', () => {
+    localStorage.setItem('openrisk-lang', 'profile:en');
+    clearSessionScope();
+    expect(localStorage.getItem('openrisk-lang')).toBeNull();
+  });
+
   it('returns registered tenant stores to their initial state', () => {
     const useStore = create(() => ({ risks: [{ id: 'r1' }], total: 1, isLoading: true }));
     registerTenantStore(useStore, { risks: [], total: 0, isLoading: false });

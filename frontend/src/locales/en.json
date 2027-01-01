@@ -48,7 +48,8 @@
         "other": "incl. {count} open incidents: +{points} pt"
       }
     },
-    "themeNotSaved": "Your theme could not be saved to your profile, so the previous one is back."
+    "themeNotSaved": "Your theme could not be saved to your profile, so the previous one is back.",
+    "langNotSaved": "Your language could not be saved to your profile, so the previous one is back."
   },
   "risks": {
     "title": "Risk Register",

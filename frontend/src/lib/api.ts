@@ -7,7 +7,7 @@ import axios from 'axios';
 import { CSRF_HEADER, getAccessToken, getCsrfToken, setAccessToken } from './session';
 import { markApiFailure, markApiSuccess } from './connection';
 import { hidePermissionCode } from './permissionMessage';
-import { useUIStore } from '../store/uiStore';
+import { forgetProfileLang, useUIStore } from '../store/uiStore';
 
 /**
  * API base URL.
@@ -120,6 +120,8 @@ export function isSessionErrorCode(code: unknown): boolean {
  * transport noticed first.
  */
 export function endSession(): void {
+  // Whoever opens the sign-in page next may be someone else (#1923).
+  forgetProfileLang();
   window.location.href = '/login';
 }
 

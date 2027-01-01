@@ -48,6 +48,36 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-179 — The browser chooses the language and the theme until the person does (#1923) · decided 2026-12-31
+
+Decided (owner, 2026-12-31): "the user's language and theme must be chosen by their browser".
+
+**Question.** A first visit opened in French whatever the browser said (D-038), and a
+person with no language of their own got the organization's.
+
+**Choice.** The order is: the language the person picked, on this device or in their
+profile, then the browser's, then French. The theme already followed the system and still
+does. The organization's language no longer changes the screen.
+
+Details, decided (agent, 2026-12-31):
+
+- A language counts as picked only when someone used the switch or the profile. Older
+  versions stored the organization's language in the same place as a real pick, so what
+  they stored is ignored: someone who had used the switch without saving a language in
+  their profile picks it once more.
+- A language picked with the switch is saved to the profile, like the theme, so it follows
+  the person and can be cleared there. If the profile already holds one when they sign in,
+  the profile wins over a pick made on the sign-in page.
+- Signing out puts the device back on the browser's language. Nobody inherits the one the
+  previous person used.
+  The theme stays: it belongs to the device, and a profile that names one replaces it.
+- "Follow this browser" replaces "Follow the organization" in the profile.
+- Onboarding preselects the country from the browser's time zone. No geolocation is asked,
+  the region of the language is not used, and the field stays editable.
+
+**Reason.** A customer reads the product in the language they already read everything in.
+The cost is known: a French customer on an English laptop opens it in English once.
+
 ### D-180 — The exposure figure follows how severe the critical risks are (#1976) · decided 2026-12-31
 
 Decided (agent, 2026-12-31).

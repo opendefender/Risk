@@ -48,7 +48,8 @@
         "other": "dont {count} incidents ouverts : +{points} pt"
       }
     },
-    "themeNotSaved": "Votre thème n'a pas pu être enregistré dans votre profil. Le précédent est rétabli."
+    "themeNotSaved": "Votre thème n'a pas pu être enregistré dans votre profil. Le précédent est rétabli.",
+    "langNotSaved": "Votre langue n'a pas pu être enregistrée dans votre profil. La précédente est rétablie."
   },
   "risks": {
     "title": "Registre des Risques",
