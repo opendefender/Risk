@@ -6,8 +6,10 @@
 package handler
 
 import (
+	"encoding/csv"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -15,6 +17,7 @@ import (
 	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/internal/service"
 	authpkg "github.com/opendefender/openrisk/pkg/auth"
+	"github.com/opendefender/openrisk/pkg/csvsafe"
 )
 
 // analyticsTenant resolves the caller's tenant (organization) id from the
@@ -228,13 +231,24 @@ func (h *AnalyticsHandler) exportAsCSV(c *fiber.Ctx, snapshot *service.Dashboard
 	// Framework Analytics Section
 	csv += "Framework Compliance\n"
 	csv += "Framework,Associated Risks,Average Score\n"
-	for _, fw := range snapshot.FrameworkAnalytics {
-		csv += fw.Framework + "," +
-			strconv.FormatInt(fw.AssociatedRisks, 10) + "," +
-			strconv.FormatFloat(fw.AverageRiskScore, 'f', 2, 64) + "\n"
-	}
+	csv += frameworkCSVRows(snapshot.FrameworkAnalytics)
 
 	return c.SendString(csv)
+}
+
+// frameworkCSVRows writes one line per framework. The name is free text.
+func frameworkCSVRows(frameworks []service.FrameworkAnalytics) string {
+	var b strings.Builder
+	w := csv.NewWriter(&b)
+	for _, fw := range frameworks {
+		_ = w.Write(csvsafe.Row(
+			fw.Framework,
+			strconv.FormatInt(fw.AssociatedRisks, 10),
+			strconv.FormatFloat(fw.AverageRiskScore, 'f', 2, 64),
+		))
+	}
+	w.Flush()
+	return b.String()
 }
 
 // RegisterAnalyticsRoutes registers all analytics routes

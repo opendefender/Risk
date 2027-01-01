@@ -21,6 +21,7 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
 	"github.com/opendefender/openrisk/internal/middleware"
+	"github.com/opendefender/openrisk/pkg/csvsafe"
 )
 
 // GovernanceHandler exposes the Governance module (spec §15): the immutable audit
@@ -289,7 +290,9 @@ func (h *GovernanceHandler) ExportAuditEvents(c *fiber.Ctx) error {
 		if actor == "" {
 			actor = "system"
 		}
-		_ = w.Write([]string{
+		// The guard changes the CSV text only. The signature and the hash chain cover
+		// the events themselves, and the JSON export carries those unchanged.
+		_ = w.Write(csvsafe.Row(
 			strconv.FormatInt(e.Sequence, 10),
 			e.CreatedAt.Format(time.RFC3339Nano),
 			actor,
@@ -307,7 +310,7 @@ func (h *GovernanceHandler) ExportAuditEvents(c *fiber.Ctx) error {
 			e.Source,
 			e.PrevHash,
 			e.Hash,
-		})
+		))
 	}
 	w.Flush()
 
