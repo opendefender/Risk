@@ -69,8 +69,11 @@ blacklist is already read on every request and every live stream.
   leaves no row for a later reset to find.
 - So a member whose role changes or who is deactivated is signed out of that organisation at
   once, where it used to take up to 15 minutes.
-- The check stays fail-open: if Redis is down when a session is revoked, its access token
-  lasts until it expires, and the failure is logged.
+- The check stays fail-open (#1344): if Redis is down when a session is revoked, its access
+  token lasts until it expires, and the failure is logged. In that window, on an account
+  without a second factor, the token can still open a new session by switching organisation.
+- In the browser, each tab holds its own token. A tab refused as revoked tries once more with
+  the cookie, so the other tabs follow a password change instead of going to the sign-in page.
 
 ### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
 

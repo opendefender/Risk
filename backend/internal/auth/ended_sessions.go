@@ -11,15 +11,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/opendefender/openrisk/internal/domain"
 )
 
 const (
 	// endedSessionTTL is how long an ended session is remembered: the life of an
 	// access token, plus a margin for one minted while the revocation ran.
 	endedSessionTTL = AccessTokenTTL + time.Minute
-	// endSessionsTimeout bounds the writes, so an unreachable Redis does not hold
-	// up a password reset.
-	endSessionsTimeout = 3 * time.Second
+	// endSessionTimeout and maxEndFailures keep an unreachable Redis from holding
+	// up a password reset. There is no limit on the whole: an intruder could open
+	// enough sessions to outlast it.
+	endSessionTimeout = 2 * time.Second
+	maxEndFailures    = 3
 )
 
 // SessionBlacklist refuses the access tokens of a session. Satisfied by
@@ -50,27 +54,38 @@ func NewEndedSessions(blacklist SessionBlacklist) *EndedSessions {
 // failing would tell the user that their password change did not happen. The
 // access tokens then last until they expire. The blacklist check is fail-open on
 // the same outage.
-func (e *EndedSessions) End(ctx context.Context, sessions ...uuid.UUID) {
+func (e *EndedSessions) End(ctx context.Context, sessions ...domain.EndedSession) {
 	if e == nil || e.blacklist == nil || len(sessions) == 0 {
 		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, endSessionsTimeout)
-	defer cancel()
 	// A session has one row per refresh, so the same id comes back many times.
-	seen := make(map[uuid.UUID]bool, len(sessions))
-	failed := 0
+	// One whose tokens are all older than an access token has nothing to cut.
+	recent := map[uuid.UUID]bool{}
+	for _, s := range sessions {
+		if s.ID != uuid.Nil && time.Since(s.IssuedAt) < endedSessionTTL {
+			recent[s.ID] = true
+		}
+	}
+	done, failures := 0, 0
 	var lastErr error
-	for _, id := range sessions {
-		if id == uuid.Nil || seen[id] {
+	for id := range recent {
+		if err := e.endOne(ctx, id); err != nil {
+			lastErr = err
+			if failures++; failures == maxEndFailures {
+				break
+			}
 			continue
 		}
-		seen[id] = true
-		if err := e.blacklist.BlacklistSession(ctx, id.String(), endedSessionTTL); err != nil {
-			failed++
-			lastErr = err
-		}
+		failures = 0
+		done++
 	}
-	if failed > 0 {
-		log.Printf("auth: %d of %d revoked sessions keep their access token until it expires: %v", failed, len(seen), lastErr)
+	if done < len(recent) {
+		log.Printf("auth: %d of %d revoked sessions keep their access token until it expires: %v", len(recent)-done, len(recent), lastErr)
 	}
+}
+
+func (e *EndedSessions) endOne(ctx context.Context, id uuid.UUID) error {
+	ctx, cancel := context.WithTimeout(ctx, endSessionTimeout)
+	defer cancel()
+	return e.blacklist.BlacklistSession(ctx, id.String(), endedSessionTTL)
 }

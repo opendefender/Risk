@@ -180,3 +180,19 @@ func TestChangePasswordE2E_CutsTheOldSessionsAndKeepsTheNewOne(t *testing.T) {
 	s.assertCut(t, phone, "the phone")
 	s.assertWorks(t, out.TokenPair, "the new session, minted in the same second")
 }
+
+// A logout that names only the refresh token must not hide the session from a
+// later reset while its access token still works.
+func TestLogoutE2E_RefreshTokenAloneCutsTheAccessToken(t *testing.T) {
+	s := newSessionStack(t)
+	intruder, phone := s.signIn(t, "intruder"), s.signIn(t, "phone")
+
+	res := s.send(t, http.MethodPost, "/api/v1/auth/logout",
+		map[string]string{middleware.RefreshTokenCookie: intruder.RefreshToken, middleware.CSRFCookie: "csrf-727"}, browserHeaders)
+	require.Equal(t, http.StatusOK, res.status, res.body)
+
+	s.assertCut(t, intruder, "right after the logout")
+	s.assertWorks(t, phone, "another session of the same user")
+	s.resetPassword(t)
+	s.assertCut(t, intruder, "after the reset")
+}

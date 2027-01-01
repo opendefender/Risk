@@ -239,9 +239,9 @@ Withdrawing access is not a UI state:
 * the membership stops granting access (`is_active` false, derived from status);
 * `login` refuses (W0-03 already rejects a deactivated membership);
 * the refresh-token lineage is destroyed, so no new session can be minted;
-* the access token already in the member's hands stays valid **until it expires,
-  at most 15 minutes**. That is the session model, and this document says so
-  rather than letting the UI imply an instant cut-off it does not deliver.
+* the access token already in the member's hands is refused **on its next request**
+  (#2025). If Redis is unreachable when access is withdrawn, it lasts until it
+  expires, at most 15 minutes.
 
 Deactivation is reversible and reactivation clears the marks of the state it
 came out of. Revocation is terminal.

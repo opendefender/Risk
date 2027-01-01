@@ -51,7 +51,7 @@ type GormSessionRepository struct {
 // SessionEnder refuses the access tokens of revoked sessions. Satisfied by
 // *internal/auth.EndedSessions, which this package cannot import (see sessionRow).
 type SessionEnder interface {
-	End(ctx context.Context, sessions ...uuid.UUID)
+	End(ctx context.Context, sessions ...domain.EndedSession)
 }
 
 // WithSessionEnder makes signing a device out take effect on its next request
@@ -241,20 +241,20 @@ func (r *GormSessionRepository) sweep(ctx context.Context, keep uuid.UUID, cond 
 }
 
 // returningFamily makes a DELETE report the sessions it removed.
-var returningFamily = clause.Returning{Columns: []clause.Column{{Name: "family_id"}}}
+var returningFamily = clause.Returning{Columns: []clause.Column{{Name: "family_id"}, {Name: "created_at"}}}
 
 // end cuts the access tokens of the deleted rows' sessions, keep excepted.
 func (r *GormSessionRepository) end(ctx context.Context, keep uuid.UUID, rows []sessionRow) {
 	if r.ended == nil {
 		return
 	}
-	families := make([]uuid.UUID, 0, len(rows))
+	sessions := make([]domain.EndedSession, 0, len(rows))
 	for _, row := range rows {
 		if row.FamilyID != keep {
-			families = append(families, row.FamilyID)
+			sessions = append(sessions, domain.EndedSession{ID: row.FamilyID, IssuedAt: row.CreatedAt})
 		}
 	}
-	r.ended.End(ctx, families...)
+	r.ended.End(ctx, sessions...)
 }
 
 // maxRevocationSweeps mirrors the bound in internal/auth, which this package

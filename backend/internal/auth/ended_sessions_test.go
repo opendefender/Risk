@@ -18,6 +18,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/opendefender/openrisk/internal/domain"
 )
 
 // sessionLedger records the sessions whose access tokens were cut.
@@ -42,13 +44,27 @@ func (l *sessionLedger) BlacklistSession(_ context.Context, id string, ttl time.
 func TestEndedSessions_End(t *testing.T) {
 	a, b := uuid.New(), uuid.New()
 	ledger := &sessionLedger{}
-	NewEndedSessions(ledger).End(context.Background(), a, a, uuid.Nil, b)
+	now, old := time.Now(), time.Now().Add(-time.Hour)
+	NewEndedSessions(ledger).End(context.Background(),
+		domain.EndedSession{ID: a, IssuedAt: now}, domain.EndedSession{ID: a, IssuedAt: old},
+		domain.EndedSession{ID: uuid.Nil, IssuedAt: now}, domain.EndedSession{ID: b, IssuedAt: now},
+		domain.EndedSession{ID: uuid.New(), IssuedAt: old})
 
-	assert.Equal(t, map[string]int{a.String(): 1, b.String(): 1}, ledger.calls, "once per session, never the nil id")
+	assert.Equal(t, map[string]int{a.String(): 1, b.String(): 1}, ledger.calls, "once per session that can hold a live access token")
 	assert.Greater(t, ledger.ttl, AccessTokenTTL, "the entry outlives every access token of the session")
 
 	var unwired *EndedSessions
-	assert.NotPanics(t, func() { unwired.End(context.Background(), a) })
+	assert.NotPanics(t, func() { unwired.End(context.Background(), domain.EndedSession{ID: a, IssuedAt: now}) })
+}
+
+func TestEndedSessions_GivesUpWhenRedisIsDown(t *testing.T) {
+	ledger := &sessionLedger{err: errors.New("redis down")}
+	var many []domain.EndedSession
+	for range 50 {
+		many = append(many, domain.EndedSession{ID: uuid.New(), IssuedAt: time.Now()})
+	}
+	NewEndedSessions(ledger).End(context.Background(), many...)
+	assert.Len(t, ledger.calls, maxEndFailures)
 }
 
 // Criterion 7: with Redis down the sessions still end, and the gap is logged.

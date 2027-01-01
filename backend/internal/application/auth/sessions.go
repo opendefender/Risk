@@ -170,8 +170,8 @@ func (uc *RevokeOtherSessionsUseCase) Execute(ctx context.Context, in RevokeOthe
 
 	out := &RevokeOtherSessionsOutput{}
 	if in.CurrentSession != uuid.Nil {
-		// A revoked session's access token stays valid until it expires. Its
-		// sid then names nothing, and keeping "nothing" would sign out every
+		// A revoked session's access token can still get here when Redis was down
+		// as it was revoked (#2025). Its sid then names nothing, and keeping "nothing" would sign out every
 		// device, the owner who revoked it included (#1059).
 		live, err := uc.sessions.HasLiveSession(ctx, in.UserID, in.CurrentSession)
 		if err != nil {

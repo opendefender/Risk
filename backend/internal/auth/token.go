@@ -603,16 +603,16 @@ func (tm *TokenManager) sweepRefreshTokens(ctx context.Context, query string, ar
 	for i := 0; i < maxRevocationSweeps; i++ {
 		sweep := tenantguard.CrossTenant(tm.db.WithContext(ctx), "revocation covers a user's or family's tokens in every organisation")
 		var gone []RefreshToken
-		res := sweep.Clauses(clause.Returning{Columns: []clause.Column{{Name: "family_id"}}}).
+		res := sweep.Clauses(clause.Returning{Columns: []clause.Column{{Name: "family_id"}, {Name: "created_at"}}}).
 			Where(query, args...).Delete(&gone)
 		if res.Error != nil {
 			return res.Error
 		}
-		families := make([]uuid.UUID, 0, len(gone))
+		ended := make([]domain.EndedSession, 0, len(gone))
 		for _, t := range gone {
-			families = append(families, t.FamilyID)
+			ended = append(ended, domain.EndedSession{ID: t.FamilyID, IssuedAt: t.CreatedAt})
 		}
-		tm.ended.End(ctx, families...)
+		tm.ended.End(ctx, ended...)
 		if res.RowsAffected == 0 {
 			return nil
 		}
@@ -629,19 +629,21 @@ func (tm *TokenManager) PruneExpiredTokens(ctx context.Context) (int64, error) {
 	return res.RowsAffected, res.Error
 }
 
-// RevokeRefreshToken revokes a refresh token
+// RevokeRefreshToken ends the session a refresh token belongs to, access tokens
+// included. Deleting that one row would hide the session from a later password
+// reset while its access token still worked (#2025).
 func (tm *TokenManager) RevokeRefreshToken(ctx context.Context, refreshTokenValue string) error {
 	tokenHash := hashToken(refreshTokenValue)
 
 	revoke := tenantguard.CrossTenant(tm.db.WithContext(ctx), "logout: the token hash resolves the session's tenant; none is known yet")
-	result := revoke.Where("token_hash = ?", tokenHash).Delete(&RefreshToken{})
-	if result.Error != nil {
-		return fmt.Errorf("failed to revoke refresh token: %w", result.Error)
+	var rows []RefreshToken
+	if err := revoke.Where("token_hash = ?", tokenHash).Limit(1).Find(&rows).Error; err != nil {
+		return fmt.Errorf("failed to revoke refresh token: %w", err)
 	}
-	if result.RowsAffected == 0 {
+	if len(rows) == 0 {
 		return fmt.Errorf("refresh token not found")
 	}
-	return nil
+	return tm.RevokeSession(ctx, rows[0].UserID, rows[0].FamilyID)
 }
 
 // RevokeAllUserTokens ends every session of a user: the refresh tokens, and the

@@ -4,7 +4,7 @@
 // Typed client for the unauthenticated auth endpoints (password reset, strength
 // checking) and for session management. No `any`.
 
-import { api, refreshSession } from '../../lib/api';
+import { api, refreshSession, replacingSession } from '../../lib/api';
 import { getAccessToken } from '../../lib/session';
 import type { Lang } from '../../store/uiStore';
 
@@ -134,11 +134,13 @@ export async function changePassword(
   newPassword: string,
   locale: Lang,
 ): Promise<ChangePasswordResult> {
-  const { data } = await api.post<ChangePasswordResult>('/auth/password/change', {
-    current_password: currentPassword,
-    new_password: newPassword,
-    locale,
-  });
+  const { data } = await replacingSession(
+    api.post<ChangePasswordResult>('/auth/password/change', {
+      current_password: currentPassword,
+      new_password: newPassword,
+      locale,
+    }),
+  );
   return data;
 }
 

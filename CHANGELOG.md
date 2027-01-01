@@ -132,8 +132,8 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - **A password reset ends the open sessions at once** (#2025, BUG-014). The other devices
   kept working for up to 15 minutes. The same now holds for a password or e-mail change, for
   signing out one device or the others, and for a member who is deactivated or whose role
-  changes. If Redis is unreachable at that moment, they still last until their access token
-  expires.
+  changes. If Redis is unreachable at that moment, they can still be used until their access
+  token expires, up to 15 minutes.
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).
