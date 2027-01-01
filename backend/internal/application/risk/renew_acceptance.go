@@ -57,7 +57,7 @@ func (uc *TransitionRiskStateUseCase) RenewAcceptance(ctx context.Context, tenan
 	}
 
 	now := uc.clock()
-	expiresAt, err := uc.resolveExpiry(ctx, tenantID, now, in.AcceptanceExpiresAt)
+	expiresAt, err := uc.resolveExpiry(ctx, tenantID, now, in.AcceptanceExpiresAt, approval.Months)
 	if err != nil {
 		return nil, err
 	}

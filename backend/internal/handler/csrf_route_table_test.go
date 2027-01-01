@@ -284,6 +284,7 @@ var mutatingRouteDefences = map[string]csrfDefence{
 	"PUT /risk-scoring/weights":                                                   viaProtected,
 	"DELETE /risks/:id":                                                           viaProtected,
 	"PATCH /risks/:id":                                                            viaProtected,
+	"POST /risks/:id/acceptance":                                                  viaProtected,
 	"POST /risks/:id/acceptance/renew":                                            viaProtected,
 	"POST /risks/:id/control-mappings":                                            viaProtected,
 	"DELETE /risks/:id/control-mappings/:mappingId":                               viaProtected,

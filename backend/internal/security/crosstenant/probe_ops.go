@@ -73,6 +73,8 @@ var opsProbes = []Probe{
 	post("/api/v1/bulk-operations", `{"operation_type":"assign_mitigation","mitigation_id":"{{mitigation}}","filter_query":{"status":"xt-no-such-status"}}`, KindMitigation),
 	get("/api/v1/bulk-operations/:id", KindBulkOp),
 	post("/api/v1/risks/bulk", `{"type":"add_tags","risk_ids":["{{risk}}"],"tags":["attacker"]}`, KindRisk),
+	get("/api/v1/risks/:id/acceptance", KindRisk),
+	post("/api/v1/risks/:id/acceptance", `{"reason":"attacker","months":1}`, KindRisk),
 	post("/api/v1/risks/:id/acceptance/renew", `{}`, KindAcceptedRisk),
 
 	allow(del("/api/v1/notifications/:notificationId", KindNotification),

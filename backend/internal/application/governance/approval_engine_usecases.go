@@ -74,6 +74,13 @@ type DecideApprovalUseCase struct {
 	notifier    ApprovalNotifier
 	delegations DelegationResolver
 	roles       RoleResolver
+	acceptance  AcceptanceApplier
+}
+
+// WithAcceptance moves the risk when the last approval of its acceptance is given.
+func (uc *DecideApprovalUseCase) WithAcceptance(a AcceptanceApplier) *DecideApprovalUseCase {
+	uc.acceptance = a
+	return uc
 }
 
 func NewDecideApprovalUseCase(r domain.ApprovalRequestRepository) *DecideApprovalUseCase {
@@ -157,6 +164,7 @@ func (uc *DecideApprovalUseCase) Execute(ctx context.Context, tenantID, id uuid.
 	}
 
 	uc.record(ctx, tenantID, approver.UserID, req, decision, comment, step)
+	uc.applyAcceptance(ctx, tenantID, approver.UserID, req)
 	uc.announce(ctx, tenantID, req)
 	return req, nil
 }
@@ -165,6 +173,13 @@ func (uc *DecideApprovalUseCase) Execute(ctx context.Context, tenantID, id uuid.
 func (uc *DecideApprovalUseCase) resolveApprover(ctx context.Context, tenantID uuid.UUID, who ApproverIdentity, now time.Time) domain.Approver {
 	a := domain.Approver{
 		UserID: who.UserID, Email: who.Email, Roles: who.Roles, IsAdmin: who.IsAdmin,
+	}
+	if uc.roles != nil {
+		// The token carries the organization role only. A step may name a
+		// business role (rssi, compliance_officer), read from the membership.
+		if own, err := uc.roles.RolesFor(ctx, tenantID, who.UserID); err == nil {
+			a.Roles = append(append([]string{}, a.Roles...), own...)
+		}
 	}
 	if uc.delegations == nil {
 		return a

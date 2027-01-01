@@ -284,7 +284,7 @@ func (uc *TransitionRiskStateUseCase) Execute(ctx context.Context, tenantID, ris
 	now := uc.clock()
 	var accept func(*domain.Risk)
 	if target == domain.StateResidualAccepted {
-		expiresAt, err := uc.resolveExpiry(ctx, tenantID, now, in.AcceptanceExpiresAt)
+		expiresAt, err := uc.resolveExpiry(ctx, tenantID, now, in.AcceptanceExpiresAt, approval.Months)
 		if err != nil {
 			return nil, err
 		}
@@ -472,8 +472,9 @@ func riskStateNoticeCopy(locale, title string, from, to domain.RiskState) domain
 	}
 }
 
-// resolveExpiry applies the tenant maximum to the requested end date.
-func (uc *TransitionRiskStateUseCase) resolveExpiry(ctx context.Context, tenantID uuid.UUID, now time.Time, requested *time.Time) (time.Time, error) {
+// resolveExpiry applies the tenant maximum to the requested end date. Without
+// one, the approved duration holds, shortened when the maximum was lowered since.
+func (uc *TransitionRiskStateUseCase) resolveExpiry(ctx context.Context, tenantID uuid.UUID, now time.Time, requested *time.Time, approvedMonths int) (time.Time, error) {
 	maxMonths := domain.DefaultAcceptanceMonths
 	if uc.policy != nil {
 		m, err := uc.policy.MaxAcceptanceMonths(ctx, tenantID)
@@ -481,6 +482,9 @@ func (uc *TransitionRiskStateUseCase) resolveExpiry(ctx context.Context, tenantI
 			return time.Time{}, err
 		}
 		maxMonths = m
+	}
+	if (requested == nil || requested.IsZero()) && approvedMonths > 0 {
+		return now.AddDate(0, min(approvedMonths, domain.NormalizeAcceptanceMax(maxMonths)), 0), nil
 	}
 	return domain.ResolveAcceptanceExpiry(now, requested, maxMonths)
 }

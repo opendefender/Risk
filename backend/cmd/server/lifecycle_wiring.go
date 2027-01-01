@@ -126,7 +126,7 @@ func (a *approvalCheckerAdapter) AcceptanceApproval(ctx context.Context, tenantI
 				continue
 			}
 			if best == nil || at.After(best.ApprovedAt) {
-				best = &domain.AcceptanceApproval{RequestID: req.ID, ApproverID: finalApprover(req), ApprovedAt: at}
+				best = &domain.AcceptanceApproval{RequestID: req.ID, ApproverID: finalApprover(req), ApprovedAt: at, Months: req.AcceptanceMonths()}
 			}
 		case domain.ApprovalPending:
 			if pending == nil {

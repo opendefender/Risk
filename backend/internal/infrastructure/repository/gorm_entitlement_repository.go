@@ -126,7 +126,7 @@ func (r *GormEntitlementRepository) Count(ctx context.Context, tenant uuid.UUID,
 			return 0, err
 		}
 	case ent.LimitApprovalWorkflows:
-		if err := db.Model(&domain.ApprovalWorkflow{}).Where("tenant_id = ?", tenant).Count(&n).Error; err != nil {
+		if err := db.Model(&domain.ApprovalWorkflow{}).Where("tenant_id = ? AND is_default = ?", tenant, false).Count(&n).Error; err != nil {
 			return 0, err
 		}
 	default:

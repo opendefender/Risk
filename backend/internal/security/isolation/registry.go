@@ -209,6 +209,8 @@ var decisions = []Decision{
 		"handler/risk_isolation_test TestRiskIsolation_CrossTenantAccessIsRefused/transition_phase"},
 	{"/api/v1/risks/{id}/review", Covered,
 		"handler/risk_isolation_test TestRiskIsolation_CrossTenantAccessIsRefused/mark_reviewed"},
+	{"/api/v1/risks/{id}/acceptance", Covered,
+		"application/governance request_acceptance_test TestRequestAcceptance_NotFound: the risk, the members, the workflow and the requests are all read with the session's tenant; another tenant's risk id answers not-found on GET and POST and nothing is written (#1985)"},
 	{"/api/v1/risks/{id}/acceptance/renew", Covered,
 		"application/risk acceptance_test TestRenewAcceptance_Unauthorized: another tenant's risk id reads back as not-found through the same GetByID(tenant) path and is never written (#811)"},
 	{"/api/v1/risks/{id}/transitions", Covered,

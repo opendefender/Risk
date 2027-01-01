@@ -126,7 +126,7 @@ func (n *ApprovalNotifier) resolveRecipients(ctx context.Context, tenantID uuid.
 	if len(roles) > 0 {
 		var members []domain.OrganizationMember
 		if err := n.db.WithContext(ctx).
-			Where("organization_id = ? AND LOWER(role) IN ?", tenantID, lowerAll(roles)).
+			Where("organization_id = ? AND (LOWER(role) IN ? OR LOWER(business_role) IN ?)", tenantID, lowerAll(roles), lowerAll(roles)).
 			Find(&members).Error; err == nil {
 			for _, m := range members {
 				ids = append(ids, m.UserID)
@@ -193,6 +193,12 @@ func (n *ApprovalNotifier) pendingBody(req *domain.ApprovalRequest) string {
 	if req.Description != "" {
 		b.WriteString("Details: " + req.Description + "\n")
 	}
+	if months := req.AcceptanceMonths(); months > 0 {
+		b.WriteString(fmt.Sprintf("Duration: %d month(s)\n", months))
+	}
+	if measures, ok := req.Payload[domain.AcceptancePayloadMeasures].(string); ok && measures != "" {
+		b.WriteString("Compensating measures: " + measures + "\n")
+	}
 	b.WriteString("Workflow: " + req.WorkflowName + "\n")
 	progress := domain.Progress(req)
 	for _, p := range progress {
@@ -228,7 +234,15 @@ func (n *ApprovalNotifier) resolvedBody(req *domain.ApprovalRequest) string {
 		b.WriteString("Nobody decided before the deadline, so it closed automatically. " +
 			"Nobody refused it — you can raise it again.\n")
 	case domain.ApprovalApproved:
-		b.WriteString("Every step of the chain signed off. You can proceed.\n")
+		switch {
+		case req.RiskAccepted == nil:
+			b.WriteString("Every step of the chain signed off. You can proceed.\n")
+		case *req.RiskAccepted:
+			b.WriteString("Every step of the chain signed off. The risk is now accepted.\n")
+		default:
+			b.WriteString("Every step of the chain signed off, but the risk changed step in the meantime. " +
+				"It can be accepted from its sheet once it is in treatment.\n")
+		}
 	}
 	return b.String()
 }

@@ -46,6 +46,9 @@ type AcceptanceApproval struct {
 	RequestID  uuid.UUID
 	ApproverID *uuid.UUID
 	ApprovedAt time.Time
+	// Months is the duration that was asked for and approved. 0 when the
+	// request named none.
+	Months int
 }
 
 // NormalizeAcceptanceMax turns a stored tenant maximum into a usable one: an
