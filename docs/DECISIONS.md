@@ -68,14 +68,16 @@ Validated content is frozen; reopening drops the validation.
 to the named validator would block the plan when they are away, and the author names them anyway. Counting old
 ones as validated would vouch for a check nobody made.
 
-**Consequence** — An organisation with one member cannot validate a mitigation, so it cannot mark a risk treated.
-A risk already marked treated needs the validation to close directly; otherwise it takes a reason and two agreements.
+**Consequence** — An organisation with one member cannot validate a mitigation, so it cannot mark a risk treated
+by hand. A risk already marked treated needs the validation to close directly; otherwise it takes a reason and
+two agreements.
 
-**Known limits** — one person can still cancel a mitigation with a reason, or delete one without any when they have
-the right to delete. A risk needs at least one validated mitigation, but nothing makes its validator look at the
-others. A plan waiting for validation can still be edited, so the validator may approve a text changed since they
-opened it; the audit trail shows the edit. For a mitigation that predates the rule, a role left before the
-upgrade is not known.
+**Known limits** — one person can still cancel a mitigation with a reason, or delete one without any when they
+have the right to delete. Marking a risk treated by hand, or closing it directly from there, needs at least one
+validated mitigation, but nothing makes its validator look at the others. A plan waiting for validation can
+still be edited, so the validator may approve a text changed since they opened it; the audit trail shows the
+edit. An automation rule can still mark a risk with no mitigation treated (D-176), which does not close it. For
+a mitigation that predates the rule, a role left before the upgrade is not known.
 
 ### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
 

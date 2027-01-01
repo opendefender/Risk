@@ -280,16 +280,13 @@ func (r *ActionCenterRepository) MitigationsInReview(tenantID, user uuid.UUID, l
 		Where("(assignee_id IS NULL OR assignee_id <> ?)", user).
 		// Chained onto the tenant filter above: the steps are those of its rows.
 		Where("NOT EXISTS (SELECT 1 FROM mitigation_subactions s WHERE s.mitigation_id = mitigations.id AND s.deleted_at IS NULL AND s.completed_by = ?)", user).
+		// Both are lists of ids: filtered here, before the limit.
+		Where("COALESCE(CAST(contributors AS TEXT), '') NOT LIKE ?", "%"+user.String()+"%").
+		Where("COALESCE(CAST(assigned_to AS TEXT), '') NOT LIKE ?", "%"+user.String()+"%").
 		Order("updated_at ASC").
 		Limit(limit).
 		Find(&rows).Error
-	waiting := rows[:0]
-	for _, m := range rows {
-		if !m.IsAuthor(user, domain.MitigationSteps{}) { // past contributors
-			waiting = append(waiting, m)
-		}
-	}
-	return waiting, err
+	return rows, err
 }
 
 var _ actioncenter.Repository = (*ActionCenterRepository)(nil)

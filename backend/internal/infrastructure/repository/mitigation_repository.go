@@ -189,7 +189,7 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var current domain.Mitigation
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status").
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status", "approved_by").
 			Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
 			First(&current).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -197,7 +197,11 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 			}
 			return fmt.Errorf("failed to lock mitigation: %w", err)
 		}
-		if current.Status != from {
+		// An old finished plan keeps its status when validated: a row loaded before
+		// that would erase the validation.
+		validatedMeanwhile := from == domain.MitigationDone && mitigation.Status == from &&
+			current.ApprovedBy != nil && mitigation.ApprovedBy == nil
+		if current.Status != from || validatedMeanwhile {
 			return domain.NewMitigationChangedError("fr")
 		}
 

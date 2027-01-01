@@ -121,7 +121,9 @@ Il suffit qu'une autre personne la valide, sans la rouvrir.
 
 **Ce que cette règle ne couvre pas :** une seule personne peut encore annuler une mitigation
 en donnant un motif, ou en supprimer une sans motif si elle en a le droit. Les deux restent
-dans la piste d'audit. Il faut toujours au moins une mitigation validée.
+dans la piste d'audit. Pour marquer le risque « Traité » à la main, ou le clôturer
+directement depuis cet état, il faut toujours au moins une mitigation validée. Une règle
+d'automatisation peut marquer « Traité » un risque sans aucune mitigation.
 
 > *La mitigation MIT-3F2A1B attend d'être validée par une autre personne que son auteur.*
 

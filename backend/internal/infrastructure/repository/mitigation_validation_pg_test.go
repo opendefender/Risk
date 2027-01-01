@@ -176,6 +176,30 @@ func TestMitigationValidation_LeavingARole_Postgres(t *testing.T) {
 		})
 	}
 
+	// Validating an old finished plan does not change its status: an edit loaded
+	// before that is refused instead of erasing the validation. And the Action
+	// Center leaves out the plans I once worked on, before its limit.
+	old := &domain.Mitigation{ID: uuid.New(), TenantID: tenant, RiskID: uuid.New(), Title: "Stale",
+		Status: domain.MitigationDone, CreatedBy: colleague, AssignedTo: domain.UUIDArray{}}
+	require.NoError(t, db.Create(old).Error)
+	stale, err := plans.GetByID(tenant.String(), old.ID)
+	require.NoError(t, err)
+	require.NoError(t, mitigation.NewValidateMitigationPlanUseCase(plans, nil).Execute(
+		mitigation.ValidateMitigationPlanInput{TenantID: tenant, PlanID: old.ID, ReviewedBy: me}))
+	require.ErrorIs(t, plans.Update(tenant.String(), stale, stale.Status), domain.ErrConflict)
+	kept, err := plans.GetByID(tenant.String(), old.ID)
+	require.NoError(t, err)
+	require.Equal(t, me, *kept.ApprovedBy)
+	for i, who := range []domain.UUIDArray{{me}, {colleague}} {
+		require.NoError(t, db.Create(&domain.Mitigation{ID: uuid.New(), TenantID: tenant, RiskID: uuid.New(),
+			Title: []string{"mine", "theirs"}[i], Status: domain.MitigationReview, CreatedBy: colleague,
+			AssignedTo: domain.UUIDArray{}, Contributors: who}).Error)
+	}
+	waiting, err := repository.NewActionCenterRepository(db).MitigationsInReview(tenant, me, 1)
+	require.NoError(t, err)
+	require.Len(t, waiting, 1)
+	require.Equal(t, "theirs", waiting[0].Title)
+
 	// A person completing a step through the scanner route did it.
 	m := &domain.Mitigation{ID: uuid.New(), TenantID: tenant, RiskID: uuid.New(), Title: "Scan",
 		Status: domain.MitigationPlanned, CreatedBy: colleague, AssignedTo: domain.UUIDArray{}}

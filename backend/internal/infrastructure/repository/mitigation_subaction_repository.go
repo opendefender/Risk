@@ -171,6 +171,10 @@ func (r *GormMitigationSubActionRepository) Update(tenantID string, subaction *d
 	}
 
 	return r.db.Transaction(func(tx *gorm.DB) error {
+		// Locks the plan before its step, in the same order as Delete.
+		if err := addContributors(tx, mitigation.TenantID, mitigation.ID); err != nil {
+			return err
+		}
 		// Whoever completed the step stays a contributor when it is reverted.
 		var before domain.MitigationSubAction
 		if err := tx.Select("id", "completed_by").
