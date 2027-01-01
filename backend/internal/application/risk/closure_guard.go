@@ -184,12 +184,10 @@ func (uc *TransitionRiskStateUseCase) CheckResolved(ctx context.Context, tenantI
 
 // CheckBulkStatus is CheckStatusWrite over a selection. The refusal names the
 // first risk in the way. An id that does not resolve is left to the store,
-// which refuses the whole batch.
+// which refuses the whole batch. A working status has no condition of its own,
+// but a closed risk is reopened first, whatever the status.
 func (uc *TransitionRiskStateUseCase) CheckBulkStatus(ctx context.Context, tenantID uuid.UUID, ids []uuid.UUID, status domain.RiskStatus, locale string) error {
 	target := domain.RiskStateFromLegacy(status, "")
-	if target != domain.StateMitigated && target != domain.StateClosed {
-		return nil
-	}
 	for _, id := range ids {
 		r, err := uc.riskRepo.GetByID(ctx, id, tenantID)
 		if domain.HTTPStatusFromError(err) == http.StatusNotFound && err != nil {
@@ -201,7 +199,12 @@ func (uc *TransitionRiskStateUseCase) CheckBulkStatus(ctx context.Context, tenan
 		if r == nil {
 			continue
 		}
-		if err := uc.CheckStatusWrite(ctx, tenantID, r, target, locale); err != nil {
+		if r.State().IsTerminal() && target != r.State() {
+			err = errReopenFirst(locale)
+		} else {
+			err = uc.CheckStatusWrite(ctx, tenantID, r, target, locale)
+		}
+		if err != nil {
 			if domain.HTTPStatusFromError(err) == http.StatusBadRequest {
 				return domain.NewValidationError(fmt.Sprintf("%s : %s", riskLabel(r), domain.MessageFromError(err)))
 			}
@@ -250,7 +253,10 @@ func (uc *TransitionRiskStateUseCase) conditions(ctx context.Context, tenantID u
 			Label: pick(en, "Risque traité, ou risque résiduel accepté", "Risk treated, or residual risk accepted"),
 			Met:   s == domain.StateMitigated || s == domain.StateResidualAccepted,
 		})
-	} else if countActive(plans) == 0 {
+	}
+	// Closing a mitigated risk asks for it again: the mitigations may have been
+	// cancelled since.
+	if (target == domain.StateMitigated || r.State() == domain.StateMitigated) && countActive(plans) == 0 {
 		out = append(out, domain.TransitionCondition{
 			Label: pick(en, "Au moins un plan de traitement mené à terme", "At least one mitigation carried through"),
 		})
