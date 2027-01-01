@@ -48,7 +48,7 @@ func TestFinancialSummary_Success(t *testing.T) {
 			FinesXAF: fp(2_000_000), DataLossCostXAF: fp(1_000_000), ARO: fp(1),
 		},
 	}
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference()))
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600))
 
 	sum, err := uc.Execute(context.Background(), tenantID)
 	require.NoError(t, err)
@@ -84,7 +84,7 @@ func TestFinancialSummary_Success(t *testing.T) {
 }
 
 func TestFinancialSummary_Empty(t *testing.T) {
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: nil}, crq.NewQuantifier(600, crq.DefaultReference()))
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: nil}, crq.NewQuantifier(600))
 	sum, err := uc.Execute(context.Background(), uuid.New())
 	require.NoError(t, err)
 	assert.Equal(t, 0, sum.TotalRisks)
@@ -96,24 +96,32 @@ func TestFinancialSummary_Empty(t *testing.T) {
 	assert.Empty(t, sum.TopRisks)
 }
 
-// Risks without their own loss figures are valued by the reference model only:
-// the summary must flag that instead of passing the amounts off as measured.
+// Without entered figures there is no amount anywhere in the summary.
 func TestFinancialSummary_NoQuantifiedRisk_InsufficientData(t *testing.T) {
 	risks := []domain.Risk{
 		{ID: uuid.New(), Title: "Phishing", Criticality: domain.RiskCriticalityHigh},
 		{ID: uuid.New(), Title: "Outage", Criticality: domain.RiskCriticalityMedium},
 	}
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference()))
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600))
 	sum, err := uc.Execute(context.Background(), uuid.New())
 	require.NoError(t, err)
 	assert.Equal(t, 2, sum.TotalRisks)
 	assert.Equal(t, 0, sum.QuantifiedRisks)
 	assert.Equal(t, FinancialDataInsufficient, sum.DataStatus)
 	assert.Equal(t, 1, sum.MinQuantifiedRisks)
+	assert.Zero(t, sum.TotalALE.XAF)
+	assert.Zero(t, sum.PortfolioLoss.P90.XAF)
+	assert.Empty(t, sum.TopRisks)
+	assert.Nil(t, sum.LossExceedance)
+	assert.Equal(t, 1, sum.RiskCount("high"), "the risks are still counted in their band")
+	e := sum.Exposure()
+	assert.False(t, e.Quantified())
+	assert.Nil(t, e.AmountXAF)
+	assert.Equal(t, 2, e.Missing())
 }
 
 func TestFinancialSummary_ListerError(t *testing.T) {
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{err: errors.New("db down")}, crq.NewQuantifier(600, crq.DefaultReference()))
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{err: errors.New("db down")}, crq.NewQuantifier(600))
 	sum, err := uc.Execute(context.Background(), uuid.New())
 	require.Error(t, err)
 	assert.Nil(t, sum)
@@ -137,7 +145,7 @@ func TestFinancialSummary_PortfolioBandAndMetadata(t *testing.T) {
 		{ID: uuid.New(), Title: "A", Criticality: domain.RiskCriticalityCritical, SLEXAF: fp(20_000_000), ARO: fp(0.5)},
 		{ID: uuid.New(), Title: "B", Criticality: domain.RiskCriticalityHigh, FinesXAF: fp(3_000_000), ARO: fp(1)},
 	}
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference()))
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600))
 
 	sum, err := uc.Execute(context.Background(), uuid.New())
 	require.NoError(t, err)
@@ -157,8 +165,8 @@ func TestFinancialSummary_TenantCurrencyConversion(t *testing.T) {
 	risks := []domain.Risk{
 		{ID: uuid.New(), Title: "A", Criticality: domain.RiskCriticalityCritical, SLEXAF: fp(655_957_000), ARO: fp(1)},
 	}
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference())).
-		WithPresenters(NewFinancialPresenterFactory(crq.NewQuantifier(600, crq.DefaultReference())).WithCurrency(mockCurrencyReader{code: "EUR"}))
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600)).
+		WithPresenters(NewFinancialPresenterFactory(crq.NewQuantifier(600)).WithCurrency(mockCurrencyReader{code: "EUR"}))
 
 	sum, err := uc.Execute(context.Background(), uuid.New())
 	require.NoError(t, err)
@@ -168,12 +176,15 @@ func TestFinancialSummary_TenantCurrencyConversion(t *testing.T) {
 	assert.Greater(t, sum.PortfolioLoss.P50.XAF, 0.0)
 	assert.InDelta(t, sum.PortfolioLoss.P50.XAF/655.957, sum.PortfolioLoss.P50.Value, 1.0)
 	assert.Equal(t, crq.CurrencyEUR, sum.PortfolioLoss.P50.Currency)
+	require.NotNil(t, sum.Exposure().Amount)
+	assert.Equal(t, 1_000_000.0, *sum.Exposure().Amount)
+	assert.Equal(t, "1 000 000 EUR", sum.Exposure().Label(false))
 }
 
 func TestFinancialSummary_CoverageCounterWins(t *testing.T) {
 	// Lister returns 1 risk but the SQL coverage aggregate is authoritative.
 	risks := []domain.Risk{{ID: uuid.New(), Title: "A", Criticality: domain.RiskCriticalityLow}}
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference())).
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600)).
 		WithCoverageCounter(mockCoverage{total: 12, quantified: 5})
 
 	sum, err := uc.Execute(context.Background(), uuid.New())
@@ -193,18 +204,19 @@ func (m failingCoverage) CountFinancialCoverage(context.Context, uuid.UUID) (int
 func TestFinancialSummary_CoverageError_LoggedAndFallsBack(t *testing.T) {
 	risks := []domain.Risk{
 		{ID: uuid.New(), Title: "SLE only", Criticality: domain.RiskCriticalityHigh, SLEXAF: fp(20_000_000)},
+		{ID: uuid.New(), Title: "Both", Criticality: domain.RiskCriticalityHigh, SLEXAF: fp(20_000_000), ARO: fp(1)},
 		{ID: uuid.New(), Title: "No figures", Criticality: domain.RiskCriticalityLow},
 	}
 	var buf bytes.Buffer
 	tenant := uuid.New()
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600, crq.DefaultReference())).
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: risks}, crq.NewQuantifier(600)).
 		WithCoverageCounter(failingCoverage{err: errors.New(`column "sle_xaf" does not exist`)}).
 		WithLogger(zerolog.New(&buf))
 
 	sum, err := uc.Execute(context.Background(), tenant)
 	require.NoError(t, err)
-	assert.Equal(t, 2, sum.TotalRisks)
-	assert.Equal(t, 1, sum.QuantifiedRisks, "an SLE-only risk counts as quantified")
+	assert.Equal(t, 3, sum.TotalRisks)
+	assert.Equal(t, 1, sum.QuantifiedRisks, "an amount without a frequency is not quantified")
 	assert.Contains(t, buf.String(), `"level":"warn"`)
 	assert.Contains(t, buf.String(), `column \"sle_xaf\" does not exist`)
 	assert.Contains(t, buf.String(), tenant.String())
@@ -212,9 +224,23 @@ func TestFinancialSummary_CoverageError_LoggedAndFallsBack(t *testing.T) {
 
 // Without WithLogger the use case must not panic on a coverage error.
 func TestFinancialSummary_CoverageError_NoLoggerIsSafe(t *testing.T) {
-	uc := NewFinancialSummaryUseCase(&mockFinancialLister{}, crq.NewQuantifier(600, crq.DefaultReference())).
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{}, crq.NewQuantifier(600)).
 		WithCoverageCounter(failingCoverage{err: errors.New("boom")})
 	sum, err := uc.Execute(context.Background(), uuid.New())
 	require.NoError(t, err)
 	assert.Equal(t, 0, sum.TotalRisks)
+}
+
+// A cost somebody entered is part of the plan even when the loss of the risk is
+// not known yet; the return on investment only counts risks with a loss.
+func TestFinancialSummary_PlanCostOfAnUnquantifiedRisk(t *testing.T) {
+	uc := NewFinancialSummaryUseCase(&mockFinancialLister{risks: []domain.Risk{
+		{ID: uuid.New(), SLEXAF: fp(20_000_000), ARO: fp(0.5), RemediationCostXAF: fp(2_000_000), MitigationEffectiveness: fp(0.8)},
+		{ID: uuid.New(), RemediationCostXAF: fp(3_000_000)},
+	}}, crq.NewQuantifier(600))
+	sum, err := uc.Execute(context.Background(), uuid.New())
+	require.NoError(t, err)
+	assert.Equal(t, 5_000_000.0, sum.TotalRemediation.XAF)
+	assert.Equal(t, 2, sum.TreatedRisks)
+	assert.InDelta(t, 3.0, sum.PortfolioROSI, 0.01)
 }

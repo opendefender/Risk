@@ -48,7 +48,7 @@ func TestROSI(t *testing.T) {
 
 // SLE composed from its components: downtime + fines + data loss + other.
 func TestAssess_ComposedSLE(t *testing.T) {
-	q := NewQuantifier(600, DefaultReference())
+	q := NewQuantifier(600)
 	a := q.Assess(FinancialInputs{
 		DowntimeHours:         f(10),
 		HourlyDowntimeCostXAF: f(200_000), // 2M downtime
@@ -56,7 +56,7 @@ func TestAssess_ComposedSLE(t *testing.T) {
 		DataLossCostXAF:       f(1_000_000),
 		OtherDirectCostXAF:    f(500_000),
 		ARO:                   f(2),
-	}, "high")
+	})
 
 	if a.SLEBasis != BasisComposed {
 		t.Fatalf("SLE basis = %q, want composed", a.SLEBasis)
@@ -80,13 +80,13 @@ func TestAssess_ComposedSLE(t *testing.T) {
 
 // Explicit SLE wins over components and drives the ROSI computation.
 func TestAssess_ExplicitSLEAndROSI(t *testing.T) {
-	q := NewQuantifier(600, DefaultReference())
+	q := NewQuantifier(600)
 	a := q.Assess(FinancialInputs{
 		SLEXAF:                  f(20_000_000),
 		ARO:                     f(0.5), // ALE = 10M
 		RemediationCostXAF:      f(3_000_000),
 		MitigationEffectiveness: f(0.8),
-	}, "critical")
+	})
 
 	if a.SLEBasis != BasisExplicit {
 		t.Fatalf("SLE basis = %q, want explicit", a.SLEBasis)
@@ -111,10 +111,10 @@ func TestAssess_ExplicitSLEAndROSI(t *testing.T) {
 // AssessP must attach the currency-aware loss distribution AND the explainability
 // methodology (spec §2 + §4); AssessDeterministic must NOT.
 func TestAssessP_DistributionAndMethodology(t *testing.T) {
-	q := NewQuantifier(600, DefaultReference())
+	q := NewQuantifier(600)
 	in := FinancialInputs{SLEXAF: f(20_000_000), ARO: f(0.5)}
 	p := NewPresenter(CurrencyEUR, DefaultRateTable(), 600)
-	a := q.AssessP(in, "critical", p)
+	a := q.AssessP(in, p)
 
 	if a.Distribution == nil || a.Methodology == nil {
 		t.Fatalf("AssessP must populate Distribution + Methodology")
@@ -138,7 +138,7 @@ func TestAssessP_DistributionAndMethodology(t *testing.T) {
 		t.Fatalf("ComputedAt should be zero in the pure engine")
 	}
 
-	det := q.AssessDeterministic(in, "critical")
+	det := q.AssessDeterministic(in)
 	if det.Distribution != nil || det.Methodology != nil {
 		t.Fatalf("AssessDeterministic must not attach distribution/methodology")
 	}
@@ -149,8 +149,8 @@ func TestAssessP_DistributionAndMethodology(t *testing.T) {
 
 // Worst / average loss modelling (derived band).
 func TestAssess_LossBand(t *testing.T) {
-	q := NewQuantifier(600, DefaultReference())
-	a := q.Assess(FinancialInputs{SLEXAF: f(10_000_000), ARO: f(1)}, "high")
+	q := NewQuantifier(600)
+	a := q.Assess(FinancialInputs{SLEXAF: f(10_000_000), ARO: f(1)})
 	// Derived band: best = 5M, worst = 20M.
 	if a.SLEWorst.XAF != 20_000_000 {
 		t.Fatalf("SLE worst = %v, want 20000000", a.SLEWorst.XAF)
@@ -167,38 +167,41 @@ func TestAssess_LossBand(t *testing.T) {
 
 // Explicit worst/best bounds override the derived band and stay coherent.
 func TestAssess_ExplicitBand(t *testing.T) {
-	q := NewQuantifier(600, DefaultReference())
+	q := NewQuantifier(600)
 	a := q.Assess(FinancialInputs{
 		SLEXAF:      f(10_000_000),
 		SLEWorstXAF: f(40_000_000),
 		SLEBestXAF:  f(8_000_000),
 		ARO:         f(1),
-	}, "high")
+	})
 	if a.SLEWorst.XAF != 40_000_000 {
 		t.Fatalf("explicit worst = %v, want 40000000", a.SLEWorst.XAF)
 	}
 	// A worst bound below the point estimate is coerced up to it.
-	b := q.Assess(FinancialInputs{SLEXAF: f(10_000_000), SLEWorstXAF: f(1_000_000)}, "high")
+	b := q.Assess(FinancialInputs{SLEXAF: f(10_000_000), SLEWorstXAF: f(1_000_000)})
 	if b.SLEWorst.XAF != 10_000_000 {
 		t.Fatalf("incoherent worst = %v, want floored to 10000000", b.SLEWorst.XAF)
 	}
 }
 
 // No inputs at all → reference band, ROSI non-computable, effectiveness clamped.
-func TestAssess_ReferenceFallback(t *testing.T) {
-	q := NewQuantifier(600, DefaultReference())
-	a := q.Assess(FinancialInputs{}, "critical")
-	if a.SLEBasis != BasisReference {
-		t.Fatalf("SLE basis = %q, want reference", a.SLEBasis)
+func TestAssess_NothingEntered(t *testing.T) {
+	q := NewQuantifier(600)
+	a := q.AssessP(FinancialInputs{}, NewPresenter(CurrencyEUR, DefaultRateTable(), 600))
+	if a.Quantified || a.SLE.XAF != 0 || a.ALE.XAF != 0 || a.ALEWorst.XAF != 0 {
+		t.Fatalf("nothing entered must give no amount, got %+v", a)
 	}
-	if a.SLE.XAF != 50_000_000 {
-		t.Fatalf("SLE = %v, want reference 50000000", a.SLE.XAF)
+	if a.Distribution != nil || a.Methodology != nil {
+		t.Fatal("no simulation to show when nothing was entered")
+	}
+	if a.FX == nil || a.FX.Currency != CurrencyEUR || a.FX.RateXAF != 655.957 {
+		t.Fatalf("the input form still needs the rate, got %+v", a.FX)
 	}
 	if a.ROSIComputable {
 		t.Fatal("ROSI should be non-computable with no remediation cost")
 	}
 	// Effectiveness clamps into [0,1].
-	over := q.Assess(FinancialInputs{SLEXAF: f(1_000_000), ARO: f(1), MitigationEffectiveness: f(1.7)}, "low")
+	over := q.Assess(FinancialInputs{SLEXAF: f(1_000_000), ARO: f(1), MitigationEffectiveness: f(1.7)})
 	if over.Effectiveness != 1 {
 		t.Fatalf("effectiveness = %v, want clamped to 1", over.Effectiveness)
 	}

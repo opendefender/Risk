@@ -49,6 +49,7 @@ type stateRepo struct {
 
 	// The lifecycle transaction (lifecycle_tx_test.go).
 	events     []*domain.AuditEvent
+	closures   []domain.RiskClosureRequest
 	calls      []string
 	beforeLock func(*domain.Risk)
 	failUpdate error
@@ -204,15 +205,23 @@ func TestTransition_Mitigated_RequiresEverySubActionDone(t *testing.T) {
 	}
 }
 
-// A plan with no sub-actions at all counts as complete: there is nothing left
-// to do on it. The guard is "no remaining work", not "someone made a checklist".
+// A plan with no sub-actions is judged on its own status (#1965). It used to
+// count as complete whatever that was, and a risk with a mitigation at 50 %
+// could be marked treated.
 func TestTransition_Mitigated_PlanWithoutSubActionsCounts(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
 	uc := newLifecycleUC(repo).WithMitigations(&fakeInspector{
-		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true}},
+		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true, Status: domain.MitigationInProgress}},
+	})
+	_, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated})
+	if err == nil || !strings.Contains(err.Error(), "MIT-EMPTY") || !strings.Contains(err.Error(), "50") {
+		t.Fatalf("an unfinished plan must be refused by name and progress, got %v", err)
+	}
+	uc = newLifecycleUC(repo).WithMitigations(&fakeInspector{
+		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true, Status: domain.MitigationDone}},
 	})
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated}); err != nil {
-		t.Fatalf("a plan with no sub-actions has no remaining work: %v", err)
+		t.Fatalf("a plan marked done has no remaining work: %v", err)
 	}
 }
 
@@ -409,6 +418,10 @@ func TestAvailableTransitions_AllowedWhenGuardsAreSatisfied(t *testing.T) {
 		t.Fatalf("AvailableTransitions: %v", err)
 	}
 	for _, o := range view.Options {
+		// A risk in treatment is not treated yet: closing it takes an agreement.
+		if o.To == domain.StateClosed {
+			continue
+		}
 		if !o.Allowed {
 			t.Fatalf("%s should be allowed: %s", o.To, o.Reason)
 		}
@@ -442,15 +455,15 @@ func TestAvailableTransitions_NextIsTheNearestRungNotTheFirstAllowedOne(t *testi
 	if view.BlockedReason == "" {
 		t.Fatal("the nearest step is blocked, so its reason must be surfaced")
 	}
-	// Early closure is still offered as an option — it is just not "next".
+	// Early closure is still listed, behind the agreement it takes (#1965).
 	var sawClosed bool
 	for _, o := range view.Options {
 		if o.To == domain.StateClosed {
-			sawClosed = o.Allowed
+			sawClosed = !o.Allowed && o.Guard == domain.GuardClosureAgreement
 		}
 	}
 	if !sawClosed {
-		t.Fatal("early closure must remain available as an option")
+		t.Fatal("early closure must remain listed, blocked on the agreement")
 	}
 }
 

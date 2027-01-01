@@ -53,6 +53,12 @@ func (s *BulkOperationService) CreateBulkOperation(userID, tenantID uuid.UUID, r
 		return nil, fmt.Errorf("invalid operation type: %s", req.OperationType)
 	}
 
+	if req.OperationType == domain.BulkOperationTypeUpdate {
+		if err := checkBulkStatus(req.UpdateData); err != nil {
+			return nil, err
+		}
+	}
+
 	// assign_mitigation copies an existing plan onto every matching risk. The
 	// template is resolved now, in the caller's tenant, so a missing or foreign
 	// mitigation_id is refused here rather than failing later in the worker.
@@ -393,8 +399,28 @@ func (s *BulkOperationService) countResourcesByFilter(count *int64, tenantID uui
 	return query.Model(&domain.Risk{}).Count(count).Error
 }
 
+// checkBulkStatus refuses the statuses that state a decision: mitigated,
+// accepted and closed have conditions this job does not check (#1965). Only the
+// working statuses are written here.
+func checkBulkStatus(data map[string]interface{}) error {
+	raw, ok := data["status"]
+	if !ok {
+		return nil
+	}
+	status, _ := raw.(string)
+	switch domain.RiskStatus(status) {
+	case domain.RiskOpen, domain.RiskInProgress, domain.StatusDraft, domain.StatusActive:
+		return nil
+	}
+	return domain.NewValidationError("this status cannot be set by a bulk operation: use the lifecycle of each risk")
+}
+
 // updateRiskFromData updates a risk with provided data
 func (s *BulkOperationService) updateRiskFromData(risk *domain.Risk, data map[string]interface{}) error {
+	// Again here: a job may have been queued before the rule.
+	if err := checkBulkStatus(data); err != nil {
+		return err
+	}
 	if status, ok := data["status"].(string); ok {
 		risk.Status = domain.RiskStatus(status)
 	}

@@ -69,9 +69,9 @@ func TestRiskSummary_Handler_Success(t *testing.T) {
 
 	active := body["active"].(map[string]any)
 	assert.EqualValues(t, 2, active["count"])
-	// No plan gate wired, but neither risk carries a loss figure of its own: the
-	// sum would be the reference model's alone, so it is withheld (#1849).
-	assert.Nil(t, active["ale_xaf"], "a reference-only sum is not served")
+	// No plan gate wired, but neither risk carries a loss figure: there is
+	// nothing to sum (#1849).
+	assert.Nil(t, active["ale_xaf"], "no amount entered, no sum")
 	assert.Equal(t, "insufficient_data", active["data_status"])
 	assert.EqualValues(t, 0, active["quantified_risks"])
 
@@ -83,15 +83,15 @@ func TestRiskSummary_Handler_Success(t *testing.T) {
 	// ...but the view counts ignore it.
 	assert.EqualValues(t, 2, body["views"].(map[string]any)["all"])
 
-	// One risk with its own SLE and the figure is served.
+	// One risk with an amount and a frequency, and the figure is served.
 	status, created := h.do(t, http.MethodPost, "/api/v1/risks", map[string]any{
 		"title": "A quantified", "description": "fixture", "impact": 5, "probability": 0.5,
-		"sle_xaf": 1_000_000,
+		"sle_xaf": 1_000_000, "aro": 0.5,
 	})
 	require.Equal(t, http.StatusCreated, status, "%v", created)
 	_, body = h.do(t, http.MethodGet, "/api/v1/risks/summary", nil)
 	active = body["active"].(map[string]any)
-	assert.NotNil(t, active["ale_xaf"], "no plan gate wired and a quantified risk: the figure is served")
+	assert.EqualValues(t, 500_000, active["ale_xaf"], "only the quantified risk")
 	assert.Equal(t, "ok", active["data_status"])
 	assert.EqualValues(t, 1, active["quantified_risks"])
 

@@ -34,6 +34,17 @@ describe('locale-aware formatting', () => {
     expect(formatCurrency('en', 1234.5, { currency: 'USD' })).toBe('$1,234.50');
   });
 
+  it('writes whole amounts in Canadian dollars and Tunisian and Algerian dinars', () => {
+    const whole = (lang: 'fr' | 'en', currency: string) =>
+      norm(formatCurrency(lang, 1234567, { currency, fractionDigits: 0 }));
+    expect(whole('fr', 'CAD')).toBe('1 234 567 $CA');
+    expect(whole('en', 'CAD')).toBe('CA$1,234,567');
+    for (const code of ['TND', 'DZD']) {
+      expect(whole('fr', code)).toBe(`1 234 567 ${code}`);
+      expect(whole('en', code)).toBe(`${code} 1,234,567`);
+    }
+  });
+
   it('uses the locale’s default currency when none is given', () => {
     expect(norm(formatCurrency('fr', 1000))).toContain('FCFA');
     expect(formatCurrency('en', 1000)).toContain('$');

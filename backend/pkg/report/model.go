@@ -84,7 +84,7 @@ type ReportControlRow struct {
 
 // BoardReportData is the fully-assembled, render-ready input for a monthly
 // board-of-directors report. Amounts are passed pre-formatted (FinancialExposureLabel)
-// so pkg/report stays free of any currency/formatting dependency on pkg/ai.
+// so pkg/report stays free of any currency/formatting dependency on pkg/crq.
 type BoardReportData struct {
 	Locale Locale
 
@@ -105,7 +105,9 @@ type BoardReportData struct {
 	RisksMedium              int
 	RisksLow                 int
 	RisksTotal               int
-	FinancialExposureLabel   string // pre-formatted, e.g. "175 000 000 FCFA"
+	FinancialExposureLabel   string // pre-formatted, e.g. "15 245 EUR" or "Non quantifiée"
+	FinancialExposureNote    string // "3 risques sur 12 chiffrés"
+	FinancialMethod          string // method, assumptions and conversion rate
 	OverallCompliancePercent float64
 	Frameworks               []BoardFrameworkRow
 	// Acceptances are the residual-risk acceptances ending within the

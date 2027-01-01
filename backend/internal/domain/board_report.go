@@ -44,13 +44,20 @@ type BoardReport struct {
 	Status           BoardReportStatus `gorm:"type:varchar(20);not null;default:'draft';index" json:"status"`
 
 	// --- Posture snapshot (frozen at generation time) ---
-	RisksCritical            int     `gorm:"not null;default:0" json:"risks_critical"`
-	RisksHigh                int     `gorm:"not null;default:0" json:"risks_high"`
-	RisksMedium              int     `gorm:"not null;default:0" json:"risks_medium"`
-	RisksLow                 int     `gorm:"not null;default:0" json:"risks_low"`
-	RisksTotal               int     `gorm:"not null;default:0" json:"risks_total"`
+	RisksCritical int `gorm:"not null;default:0" json:"risks_critical"`
+	RisksHigh     int `gorm:"not null;default:0" json:"risks_high"`
+	RisksMedium   int `gorm:"not null;default:0" json:"risks_medium"`
+	RisksLow      int `gorm:"not null;default:0" json:"risks_low"`
+	RisksTotal    int `gorm:"not null;default:0" json:"risks_total"`
+	// FinancialExposureFCFA is the total in the storage currency, 0 when nothing
+	// is quantified. Readers use ExposureSnapshot, which also says so.
 	FinancialExposureFCFA    int64   `gorm:"not null;default:0" json:"financial_exposure_fcfa"`
 	OverallCompliancePercent float64 `gorm:"type:numeric(5,2);not null;default:0" json:"overall_compliance_percent"`
+	// ExposureSnapshot is the frozen crq.Exposure: amount in the organisation's
+	// currency, risks quantified out of the total, rate, its date and source.
+	// Null on a report generated before ADR 0019, whose FCFA total came from a
+	// fixed value per criticality and is no longer shown.
+	ExposureSnapshot datatypes.JSON `gorm:"type:jsonb" json:"exposure_snapshot"`
 	// FrameworksSnapshot is a JSON array of the per-framework advancement at
 	// generation time (name, version, percent, counts) — rendered in the PDF table.
 	FrameworksSnapshot datatypes.JSON `gorm:"type:jsonb" json:"frameworks_snapshot"`
@@ -107,4 +114,21 @@ type BoardReportRepository interface {
 	Update(ctx context.Context, report *BoardReport) error
 	// Delete soft-deletes a report scoped to a tenant.
 	Delete(ctx context.Context, id, tenantID uuid.UUID) error
+}
+
+// FormerMethod reports whether the report predates ADR 0019: its total, and the
+// amounts its text was generated with, came from a fixed value per criticality.
+func (r *BoardReport) FormerMethod() bool {
+	return len(r.ExposureSnapshot) == 0 || string(r.ExposureSnapshot) == "null"
+}
+
+// WithoutFormerTotal is the report as it may be read: a total of the former
+// method is an amount nobody entered, so it is left out. The stored row keeps it.
+func (r *BoardReport) WithoutFormerTotal() *BoardReport {
+	if r == nil || !r.FormerMethod() {
+		return r
+	}
+	shown := *r
+	shown.FinancialExposureFCFA = 0
+	return &shown
 }

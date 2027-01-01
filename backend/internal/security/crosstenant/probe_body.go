@@ -13,7 +13,7 @@ var bodyProbes = []Probe{
 	post("/api/v1/governance/delegations", `{"delegate_id":"{{user}}","permissions":["risks:read"],"starts_at":"2026-01-01T00:00:00Z","ends_at":"2035-01-01T00:00:00Z"}`, KindUser),
 	post("/api/v1/risks/bulk/add-tags", `{"ids":["{{risk}}"],"tags":["attacker"]}`, KindRisk),
 	post("/api/v1/risks/bulk/remove-tags", `{"ids":["{{risk}}"],"tags":["attacker"]}`, KindRisk),
-	post("/api/v1/risks/bulk/change-status", `{"ids":["{{risk}}"],"status":"MITIGATED"}`, KindRisk),
+	post("/api/v1/risks/bulk/change-status", `{"ids":["{{risk}}"],"status":"ACTIVE"}`, KindRisk),
 	allow(post("/api/v1/risks/bulk/set-owner", `{"ids":["{{risk}}"],"owner_id":"{{user}}"}`, KindRisk, KindUser),
 		"a user id that is not a member of the caller's organisation is a typed validation error (400, 'is not a member of this organization'), identical for a foreign and a random id; nothing is assigned", "RR-11", 400),
 	post("/api/v1/risks/bulk/delete", `{"ids":["{{risk}}"]}`, KindRisk),

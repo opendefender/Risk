@@ -102,8 +102,8 @@ var all = []Template{
 			domain.ReportLocaleEN: "Board of Directors Report",
 		},
 		Descriptions: map[domain.ReportLocale]string{
-			domain.ReportLocaleFR: "Lecture non technique pour le conseil : exposition en FCFA, décisions attendues, tendance.",
-			domain.ReportLocaleEN: "Non-technical reading for the board: exposure in XAF, decisions required, trend.",
+			domain.ReportLocaleFR: "Lecture non technique pour le conseil : exposition financière, décisions attendues, tendance.",
+			domain.ReportLocaleEN: "Non-technical reading for the board: financial exposure, decisions required, trend.",
 		},
 	},
 	{

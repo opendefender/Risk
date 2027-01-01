@@ -82,7 +82,7 @@ See `docs/openapi.yaml` for schemas. Perms: `compliance:{frameworks,controls,evi
 ## Reports — Board (M4)
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/api/v1/reports/board` | List / generate a monthly board report (AI narrative + FCFA exposure) |
+| GET/POST | `/api/v1/reports/board` | List / generate a monthly board report (AI narrative + exposure from the amounts entered) |
 | GET/PATCH/DELETE | `/api/v1/reports/board/:reportId` | Get / edit draft / delete |
 | POST | `/api/v1/reports/board/:reportId/approve` | Freeze the draft |
 | GET | `/api/v1/reports/board/:reportId/pdf` | Rendered PDF |

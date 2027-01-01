@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"reflect"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -25,6 +26,12 @@ type LifecycleTx interface {
 	// risk is absent from the tenant.
 	GetForUpdate(ctx context.Context, riskID, tenantID uuid.UUID) (*domain.Risk, error)
 	Update(ctx context.Context, r *domain.Risk) error
+	// PendingClosure returns the pending closure request, or nil.
+	PendingClosure(ctx context.Context, tenantID, riskID uuid.UUID) (*domain.RiskClosureRequest, error)
+	SaveClosure(ctx context.Context, req *domain.RiskClosureRequest) error
+	// RetireClosures ends what was said about the state the risk leaves: a
+	// pending request is cancelled, an approved one is superseded.
+	RetireClosures(ctx context.Context, tenantID, riskID uuid.UUID, at time.Time) error
 	// AppendAudit must be the last call of the transaction: it takes the
 	// tenant's trail lock, held until the commit.
 	AppendAudit(ctx context.Context, e *domain.AuditEvent) error
@@ -52,9 +59,12 @@ type lifecycleChange struct {
 	riskID   uuid.UUID
 	// decidedOn is the lifecycle snapshot the guards ran against.
 	decidedOn map[string]interface{}
-	apply     func(r *domain.Risk)
-	summary   func() string
-	in        TransitionRiskStateInput
+	// within runs on the locked row before apply, and returns what it adds to
+	// the trail entry. Nil for a plain transition.
+	within  func(tx LifecycleTx, locked *domain.Risk) (map[string]interface{}, error)
+	apply   func(r *domain.Risk)
+	summary func() string
+	in      TransitionRiskStateInput
 }
 
 func lifecycleSnapshot(r *domain.Risk) map[string]interface{} {
@@ -108,6 +118,14 @@ func (uc *TransitionRiskStateUseCase) commit(ctx context.Context, ch lifecycleCh
 					Code:    http.StatusConflict,
 				}
 			}
+			var extra map[string]interface{}
+			if ch.within != nil {
+				step = "closure"
+				if extra, err = ch.within(tx, r); err != nil {
+					return err
+				}
+			}
+			from := r.State()
 			ch.apply(r)
 
 			step = "update"
@@ -116,8 +134,23 @@ func (uc *TransitionRiskStateUseCase) commit(ctx context.Context, ch lifecycleCh
 				return err
 			}
 
+			// A risk that moved leaves its closure requests behind: they were about
+			// the state it was in.
+			if ch.within == nil && r.State() != from {
+				step = "closure"
+				if err := tx.RetireClosures(ctx, ch.tenantID, ch.riskID, r.UpdatedAt); err != nil {
+					return err
+				}
+			}
+
 			step = "audit"
 			ev := ch.event(r, before)
+			for k, v := range extra {
+				ev.After[k] = v
+			}
+			if extra != nil {
+				ev.ChangedFields = append(ev.ChangedFields, "closure_status", "closure_reason")
+			}
 			if err := tx.AppendAudit(ctx, ev); err != nil {
 				return err
 			}
@@ -146,6 +179,9 @@ func (ch lifecycleChange) event(r *domain.Risk, before map[string]interface{}) *
 	after := lifecycleSnapshot(r)
 	changed := domain.BulkChangedFields(before, after)
 	summary := fmt.Sprintf("%s: %s", ch.summary(), riskLabel(r))
+	if r.State() == domain.StateClosed {
+		after["score"] = r.Score // the score the risk was closed at
+	}
 	if ch.in.Comment != "" {
 		after["comment"] = ch.in.Comment
 	}

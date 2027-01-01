@@ -7,6 +7,7 @@
 // pkg/crq's FinancialAssessment / FinancialSummary. Zero `any`.
 
 import { api } from '../../lib/api';
+import type { components } from '../../types/openapi.generated';
 
 /** An amount in both currencies (XAF is canonical, USD derived). */
 export interface Money {
@@ -22,7 +23,9 @@ export interface Amount {
   currency: string; // tenant display currency (ISO code)
 }
 
-/** Supported tenant display currencies (spec §3). */
+/** The display currencies a tenant may pick, here and in onboarding (spec §3).
+ *  Same list as `SupportedCurrencies` in backend/pkg/crq/currency.go: a test
+ *  there compares the two. */
 export const SUPPORTED_CURRENCIES = [
   'XAF',
   'XOF',
@@ -30,6 +33,9 @@ export const SUPPORTED_CURRENCIES = [
   'USD',
   'NGN',
   'MAD',
+  'TND',
+  'DZD',
+  'CAD',
   'GHS',
   'ZAR',
 ] as const;
@@ -69,12 +75,16 @@ export interface Methodology {
   currency: string;
   fx_as_of: string;
   fx_rate_xaf: number;
+  fx_source: string;
   inputs: MethodologyInput[];
   assumptions: string[];
 }
 
-export type SLEBasis = 'explicit' | 'composed' | 'reference';
-export type ALEBasis = 'explicit' | 'reference';
+export type SLEBasis = 'explicit' | 'composed' | 'none';
+export type ALEBasis = 'explicit' | 'none';
+
+/** The display currency and the dated rate amounts are converted at. */
+export type FXReference = components['schemas']['FXReference'];
 
 /** The closed-form figures of one assessment in the tenant's display currency
  *  (pkg/crq AssessmentAmounts, #613). Absent from an older backend. */
@@ -90,6 +100,10 @@ export interface AssessmentAmounts {
 /** Full monetary view of a single risk. Below the Monte-Carlo depth (a `basic`
  *  grant) the backend omits `distribution` and `methodology`. */
 export interface FinancialAssessment {
+  /** False until a loss amount and an annual frequency are entered: the amounts
+   *  are then 0 for lack of data and are never shown (ADR 0019). */
+  quantified: boolean;
+  fx?: FXReference;
   distribution?: DistributionAmounts;
   methodology?: Methodology;
   display?: AssessmentAmounts;
@@ -150,6 +164,7 @@ export interface FinancialSummary {
   currency: string;
   fx_rate_xaf: number;
   fx_as_of: string;
+  fx_source: string;
   xaf_per_usd: number;
   computed_at: string;
   formula_version: string;
@@ -157,8 +172,8 @@ export interface FinancialSummary {
   total_risks: number;
   quantified_risks: number;
   /**
-   * `insufficient_data` until `min_quantified_risks` risks carry their own loss
-   * figures: the amounts then come from the reference model alone (#756).
+   * `insufficient_data` until `min_quantified_risks` risks have a loss amount
+   * and an annual frequency: there is then no amount to show (ADR 0019).
    */
   data_status: 'ok' | 'insufficient_data';
   min_quantified_risks: number;
@@ -178,7 +193,7 @@ export interface FinancialSummary {
   portfolio_rosi_3y_computable: boolean;
   /** Risks whose treatment plan has a cost. */
   treated_risks: number;
-  /** Null when the register is empty. */
+  /** Null when no risk is quantified. */
   loss_exceedance: LossExceedance | null;
   /** Shortest payback first. */
   treatments: TreatmentPayback[];

@@ -50,7 +50,9 @@ func (a *mitigationInspectorAdapter) SnapshotForRisk(_ context.Context, tenantID
 			Title: m.Title,
 			// Cancelled plans are dead weight; anything else is real work that
 			// the lifecycle must account for.
-			Active: m.Status != domain.MitigationCancelled,
+			Active:       m.Status != domain.MitigationCancelled,
+			Status:       m.Status,
+			CancelReason: m.CancelReason,
 		}
 		subs, err := a.subActions.List(tenantID.String(), m.ID)
 		if err != nil {
