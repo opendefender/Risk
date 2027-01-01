@@ -62,7 +62,7 @@ func TestValidatePlanNotice_Success(t *testing.T) {
 	if n.UserID != *plan.AssigneeID || n.TenantID != plan.TenantID || n.Type != domain.NotificationTypeMitigationValidated {
 		t.Fatalf("notice mis-addressed: %+v", n)
 	}
-	if !strings.Contains(n.Compose("en").Subject, "validated") || !strings.Contains(n.Compose("fr").Subject, "validée") {
+	if !strings.Contains(n.Compose("en").Subject, "validated") || !strings.Contains(n.Compose("fr").Subject, "Plan de traitement validé") {
 		t.Fatal("copy exists in both languages")
 	}
 }

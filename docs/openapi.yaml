@@ -6278,7 +6278,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Asset'
         '400':
-          description: Invalid input
+          description: Invalid input. Every refused attribute is listed at once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeValidationError'
         '401':
           description: Unauthorized
         '402':
@@ -6339,7 +6343,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Asset'
         '400':
-          description: Invalid input
+          description: Invalid input. Every refused attribute is listed at once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeValidationError'
         '404':
           description: Asset not found
 
@@ -8257,7 +8265,9 @@ components:
             type: string
           description: >
             Facts about the record shown beside its title, keyed by name:
-            status, severity, cve_id, asset_name, kev ("true"), sent_at.
+            status, severity, cve_id, asset_name, kev ("true"), sent_at,
+            active_plan ("true" or "false", on critical_risk: a critical risk
+            stays listed while its treatment plan is under way).
             Facts only, never a generated sentence; absent keys are unknown.
     RiskClosurePerson:
       type: object
@@ -8738,6 +8748,9 @@ components:
             type: string
         asset_ids:
           type: array
+          description: >-
+            Replaces every asset linked to the risk. Leave it out to keep the links as they
+            are; an empty list removes them all.
           items:
             type: string
             format: uuid
@@ -9196,6 +9209,26 @@ components:
           required: [controls_created]
           properties:
             controls_created: { type: integer }
+
+    AttributeValidationError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              index:
+                type: [integer, 'null']
+              field: { type: string, description: Key of the refused attribute, example: hostname }
+              message: { type: string }
+              code:
+                type: string
+                enum: [required, invalid]
+                description: Why it was refused, for a client to say it in the reader's language.
 
     FrameworkImportValidationError:
       type: object
@@ -11726,7 +11759,7 @@ components:
         id: { type: string }
         kind:
           type: string
-          description: The verb (create, update, delete, approve, reject, defer, submit, …).
+          description: The verb (create, update, delete, approve, reject, defer, submit, link_control, unlink_control, …).
         occurred_at: { type: string, format: date-time }
         actor:
           description: Absent for an event no person performed.
@@ -11759,6 +11792,11 @@ components:
         object:
           type: string
           description: The object's name, when known (tenant feed only).
+        related:
+          type: string
+          description: >
+            The other record of an entry about two, when known: for
+            link_control and unlink_control, the control's code and name.
     TimelinePage:
       type: object
       required: [events, sources]

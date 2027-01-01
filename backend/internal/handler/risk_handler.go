@@ -777,7 +777,8 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 	}
 
 	var assetIDs []uuid.UUID
-	if len(input.AssetIDs) > 0 {
+	// [] unlinks every asset; only an absent list leaves the links alone (#1976).
+	if input.AssetIDs != nil {
 		if assetIDs, err = parseAssetIDs(input.AssetIDs); err != nil {
 			return c.Status(400).JSON(fiber.Map{"error": "validation_failed", "details": err.Error()})
 		}
@@ -793,6 +794,7 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 		Ownership:          input.OwnershipPatch,
 		Category:           input.Category,
 		AssetIDs:           assetIDs,
+		OnRelinked:         journalRelink(c),
 		Actor:              actorID,
 		Locale:             c.Query("locale", "fr"),
 		SLEXAF:             input.SLEXAF,
@@ -853,6 +855,17 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 	}
 	h.quantify(&out)
 	return c.JSON(out)
+}
+
+// journalRelink puts a risk's asset links in the request's trail entry.
+func journalRelink(c *fiber.Ctx) func(*domain.Risk, []string, []string) {
+	return func(r *domain.Risk, before, after []string) {
+		if col, ok := audittrail.CollectorFromContext(c.UserContext()); ok {
+			col.Annotate(audittrail.Note{
+				EntityID: r.ID.String(), Name: r.Title, Field: "asset_ids", Before: before, After: after,
+			})
+		}
+	}
 }
 
 // parseAssetIDs parses the asset_ids of a create or update body. A malformed

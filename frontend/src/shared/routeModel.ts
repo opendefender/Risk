@@ -67,6 +67,12 @@ export const ROUTES: RouteNode[] = [
     perm: 'risks:create',
   },
   {
+    path: '/risks/unmapped',
+    label: { fr: 'Risques sans contrôle', en: 'Risks without a control' },
+    parent: '/risks',
+    perm: 'risks:read',
+  },
+  {
     path: '/risks/import',
     label: { fr: 'Importer', en: 'Import' },
     parent: '/risks',

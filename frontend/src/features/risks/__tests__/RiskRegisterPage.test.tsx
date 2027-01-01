@@ -265,7 +265,7 @@ beforeEach(() => {
         to: 'residual_accepted',
         label: 'Accepter',
         allowed: false,
-        reason: 'Un plan de mitigation actif est requis.',
+        reason: 'Un plan de traitement actif est requis.',
         is_forward: true,
       },
       { to: 'closed', label: 'Clore', allowed: true, is_forward: true },
@@ -957,7 +957,7 @@ describe('the drawer', () => {
     // Acceptance is blocked here, and the reason is on the screen, not guessed.
     expect(within(drawer).getByTestId('risk-accept')).toBeDisabled();
     expect(within(drawer).getByTestId('risk-transition-hint')).toHaveTextContent(
-      'Un plan de mitigation actif est requis.',
+      'Un plan de traitement actif est requis.',
     );
 
     await userEvent.click(within(drawer).getByTestId('risk-close'));
@@ -1008,13 +1008,15 @@ describe('the drawer', () => {
   it('shows why the server refused a status (#1965)', async () => {
     patch.mockRejectedValueOnce({
       isAxiosError: true,
-      response: { status: 400, data: { error: 'La mitigation MIT-1 n’est pas terminée.' } },
+      response: { status: 400, data: { error: 'Le plan de traitement MIT-1 n’est pas terminé.' } },
     });
     const drawer = await openDrawer();
     await userEvent.click(within(drawer).getByRole('combobox', { name: 'Statut' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(lastToast('error').options.description).toBe('La mitigation MIT-1 n’est pas terminée.');
+    expect(lastToast('error').options.description).toBe(
+      'Le plan de traitement MIT-1 n’est pas terminé.',
+    );
   });
 
   it('sends the acceptance request through the lifecycle endpoint once it is allowed', async () => {
@@ -1140,7 +1142,7 @@ describe('the drawer', () => {
           to: 'mitigated',
           label: 'Traité',
           allowed: false,
-          reason: 'Un plan de mitigation actif est requis.',
+          reason: 'Un plan de traitement actif est requis.',
           guard: 'active_mitigation',
           is_forward: true,
         },
@@ -1149,7 +1151,7 @@ describe('the drawer', () => {
     const drawer = await openDrawer();
     await userEvent.click(within(drawer).getByTestId('risk-tab-treatment'));
     const wayOut = await within(drawer).findByRole('button', {
-      name: /Ouvrir le plan de mitigation/,
+      name: /Ouvrir le plan de traitement/,
     });
     const scrollTo = vi.fn();
     const orig = HTMLElement.prototype.scrollTo;

@@ -9,12 +9,25 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { useRef } from 'react';
 import { useDismissableLayer } from '../../../shared/ds';
 
-const updateRiskMock = vi.fn(() => Promise.resolve());
+const updateRiskMock = vi.fn((): Promise<unknown> => Promise.resolve());
 const fetchAssetsMock = vi.fn(() => Promise.resolve());
 
 vi.mock('../../../hooks/useRiskStore', () => ({
   useRiskStore: () => ({ updateRisk: updateRiskMock }),
 }));
+
+const frameworks = vi.hoisted(() => ({ names: ['ISO/IEC 27001:2022', 'COBAC R-2024/01'] }));
+vi.mock('../useTaxonomy', () => ({
+  useImportedFrameworks: () => ({
+    data: frameworks.names.map((name) => ({ id: name, name })),
+    isLoading: false,
+    isError: false,
+    isSuccess: true,
+    refetch: vi.fn(),
+  }),
+}));
+const toastSuccess = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
 
 vi.mock('../../../hooks/useAssetStore', () => ({
   useAssetStore: () => ({ assets: [], fetchAssets: fetchAssetsMock }),
@@ -37,6 +50,51 @@ function LayerBelow({ onClose }: { onClose: () => void }) {
 describe('EditRiskModal', () => {
   beforeEach(() => {
     updateRiskMock.mockClear();
+    toastSuccess.mockClear();
+  });
+
+  const saved = {
+    id: '5',
+    title: 'Fuite de données',
+    description: 'Description suffisamment longue',
+    impact: 9,
+    probability: 0.9,
+    score: 8.1,
+    tags: [],
+  };
+
+  // #1976: ISO27001, CIS, NIST and OWASP were offered whatever was imported.
+  it('offers the imported frameworks and nothing else', () => {
+    render(<EditRiskModal isOpen onClose={vi.fn()} risk={saved} />);
+    expect(screen.getByRole('button', { name: 'COBAC R-2024/01' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'OWASP' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'CIS' })).not.toBeInTheDocument();
+  });
+
+  it('keeps a reference saved earlier, says it is not imported, and lets it go', async () => {
+    render(<EditRiskModal isOpen onClose={vi.fn()} risk={{ ...saved, frameworks: ['OWASP'] }} />);
+    const old = screen.getByRole('button', { name: 'OWASP, non importé' });
+    expect(old).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(old);
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
+    await waitFor(() =>
+      expect(updateRiskMock).toHaveBeenCalledWith('5', expect.objectContaining({ frameworks: [] })),
+    );
+  });
+
+  it('says how the score moved and why', async () => {
+    updateRiskMock.mockResolvedValueOnce({
+      ...saved,
+      score: 24.2,
+      assets: [{ id: 'a1', criticality: 'CRITICAL' }],
+    });
+    render(<EditRiskModal isOpen onClose={vi.fn()} risk={saved} />);
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith('Risque mis à jour', {
+        description: 'Score 8,1 → 24,2 : actif critique lié',
+      }),
+    );
   });
 
   it('renders existing risk and updates', async () => {

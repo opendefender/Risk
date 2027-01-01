@@ -435,8 +435,8 @@ function ResidualCard({
           />
           <div className="text-[12px] text-ink-soft mt-3" data-testid="cover-next-action">
             {tr(
-              'Aucun contrôle n’est encore rattaché à ce risque. Après la configuration, ouvrez « Risques non mappés » et cliquez sur « Rattacher » : le score résiduel baissera dès que le contrôle sera mis en œuvre.',
-              'No control is mapped to this risk yet. After setup, open "Unmapped risks" and click "Map": the residual score falls once the control is implemented.',
+              'Aucun contrôle n’est encore rattaché à ce risque. À la fin de ce parcours, ouvrez le registre des risques, puis « Risques sans contrôle », et cliquez sur « Rattacher un contrôle ». Le résiduel baissera dès que le contrôle sera mis en œuvre.',
+              'No control is linked to this risk yet. Once you are done here, open the risk register, then "Risks without a control", and click "Link a control". The residual falls once the control is implemented.',
             )}
           </div>
         </>

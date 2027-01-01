@@ -31,8 +31,12 @@ func (s *acStubRepo) BusinessRoleFor(_, _ uuid.UUID) (domain.BusinessRoleKey, er
 func (s *acStubRepo) OverdueMitigations(_ uuid.UUID, _ time.Time, _ int) ([]domain.Mitigation, error) {
 	return nil, nil
 }
-func (s *acStubRepo) CriticalRisksWithoutActiveMitigation(_ uuid.UUID, _ float64, _ int) ([]domain.Risk, error) {
-	return s.risks, nil
+func (s *acStubRepo) OpenCriticalRisks(_ uuid.UUID, _ float64, _ int) ([]actioncenterapp.CriticalRisk, error) {
+	out := make([]actioncenterapp.CriticalRisk, len(s.risks))
+	for i := range s.risks {
+		out[i] = actioncenterapp.CriticalRisk{Risk: s.risks[i]}
+	}
+	return out, nil
 }
 func (s *acStubRepo) PendingApprovals(_ uuid.UUID, _ int) ([]domain.ApprovalRequest, error) {
 	return nil, nil

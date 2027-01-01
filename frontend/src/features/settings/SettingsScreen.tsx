@@ -851,7 +851,7 @@ function NotifTab({ tr }: { tr: Tr }) {
             ],
             [
               'email_on_mitigation_deadline',
-              tr('Une échéance de mitigation approche', 'A mitigation deadline approaches'),
+              tr('L’échéance d’un plan de traitement approche', 'A mitigation deadline approaches'),
               tr(
                 'Rappels 7 jours avant, la veille, puis une fois l’échéance dépassée.',
                 'Reminders 7 days before, 1 day before and once the deadline has passed.',
@@ -960,7 +960,7 @@ function PoliciesTab({ tr }: { tr: Tr }) {
           tr={tr}
           label={tr('Règles du cycle de vie', 'Lifecycle rules')}
           sub={tr(
-            'Un risque ne peut être « Traité » que si chaque mitigation est terminée ou annulée avec un motif, ni « Risque résiduel accepté » sans approbation. Un risque non traité se clôture avec un motif et l’accord de son responsable et du RSSI.',
+            'Un risque ne peut être « Traité » que si chaque plan de traitement est terminé ou annulé avec un motif, ni « Risque résiduel accepté » sans approbation. Un risque non traité se clôture avec un motif et l’accord de son responsable et du RSSI.',
             'A risk can only reach "Mitigated" once every mitigation is finished or cancelled with a reason, and "Residual accepted" only with an approval. An untreated risk closes with a reason and the agreement of its owner and the CISO.',
           )}
         />

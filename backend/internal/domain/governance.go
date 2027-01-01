@@ -168,14 +168,16 @@ type AuditEventFilter struct {
 	EntityTypes []string
 	EntityID    string
 	Action      string
-	ActorID     *uuid.UUID
-	RequestID   string
-	Source      string
-	From        *time.Time
-	To          *time.Time
-	Search      string // free-text over summary / entity_type / entity_id / path
-	Limit       int
-	Offset      int
+	// ChangedField keeps the entries that name this field among their changes.
+	ChangedField string
+	ActorID      *uuid.UUID
+	RequestID    string
+	Source       string
+	From         *time.Time
+	To           *time.Time
+	Search       string // free-text over summary / entity_type / entity_id / path
+	Limit        int
+	Offset       int
 }
 
 // AuditEventRepository is the append-only store for the audit trail.

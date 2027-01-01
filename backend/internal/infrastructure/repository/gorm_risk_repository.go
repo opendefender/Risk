@@ -24,6 +24,7 @@ import (
 	"github.com/opendefender/openrisk/internal/application/dashboard"
 	riskapp "github.com/opendefender/openrisk/internal/application/risk"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/domain/scoring"
 )
 
 // GormRiskRepository implements domain.RiskRepository using GORM.
@@ -435,6 +436,21 @@ func (r *GormRiskRepository) CountRisksByCriticality(ctx context.Context, tenant
 		out[rr.Criticality] = rr.Count
 	}
 	return out, nil
+}
+
+// CriticalRiskSeverity sums, over the risks CountRisksByCriticality counts as
+// critical, how far each one sits into the critical band: 0 at the threshold, 1
+// at the top of the scale (D-180). Tenant-scoped.
+func (r *GormRiskRepository) CriticalRiskSeverity(ctx context.Context, tenantID uuid.UUID) (float64, error) {
+	var sum float64
+	err := r.db.WithContext(ctx).
+		Model(&domain.Risk{}).
+		Select("COALESCE(SUM(CASE WHEN score > ? THEN ? WHEN score > ? THEN score - ? ELSE 0 END), 0)",
+			scoring.MaxRiskScore, scoring.MaxRiskScore-scoring.CriticalRiskThreshold,
+			scoring.CriticalRiskThreshold, scoring.CriticalRiskThreshold).
+		Where("tenant_id = ? AND LOWER(criticality) = ?", tenantID, "critical").
+		Scan(&sum).Error
+	return sum / (scoring.MaxRiskScore - scoring.CriticalRiskThreshold), err
 }
 
 // ListRisksForFinancial returns, for a tenant, every active (non-deleted) risk so

@@ -20,6 +20,7 @@ import { apiErrorMessage } from '../../lib/apiError';
 import { ownershipPatch, type OwnershipRole } from '../../services/ownershipService';
 import { impactLevel, probabilityLevel } from './riskLevels';
 import type { UiRisk } from './riskMap';
+import { scoreChangeText } from './scoreChange';
 import { toStatusValue, type RiskStatusValue } from './riskViews';
 
 /** The statuses a person sets directly. Accepting and closing are decisions of
@@ -47,7 +48,7 @@ export interface RiskWriter {
 }
 
 export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const updateRisk = useRiskStore((s) => s.updateRisk);
   const patchRisks = useRiskStore((s) => s.patchRisks);
   const qc = useQueryClient();
@@ -78,12 +79,16 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
   /** Per risk, the last value the server is known to hold, while writes wait. */
   const confirmed = useRef(new Map<string, RiskPayload>());
   /**
-   * Shows the change, sends it in its turn, and resolves to the values the server
-   * held before it. A refusal puts those back: not what was on screen, which may
+   * Shows the change, sends it in its turn, and resolves to the saved risk and the
+   * values the server held before it. A refusal puts those back: not what was on screen, which may
    * be an earlier change that was refused too.
    */
   const send = useCallback(
-    async (id: string, patch: RiskPayload, onScreen: RiskPayload): Promise<RiskPayload> => {
+    async (
+      id: string,
+      patch: RiskPayload,
+      onScreen: RiskPayload,
+    ): Promise<{ before: RiskPayload; saved: Risk }> => {
       confirmed.current.set(id, { ...onScreen, ...confirmed.current.get(id) });
       const held = (): RiskPayload =>
         Object.fromEntries(Object.keys(patch).map((k) => [k, confirmed.current.get(id)?.[k]]));
@@ -93,11 +98,11 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
       const next = queue.current.then(() => updateRisk(id, patch));
       queue.current = next.catch(() => undefined);
       try {
-        await next;
+        const saved = await next;
         const before = held();
         confirmed.current.set(id, { ...confirmed.current.get(id), ...patch });
         written.current.add(id);
-        return before;
+        return { before, saved };
       } catch (err) {
         show(id, held());
         throw err;
@@ -143,10 +148,12 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
         }
       };
       try {
-        const previous = back(await send(r.id, patch, onScreen));
+        const { before, saved } = await send(r.id, patch, onScreen);
+        const previous = back(before);
         toast.success(done, {
           id,
-          description: undefined,
+          // What the change did to the score, when it moved (#1976).
+          description: scoreChangeText(r.raw, saved, t, locale) ?? undefined,
           duration: previous ? UNDO_MS : undefined,
           action: previous
             ? { label: t('riskRegister.bulk.undo'), onClick: () => void undo(previous) }
@@ -163,7 +170,7 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
         return false;
       }
     },
-    [send, t],
+    [send, t, locale],
   );
 
   return useMemo<RiskWriter>(() => {

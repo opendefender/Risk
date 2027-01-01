@@ -40,6 +40,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- `PATCH /risks/{id}` with `"asset_ids": []` removes every asset from the risk. The empty
+  list used to be ignored; leave the field out to keep the links (#1976).
+- `POST /assets` accepts a `category` without `attributes`: the details can come later. A
+  bag that is sent must still satisfy the category's schema (#1976).
 - **Handling a risk without losing your place** (#1966). Closing "New risk" keeps what you
   typed as a draft, offered at the next opening. In the register, on a wide screen, status,
   owner and next review are changed in the cell; the title and the scenario are changed in the
@@ -112,6 +116,19 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
+- **Linking a risk to a control, step by step** (#1976). Controls can be searched by code or
+  name, those close to the risk come first, and one click links them. The list of risks
+  without a control is reachable from the register, and the journal names the risk and the
+  control instead of saying that a risk was created.
+- A critical risk stays in the action center while its treatment plan is under way, and the
+  row says so (#1976).
+- The exposure figure follows how severe the critical risks are, not only how many there are.
+  Expect a step in the trend on upgrade (#1976, D-180).
+- Saving a risk says how its score moved and why. Its frameworks are those you imported (#1976).
+- Creating an asset asks for a name, a type and a criticality. When details are refused, every
+  field to correct is marked at once: the API lists them in `errors`, each with a `code` (#1976).
+- French says "plan de traitement" everywhere for what was also called mitigation or
+  atténuation (#1976).
 - The compliance report no longer calls itself an official attestation (#1975). It is now a
   self-assessment report, in French and in English, and says it is based on the organization's
   own declarations and is not a certification. It also says how many of the controls declared

@@ -7,7 +7,7 @@
 // stacks them into its tabs and owns their spacing.
 
 import { useFormat, useI18n, usePreferredDate } from '../../hooks/useI18n';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -21,6 +21,7 @@ import {
   Loader2,
   Bug,
   ListChecks,
+  Plus,
 } from 'lucide-react';
 import { Btn, SkeletonRows, EmptyState, ErrorState } from '../../shared/ui';
 import { ProgressState } from '../../shared/ProgressState';
@@ -40,8 +41,8 @@ import { SmartRiskFactors, SmartRiskHeadline, SmartRiskRadar } from './component
 import { useAIStatus, useTreatmentPlan } from '../ai/useAi';
 import { ClosurePanel } from './ClosurePanel';
 import { LifecycleStepper } from './LifecycleStepper';
-import { useRiskMappings, useCreateMapping, useDeleteMapping } from './useTaxonomy';
-import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
+import { useRiskMappings, useDeleteMapping } from './useTaxonomy';
+import { LinkControl } from './LinkControl';
 import { OwnershipFields } from '../../shared/UserPicker';
 import type { RiskWriter } from './useRiskWrite';
 import { mappingHref, mappingLabel } from '../../services/taxonomyService';
@@ -473,31 +474,11 @@ export function DrawerControls({ r }: { r: UiRisk }) {
   const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const navigate = useNavigate();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
   const { data, isLoading, isError, refetch } = useRiskMappings(r.id);
   const deleteMapping = useDeleteMapping(r.id);
-  const createMapping = useCreateMapping(r.id);
-  const [mappingDrafts, setMappingDrafts] = useState<MappingDraft[]>([]);
-
-  const addMappings = async () => {
-    for (const d of mappingDrafts) {
-      try {
-        await createMapping.mutateAsync({
-          framework_id: d.framework_id,
-          control_id: d.control_id ?? null,
-        });
-      } catch {
-        toast.error(
-          tr(
-            `Impossible de rattacher ${d.label}. Ajoutez-le à nouveau.`,
-            `Could not map ${d.label}. Add it again.`,
-          ),
-        );
-      }
-    }
-    setMappingDrafts([]);
-  };
+  const [linking, setLinking] = useState(false);
+  const panelId = useId();
 
   if (isLoading) {
     return (
@@ -551,24 +532,24 @@ export function DrawerControls({ r }: { r: UiRisk }) {
         </div>
       )}
       {canUpdate ? (
-        <div className="mt-3">
-          <ComplianceMappingField
-            value={mappingDrafts}
-            onChange={setMappingDrafts}
-            onImportFramework={() => navigate('/compliance')}
-            disabled={createMapping.isPending}
-          />
-          {mappingDrafts.length > 0 ? (
-            <button
-              type="button"
-              onClick={addMappings}
-              className="mt-2 rounded-full px-3 py-1.5 text-[12px] font-medium"
-              style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-            >
-              {tr('Rattacher', 'Map')}
-            </button>
-          ) : null}
-        </div>
+        <>
+          <button
+            type="button"
+            aria-expanded={linking}
+            aria-controls={panelId}
+            onClick={() => setLinking((v) => !v)}
+            className="mt-2 inline-flex min-h-[26px] items-center gap-1 text-[12.5px] font-medium text-accent-strong hover:underline"
+          >
+            {linking ? null : <Plus size={13} aria-hidden="true" />}
+            {linking ? t('controlLink.close') : t('controlLink.attach')}
+          </button>
+          {/* The panel clips its content: the margin leaves room for the focus ring. */}
+          <div className="-mx-1">
+            <Collapse id={panelId} open={linking} className="px-1 pb-1 pt-2">
+              <LinkControl riskId={r.id} about={`${r.name} ${r.desc}`} autoFocus />
+            </Collapse>
+          </div>
+        </>
       ) : null}
     </div>
   );
@@ -747,7 +728,7 @@ export function DrawerLifecycle({
     <div>
       <div className="text-[13px] text-ink-soft mb-4">
         {tr(
-          'Le cycle de vie suit le plan de mitigation : une étape se débloque quand le travail correspondant est fait.',
+          'Le cycle de vie suit le plan de traitement : une étape se débloque quand le travail correspondant est fait.',
           'The lifecycle follows the mitigation plan: a step unlocks once the matching work is done.',
         )}
       </div>
