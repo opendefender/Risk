@@ -5,6 +5,7 @@
 
 import { create } from 'zustand';
 import { registerTenantStore } from '../lib/sessionScope';
+import { useUIStore } from '../store/uiStore';
 import { api } from '../lib/api';
 import type { Asset } from './useAssetStore';
 import type { RiskControlMapping } from '../services/taxonomyService';
@@ -79,12 +80,13 @@ export interface Risk {
   lifecycle_state?: RiskState;
   /** @deprecated derived from lifecycle_state. */
   lifecycle_phase?: RiskPhase;
-  // Cyber Risk Quantification (CRQ). Inputs in XAF; ALE returned in XAF + USD.
+  // Cyber Risk Quantification (CRQ). Inputs in XAF; ALE returned in XAF + USD,
+  // null until a loss amount and an annual frequency are entered.
   sle_xaf?: number | null;
   aro?: number | null;
-  ale_xaf?: number;
-  ale_usd?: number;
-  ale_basis?: 'explicit' | 'reference';
+  ale_xaf?: number | null;
+  ale_usd?: number | null;
+  ale_basis?: 'explicit' | 'none';
   // Full financial-quantification drivers (spec §9), all XAF, all optional.
   downtime_hours?: number | null;
   hourly_downtime_cost_xaf?: number | null;
@@ -272,7 +274,10 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
     // apply optimistic patch
     set((state) => ({ risks: state.risks.map((r) => (r.id === id ? { ...r, ...payload } : r)) }));
     try {
-      const response = await api.patch(`/risks/${id}`, payload);
+      // A refused status is worded by the server, in the reader's language.
+      const response = await ('status' in payload
+        ? api.patch(`/risks/${id}`, payload, { params: { locale: useUIStore.getState().lang } })
+        : api.patch(`/risks/${id}`, payload));
       const updated = response.data;
       set((state) => ({ risks: state.risks.map((r) => (r.id === id ? updated : r)) }));
     } catch (err) {

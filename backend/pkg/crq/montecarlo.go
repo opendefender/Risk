@@ -22,6 +22,7 @@ import (
 	"math"
 	"math/rand"
 	"sort"
+	"time"
 )
 
 // FormulaVersion identifies the quantification model. Bump it on any change to
@@ -37,7 +38,7 @@ const (
 )
 
 // DocURL points to the methodology reference surfaced in the explainability panel.
-const DocURL = "/docs/financial-quantification.md"
+const DocURL = "https://github.com/opendefender/Risk/blob/master/docs/financial-quantification.md"
 
 // PERT is a 3-point loss-magnitude distribution: a minimum, a most-likely (mode)
 // and a maximum single-event loss, in XAF.
@@ -349,6 +350,26 @@ func NewPresenter(currency Currency, rates *RateTable, xafPerUSD float64) Presen
 		xafPerUSD = DefaultXAFPerUSD
 	}
 	return Presenter{Rates: rates, Currency: currency, XAFPerUSD: xafPerUSD}
+}
+
+// FXReference is the exchange rate behind a converted amount: a converted figure
+// without its rate, date and source cannot be defended or reproduced.
+type FXReference struct {
+	Currency Currency  `json:"currency"`
+	RateXAF  float64   `json:"rate_xaf"` // XAF per 1 unit of Currency
+	AsOf     time.Time `json:"as_of"`
+	Source   string    `json:"source"`
+}
+
+// FX returns the rate this presenter converts at.
+func (p Presenter) FX() *FXReference {
+	asOf, source := p.Rates.Origin(p.Currency)
+	return &FXReference{
+		Currency: p.Currency,
+		RateXAF:  p.Rates.RateFor(p.Currency),
+		AsOf:     asOf,
+		Source:   source,
+	}
 }
 
 // Amount wraps an XAF figure with its USD and tenant-currency conversions.

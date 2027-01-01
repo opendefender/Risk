@@ -561,9 +561,8 @@ export function RiskRegisterPage() {
   /* ------------------------------------------------------------------ header */
   const activeCount = summary.data?.active?.count;
   const ale = summary.data?.active?.ale_xaf;
-  // No active risk carries a loss figure of its own: the server withholds the
-  // reference-only sum and the subtitle says why, in the words the executive
-  // dashboard and the financial page use for the same tenant (#1849).
+  // No active risk is quantified: there is no sum, and the subtitle says why in
+  // the words the executive dashboard and the financial page use (#1849).
   const unquantified = summary.data?.active?.data_status === 'insufficient_data';
   const subtitle = summary.isError ? (
     <span data-testid="risk-subtitle">
@@ -589,6 +588,10 @@ export function RiskRegisterPage() {
             count: activeCount,
             ale: millions(money.toDisplay(ale), locale),
             currency: money.currency,
+            coverage: t('financial.coverage', {
+              count: summary.data?.active?.quantified_risks ?? 0,
+              total: activeCount,
+            }),
           })
         : unquantified
           ? t('riskRegister.subtitle.unquantified', { count: activeCount })

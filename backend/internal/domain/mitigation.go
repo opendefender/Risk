@@ -60,6 +60,10 @@ type Mitigation struct {
 	Status      MitigationStatus   `gorm:"type:varchar(20);default:'PLANNED'" json:"status"`
 	Priority    MitigationPriority `gorm:"type:varchar(20);default:'medium'" json:"priority"`
 
+	// CancelReason says why the plan was cancelled. Required to cancel (#1965):
+	// a plan dropped without a word would let its risk pass as treated.
+	CancelReason string `gorm:"type:text" json:"cancel_reason,omitempty"`
+
 	// Ownership — responsable / exécutant / validateur. Same embedded block as
 	// Risk, Incident, RemediationPlan and Evidence.
 	Ownership `gorm:"embedded"`

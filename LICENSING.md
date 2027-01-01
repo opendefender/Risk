@@ -142,6 +142,7 @@ decides.
 - `frontend/src/features/ai/`
 - `frontend/src/features/reports/BoardReportPage.tsx`
 - `frontend/src/features/reports/__tests__/BoardReportApproval.test.tsx`
+- `frontend/src/features/reports/__tests__/boardExposure.test.tsx`
 
 **Automation and outbound channels**
 

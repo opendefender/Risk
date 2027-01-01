@@ -56,6 +56,8 @@ type BulkActionRequest struct {
 	AssignToID    *uuid.UUID         `json:"assign_to_id,omitempty"`  // assign_to
 	Tags          []string           `json:"tags,omitempty"`          // add_tags / remove_tags
 	Justification string             `json:"justification,omitempty"` // recorded on the audit entry
+	// Locale words the refusals. Set by the handler, never read from the body.
+	Locale string `json:"-"`
 }
 
 // BulkActionResult is the outcome of a bulk operation.
@@ -96,6 +98,14 @@ type BulkActionUseCase struct {
 	riskRepo domain.RiskRepository
 	journal  AuditJournal
 	notices  NoticeDeliverer
+	gate     StatusGate
+}
+
+// WithStatusGate checks "mitigated" and "closed" against the lifecycle guards
+// (#1965). Without it both are refused.
+func (uc *BulkActionUseCase) WithStatusGate(g StatusGate) *BulkActionUseCase {
+	uc.gate = g
+	return uc
 }
 
 // WithNotices tells each risk's owner when a bulk status change moves it
@@ -149,6 +159,15 @@ func (uc *BulkActionUseCase) Execute(
 		// end date. A bulk status change would accept risks with neither.
 		if domain.RiskStateFromLegacy(*input.Status, "") == domain.StateResidualAccepted {
 			return nil, domain.NewValidationError("residual risk cannot be accepted in bulk: use the lifecycle transition, with a governance approval, on each risk")
+		}
+		// #1965 — one risk in the way refuses the batch, before anything is written.
+		if t := domain.RiskStateFromLegacy(*input.Status, ""); t == domain.StateMitigated || t == domain.StateClosed {
+			if uc.gate == nil {
+				return nil, errNoStatusGate
+			}
+			if err := uc.gate.CheckBulkStatus(ctx, tenantID, ids, *input.Status, input.Locale); err != nil {
+				return nil, err
+			}
 		}
 		// Changes are collected inside the transaction and announced only once
 		// it has committed: a rolled-back batch must not have told anyone.

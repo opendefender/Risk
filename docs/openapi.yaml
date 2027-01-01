@@ -2490,8 +2490,8 @@ paths:
         shows what picking it would add. active is the not-closed part of the
         whole register; its ale_xaf is the sum of the per-risk annual loss
         expectancy the list computes, and is null when the plan does not include
-        financial quantification (null, never 0) or while no active risk carries
-        a loss figure of its own (data_status insufficient_data).
+        financial quantification (null, never 0) or while no active risk is
+        quantified (data_status insufficient_data).
       operationId: getRiskSummary
       security:
         - bearerAuth: []
@@ -2656,8 +2656,11 @@ paths:
       summary: Full financial assessment for one risk
       description: >
         Returns the complete Cyber Risk Quantification for a risk (spec §9):
-        SLE (explicit/composed/reference), downtime cost, worst/average loss,
-        ALE (XAF+USD), remediation cost, residual ALE and ROSI.
+        SLE (explicit/composed), downtime cost, worst/average loss, ALE
+        (XAF+USD), remediation cost, residual ALE and ROSI. A risk is quantified
+        once a loss amount and an annual frequency are entered; until then
+        quantified is false and the amounts are 0 because there is nothing to
+        compute, not because the loss is nil.
       operationId: getRiskFinancial
       security:
         - bearerAuth: []
@@ -3428,6 +3431,187 @@ paths:
           description: Unauthorized
         '404':
           description: Risk not found
+
+  /risks/{id}/closure:
+    get:
+      tags:
+        - Risks
+      summary: Where the closure of a risk stands
+      description: >
+        Says whether the risk can only close through a request, who is missing
+        before one can be made, the pending request if there is one, and what
+        the caller may do. On a closed risk, the request that closed it.
+      operationId: getRiskClosure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the messages (fr or en). Defaults to fr.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The closure as the caller sees it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskClosure'
+        '404':
+          description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Risks
+      summary: Ask to close an untreated risk
+      description: >
+        A risk whose treatment is not finished closes with a reason and the
+        agreement of two people, its owner and the CISO. One of them asks here,
+        the other approves with /closure/decide. The risk stays open meanwhile.
+        A treated risk closes directly with /transition.
+      operationId: requestRiskClosure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the messages (fr or en). Defaults to fr.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 1000
+                second_approver_id:
+                  type: string
+                  format: uuid
+                  description: Required when the owner is also the only CISO, refused otherwise.
+      responses:
+        '201':
+          description: The request is recorded and waits for the other person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskClosure'
+        '400':
+          description: No reason, nobody to approve (the message says who to name), or a risk that needs no request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is neither the owner nor the CISO
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A request is already pending (code closure_pending), or the risk changed (code risk_changed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /risks/{id}/closure/decide:
+    post:
+      tags:
+        - Risks
+      summary: Approve, reject or withdraw a closure request
+      description: >
+        An approval closes the risk. It must come from a different person than
+        the request, and ownership and roles are checked again. Only the person
+        who asked can withdraw.
+      operationId: decideRiskClosure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the messages (fr or en). Defaults to fr.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, decision]
+              properties:
+                request_id:
+                  type: string
+                  format: uuid
+                decision:
+                  type: string
+                  enum: [approve, reject, withdraw]
+                comment:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '200':
+          description: The closure after the decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskClosure'
+        '400':
+          description: Unknown decision or invalid comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller asked for the closure, or is not the person it waits for
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Risk or request not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request no longer stands (code closure_stale), or the risk changed (code risk_changed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /risks/{id}/acceptance/renew:
     post:
@@ -5924,7 +6108,8 @@ paths:
       summary: Generate a monthly board report (draft)
       description: >
         Aggregates the tenant's risk register (by criticality) and compliance
-        posture (per framework), estimates the annual financial exposure in FCFA,
+        posture (per framework), reads the annual financial exposure from the
+        same summary as GET /analytics/financial, in the organisation's currency,
         and asks the configured AI advisor to write a non-technical narrative for
         the board of directors. When ANTHROPIC_API_KEY is set a Claude advisor
         (claude-opus-4-8) writes the prose; otherwise, or on any API error, a
@@ -6022,6 +6207,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoardReport' }
+        '400':
+          description: The draft predates exposure_snapshot and quotes amounts nobody entered. Generate a new report.
         '401':
           description: Not authenticated.
         '403':
@@ -8072,6 +8259,72 @@ components:
             Facts about the record shown beside its title, keyed by name:
             status, severity, cve_id, asset_name, kev ("true"), sent_at.
             Facts only, never a generated sentence; absent keys are unknown.
+    RiskClosurePerson:
+      type: object
+      required: [user_id, name]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    RiskClosure:
+      type: object
+      required: [required, needs_second_approver, candidates, approvers, can_request, can_decide, can_withdraw]
+      properties:
+        required:
+          type: boolean
+          description: The risk can only close through a request.
+        blocker:
+          type: string
+          enum: [no_owner, owner_cannot_act, no_ciso]
+        blocker_text:
+          type: string
+          description: Who to name first, in the requested language.
+        needs_second_approver:
+          type: boolean
+          description: The owner is also the only CISO, the request names one of candidates.
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskClosurePerson'
+        approvers:
+          type: array
+          description: Who may approve the pending request.
+          items:
+            $ref: '#/components/schemas/RiskClosurePerson'
+        can_request:
+          type: boolean
+        can_decide:
+          type: boolean
+        can_withdraw:
+          type: boolean
+        request:
+          type: object
+          required: [id, status, reason, requested_by, requested_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [pending, approved, rejected, cancelled]
+            reason:
+              type: string
+            requested_by:
+              $ref: '#/components/schemas/RiskClosurePerson'
+            requested_at:
+              type: string
+              format: date-time
+            decided_by:
+              $ref: '#/components/schemas/RiskClosurePerson'
+            decided_at:
+              type: string
+              format: date-time
+            decision_comment:
+              type: string
+            score_at_closure:
+              type: number
     ActionCenterResponse:
       type: object
       required: [data, generated_at, limit, offset, total]
@@ -8103,10 +8356,38 @@ components:
           type: number
         usd:
           type: number
+    FXReference:
+      type: object
+      description: The display currency and the dated rate amounts are converted at.
+      required: [currency, rate_xaf, as_of, source]
+      properties:
+        currency: { type: string, example: EUR }
+        rate_xaf: { type: number, description: XAF per one unit of currency, example: 655.957 }
+        as_of: { type: string, format: date-time }
+        source: { type: string, description: Where the rate comes from, example: static-reference }
+    Exposure:
+      type: object
+      description: >
+        Total annual loss as a document states it: the amount in the
+        organisation's currency, how many active risks it adds up, and the rate
+        it was converted at. amount is null when no risk is quantified.
+      required: [quantified_risks, total_risks, amount, amount_xaf, currency, fx_rate_xaf, fx_as_of, fx_source, formula_version, computed_at]
+      properties:
+        quantified_risks: { type: integer }
+        total_risks: { type: integer }
+        amount: { type: [number, 'null'] }
+        amount_xaf: { type: [number, 'null'] }
+        currency: { type: string, example: EUR }
+        fx_rate_xaf: { type: number, description: XAF per one unit of currency }
+        fx_as_of: { type: string, format: date-time }
+        fx_source: { type: string }
+        formula_version: { type: string }
+        computed_at: { type: string, format: date-time }
     FinancialAssessment:
       type: object
       description: Full monetary view of a single risk (pkg/crq).
       required:
+        - quantified
         - sle
         - sle_average
         - sle_worst
@@ -8124,13 +8405,19 @@ components:
         - rosi
         - rosi_computable
       properties:
+        quantified:
+          type: boolean
+          description: >-
+            True once a loss amount and an annual frequency are entered. When
+            false every amount is 0 for lack of data and must not be shown.
+        fx: { $ref: '#/components/schemas/FXReference' }
         sle: { $ref: '#/components/schemas/Money' }
         sle_average: { $ref: '#/components/schemas/Money' }
         sle_worst: { $ref: '#/components/schemas/Money' }
         downtime_cost: { $ref: '#/components/schemas/Money' }
         sle_basis:
           type: string
-          enum: [explicit, composed, reference]
+          enum: [explicit, composed, none]
         aro:
           type: number
         ale: { $ref: '#/components/schemas/Money' }
@@ -8138,7 +8425,7 @@ components:
         ale_worst: { $ref: '#/components/schemas/Money' }
         ale_basis:
           type: string
-          enum: [explicit, reference]
+          enum: [explicit, none]
         remediation_cost: { $ref: '#/components/schemas/Money' }
         mitigation_effectiveness:
           type: number
@@ -8167,7 +8454,7 @@ components:
     SmartFactorScore:
       type: object
       description: One factor's contribution to the multifactor smart score (spec §8).
-      required: [key, label, weight, value, contribution, detail]
+      required: [key, label, weight, value, contribution, detail, measured]
       properties:
         key:
           type: string
@@ -8185,10 +8472,13 @@ components:
         value: { type: number, description: "Risk contribution of the factor, 0 to 1 (1 = worst)" }
         contribution: { type: number, description: "Points this factor adds (value x weight x 100)" }
         detail: { type: string, description: Short human explanation of the raw inputs }
+        measured:
+          type: boolean
+          description: False when there is no data for the factor. Its weight is then 0 and the others add up to 1.
     SmartRiskScore:
       type: object
       description: The multifactor smart risk score plus its radar-ready breakdown.
-      required: [score, criticality, factors, explanation]
+      required: [score, criticality, factors, explanation, formula_version]
       properties:
         score: { type: number, description: 0–100 composite score }
         criticality:
@@ -8198,6 +8488,14 @@ components:
           type: array
           items: { $ref: '#/components/schemas/SmartFactorScore' }
         explanation: { type: string, description: Sentence naming the top drivers }
+        formula_version: { type: string, description: Version of the model that produced the score, example: smart-2.0.0 }
+        previous:
+          type: object
+          description: The score the previous model gave this risk. Absent when the model has not changed since.
+          required: [score, criticality]
+          properties:
+            score: { type: number }
+            criticality: { type: string, enum: [low, medium, high, critical] }
     FactorWeightsInput:
       type: object
       description: >
@@ -8310,20 +8608,22 @@ components:
         - top_risks
       properties:
         currency: { type: string }
+        fx_rate_xaf: { type: number, description: XAF per one unit of currency }
+        fx_as_of: { type: string, format: date-time, description: Date of the rate }
+        fx_source: { type: string, description: Where the rate comes from }
         xaf_per_usd: { type: number }
         total_risks:
           type: integer
           description: Not-closed risks. Closed risks carry no expected loss and are out of every figure here.
         quantified_risks:
           type: integer
-          description: Not-closed risks that carry their own loss figures.
+          description: Not-closed risks with a loss amount and an annual frequency entered. Totals add these only.
         data_status:
           type: string
           enum: [ok, insufficient_data]
           description: >-
-            insufficient_data until min_quantified_risks not-closed risks carry
-            their own loss figures; the amounts then come from the reference
-            model only. GET /risks/summary decides active.data_status the same way.
+            insufficient_data until min_quantified_risks not-closed risks are
+            quantified; there is then no amount to show. GET /risks/summary decides active.data_status the same way.
         min_quantified_risks: { type: integer }
         total_ale: { $ref: '#/components/schemas/Money' }
         total_ale_worst: { $ref: '#/components/schemas/Money' }
@@ -8347,7 +8647,7 @@ components:
           description: Risks whose treatment plan has a cost.
         loss_exceedance:
           anyOf: [{ $ref: '#/components/schemas/LossExceedance' }, { type: 'null' }]
-          description: Null when the register is empty.
+          description: Null when no risk is quantified.
         treatments:
           type: array
           description: Treatment plans with a measurable reduction, shortest payback first.
@@ -8475,6 +8775,12 @@ components:
       properties:
         title:
           type: string
+        status:
+          type: string
+          enum: [PLANNED, IN_PROGRESS, REVIEW, DONE, CANCELLED]
+        cancel_reason:
+          type: string
+          description: Required when status is CANCELLED, ignored otherwise.
         assignee:
           type: string
         progress:
@@ -8753,7 +9059,9 @@ components:
           type: string
         status:
           type: string
-          enum: [PLANNED, IN_PROGRESS, DONE]
+          enum: [PLANNED, IN_PROGRESS, REVIEW, DONE, CANCELLED]
+        cancel_reason:
+          type: string
         assignee:
           type: string
         progress:
@@ -9763,7 +10071,15 @@ components:
         risks_medium: { type: integer }
         risks_low: { type: integer }
         risks_total: { type: integer }
-        financial_exposure_fcfa: { type: integer, format: int64, description: Estimated annual exposure in FCFA (order-of-magnitude model) }
+        financial_exposure_fcfa: { type: integer, format: int64, description: "Exposure in the storage currency (XAF); 0 when nothing is quantified, or on a report generated before exposure_snapshot existed. Read exposure_snapshot instead." }
+        exposure_snapshot:
+          description: >-
+            Exposure frozen when the report was generated. Null on a report
+            generated before the reference values were removed; its FCFA total is
+            not to be shown.
+          anyOf:
+            - $ref: '#/components/schemas/Exposure'
+            - type: 'null'
         overall_compliance_percent: { type: number, format: float }
         frameworks_snapshot:
           type: [array, 'null']
@@ -11587,9 +11903,8 @@ components:
               description: >-
                 Summed annual loss expectancy in XAF; null without the
                 financial-quantification entitlement, and null while no active
-                risk carries a loss figure of its own (data_status
-                insufficient_data), since the sum would then be the reference
-                model's alone (#756, #1849).
+                risk is quantified (data_status insufficient_data). It adds the
+                quantified risks only.
               oneOf:
                 - type: number
                 - type: 'null'
@@ -11598,15 +11913,18 @@ components:
               enum: [ok, insufficient_data]
               description: >-
                 Present only with the financial-quantification entitlement.
-                insufficient_data until min_quantified_risks active risks carry
-                their own loss figures, the rule of GET /financial/summary.
+                insufficient_data until min_quantified_risks active risks are
+                quantified, the rule of GET /financial/summary.
             quantified_risks:
               type: integer
               format: int64
               description: >-
-                Active risks carrying a loss figure of their own (SLE, fines,
-                data-loss, other direct cost or the downtime pair). Present only
-                with the financial-quantification entitlement.
+                Active risks with a loss amount (SLE, fines, data-loss, other
+                direct cost or the downtime pair) and an annual frequency.
+                Present only with the financial-quantification entitlement.
+            fx:
+              $ref: '#/components/schemas/FXReference'
+              description: The organisation's display currency and rate, on every plan.
 
     ErrorResponse:
       type: object

@@ -240,16 +240,20 @@ function useCounters(variant: DashboardVariant): Counter[] {
       const cur = currencyLabel(f?.currency);
       const m = (xaf: number | undefined) =>
         xaf === undefined || !f ? '—' : millions(toDisplay(xaf, f.fx_rate_xaf), locale);
-      // With no quantified risk the exposure would be the reference model's
-      // alone: no figure, and the sub-line says why (#756).
+      // With no quantified risk there is no amount, and the sub-line says why
+      // (ADR 0019).
       const thin = f?.data_status === 'insufficient_data';
+      const noPlanCost = !!f && f.total_remediation.xaf === 0;
       return [
         {
           key: 'ale',
           label: t('dashboard.counters.ale'),
           sub: thin
             ? t('dashboard.counters.unquantified')
-            : t('dashboard.counters.aleSub', { currency: cur }),
+            : `${t('dashboard.counters.aleSub', { currency: cur })} · ${t('financial.coverage', {
+                count: f?.quantified_risks ?? 0,
+                total: f?.total_risks ?? 0,
+              })}`,
           value: thin ? '—' : m(f?.total_ale.xaf),
           to: '/analytics/financial',
           loading: finance.isLoading,
@@ -270,8 +274,11 @@ function useCounters(variant: DashboardVariant): Counter[] {
         {
           key: 'plan-cost',
           label: t('dashboard.counters.planCost'),
-          sub: t('dashboard.counters.planCostSub', { currency: cur }),
-          value: m(f?.total_remediation.xaf),
+          // Entered by hand, not derived from the losses: it shows once entered.
+          sub: noPlanCost
+            ? t('dashboard.counters.planCostNone')
+            : t('dashboard.counters.planCostSub', { currency: cur }),
+          value: noPlanCost ? '—' : m(f?.total_remediation.xaf),
           to: '/analytics/financial',
           loading: finance.isLoading,
           denied: !can('risks:read'),

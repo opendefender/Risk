@@ -7,6 +7,7 @@ package risk
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -64,20 +65,31 @@ func (m *mockVulnLister) List(ctx context.Context, tenantID uuid.UUID, q domain.
 	return &domain.PaginatedResult[domain.Vulnerability]{Data: m.vulns, Total: int64(len(m.vulns))}, nil
 }
 
-type mockIncidentCounter struct{ n int }
+type mockIncidentCounter struct {
+	n   int
+	err error
+}
 
 func (m *mockIncidentCounter) CountForAsset(ctx context.Context, tenantID, assetID uuid.UUID, name string) (int, error) {
-	return m.n, nil
+	return m.n, m.err
 }
 
 type mockPersister struct {
 	calledScore float64
 	calledLevel string
 	called      bool
+	version     string
+	stored      []uuid.UUID
+	failOn      uuid.UUID
 }
 
-func (m *mockPersister) UpdateSmartScore(ctx context.Context, riskID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, computedAt time.Time) error {
+func (m *mockPersister) UpdateSmartScore(ctx context.Context, riskID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, formulaVersion string, computedAt time.Time) error {
 	m.called = true
+	m.version = formulaVersion
+	m.stored = append(m.stored, riskID)
+	if m.failOn == riskID {
+		return errors.New("write failed")
+	}
 	m.calledScore = score
 	m.calledLevel = level
 	return nil
@@ -135,6 +147,31 @@ func TestComputeSmartScore_Success(t *testing.T) {
 	}
 	if persister.calledScore != res.Score {
 		t.Fatalf("persisted score %.2f != returned score %.2f", persister.calledScore, res.Score)
+	}
+}
+
+// A signal that cannot be read gives a score that is too low. It may be shown,
+// but storing it would stamp it as current and it would never be revisited.
+func TestComputeSmartScore_PartialReadIsNotStored(t *testing.T) {
+	asset := &domain.Asset{ID: uuid.New(), Criticality: domain.CriticalityHigh}
+	risk := &domain.Risk{ID: uuid.New(), AssetID: &asset.ID}
+	persister := &mockPersister{}
+	uc := NewComputeSmartScoreUseCase(&MockRiskRepository{
+		getByIDFunc: func(context.Context, uuid.UUID, uuid.UUID) (*domain.Risk, error) { return risk, nil },
+	}, &mockWeightsRepo{}).
+		WithAssetRepo(&mockAssetRepo{asset: asset}).
+		WithIncidents(&mockIncidentCounter{err: errors.New("db slow")}).
+		WithPersister(persister)
+
+	res, err := uc.Execute(context.Background(), uuid.New(), risk.ID, true)
+	if err != nil || res == nil {
+		t.Fatalf("the reader still gets a score: %v", err)
+	}
+	if err := uc.Refresh(context.Background(), uuid.New(), risk.ID); err == nil {
+		t.Fatal("the recompute pass must count it as failed")
+	}
+	if persister.called {
+		t.Fatal("a partial score was stored")
 	}
 }
 

@@ -103,6 +103,7 @@ export function RiskDrawer({
   const { t, locale } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
   const { tab } = target;
+  const [revealClosure, setRevealClosure] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
@@ -305,7 +306,12 @@ export function RiskDrawer({
               <>
                 {section(
                   'lifecycle',
-                  <DrawerLifecycle r={r} onOpenMitigations={goToMitigations} />,
+                  <DrawerLifecycle
+                    r={r}
+                    onOpenMitigations={goToMitigations}
+                    onChanged={onChanged}
+                    revealClosure={revealClosure}
+                  />,
                 )}
                 {section('miti', <Mitigations r={r} onCreateMiti={onCreateMiti} />)}
                 {section('ai', <DrawerAI r={r} />, true)}
@@ -335,7 +341,15 @@ export function RiskDrawer({
           </div>
         </TabPanel>
 
-        <Footer r={r} onChanged={onChanged} onClose={onClose} />
+        <Footer
+          r={r}
+          onChanged={onChanged}
+          onClose={onClose}
+          onOpenLifecycle={() => {
+            onTab('treatment');
+            setRevealClosure((n) => n + 1);
+          }}
+        />
       </div>
     </div>,
     document.body,
@@ -348,10 +362,12 @@ function Footer({
   r,
   onChanged,
   onClose,
+  onOpenLifecycle,
 }: {
   r: UiRisk;
   onChanged: () => void;
   onClose: () => void;
+  onOpenLifecycle: () => void;
 }) {
   const { t } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
@@ -390,6 +406,8 @@ function Footer({
   const acceptReason = reasonOf(accept);
   const closeReason = reasonOf(close);
   const busy = pending !== null;
+  // Closing takes a reason and two people: the lifecycle section holds the request.
+  const needsAgreement = close?.allowed === false && close.guard === 'closure_agreement';
 
   return (
     <div className="shrink-0 flex flex-wrap items-center gap-2 px-5 py-3.5 border-t border-border-subtle">
@@ -419,12 +437,16 @@ function Footer({
       <span title={closeReason}>
         <Button
           variant="primary"
-          disabled={!close?.allowed || busy}
+          disabled={!(close?.allowed || needsAgreement) || busy}
           loading={pending === 'closed'}
-          onClick={() => void run('closed', 'riskRegister.drawer.closed', true)}
+          onClick={() =>
+            needsAgreement
+              ? onOpenLifecycle()
+              : void run('closed', 'riskRegister.drawer.closed', true)
+          }
           data-testid="risk-close"
         >
-          {t('riskRegister.drawer.closeRisk')}
+          {t(needsAgreement ? 'riskClosure.open' : 'riskRegister.drawer.closeRisk')}
         </Button>
       </span>
       {(acceptReason || closeReason) && (
@@ -478,15 +500,16 @@ function Overview({
         : 'text-ink';
 
   // The figure big, its unit small beside it: a long unit never truncates the number.
-  const ale =
-    money.entitled && r.ale ? (
-      <>
-        {millions(money.toDisplay(r.ale), locale)}
-        <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
-      </>
-    ) : (
-      '—'
-    );
+  const ale = !money.entitled ? (
+    '—'
+  ) : r.ale !== null ? (
+    <>
+      {millions(money.toDisplay(r.ale), locale)}
+      <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
+    </>
+  ) : (
+    <span className="text-[14px] text-ink-muted">{t('financial.exposureNotQuantified')}</span>
+  );
 
   const figure = (label: string, value: ReactNode, tone?: string, hint?: string) => (
     <div className="px-3.5 py-3 min-w-0" title={hint}>
@@ -637,6 +660,8 @@ function Mitigations({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void 
         return t('riskRegister.drawer.miti.inProgress');
       case 'planned':
         return t('riskRegister.drawer.miti.planned');
+      case 'cancelled':
+        return t('mitigationCancel.cancelled');
       default:
         return status;
     }

@@ -45,3 +45,31 @@ func TestBulkUpdateRiskFromData_WritesThroughTheTenant(t *testing.T) {
 
 	require.Error(t, svc.updateRiskFromData(&domain.Risk{ID: risk.ID}, map[string]interface{}{}), "a risk with no tenant is refused")
 }
+
+// #1965: the job never writes a status that has conditions, whether it is new
+// or was queued before the rule.
+func TestBulkUpdate_RefusesAStatusWithConditions(t *testing.T) {
+	db := setupBulkTestDB(t)
+	tenant := uuid.New()
+	svc := &BulkOperationService{db: db}
+
+	for _, status := range []interface{}{"closed", "mitigated", "accepted", "MITIGATED", "ACCEPTED", "Closed", "", 3} {
+		data := map[string]interface{}{"status": status, "owner": "x"}
+		_, err := svc.CreateBulkOperation(uuid.New(), tenant, &domain.CreateBulkOperationRequest{
+			OperationType: domain.BulkOperationTypeUpdate, UpdateData: data,
+		})
+		require.ErrorIs(t, err, domain.ErrValidation, "%v", status)
+
+		risk := &domain.Risk{ID: uuid.New(), TenantID: tenant, Status: domain.RiskOpen}
+		require.ErrorIs(t, svc.updateRiskFromData(risk, data), domain.ErrValidation, "%v", status)
+		require.Equal(t, domain.RiskOpen, risk.Status)
+	}
+	var jobs int64
+	require.NoError(t, db.Table("bulk_operations").Count(&jobs).Error)
+	require.Zero(t, jobs)
+
+	for _, status := range []string{"open", "in_progress"} {
+		require.NoError(t, checkBulkStatus(map[string]interface{}{"status": status}))
+	}
+	require.NoError(t, checkBulkStatus(map[string]interface{}{"owner": "x"}))
+}

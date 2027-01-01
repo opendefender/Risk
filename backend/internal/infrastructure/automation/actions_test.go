@@ -124,3 +124,30 @@ func TestRiskActions_EnsureRisk_OtherErrorIsNotRetried(t *testing.T) {
 	assert.Equal(t, appauto.RiskResult{}, res)
 	assert.Len(t, opener.assets, 1)
 }
+
+type resolveGate struct{ err error }
+
+func (g resolveGate) CheckResolved(context.Context, uuid.UUID, uuid.UUID) error { return g.err }
+
+// #1965: a rule marks a risk mitigated only when the gate agrees.
+func TestRiskActions_Resolve(t *testing.T) {
+	db := systemrisktest.SQLite(t)
+	ctx, tenant := context.Background(), uuid.New()
+	res, err := riskActions(db).EnsureRisk(ctx, appauto.RiskRequest{TenantID: tenant, Title: "r", Severity: "high"})
+	require.NoError(t, err)
+	repo := repository.NewGormRiskRepository(db)
+	status := func() domain.RiskStatus {
+		r, err := repo.GetByID(ctx, res.RiskID, tenant)
+		require.NoError(t, err)
+		return r.Status
+	}
+
+	refused := domain.NewValidationError("mitigation open")
+	require.ErrorIs(t, riskActions(db).WithResolveGate(resolveGate{refused}).Resolve(ctx, tenant, res.RiskID), domain.ErrValidation)
+	require.Error(t, riskActions(db).Resolve(ctx, tenant, res.RiskID), "no gate wired")
+	require.ErrorIs(t, riskActions(db).WithResolveGate(resolveGate{}).Resolve(ctx, uuid.New(), res.RiskID), domain.ErrNotFound, "another tenant")
+	assert.Equal(t, domain.RiskOpen, status())
+
+	require.NoError(t, riskActions(db).WithResolveGate(resolveGate{}).Resolve(ctx, tenant, res.RiskID))
+	assert.Equal(t, domain.RiskMitigated, status())
+}

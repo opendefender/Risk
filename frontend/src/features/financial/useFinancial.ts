@@ -32,7 +32,9 @@ export function useSetCurrency() {
   return useMutation({
     mutationFn: (currency: CurrencyCode) => financialService.setCurrency(currency),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: FINANCIAL_SUMMARY_KEY });
+      // The per-risk assessments and the register carry the rate too.
+      qc.invalidateQueries({ queryKey: ['financial'] });
+      qc.invalidateQueries({ queryKey: ['risks', 'summary'] });
     },
   });
 }

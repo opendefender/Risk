@@ -23,11 +23,11 @@ import (
 )
 
 // #1033 — the financial screen counts quantified risks with the SQL FILTER of
-// CountFinancialCoverage; the reports count them with domain.Risk.HasLossFigures.
-// Both must give the same number on every combination of loss inputs, or a
+// CountFinancialCoverage; the reports count them with domain.Risk.IsQuantified.
+// Both must give the same number on every combination of loss inputs and frequency, or a
 // report and the screen disagree on whether the exposure is quantified. Runs
 // against a migrated database inside a transaction that is rolled back.
-func TestCountFinancialCoverage_MatchesHasLossFigures_Postgres(t *testing.T) {
+func TestCountFinancialCoverage_MatchesIsQuantified_Postgres(t *testing.T) {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		t.Skip("DATABASE_URL not set")
@@ -49,6 +49,12 @@ func TestCountFinancialCoverage_MatchesHasLossFigures_Postgres(t *testing.T) {
 		func(r *domain.Risk) { r.DowntimeHours = v(4); r.HourlyDowntimeCostXAF = v(100_000) },
 		func(r *domain.Risk) { r.SLEXAF = v(0); r.ARO = v(0.5) },
 		func(r *domain.Risk) { r.FinesXAF = v(0) },
+		func(r *domain.Risk) { r.FinesXAF = v(8_000_000); r.ARO = v(0.2) },
+		func(r *domain.Risk) { r.DataLossCostXAF = v(1_000); r.ARO = v(1) },
+		func(r *domain.Risk) { r.OtherDirectCostXAF = v(1_000); r.ARO = v(1) },
+		func(r *domain.Risk) { r.DowntimeHours = v(4); r.ARO = v(1) },
+		func(r *domain.Risk) { r.DowntimeHours = v(4); r.HourlyDowntimeCostXAF = v(100_000); r.ARO = v(1) },
+		func(r *domain.Risk) { r.SLEXAF = v(20_000_000); r.ARO = v(0) },
 		func(r *domain.Risk) { r.DowntimeHours = v(4); r.HourlyDowntimeCostXAF = v(0) },
 	}
 
@@ -64,28 +70,28 @@ func TestCountFinancialCoverage_MatchesHasLossFigures_Postgres(t *testing.T) {
 				Probability: 0.5, Impact: 2, Score: 1, Criticality: "medium"}
 			r.SetState(domain.StateDraft)
 			set(r)
-			if r.HasLossFigures() {
+			if r.IsQuantified() {
 				want++
 			}
 			require.NoError(t, tx.Create(r).Error, "input %d", i)
 		}
 		// A quantified risk of another tenant must not move this tenant's count.
 		foreign := &domain.Risk{ID: uuid.New(), TenantID: other, Title: "pg-1033-foreign",
-			Probability: 0.5, Impact: 2, Score: 1, Criticality: "medium", SLEXAF: v(1)}
+			Probability: 0.5, Impact: 2, Score: 1, Criticality: "medium", SLEXAF: v(1), ARO: v(1)}
 		foreign.SetState(domain.StateDraft)
 		require.NoError(t, tx.Create(foreign).Error)
 
 		total, quantified, err := repo.CountFinancialCoverage(ctx, tenant)
 		require.NoError(t, err)
 		assert.Equal(t, len(inputs), total)
-		assert.Equal(t, want, quantified, "SQL FILTER and domain.Risk.HasLossFigures disagree")
+		assert.Equal(t, want, quantified, "SQL FILTER and domain.Risk.IsQuantified disagree")
 
 		// And the Go rule over the rows as the reports load them.
 		listed, err := repo.ListRisksForFinancial(ctx, tenant)
 		require.NoError(t, err)
 		goCount := 0
 		for i := range listed {
-			if listed[i].HasLossFigures() {
+			if listed[i].IsQuantified() {
 				goCount++
 			}
 		}

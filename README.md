@@ -38,7 +38,7 @@ A risk never lives alone. It touches an asset, depends on a control, sometimes c
 - **Compliance.** Eighteen frameworks to import, from COBAC, BCEAO and ANTIC Cameroon to ISO 27001, SOC 2, DORA and NIS2, or your own in JSON. The text of the controls is reformulated and awaits professional review (Beta).
 - **Evidence and audits.** Each file is hashed on upload and checked again on every download, and the audit trail detects tampering.
 - **Assets, vulnerabilities, incidents, vendors.** A register for each, next to the risks, with approvals and automation to follow up (vendors in Beta).
-- **Risk in money.** An estimated annual loss per risk, computed in XAF and shown in eight currencies (Beta).
+- **Risk in money.** An annual loss for each risk whose loss amount and yearly frequency you entered, stored in XAF and shown in eleven currencies (Beta).
 
 ---
 
@@ -77,7 +77,7 @@ Every line below comes from our [claim matrix](docs/MARKETING_CLAIM_MATRIX.md), 
 | See a SmartScore (0–100, eight weighted factors) next to the risk score | **GA** | It never replaces the risk score. Depends on the plan on the hosted offer. | C-015 |
 | Classify risks in your own categories and choose the SmartScore weights | Beta | Your own categories are created through the API only. The weights change the SmartScore only. The database tests of the categories were not run in the last sweep. | C-077 |
 | Plan the treatment: mitigation plans with sub-actions and progress | **GA** | Sub-actions are available through the API only; no screen yet. | C-016 |
-| Put a yearly cost on a risk (FAIR-style), computed in XAF and shown in eight currencies | Beta | Per-risk figure on every hosted plan; portfolio dashboard and Monte-Carlo from Pro. No live run on a reproducible stack is recorded, and the projection chart clips its axis labels ([#655](https://github.com/opendefender/Risk/issues/655)). | C-004 |
+| Put a yearly cost on a risk (FAIR-style), computed in XAF and shown in eleven currencies | Beta | Per-risk figure on every hosted plan; portfolio dashboard and Monte-Carlo from Pro. No live run on a reproducible stack is recorded, and the projection chart clips its axis labels ([#655](https://github.com/opendefender/Risk/issues/655)). | C-004 |
 | Change the status or owner of many risks at once, export them or delete them | Beta | Tested on the engine and the handler; no browser run is recorded. | C-079 |
 | Define your own fields, without a schema migration | Beta | Definitions only, through the API: the fields cannot be filled in or shown on a risk yet. | C-078 |
 

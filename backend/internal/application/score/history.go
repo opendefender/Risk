@@ -118,6 +118,7 @@ func (h *HistoryUseCase) Record(ctx context.Context, tenantID uuid.UUID) (*scori
 	if h.figures != nil {
 		f := h.figures.Figures(ctx, tenantID)
 		snap.ALEXAF, snap.CriticalRisks, snap.CompliancePct = f.ALEXAF, f.CriticalRisks, f.CompliancePct
+		snap.ALEBasis = domain.ALEBasisEntered
 	}
 	if err := h.store.Upsert(ctx, snap); err != nil {
 		return res, err
@@ -209,9 +210,11 @@ func (h *HistoryUseCase) Execute(ctx context.Context, tenantID uuid.UUID, months
 			Quarter:       bd.Format("2006") + "-Q" + string(rune('0'+(int(bd.Month())-1)/3+1)),
 			Day:           bd,
 			Value:         base.Value,
-			ALEXAF:        base.ALEXAF,
 			CriticalRisks: base.CriticalRisks,
 			CompliancePct: base.CompliancePct,
+		}
+		if base.ALEBasis == domain.ALEBasisEntered {
+			out.QuarterBaseline.ALEXAF = base.ALEXAF
 		}
 	}
 	return out, nil

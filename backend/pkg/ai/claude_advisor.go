@@ -143,7 +143,7 @@ func extractJSONObject(s string) string {
 }
 
 // buildPrompt returns the system and user prompts. The instruction is explicit
-// about audience (board), tone (non-technical), currency (FCFA) and output shape
+// about audience (board), tone (non-technical), the amounts allowed and output shape
 // (JSON), so the reply decodes reliably.
 func (a *ClaudeAdvisor) buildPrompt(p BoardPosture) (system, user string) {
 	lang := "français"
@@ -151,9 +151,14 @@ func (a *ClaudeAdvisor) buildPrompt(p BoardPosture) (system, user string) {
 		lang = "English"
 	}
 
+	amounts := "Le seul montant autorisé est celui de financial_exposure : cite-le tel quel, avec le nombre de risques chiffrés, et n'en calcule aucun autre."
+	if !p.Exposure.Quantified() {
+		amounts = "L'exposition financière n'est PAS quantifiée : dis-le et n'écris aucun montant."
+	}
+
 	system = "Tu es un conseiller en gouvernance, risque et conformité (GRC) qui rédige des rapports pour un conseil d'administration. " +
 		"Ton public n'est PAS technique : évite le jargon sécurité, les scores bruts et les acronymes non expliqués. " +
-		"Sois factuel, concis, orienté décision. Les montants sont en FCFA. " +
+		"Sois factuel, concis, orienté décision. " + amounts + " " +
 		"Réponds STRICTEMENT par un objet JSON valide, sans texte autour, sans balises Markdown, avec exactement ces clés : " +
 		"executive_summary (string, 3 à 5 phrases), risk_commentary (string), compliance_commentary (string), " +
 		"financial_commentary (string), recommendations (tableau de 3 à 5 chaînes, chacune une action concrète). " +
@@ -168,7 +173,9 @@ func (a *ClaudeAdvisor) buildPrompt(p BoardPosture) (system, user string) {
 		RisksMedium              int                `json:"risks_medium"`
 		RisksLow                 int                `json:"risks_low"`
 		RisksTotal               int                `json:"risks_total"`
-		FinancialExposureFCFA    int64              `json:"financial_exposure_fcfa"`
+		FinancialExposure        string             `json:"financial_exposure"`
+		QuantifiedRisks          int                `json:"quantified_risks"`
+		ActiveRisks              int                `json:"active_risks"`
 		OverallCompliancePercent float64            `json:"overall_compliance_percent"`
 		Frameworks               []FrameworkPosture `json:"frameworks"`
 	}{
@@ -179,13 +186,15 @@ func (a *ClaudeAdvisor) buildPrompt(p BoardPosture) (system, user string) {
 		RisksMedium:              p.RisksMedium,
 		RisksLow:                 p.RisksLow,
 		RisksTotal:               p.RisksTotal,
-		FinancialExposureFCFA:    p.FinancialExposureFCFA,
+		FinancialExposure:        p.Exposure.Label(p.Locale.Normalize() == LocaleEN),
+		QuantifiedRisks:          p.Exposure.QuantifiedRisks,
+		ActiveRisks:              p.Exposure.TotalRisks,
 		OverallCompliancePercent: p.OverallCompliancePercent,
 		Frameworks:               p.Frameworks,
 	}
 	data, _ := json.MarshalIndent(posture, "", "  ")
 
-	user = "Voici la posture agrégée de risque et de conformité (chiffres à ne pas modifier, montant déjà en FCFA) :\n\n" +
+	user = "Voici la posture agrégée de risque et de conformité (chiffres à ne pas modifier) :\n\n" +
 		string(data) +
 		"\n\nRédige le rapport pour le conseil au format JSON demandé."
 	return system, user

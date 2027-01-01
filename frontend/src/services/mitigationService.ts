@@ -71,6 +71,16 @@ export const mitigationService = {
     return response.data;
   },
 
+  /** Cancel a plan. The reason is required, and the risk can then be closed out. */
+  cancel: async (id: string, reason: string, locale: string): Promise<Mitigation> => {
+    const response = await api.patch<Mitigation>(
+      `/mitigations/${id}`,
+      { status: 'CANCELLED', cancel_reason: reason },
+      { params: { locale } },
+    );
+    return response.data;
+  },
+
   /**
    * Delete a mitigation
    */

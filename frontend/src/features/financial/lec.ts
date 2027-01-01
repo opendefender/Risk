@@ -43,7 +43,7 @@ export function niceCeil(v: number): number {
  */
 export function axisMax(inherent: readonly number[], appetite: number | null): number {
   const tail = inherent.length > 99 ? inherent[99] : (inherent[inherent.length - 1] ?? 0);
-  return niceCeil(Math.max(tail * 1.15, appetite ? appetite * 1.1 : 0, 1));
+  return niceCeil(Math.max(tail * 1.15, appetite ? appetite * 1.1 : 0));
 }
 
 /** `count + 1` evenly spaced ticks from 0 to max. */

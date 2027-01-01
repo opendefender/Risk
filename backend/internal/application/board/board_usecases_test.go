@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/datatypes"
 
 	"github.com/opendefender/openrisk/internal/domain"
 )
@@ -77,7 +78,8 @@ var approvalTime = time.Date(2026, 12, 28, 15, 4, 0, 0, time.UTC)
 func approveFixture() (*ApproveBoardReportUseCase, *fakeBoardRepo, uuid.UUID, uuid.UUID, uuid.UUID) {
 	tenant, reportID, approver := uuid.New(), uuid.New(), uuid.New()
 	repo := &fakeBoardRepo{reports: map[uuid.UUID]*domain.BoardReport{
-		reportID: {ID: reportID, TenantID: tenant, Status: domain.BoardReportDraft, PeriodLabel: "décembre 2026"},
+		reportID: {ID: reportID, TenantID: tenant, Status: domain.BoardReportDraft, PeriodLabel: "décembre 2026",
+			ExposureSnapshot: datatypes.JSON(`{"quantified_risks":0,"total_risks":3}`)},
 	}}
 	users := fakeUsers{approver: {ID: approver, FullName: "Awa Ndiaye", Email: "awa@example.test"}}
 	uc := NewApproveBoardReportUseCase(repo, users)
@@ -139,6 +141,14 @@ func TestApproveBoardReport_IdempotentKeepsFirstApprover(t *testing.T) {
 	assert.Equal(t, "Awa Ndiaye", got.ApprovedByName)
 	assert.True(t, got.ApprovedAt.Equal(approvalTime))
 	assert.Equal(t, 1, repo.updates, "a second approval writes nothing")
+}
+
+func TestApproveBoardReport_FormerMethodIsRefused(t *testing.T) {
+	uc, repo, tenant, reportID, approver := approveFixture()
+	repo.reports[reportID].ExposureSnapshot = nil
+	_, err := uc.Execute(context.Background(), tenant, reportID, approver)
+	require.ErrorIs(t, err, domain.ErrValidation, "its text may quote an amount nobody entered")
+	assert.Equal(t, domain.BoardReportDraft, repo.reports[reportID].Status)
 }
 
 func TestApproveBoardReport_NotFound(t *testing.T) {

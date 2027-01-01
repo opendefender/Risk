@@ -145,7 +145,7 @@ func openTrailPG(t *testing.T) *trailFixture {
 	u.RawQuery = q.Encode()
 	waiter := open(u.String())
 	require.NoError(t, db.AutoMigrate(&domain.Asset{}, &domain.RiskCategory{}, &domain.Risk{}, &domain.Mitigation{},
-		&domain.MitigationSubAction{}, &domain.RiskHistory{}, &domain.AuditEvent{}, &domain.AuditChainSeal{},
+		&domain.MitigationSubAction{}, &domain.RiskHistory{}, &domain.RiskClosureRequest{}, &domain.AuditEvent{}, &domain.AuditChainSeal{},
 		&domain.ApprovalRequest{}))
 
 	prev := database.DB
@@ -173,7 +173,7 @@ func openTrailPG(t *testing.T) *trailFixture {
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		transition,
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	)
 	audit := NewGovernanceHandler(GovernanceDeps{ListAudit: governance.NewListAuditEventsUseCase(f.chain)})
 

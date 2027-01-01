@@ -31,12 +31,13 @@ export interface Risk {
   source?: string;
   mitigations?: Mitigation[];
   residual_risk?: number;
-  // Cyber Risk Quantification (CRQ). Inputs in XAF; ALE returned in XAF + USD.
+  // Cyber Risk Quantification (CRQ). Inputs in XAF; ALE returned in XAF + USD,
+  // null until a loss amount and an annual frequency are entered.
   sle_xaf?: number | null;
   aro?: number | null;
-  ale_xaf?: number;
-  ale_usd?: number;
-  ale_basis?: 'explicit' | 'reference';
+  ale_xaf?: number | null;
+  ale_usd?: number | null;
+  ale_basis?: 'explicit' | 'none';
   // Full financial-quantification drivers (spec §9), all XAF, all optional.
   downtime_hours?: number | null;
   hourly_downtime_cost_xaf?: number | null;

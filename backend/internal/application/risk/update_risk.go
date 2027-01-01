@@ -70,6 +70,14 @@ type UpdateRiskUseCase struct {
 	engine     pkgscoring.Engine
 	notices    NoticeDeliverer
 	categories CategoryStore
+	gate       StatusGate
+}
+
+// WithStatusGate checks "mitigated" and "closed" against the lifecycle guards
+// (#1965). Without it both are refused.
+func (uc *UpdateRiskUseCase) WithStatusGate(g StatusGate) *UpdateRiskUseCase {
+	uc.gate = g
+	return uc
 }
 
 // WithCategories makes Execute refuse a category that is not the tenant's.
@@ -143,13 +151,18 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 		risk.Probability = *input.Probability
 	}
 	if input.Status != nil {
+		if !input.Status.Known() {
+			return nil, domain.NewValidationError("unknown risk status")
+		}
 		// #811 — "accepted" is a governed, dated decision. Writing the status
 		// here would show a risk as accepted with no approval and no end date;
 		// only the lifecycle transition may record it.
 		if domain.RiskStateFromLegacy(*input.Status, "") == domain.StateResidualAccepted {
 			return nil, domain.NewValidationError("a risk cannot be marked accepted by an edit: accept its residual risk through the lifecycle transition, with a governance approval")
 		}
-		risk.Status = *input.Status
+		if err := uc.applyStatus(ctx, orgID, risk, *input.Status, input.Locale); err != nil {
+			return nil, err
+		}
 	}
 	if input.Tags != nil {
 		risk.Tags = input.Tags
@@ -299,4 +312,33 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 	}
 
 	return risk, nil
+}
+
+// applyStatus writes the status picked in the register. "Mitigated" and
+// "closed" pass the lifecycle guards and move the lifecycle state with them
+// (#1965). The other statuses still write the column alone (#1013).
+func (uc *UpdateRiskUseCase) applyStatus(ctx context.Context, tenantID uuid.UUID, risk *domain.Risk, status domain.RiskStatus, locale string) error {
+	target := domain.RiskStateFromLegacy(status, "")
+	if target != domain.StateMitigated && target != domain.StateClosed {
+		if status != risk.Status && risk.State().IsTerminal() {
+			return errReopenFirst(locale)
+		}
+		risk.Status = status
+		return nil
+	}
+	if risk.Status == status && risk.State() == target {
+		return nil
+	}
+	if uc.gate == nil {
+		return errNoStatusGate
+	}
+	if err := uc.gate.CheckStatusWrite(ctx, tenantID, risk, target, locale); err != nil {
+		return err
+	}
+	risk.SetState(target)
+	if target == domain.StateMitigated {
+		now := time.Now().UTC()
+		risk.LastMitigatedAt = &now
+	}
+	return nil
 }

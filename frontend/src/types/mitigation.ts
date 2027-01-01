@@ -8,7 +8,7 @@
  * Strict TypeScript definitions for mitigation plans, sub-actions, and related data.
  */
 
-export type MitigationStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+export type MitigationStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE' | 'CANCELLED';
 export type SubActionStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type CompletedSource = 'manual' | 'scanner';
 
@@ -71,6 +71,8 @@ export interface Mitigation {
   title: string;
   description?: string;
   status: MitigationStatus;
+  /** Why the plan was cancelled. */
+  cancel_reason?: string;
   priority: 'low' | 'medium' | 'high' | 'critical';
   assigned_to?: string;
   assigned_to_user?: {
