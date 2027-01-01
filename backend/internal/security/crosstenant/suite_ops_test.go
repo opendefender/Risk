@@ -144,6 +144,6 @@ func opsKindSet() map[Kind]bool {
 	return map[Kind]bool{
 		KindDryRun: true, KindExecution: true, KindBulkOp: true, KindNotification: true,
 		KindEvidenceLink: true, KindControlLink: true, KindIncidentAction: true,
-		KindAcceptedRisk: true, KindOnboarding: true,
+		KindAcceptedRisk: true, KindOnboarding: true, KindClosableRisk: true, KindClosureRequest: true,
 	}
 }

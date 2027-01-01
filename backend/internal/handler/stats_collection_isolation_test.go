@@ -50,7 +50,7 @@ func newStatsIsolationDB(t *testing.T) *gorm.DB {
 	require.NoError(t, err)
 	for _, ddl := range []string{
 		`CREATE TABLE risks (id TEXT PRIMARY KEY)`,
-		`CREATE TABLE mitigations (id TEXT PRIMARY KEY)`,
+		`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY)`,
 		`CREATE TABLE risk_histories (id TEXT PRIMARY KEY)`,
 		// ExportRisksPDF preloads Risk.Assets (many2many risk_assets), so the
 		// join table and its target have to exist for the export to run at all.

@@ -73,7 +73,7 @@ export function ExposureCard({ className = '' }: { className?: string }) {
         </div>
       ) : summary.isError || !data ? (
         <BlockError onRetry={() => void summary.refetch()} />
-      ) : data.quantified_risks === 0 ? (
+      ) : data.data_status === 'insufficient_data' ? (
         <BlockEmpty>{t('dashboard.exposure.empty')}</BlockEmpty>
       ) : (
         <>
@@ -87,6 +87,10 @@ export function ExposureCard({ className = '' }: { className?: string }) {
             <span className="text-[14px] font-medium text-ink-muted">
               {t('dashboard.exposure.unit', { currency })}
             </span>
+          </div>
+
+          <div className="mt-1.5 text-[12px] text-ink-muted" data-testid="dash-ale-coverage">
+            {t('financial.coverage', { count: data.quantified_risks, total: data.total_risks })}
           </div>
 
           <ExposureBands
@@ -133,7 +137,7 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
         {buckets.map((b) => (
           <span
             key={b.key}
-            title={`${t(`dashboard.band.${b.key}`)}${t('common.colon')} ${millions(b.value, locale)} M`}
+            title={`${t(`dashboard.band.${b.key}`)}${t('common.colon')} ${b.value > 0 ? `${millions(b.value, locale)} M` : '—'}`}
             style={{ flex: Math.max(b.value, 1), background: b.color }}
           />
         ))}
@@ -144,7 +148,10 @@ function ExposureBands({ buckets }: { buckets: { key: string; color: string; val
             <span className="w-2 h-2 rounded-[2px]" style={{ background: b.color }} />
             {t(`dashboard.band.${b.key}`)}
             <span className="mono text-ink ml-auto">
-              {t('dashboard.exposure.millions', { value: millions(b.value, locale) })}
+              {/* A band nobody has quantified has no amount, not an amount of zero. */}
+              {b.value > 0
+                ? t('dashboard.exposure.millions', { value: millions(b.value, locale) })
+                : '—'}
             </span>
           </span>
         ))}

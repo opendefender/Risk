@@ -93,7 +93,7 @@ function risk(over: Partial<Risk> & { id: string; title: string }): Risk {
     tags: [],
     source: 'manual',
     criticality: 'high',
-    ale_xaf: 0,
+    ale_xaf: null,
     ...over,
   } as Risk;
 }
@@ -253,7 +253,7 @@ beforeEach(() => {
   summary = {
     views: { all: 3, mine: 1, hot: 2, review_due: 2, accepted: 0 },
     by_criticality: { critical: 1, high: 1, medium: 0, low: 1 },
-    active: { count: 2, ale_xaf: 234_000_000 },
+    active: { count: 2, ale_xaf: 234_000_000, quantified_risks: 1 },
   };
   transitions = {
     current: 'identified',
@@ -314,6 +314,7 @@ describe('header, quick views and filters (V2 layout)', () => {
     const sub = await screen.findByTestId('risk-subtitle');
     expect(sub).toHaveTextContent('2 risques actifs');
     expect(sub).toHaveTextContent('234,0 M FCFA d’exposition annualisée');
+    expect(sub).toHaveTextContent('1 risque sur 2 chiffré');
   });
 
   it('omits the exposure when the plan has no financial quantification (ale_xaf null)', async () => {
@@ -324,9 +325,8 @@ describe('header, quick views and filters (V2 layout)', () => {
     expect(sub).not.toHaveTextContent('FCFA');
   });
 
-  // #1849 — the register printed a reference-only sum while the executive
-  // dashboard said "aucun risque chiffré" for the same tenant.
-  it('says no risk is quantified when the server withholds a reference-only sum', async () => {
+  // #1849 — the register printed a sum while the executive dashboard said "aucun risque chiffré" for the same tenant.
+  it('says no risk is quantified when the server withholds the sum', async () => {
     summary.active = {
       count: 2,
       ale_xaf: null,
@@ -440,25 +440,17 @@ describe('the table, in the one display format', () => {
     expect(within(row).getByText('En hausse')).toBeInTheDocument();
   });
 
-  // #1863: an ALE that is the band's reference value, not the risk's own
-  // quantification, says so in its cell.
-  it.each([
-    ['reference', true],
-    ['explicit', false],
-  ] as const)('marks an ALE from a reference value (basis %s)', async (basis, marked) => {
-    rows[0] = { ...rows[0], ale_basis: basis };
+  // ADR 0019: a risk without an entered amount has no figure, on screen or in
+  // the export.
+  it('reads "Non quantifié" for a risk nobody has quantified', async () => {
+    rows[0] = { ...rows[0], ale_xaf: null, ale_basis: 'none' };
     renderPage();
     await screen.findByText('Compromission de la messagerie');
     await userEvent.click(screen.getByTestId('columns-trigger'));
     await userEvent.click(screen.getByTestId('column-toggle-ale'));
     const row = screen.getByText('Compromission de la messagerie').closest('tr')!;
-    await waitFor(() => expect(row).toHaveTextContent('117,2'));
-    if (marked) {
-      expect(within(row).getByText('réf.')).toBeInTheDocument();
-      expect(within(row).getByTitle(/Valeur de référence de la criticité/)).toBeInTheDocument();
-    } else {
-      expect(within(row).queryByText('réf.')).toBeNull();
-    }
+    await waitFor(() => expect(row).toHaveTextContent('Non quantifié'));
+    expect(row).not.toHaveTextContent('0,0');
   });
 
   it('says "Clos" for a closed risk, and "no trend" rather than a flat arrow when there is no history', async () => {
@@ -723,7 +715,7 @@ describe('bulk bar', () => {
         status: 'mitigated',
         owner_id: undefined,
       },
-      { signal: undefined },
+      { signal: undefined, params: { locale: 'fr' } },
     );
     expect(post.mock.calls.map((c) => c[0])).toEqual(['/risks/bulk/preview']);
 
@@ -736,6 +728,7 @@ describe('bulk bar', () => {
           status: 'mitigated',
           fingerprint: 'fp-r1+r2',
         }),
+        { params: { locale: 'fr' } },
       ),
     );
     // The deprecated route is never used.
@@ -757,10 +750,12 @@ describe('bulk bar', () => {
     expect(post).toHaveBeenCalledWith(
       '/risks/bulk/change-status',
       expect.objectContaining({ ids: ['r1'], status: 'open', fingerprint: 'fp-r1' }),
+      { params: { locale: 'fr' } },
     );
     expect(post).toHaveBeenCalledWith(
       '/risks/bulk/change-status',
       expect.objectContaining({ ids: ['r2'], status: 'in_progress', fingerprint: 'fp-r2' }),
+      { params: { locale: 'fr' } },
     );
   });
 
@@ -961,7 +956,59 @@ describe('the drawer', () => {
 
     await userEvent.click(within(drawer).getByTestId('risk-close'));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/risks/r1/transition', { to: 'closed' }),
+      expect(post).toHaveBeenCalledWith(
+        '/risks/r1/transition',
+        { to: 'closed' },
+        { params: { locale: 'fr' } },
+      ),
+    );
+  });
+
+  it('opens the closure request when closing takes two agreements (#1965)', async () => {
+    get.mockImplementation((url: string) =>
+      url === '/risks/r1/closure'
+        ? Promise.resolve({
+            data: { required: true, candidates: [], approvers: [], can_request: true },
+          })
+        : route(url),
+    );
+    transitions = {
+      ...(transitions as object),
+      options: [
+        {
+          to: 'closed',
+          label: 'Clore',
+          allowed: false,
+          reason: 'Traitement non terminé.',
+          guard: 'closure_agreement',
+          is_forward: true,
+        },
+      ],
+    };
+    const drawer = await openDrawer();
+    const button = within(drawer).getByTestId('risk-close');
+    await waitFor(() => expect(button).toHaveTextContent('Demander la clôture'));
+    await userEvent.click(button);
+    expect(within(drawer).getByTestId('risk-tab-treatment')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const lifecycle = within(drawer).getByTestId('risk-section-lifecycle');
+    const panel = await within(lifecycle).findByTestId('closure-panel');
+    expect(within(panel).getByRole('textbox', { name: /Motif de clôture/ })).toHaveFocus();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows why the server refused a status (#1965)', async () => {
+    patch.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { error: 'La mitigation MIT-1 n’est pas terminée.' } },
+    });
+    const drawer = await openDrawer();
+    await userEvent.click(within(drawer).getByRole('combobox', { name: 'Statut' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('La mitigation MIT-1 n’est pas terminée.'),
     );
   });
 
@@ -972,7 +1019,11 @@ describe('the drawer', () => {
     await waitFor(() => expect(accept).toBeEnabled());
     await userEvent.click(accept);
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/risks/r1/transition', { to: 'residual_accepted' }),
+      expect(post).toHaveBeenCalledWith(
+        '/risks/r1/transition',
+        { to: 'residual_accepted' },
+        { params: { locale: 'fr' } },
+      ),
     );
   });
 
@@ -1215,26 +1266,6 @@ describe('round-2 review fixes', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
-  });
-
-  it('says in which unit the financial inputs are typed when the display currency differs (W-b)', async () => {
-    moneyFixture.code = 'EUR';
-    moneyFixture.currency = 'EUR';
-    try {
-      renderPage('/risks?focus=r1&tab=financial');
-      const hint = await screen.findByTestId('financial-input-unit');
-      // Cards in EUR, inputs in the storage unit (XAF, written FCFA).
-      expect(hint).toHaveTextContent('Saisie en FCFA (unité de stockage).');
-    } finally {
-      moneyFixture.code = 'XAF';
-      moneyFixture.currency = 'FCFA';
-    }
-  });
-
-  it('gives no unit hint when the display currency is already the storage unit (W-b)', async () => {
-    renderPage('/risks?focus=r1&tab=financial');
-    await screen.findByText(/Quantification financière/);
-    expect(screen.queryByTestId('financial-input-unit')).not.toBeInTheDocument();
   });
 });
 

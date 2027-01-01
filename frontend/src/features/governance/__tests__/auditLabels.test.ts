@@ -131,7 +131,9 @@ function serverSentences(): string[] {
     // record(ctx, …, domain.AuditActionX, "entity", id, "…")
     new RegExp(`\\brecord\\([^\\n]*,\\s*${text}`, 'g'),
     // auditEvent(c, domain.AuditActionX, "…")
-    new RegExp(`auditEvent(?:Of)?\\([^"\\n]*,\\s*${text}`, 'g'),
+    new RegExp(`(?:auditEvent(?:Of)?|closureEvent|settleOpen)\\([^"\\n]*,\\s*${text}`, 'g'),
+    // a lifecycle change words its sentence in a function
+    /return (?:fmt\.Sprintf\()?"((?:untreated |residual )?risk [^"]*(?:closed|accepted|moved|renewed)[^"]*)"/g,
     // the bulk engine names its changes with a "bulk …" sentence
     /"(bulk (?:status|assignment|add|remove|delete|owner)(?:[^"\\\n]|\\.)*)"/g,
     /"(organization\.[a-z_]+|user\.[a-z_]+)"/g,
@@ -165,14 +167,20 @@ describe('sentences written by the server', () => {
   it('finds them', () => {
     expect(sentences.length).toBeGreaterThan(40);
     expect(sentences).toEqual(
-      expect.arrayContaining(['control created', 'Invited admin as admin', 'user.avatar_updated']),
+      expect.arrayContaining([
+        'control created',
+        'Invited admin as admin',
+        'user.avatar_updated',
+        'risk closure requested',
+      ]),
     );
   });
 
   it('has a French text for each of them', () => {
-    const missing = sentences.filter(
-      (summary) => auditSentence({ summary, action: 'none' }, 'fr') === summary,
-    );
+    const asWritten = (summary: string) =>
+      auditSentence({ summary, action: 'none' }, 'fr') === summary;
+    // Risk changes are stored with the risk's name after a colon.
+    const missing = sentences.filter((s) => asWritten(s) && asWritten(`${s}: Bail`));
     expect(missing).toEqual([]);
   });
 });

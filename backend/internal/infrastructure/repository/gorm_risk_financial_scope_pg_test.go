@@ -37,7 +37,7 @@ func TestFinancialScope_RegisterAndFinancialAgree_Postgres(t *testing.T) {
 	require.NoError(t, err)
 
 	v := func(f float64) *float64 { return &f }
-	q := crq.NewQuantifier(crq.DefaultXAFPerUSD, crq.DefaultReference())
+	q := crq.NewQuantifier(crq.DefaultXAFPerUSD)
 
 	newRisk := func(tenant uuid.UUID, title, crit string) *domain.Risk {
 		r := &domain.Risk{ID: uuid.New(), TenantID: tenant, Title: "pg-1864-" + title,
@@ -64,7 +64,7 @@ func TestFinancialScope_RegisterAndFinancialAgree_Postgres(t *testing.T) {
 		tenant, other := uuid.New(), uuid.New()
 
 		// The issue's case: the only quantified risks are closed.
-		open := newRisk(tenant, "open-reference", "medium")
+		open := newRisk(tenant, "open-unquantified", "medium")
 		closed := newRisk(tenant, "closed-quantified", "critical")
 		closed.SLEXAF, closed.ARO = v(900_000_000), v(1)
 		closed.SetState(domain.StateClosed)
@@ -117,7 +117,7 @@ func TestFinancialScope_RegisterAndFinancialAgree_Postgres(t *testing.T) {
 		require.NotNil(t, register.Active.QuantifiedRisks)
 		assert.Equal(t, int64(fin.QuantifiedRisks), *register.Active.QuantifiedRisks)
 		require.NotNil(t, register.Active.ALEXAF)
-		want := 10_000_000 + crq.DefaultReference().For("medium")
+		want := 10_000_000.0
 		assert.InDelta(t, want, fin.TotalALE.XAF, 0.01, "closed risks are out of the portfolio ALE")
 		assert.InDelta(t, fin.TotalALE.XAF, *register.Active.ALEXAF, 0.01, "both screens show one exposure")
 		return rollback

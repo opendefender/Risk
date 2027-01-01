@@ -31,7 +31,7 @@ func setupMitigationTxRepo(t *testing.T, uniqueTitles bool) (*GormMitigationRepo
 	db, err := testdb.Open(t, sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
 
-	require.NoError(t, db.Exec(`CREATE TABLE mitigations (
+	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, 
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT,
 		title TEXT, description TEXT, status TEXT, priority TEXT,
 		owner_id TEXT, assignee_id TEXT, reviewer_id TEXT,

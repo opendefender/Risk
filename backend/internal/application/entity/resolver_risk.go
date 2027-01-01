@@ -7,7 +7,6 @@ package entity
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 
 	"github.com/google/uuid"
@@ -25,6 +24,20 @@ type RiskReader interface {
 type RiskResolver struct {
 	risks     RiskReader
 	relations RelationReader
+	money     LossPresenter // optional; nil → no amount
+}
+
+// LossPresenter writes a risk's annual loss in the tenant's currency, or "" when
+// the risk is not quantified. *risk.FinancialPresenterFactory satisfies it, so
+// the panel states the same amount as the register.
+type LossPresenter interface {
+	AnnualLossLabel(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) string
+}
+
+// WithLossPresenter adds the annual loss to the panel.
+func (r *RiskResolver) WithLossPresenter(p LossPresenter) *RiskResolver {
+	r.money = p
+	return r
 }
 
 func NewRiskResolver(risks RiskReader, relations RelationReader) *RiskResolver {
@@ -129,22 +142,12 @@ func (r *RiskResolver) Summary(ctx context.Context, c Caller, id string) (*Summa
 		})
 	}
 
-	// Financial exposure comes from the CRQ engine's persisted inputs. ALE is
-	// shown only when both of its factors are present: SLE alone is a single
-	// loss, not an annualised one, and labelling it ALE would overstate by
-	// however many times a year the event was expected.
-	sle, aro := deref(risk.SLEXAF), deref(risk.ARO)
-	switch {
-	case sle > 0 && aro > 0:
-		s.Fields = append(s.Fields, Field{
-			Key: "ale", Label: "Annualised loss expectancy", Kind: FieldMoney,
-			Value: fmt.Sprintf("%.0f XAF", sle*aro),
-		})
-	case sle > 0:
-		s.Fields = append(s.Fields, Field{
-			Key: "sle", Label: "Single loss expectancy", Kind: FieldMoney,
-			Value: fmt.Sprintf("%.0f XAF", sle),
-		})
+	if r.money != nil {
+		if loss := r.money.AnnualLossLabel(ctx, c.TenantID, risk); loss != "" {
+			s.Fields = append(s.Fields, Field{
+				Key: "ale", Label: "Annualised loss expectancy", Kind: FieldMoney, Value: loss,
+			})
+		}
 	}
 
 	return s, nil
@@ -229,14 +232,4 @@ func (r *RiskResolver) Actions(ctx context.Context, c Caller, id string) []Actio
 		})
 	}
 	return out
-}
-
-// deref reads an optional numeric column. A nil pointer means the user never
-// supplied the figure, which is not the same as supplying zero — and the caller
-// above only renders a money field when the figure exists.
-func deref(v *float64) float64 {
-	if v == nil {
-		return 0
-	}
-	return *v
 }

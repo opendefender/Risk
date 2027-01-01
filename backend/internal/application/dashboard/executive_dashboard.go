@@ -93,6 +93,9 @@ type FinancialHeadline struct {
 	TotalALEWorst   crq.Money `json:"total_ale_worst"`
 	TotalRisks      int       `json:"total_risks"`
 	QuantifiedRisks int       `json:"quantified_risks"`
+	// DataStatus is the financial summary's: with "insufficient_data" no risk is
+	// quantified and the amounts above are not to be shown.
+	DataStatus string `json:"data_status"`
 }
 
 // KRI is one key risk indicator card. Severity drives the color (ok/warn/critical).
@@ -106,15 +109,16 @@ type KRI struct {
 
 // ExecRisk is one row of the "top 10 risks" table/heatmap.
 type ExecRisk struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Score       float64   `json:"score"`
-	Probability int       `json:"probability"` // 1..5 band for the heatmap
-	Impact      int       `json:"impact"`      // 1..5 band for the heatmap
-	Criticality string    `json:"criticality"`
-	Status      string    `json:"status"`
-	Phase       string    `json:"lifecycle_phase"`
-	ALE         crq.Money `json:"ale"`
+	ID          string  `json:"id"`
+	Title       string  `json:"title"`
+	Score       float64 `json:"score"`
+	Probability int     `json:"probability"` // 1..5 band for the heatmap
+	Impact      int     `json:"impact"`      // 1..5 band for the heatmap
+	Criticality string  `json:"criticality"`
+	Status      string  `json:"status"`
+	Phase       string  `json:"lifecycle_phase"`
+	// ALE is null when the risk is not quantified: 0 would be a figure.
+	ALE *crq.Money `json:"ale"`
 }
 
 // ComplianceCoverage is one framework's completion — powers both the compliance
@@ -263,6 +267,7 @@ func (uc *GetExecutiveDashboardUseCase) Execute(ctx context.Context, tenantID uu
 				TotalALEWorst:   fin.TotalALEWorst,
 				TotalRisks:      fin.TotalRisks,
 				QuantifiedRisks: fin.QuantifiedRisks,
+				DataStatus:      fin.DataStatus,
 			}
 			out.Currency = fin.Currency
 			if fin.XAFPerUSD > 0 {
@@ -377,20 +382,11 @@ func (uc *GetExecutiveDashboardUseCase) buildTopRisks(risks []domain.Risk) []Exe
 	rows := make([]ExecRisk, 0, len(risks))
 	for i := range risks {
 		r := &risks[i]
-		var ale crq.Money
-		if uc.quantifier != nil {
-			a := uc.quantifier.Assess(crq.FinancialInputs{
-				SLEXAF:                  r.SLEXAF,
-				ARO:                     r.ARO,
-				DowntimeHours:           r.DowntimeHours,
-				HourlyDowntimeCostXAF:   r.HourlyDowntimeCostXAF,
-				DataLossCostXAF:         r.DataLossCostXAF,
-				FinesXAF:                r.FinesXAF,
-				OtherDirectCostXAF:      r.OtherDirectCostXAF,
-				RemediationCostXAF:      r.RemediationCostXAF,
-				MitigationEffectiveness: r.MitigationEffectiveness,
-			}, string(r.Criticality))
-			ale = a.ALE
+		var ale *crq.Money // null until the risk is quantified
+		if uc.quantifier != nil && r.IsQuantified() {
+			xaf, _ := uc.quantifier.AnnualLoss(risk.FinancialInputsFor(r))
+			m := uc.quantifier.Money(xaf)
+			ale = &m
 		}
 		p, im := bands(r.Score)
 		rows = append(rows, ExecRisk{

@@ -11,7 +11,8 @@ import { People } from '../../shared/people/People';
 import { RiskChoice } from '../mitigations/RiskChoice';
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useConfirm } from '../../shared/useConfirm';
-import { useId, useMemo, useState } from 'react';
+import { focusFirstInvalid } from '../../shared/focusFirstInvalid';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button, Modal, Drawer } from '../../shared/ds';
@@ -53,6 +54,7 @@ import {
 } from './useGovernance';
 import { AuditIntegrityPanel } from './AuditIntegrityPanel';
 import { governanceService } from './governanceService';
+import { approvalSchema, delegationSchema, missingFields, workflowSchema } from './requiredFields';
 import { PlanCapNotice } from '../billing/PlanCapNotice';
 import { planCapErrorMessage } from '../billing/useEntitlements';
 import type {
@@ -885,12 +887,12 @@ export function SubmitModal({ onClose }: { onClose: () => void }) {
   const [entityId, setEntityId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const missing = missingFields(approvalSchema, { title });
 
   const submit = async () => {
-    if (!title.trim()) {
-      toast.error(tr('Donnez un titre à la demande', 'Give the request a title'));
-      return;
-    }
+    setAttempted(true);
+    if (Object.keys(missing).length > 0) return;
     try {
       await submitApproval.mutateAsync({
         entity_type: entityType,
@@ -947,6 +949,7 @@ export function SubmitModal({ onClose }: { onClose: () => void }) {
         label={tr('Titre', 'Title')}
         value={title}
         onChange={setTitle}
+        error={attempted ? missing.title : undefined}
         placeholder={tr('Accepter le risque résiduel Log4Shell', 'Accept Log4Shell residual risk')}
       />
       <Field
@@ -1086,7 +1089,7 @@ function DelegationsView() {
   );
 }
 
-function CreateDelegationModal({ onClose }: { onClose: () => void }) {
+export function CreateDelegationModal({ onClose }: { onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { t, locale } = useI18n();
@@ -1102,13 +1105,16 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
   const lendable = (catalog?.permissions ?? []).filter((p) => can(p.key));
   const [reason, setReason] = useState('');
   const [endsAt, setEndsAt] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const errorsId = useId();
+  const perms = everything ? ['*'] : picked;
+  const missing = missingFields(delegationSchema, { delegateId, permissions: perms, endsAt });
+  const errorId = (field: string) =>
+    attempted && missing[field] ? `${errorsId}-${field}` : undefined;
 
   const submit = async () => {
-    const perms = everything ? ['*'] : picked;
-    if (!delegateId || perms.length === 0 || !endsAt) {
-      toast.error(t('delegation.required'));
-      return;
-    }
+    setAttempted(true);
+    if (!delegateId || Object.keys(missing).length > 0) return;
     try {
       await createDelegation.mutateAsync({
         delegate_id: delegateId,
@@ -1144,9 +1150,11 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
           onChange={setDelegateId}
           placeholder={tr('Choisir une personne', 'Pick a person')}
           className="w-full"
+          errorId={errorId('delegateId')}
         />
+        <FieldError id={errorId('delegateId')} message={missing.delegateId} />
       </div>
-      <fieldset className="m-0 p-0 border-0">
+      <fieldset className="p-0 border-0">
         <legend className="text-[12px] font-medium p-0 mb-1.5">{t('delegation.scope')}</legend>
         {[true, false].map((all) => (
           <label key={String(all)} className="flex items-center gap-2 h-8 text-[13px]">
@@ -1164,7 +1172,11 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
           <div
             role="group"
             aria-label={t('delegation.pick')}
-            className="mt-1.5 max-h-[220px] overflow-y-auto rounded-lg bg-surface-0 px-3 py-1.5"
+            aria-describedby={errorId('permissions')}
+            data-invalid={errorId('permissions') ? true : undefined}
+            className={`mt-1.5 max-h-[220px] overflow-y-auto rounded-lg border bg-surface-0 px-3 py-1.5 ${
+              errorId('permissions') ? 'border-danger' : 'border-transparent'
+            }`}
           >
             {lendable.map((p) => (
               <label key={p.key} className="flex items-center gap-2 min-h-8 text-[13px]">
@@ -1183,6 +1195,7 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         )}
+        <FieldError id={errorId('permissions')} message={missing.permissions} />
       </fieldset>
       <Field
         label={tr('Raison', 'Reason')}
@@ -1199,9 +1212,14 @@ function CreateDelegationModal({ onClose }: { onClose: () => void }) {
           type="datetime-local"
           value={endsAt}
           onChange={(e) => setEndsAt(e.target.value)}
-          className="w-full mt-1 h-9 px-2.5 rounded-[9px] bg-transparent text-[13px]"
-          style={{ border: '1px solid var(--border-strong)' }}
+          aria-invalid={errorId('endsAt') ? true : undefined}
+          aria-describedby={errorId('endsAt')}
+          className={controlClasses(
+            errorId('endsAt') ? 'invalid' : 'default',
+            'mt-1 h-(--control-h-md) text-sm',
+          )}
         />
+        <FieldError id={errorId('endsAt')} message={missing.endsAt} />
       </div>
     </ModalShell>
   );
@@ -1345,7 +1363,7 @@ function WorkflowsView() {
   );
 }
 
-function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
+export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { createWorkflow } = useGovernanceMutations();
@@ -1367,7 +1385,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     },
     { name: tr('Validation du RSSI', 'CISO approval'), approver_role: 'admin', min_approvals: 1 },
   ]);
-  const selectedType = requestTypes.find((t) => t.key === requestType);
+  const selectedType = requestTypes.find((r) => r.key === requestType);
 
   const addStep = () => setSteps((s) => [...s, { name: '', approver_role: '', min_approvals: 1 }]);
   const removeStep = (i: number) => setSteps((s) => s.filter((_, idx) => idx !== i));
@@ -1381,17 +1399,15 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     }>,
   ) => setSteps((s) => s.map((st, idx) => (idx === i ? { ...st, ...patch } : st)));
 
+  const [attempted, setAttempted] = useState(false);
+  const stepsErrorId = useId();
+  const clean = steps.filter((s) => s.name.trim() || s.approver_role.trim());
+  const missing = missingFields(workflowSchema, { name, steps: clean });
+  const stepsMissing = attempted && Boolean(missing.steps);
+
   const submit = async () => {
-    const clean = steps.filter((s) => s.name.trim() || s.approver_role.trim());
-    if (!name || !requestType || clean.length === 0) {
-      toast.error(
-        tr(
-          'Indiquez le nom, le type de demande et au moins une étape.',
-          'Enter a name, a request type and at least one step.',
-        ),
-      );
-      return;
-    }
+    setAttempted(true);
+    if (Object.keys(missing).length > 0) return;
     try {
       await createWorkflow.mutateAsync({
         name,
@@ -1430,6 +1446,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         label={tr('Nom', 'Name')}
         value={name}
         onChange={setName}
+        error={attempted ? missing.name : undefined}
         placeholder={tr('Acceptation de risque', 'Risk acceptance')}
       />
       <div>
@@ -1442,9 +1459,9 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
           onChange={(e) => setRequestType(e.target.value)}
           className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
         >
-          {requestTypes.map((t) => (
-            <option key={t.key} value={t.key}>
-              {lang === 'fr' ? t.label : t.label_en}
+          {requestTypes.map((r) => (
+            <option key={r.key} value={r.key}>
+              {lang === 'fr' ? r.label : r.label_en}
             </option>
           ))}
         </select>
@@ -1495,9 +1512,14 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
           'Leave 0 to never expire. After the delay the request closes as expired, without being refused.',
         )}
       </p>
-      <div>
+      <div
+        role="group"
+        aria-labelledby={`${stepsErrorId}-label`}
+        aria-describedby={stepsMissing ? stepsErrorId : undefined}
+        data-invalid={stepsMissing && steps.length === 0 ? true : undefined}
+      >
         <div className="flex items-center justify-between">
-          <span className="text-[12px] font-medium">
+          <span id={`${stepsErrorId}-label`} className="text-[12px] font-medium">
             {tr('Étapes d’approbation', 'Approval steps')}
           </span>
           <button
@@ -1523,7 +1545,12 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
                 onChange={(e) => setStep(i, { name: e.target.value })}
                 placeholder={tr('Nom de l’étape', 'Step name')}
                 aria-label={tr(`Nom de l’étape ${i + 1}`, `Name of step ${i + 1}`)}
-                className={controlClasses('default', 'flex-1 h-(--control-h-md) text-sm')}
+                aria-invalid={(stepsMissing && i === 0) || undefined}
+                aria-describedby={stepsMissing && i === 0 ? stepsErrorId : undefined}
+                className={controlClasses(
+                  stepsMissing && i === 0 ? 'invalid' : 'default',
+                  'flex-1 h-(--control-h-md) text-sm',
+                )}
               />
               <input
                 value={s.approver_role}
@@ -1557,6 +1584,7 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
+        <FieldError id={stepsMissing ? stepsErrorId : undefined} message={missing.steps} />
       </div>
     </ModalShell>
   );
@@ -1565,20 +1593,35 @@ function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
 // ---------------------------------------------------------------------------
 // Small shared bits
 // ---------------------------------------------------------------------------
+/** Why a field is refused. Shown, and read out, only once it has an id. */
+function FieldError({ id, message }: { id?: string; message?: string }) {
+  const { t } = useI18n();
+  if (!id || !message) return null;
+  return (
+    <p id={id} role="alert" className="m-0 mt-1 text-xs text-danger-text">
+      {t(message)}
+    </p>
+  );
+}
+
 function Field({
   label,
   value,
   onChange,
   placeholder,
   textarea,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   textarea?: boolean;
+  /** Why the value is refused, as a translation key. */
+  error?: string;
 }) {
   const id = useId();
+  const errorId = error ? `${id}-error` : undefined;
   return (
     <div>
       <label htmlFor={id} className="text-[12px] font-medium">
@@ -1599,9 +1642,15 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          className={controlClasses(
+            error ? 'invalid' : 'default',
+            'mt-1 h-(--control-h-md) text-sm',
+          )}
         />
       )}
+      <FieldError id={errorId} message={error} />
     </div>
   );
 }
@@ -1620,6 +1669,7 @@ function ModalShell({
   children: React.ReactNode;
 }) {
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
@@ -1640,13 +1690,17 @@ function ModalShell({
     >
       <form
         id={formId}
+        ref={formRef}
         noValidate
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (busy) return;
           setBusy(true);
-          void onSubmit().finally(() => setBusy(false));
+          void onSubmit().finally(() => {
+            setBusy(false);
+            focusFirstInvalid(formRef.current);
+          });
         }}
         onKeyDown={(e) => {
           // Enter in a search box looks for somebody, it does not send the form.

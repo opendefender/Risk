@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/opendefender/openrisk/pkg/crq"
 )
 
 // RiskSummary feeds the register header, the view tabs and the band pills
@@ -29,14 +31,16 @@ type RiskActiveSummary struct {
 	Count int64 `json:"count"`
 	// ALEXAF is the summed annual loss expectancy, null when the tenant's plan
 	// does not include financial quantification (never 0: 0 is a figure), and
-	// null too while no active risk carries its own loss figures: the sum would
-	// then be the reference model's alone, which the financial summary refuses
-	// to show as the tenant's exposure (#756) and the register must too (#1849).
+	// null too while no active risk is quantified (Risk.IsQuantified). It adds
+	// the quantified risks only; QuantifiedRisks out of Count says how many.
 	ALEXAF *float64 `json:"ale_xaf"`
 	// DataStatus and QuantifiedRisks are set only with the entitlement. They use
 	// the financial summary's vocabulary: "ok" or "insufficient_data".
 	DataStatus      string `json:"data_status,omitempty"`
 	QuantifiedRisks *int64 `json:"quantified_risks,omitempty"`
+	// FX is the organisation's display currency and the dated rate amounts are
+	// converted at, so the register needs no other request to show them.
+	FX *crq.FXReference `json:"fx,omitempty"`
 }
 
 // RiskExposureInput is what the per-risk ALE is computed from: the explicit
@@ -44,17 +48,15 @@ type RiskActiveSummary struct {
 // no explicit SLE (#1867), so the register values a risk as
 // GET /financial/summary does.
 type RiskExposureInput struct {
-	SLEXAF      *float64
-	ARO         *float64
-	Criticality CriticalityLevel
+	SLEXAF *float64
+	ARO    *float64
 	// SLE components (XAF, downtime in hours); nil when not entered.
 	FinesXAF              *float64
 	DataLossCostXAF       *float64
 	OtherDirectCostXAF    *float64
 	DowntimeHours         *float64
 	HourlyDowntimeCostXAF *float64
-	// Quantified is Risk.HasLossFigures: the tenant entered a loss amount of
-	// its own, so this risk's ALE is not the reference model's alone.
+	// Quantified is Risk.IsQuantified.
 	Quantified bool
 }
 

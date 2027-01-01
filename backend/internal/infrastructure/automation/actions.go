@@ -39,6 +39,20 @@ type RiskActions struct {
 	db     *gorm.DB
 	logger zerolog.Logger
 	opener RiskOpener
+	gate   ResolveGate
+}
+
+// ResolveGate says whether a risk may be marked mitigated by a rule
+// (application/risk.TransitionRiskStateUseCase).
+type ResolveGate interface {
+	CheckResolved(ctx context.Context, tenantID, riskID uuid.UUID) error
+}
+
+// WithResolveGate attaches the check Resolve runs first. Without it, Resolve
+// refuses.
+func (a *RiskActions) WithResolveGate(g ResolveGate) *RiskActions {
+	a.gate = g
+	return a
 }
 
 // NewRiskActions builds the risk action adapter.
@@ -134,10 +148,20 @@ func (a *RiskActions) Assign(ctx context.Context, tenantID, riskID uuid.UUID, ta
 	return assignee, nil
 }
 
-// Resolve marks a risk mitigated (auto-close on confirmed remediation).
+// Resolve marks a risk mitigated on a confirmed remediation, unless one of its
+// mitigations is still open (#1965).
 func (a *RiskActions) Resolve(ctx context.Context, tenantID, riskID uuid.UUID) error {
 	risk, err := a.risks.GetByID(ctx, riskID, tenantID)
 	if err != nil {
+		return err
+	}
+	if risk == nil {
+		return domain.ErrNotFound
+	}
+	if a.gate == nil {
+		return errors.New("automation: the resolve check is not wired")
+	}
+	if err := a.gate.CheckResolved(ctx, tenantID, riskID); err != nil {
 		return err
 	}
 	now := time.Now()
