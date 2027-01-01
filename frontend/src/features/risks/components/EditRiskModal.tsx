@@ -180,6 +180,8 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSave }: EditRiskModalPr
   };
 
   const handleClose = () => {
+    // The answer is on its way: it closes the window, or says why it was refused.
+    if (isSubmitting) return;
     reset();
     onClose();
   };

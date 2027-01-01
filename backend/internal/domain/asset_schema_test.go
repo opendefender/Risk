@@ -304,3 +304,15 @@ func TestValidateAttributes_ReportsEveryFieldAtOnce(t *testing.T) {
 		t.Errorf("message mixes languages: %q", err.Error())
 	}
 }
+
+// #2035: accents count neither in the value nor in what is typed.
+func TestMatchesAttributes_IgnoresAccents(t *testing.T) {
+	attrs := AssetAttributes{"team": "Équipe Sécurité", "tags": []any{"Données"}}
+	for _, term := range []AttributeSearchTerm{
+		{Key: "team", Value: "securite"}, {Key: "team", Value: "EQUIPE"}, {Key: "tags", Value: "donnees"},
+	} {
+		if !MatchesAttributes(attrs, []AttributeSearchTerm{term}) {
+			t.Errorf("%+v should match", term)
+		}
+	}
+}

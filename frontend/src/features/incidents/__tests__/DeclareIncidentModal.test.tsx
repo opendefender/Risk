@@ -129,6 +129,23 @@ describe('DeclareIncidentModal (#1878)', () => {
     expect(await screen.findByText('srv-facturation')).toBeInTheDocument();
   });
 
+  it('finds an asset whatever its accents and case (#2035)', async () => {
+    assetsResponse = () =>
+      Promise.resolve({
+        data: [
+          { id: ASSET, name: 'Données de sécurité', type: 'Database' },
+          { id: RISK_A, name: 'srv-facturation', type: 'Server' },
+        ],
+      });
+    renderForm();
+    await screen.findByText('srv-facturation');
+    fireEvent.change(screen.getByLabelText(/Rechercher un actif/), {
+      target: { value: 'SECURITE' },
+    });
+    expect(screen.getByText('Données de sécurité')).toBeInTheDocument();
+    expect(screen.queryByText('srv-facturation')).toBeNull();
+  });
+
   it('finds a risk beyond the first page by search, and keeps a ticked one listed', async () => {
     renderForm();
     fireEvent.click(await screen.findByLabelText('Exfiltration de données'));

@@ -155,6 +155,10 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
       try {
         const { before, saved } = await send(r.id, patch, current);
         const previous = back(before);
+        // The window and the cells write the same fields: the older "Undo" would
+        // bring back a value from before this change.
+        const older = field === 'edit' ? Object.keys(patch) : ['edit'];
+        older.forEach((f) => toast.dismiss(`risk-${r.id}-${f}`));
         toast.success(done, {
           id,
           // What the change did to the score, when it moved (#1976).

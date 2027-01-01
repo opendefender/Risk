@@ -42,6 +42,7 @@ const toast = vi.hoisted(() =>
     error: vi.fn(),
     info: vi.fn(),
     warning: vi.fn(),
+    dismiss: vi.fn(),
   }),
 );
 vi.mock('sonner', () => ({ toast }));
@@ -1673,6 +1674,8 @@ describe('editing one risk in place (#1966)', () => {
       expect(patch).toHaveBeenCalledWith('/risks/r1', { title: 'Un autre intitulé' }),
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    // The cell's own "Undo" would bring back an older title.
+    expect(toast.dismiss).toHaveBeenCalledWith('risk-r1-title');
     act(() => lastToast('success').options.action?.onClick());
     await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { title: was }));
   });
