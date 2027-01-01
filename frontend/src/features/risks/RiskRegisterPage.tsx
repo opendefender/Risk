@@ -163,11 +163,15 @@ export function RiskRegisterPage() {
   // or it no longer matches a filter. The panel then reads it on its own, and
   // starts from the row on screen: without it the panel closes and opens again,
   // and what was being typed in it is lost.
+  const openRisk = useRef(openId);
+  useEffect(() => {
+    openRisk.current = openId;
+  }, [openId]);
   const keepOpenRisk = useCallback(() => {
-    const row = useRiskStore.getState().risks.find((r) => r.id === openId);
+    const row = useRiskStore.getState().risks.find((r) => r.id === openRisk.current);
     // updatedAt 0: old already, so the panel does read it.
     if (row) qc.setQueryData(['risks', 'detail', row.id], row, { updatedAt: 0 });
-  }, [openId, qc]);
+  }, [qc]);
   const reload = useCallback(() => {
     keepOpenRisk();
     void fetchRisks(params).catch(() => {});
@@ -482,16 +486,19 @@ export function RiskRegisterPage() {
   // A change made elsewhere (another tab, a colleague, the score engine) reaches
   // this list without a reload: same filters, same page, no loading state.
   const readAgain = useCallback(
-    (signal: AbortSignal) => {
-      keepOpenRisk();
-      return refreshRisks(params, signal);
+    async (signal: AbortSignal) => {
+      const outcome = await refreshRisks(params, { signal, beforeApply: keepOpenRisk });
+      if (outcome === 'applied' && openRisk.current) {
+        // Here and not in the realtime sync: once per read, not once per event.
+        for (const key of [['risk-score-working'], ['smart-score', 'risk']])
+          void qc.invalidateQueries({ queryKey: [...key, openRisk.current] });
+      }
+      return outcome;
     },
-    [keepOpenRisk, params, refreshRisks],
+    [keepOpenRisk, params, qc, refreshRisks],
   );
-  useLiveRegister(
-    readAgain,
-    isLoading || writer.saving || deleting || bulk.phase.kind === 'applying',
-  );
+  // Nor do the rows move under a bulk preview the user is about to confirm.
+  useLiveRegister(readAgain, isLoading || writer.saving || deleting || bulk.phase.kind !== 'idle');
 
   const bulkActions: BulkAction<UiRisk>[] = useMemo(
     () => [

@@ -190,7 +190,8 @@ describe('useRiskStore.removeOptimistically — optimistic half of the governed 
 describe('useRiskStore.refreshRisks', () => {
   const row = (id: string, score: number) => ({ id, score }) as unknown as Risk;
   const params = { page: 2, limit: 50, q: 'mess' };
-  const refresh = (signal?: AbortSignal) => useRiskStore.getState().refreshRisks(params, signal);
+  const refresh = (signal?: AbortSignal) =>
+    useRiskStore.getState().refreshRisks(params, { signal });
   /** A request the test answers when it wants. */
   const pending = () => {
     let answer: (v: unknown) => void = () => undefined;
@@ -210,7 +211,7 @@ describe('useRiskStore.refreshRisks', () => {
     answer(6.3);
     await expect(done).resolves.toBe('applied');
     expect(useRiskStore.getState().risks[0].score).toBe(6.3);
-    expect(api.get).toHaveBeenCalledWith('/risks', { params, signal: undefined });
+    expect(api.get).toHaveBeenCalledWith('/risks', expect.objectContaining({ params }));
   });
 
   it('keeps the rows when it fails', async () => {

@@ -68,6 +68,9 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
   const show = useCallback(
     (id: string, patch: RiskPayload) => {
       patchRisks([id], patch);
+      // A read already on its way would put the old value back. Not reverted: the
+      // revert would come after the new value too.
+      void qc.cancelQueries({ queryKey: ['risks', 'detail', id], exact: true }, { revert: false });
       qc.setQueryData<Risk>(['risks', 'detail', id], (old) => (old ? { ...old, ...patch } : old));
     },
     [patchRisks, qc],

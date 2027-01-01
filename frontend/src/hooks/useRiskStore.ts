@@ -191,13 +191,19 @@ interface RiskStore {
    */
   refreshRisks: (
     params: RiskFetchParams & { page?: number; limit?: number },
-    signal?: AbortSignal,
+    options?: {
+      signal?: AbortSignal;
+      /** Called with the rows still in place, just before the answer replaces them. */
+      beforeApply?: () => void;
+    },
   ) => Promise<QuietRead>;
   createRisk: (payload: RiskPayload) => Promise<void>;
   updateRisk: (id: string, payload: RiskPayload) => Promise<Risk>;
   transitionPhase: (id: string, phase: RiskPhase, note?: string) => Promise<Risk>;
   deleteRisk: (id: string) => Promise<void>;
 }
+
+const QUIET_READ_TIMEOUT_MS = 20_000;
 
 // --- STORE ZUSTAND ---
 
@@ -247,7 +253,7 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
       set({ isLoading: false });
     }
   },
-  refreshRisks: async (params, signal) => {
+  refreshRisks: async (params, { signal, beforeApply } = {}) => {
     // Every change to the rows makes a new array, and every visible load sets
     // isLoading: together they say whether this answer still applies.
     const before = get().risks;
@@ -257,9 +263,12 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
       const { data } = await api.get<{ items?: Risk[]; total?: number }>('/risks', {
         params,
         signal,
+        // A request that never ends would hold every later one.
+        timeout: QUIET_READ_TIMEOUT_MS,
       });
       if (changed()) return 'superseded';
       if (!Array.isArray(data?.items)) return 'failed';
+      beforeApply?.();
       set({ risks: data.items, total: data.total ?? 0, error: false });
       return 'applied';
     } catch {

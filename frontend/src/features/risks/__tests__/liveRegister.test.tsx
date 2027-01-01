@@ -34,11 +34,13 @@ vi.mock('../components/EditRiskModal', () => ({ EditRiskModal: () => null }));
 vi.mock('../../mitigations/CreateMitigationModal', () => ({ CreateMitigationModal: () => null }));
 
 const get = vi.fn();
+const patch = vi.fn();
+const post = vi.fn();
 vi.mock('../../../lib/api', () => ({
   api: {
     get: (...a: unknown[]) => get(...a),
-    post: vi.fn(),
-    patch: vi.fn(),
+    post: (...a: unknown[]) => post(...a),
+    patch: (...a: unknown[]) => patch(...a),
     delete: vi.fn(),
     defaults: { baseURL: '' },
   },
@@ -67,21 +69,27 @@ const risk = (id: string, title: string, score: number): Risk =>
 let page: Risk[];
 let details: Record<string, Risk>;
 let listFails: boolean;
+let listDelay: number;
 
 const notFound = () =>
   new AxiosError('gone', undefined, undefined, undefined, { status: 404 } as AxiosResponse);
+
+const after = <T,>(ms: number, value: T) =>
+  new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
 
 function route(url: string) {
   if (url === '/risks')
     return listFails
       ? Promise.reject(new Error('down'))
-      : Promise.resolve({ data: { items: page, total: 120 } });
+      : after(listDelay, { data: { items: page, total: 120 } });
   const one = /^\/risks\/(r\d)$/.exec(url)?.[1];
   // Not in the same tick as the list: the panel must hold meanwhile.
   if (one)
     return new Promise((resolve, reject) =>
       setTimeout(() => (details[one] ? resolve({ data: details[one] }) : reject(notFound())), 50),
     );
+  if (url === '/risks/bulk/capabilities')
+    return Promise.resolve({ data: { entity_type: 'risk', actions: ['change_status'] } });
   // Only the fact that it is asked again matters here.
   if (url.endsWith('/score-working') || url.endsWith('/smart-score'))
     return Promise.reject(new Error('not in this test'));
@@ -120,6 +128,9 @@ beforeEach(() => {
   page = [risk('r1', 'Messagerie', 3.2), risk('r2', 'Fuite', 2.4)];
   details = { r1: page[0], r2: page[1] };
   listFails = false;
+  listDelay = 0;
+  patch.mockReset();
+  post.mockReset();
   get.mockReset();
   get.mockImplementation(route);
 });
@@ -200,9 +211,81 @@ describe('a risk changes elsewhere', () => {
     scoreChanged();
     await waitFor(() => expect(screen.getByTestId('bulk-count')).toHaveTextContent('1'), SOON);
   });
+
+  it('reads the score detail again even when the score did not move, once per burst', async () => {
+    open('/risks?focus=r1&tab=score');
+    await screen.findByTestId('risk-drawer');
+    await waitFor(() => expect(workings()).toBe(1));
+    for (let i = 0; i < 20; i += 1) scoreChanged(`r${i}`);
+    await waitFor(() => expect(workings()).toBe(2), SOON);
+    await waitFor(() => expect(calls('/risks/r1/smart-score')).toHaveLength(2));
+    expect(workings()).toBe(2);
+  });
+
+  it('keeps a panel opened while the list is being read', async () => {
+    open('/risks');
+    const title = await screen.findByText('Messagerie');
+    const before = calls('/risks').length;
+    page = [risk('r2', 'Fuite', 2.4)];
+    details.r1 = risk('r1', 'Messagerie', 6.3);
+    listDelay = 300;
+    scoreChanged();
+    await waitFor(() => expect(calls('/risks').length).toBe(before + 1), SOON);
+    await userEvent.click(title);
+    const panel = await screen.findByTestId('risk-drawer');
+    await waitFor(() => expect(within(panel).getAllByText(/6,3/).length).toBeGreaterThan(0), SOON);
+    expect(screen.getByTestId('risk-drawer')).toBe(panel);
+  });
+
+  it('waits for a change the user is saving, then reads', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    patch.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open('/risks');
+    await userEvent.click(await screen.findByTestId('cell-status-r1'));
+    await userEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    const before = calls('/risks').length;
+    scoreChanged();
+    await act(() => after(1_500, undefined));
+    expect(calls('/risks')).toHaveLength(before);
+    expect(screen.getByTestId('cell-status-r1')).toHaveTextContent('En cours');
+
+    page = [{ ...page[0], status: 'in_progress' }, page[1]];
+    answer({ data: page[0] });
+    await waitFor(() => expect(calls('/risks').length).toBeGreaterThan(before), SOON);
+  });
+
+  it('does not move the rows under a bulk preview', async () => {
+    post.mockReturnValue(new Promise(() => undefined));
+    open('/risks');
+    await userEvent.click(await screen.findByTestId('row-select-r1'));
+    await userEvent.click(await screen.findByTestId('bulk-action-status'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    const before = calls('/risks').length;
+    scoreChanged();
+    await act(() => after(1_500, undefined));
+    expect(calls('/risks')).toHaveLength(before);
+  });
+
+  it('does not put an old value back in a panel whose risk is off the page', async () => {
+    patch.mockReturnValue(new Promise(() => undefined));
+    details.r3 = risk('r3', 'Ailleurs', 5);
+    open('/risks?focus=r3');
+    const panel = await screen.findByTestId('risk-drawer');
+    await userEvent.click(within(panel).getByTestId('risk-drawer-status'));
+    const choice = await screen.findByRole('option', { name: 'En cours' });
+    const before = calls('/risks/r3').length;
+    scoreChanged('r3');
+    await waitFor(() => expect(calls('/risks/r3').length).toBe(before + 1));
+    act(() => choice.click());
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    await act(() => after(200, undefined));
+    expect(within(panel).getByTestId('risk-drawer-status')).toHaveTextContent('En cours');
+  });
 });
 
 /** Reads of the score working. */
 function workings() {
-  return get.mock.calls.filter((c) => c[0] === '/risks/r1/score-working').length;
+  return calls('/risks/r1/score-working').length;
 }
