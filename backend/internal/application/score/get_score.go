@@ -15,6 +15,7 @@ package score
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -203,10 +204,12 @@ func (uc *UseCase) tenantCredit(ctx context.Context, tenantID uuid.UUID) *scorin
 	}
 	risks, err := uc.risks.ListRisksForFinancial(ctx, tenantID)
 	if err != nil {
+		log.Printf("score: risks not read, no mitigation credited: %v", err)
 		return nil
 	}
 	plans, err := uc.plans.CountPlansByRisk(ctx, tenantID)
 	if err != nil {
+		log.Printf("score: plans not read, no mitigation credited: %v", err)
 		return nil
 	}
 	credits := make([]scoring.Credit, 0, len(risks))
@@ -264,6 +267,7 @@ func (uc *UseCase) riskCredit(ctx context.Context, tenantID uuid.UUID, r *domain
 	}
 	plans, err := uc.plans.CountPlansByRisk(ctx, tenantID, r.ID)
 	if err != nil {
+		log.Printf("score: plans of a risk not read, no mitigation credited: %v", err)
 		return nil
 	}
 	c := scoring.CreditFor(r.MitigationEffectiveness, plans[r.ID])

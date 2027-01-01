@@ -309,6 +309,7 @@ func ComputeTenant(in TenantInput, at time.Time) Result {
 	controlsMeasured := in.HasComplianceData && in.ApplicableControls > 0
 	if !riskMeasured && !controlsMeasured {
 		result.Measured = false
+		result.Mitigation = nil // an expected score is a number too
 		result.ReasonI18nKey = ReasonNoData
 		return result
 	}

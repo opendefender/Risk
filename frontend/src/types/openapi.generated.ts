@@ -3904,7 +3904,7 @@ export interface components {
                 available: boolean;
             }[];
         };
-        /** @description What finished mitigations achieved, apart from what all of them are expected to. Absent when they could not be read, and for an asset. */
+        /** @description What finished mitigations achieved, apart from what all of them are expected to. Absent when they could not be read, when measured is false, and for an asset. */
         ScoreMitigation: {
             finished_plans: number;
             /** @description Cancelled mitigations are left out */

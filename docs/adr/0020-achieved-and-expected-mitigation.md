@@ -50,5 +50,9 @@ achieved = expected × finished plans ÷ plans (cancelled plans left out)
 - 0.90 is an assumption, kept from formula 2.3. The screen says when it is used.
 - A plan that is 90 % done gives nothing until it is finished; the count of finished plans
   says where things stand.
+- The counts are returned to every member, with or without `mitigations:read`: they explain a
+  score the member already sees, and carry no title, person or cost.
+- Cancelling the unfinished plans of a risk raises its share of finished ones. Cancelling takes
+  a reason (#1965) and is in the audit trail.
 - When #2001 is merged, "finished" must also mean validated by somebody else, in
   `CountPlansByRisk`. Until then the score follows the rule of `develop`.

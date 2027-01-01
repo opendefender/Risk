@@ -33,6 +33,9 @@ func NewGormPlanCountRepository(db *gorm.DB) *GormPlanCountRepository {
 // step, status DONE. It is read from the steps and not from the stored
 // progress, as the closure does. mitigation_subactions has no tenant_id and is
 // gated through its parent plan, which is filtered by tenant here.
+//
+// Both columns are nullable: a step with no value is open, and a plan with no
+// status still counts in the total. Neither may lower the score.
 func (r *GormPlanCountRepository) CountPlansByRisk(ctx context.Context, tenantID uuid.UUID, riskIDs ...uuid.UUID) (map[uuid.UUID]scoring.PlanCounts, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("tenant required")
@@ -42,11 +45,11 @@ func (r *GormPlanCountRepository) CountPlansByRisk(ctx context.Context, tenantID
 	q := r.db.WithContext(ctx).
 		Model(&domain.Mitigation{}).
 		Select(`risk_id, COUNT(*) AS total, SUM(CASE
-			WHEN EXISTS (`+step+` AND s.completed = ?) THEN 0
+			WHEN EXISTS (`+step+` AND s.completed IS NOT TRUE) THEN 0
 			WHEN EXISTS (`+step+`) THEN 1
 			WHEN status = ? THEN 1
-			ELSE 0 END) AS finished`, false, domain.MitigationDone).
-		Where("tenant_id = ? AND status <> ?", tenantID, domain.MitigationCancelled)
+			ELSE 0 END) AS finished`, domain.MitigationDone).
+		Where("tenant_id = ? AND status IS DISTINCT FROM ?", tenantID, domain.MitigationCancelled)
 	if len(riskIDs) > 0 {
 		q = q.Where("risk_id IN ?", riskIDs)
 	}

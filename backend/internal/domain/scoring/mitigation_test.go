@@ -84,3 +84,9 @@ func TestComputeRisk_NoCreditLeavesMitigationOut(t *testing.T) {
 	assert.Nil(t, r.Mitigation)
 	assert.Less(t, r.Residual, r.Inherent, "the form preview still applies the typed hypothesis")
 }
+
+func TestComputeTenant_UnmeasuredCarriesNoExpectedScore(t *testing.T) {
+	r := ComputeTenant(TenantInput{Credit: &Credit{}}, time.Now())
+	assert.False(t, r.Measured)
+	assert.Nil(t, r.Mitigation)
+}

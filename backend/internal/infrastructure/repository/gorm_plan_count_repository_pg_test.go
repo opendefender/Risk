@@ -69,12 +69,17 @@ func TestCountPlansByRisk_Postgres(t *testing.T) {
 		open := &domain.MitigationSubAction{ID: uuid.New(), MitigationID: dropped.ID, Title: "s"}
 		require.NoError(t, tx.Create(open).Error)
 		require.NoError(t, tx.Delete(open).Error)
+		legacy := risk(mine) // rows written outside the app: no status, no value
+		old := plan(mine, legacy, domain.MitigationReview, true)
+		require.NoError(t, tx.Exec("UPDATE mitigation_subactions SET completed = NULL WHERE mitigation_id = ?", old.ID).Error)
+		blank := plan(mine, legacy, domain.MitigationPlanned)
+		require.NoError(t, tx.Exec("UPDATE mitigations SET status = NULL WHERE id = ? AND tenant_id = ?", blank.ID, mine).Error)
 		plan(theirs, foreign, domain.MitigationDone)
 
 		repo := NewGormPlanCountRepository(tx)
 		got, err := repo.CountPlansByRisk(ctx, mine)
 		require.NoError(t, err)
-		assert.Equal(t, map[uuid.UUID]scoring.PlanCounts{a: {Finished: 2, Total: 4}, b: {Finished: 1, Total: 1}}, got)
+		assert.Equal(t, map[uuid.UUID]scoring.PlanCounts{a: {Finished: 2, Total: 4}, b: {Finished: 1, Total: 1}, legacy: {Finished: 0, Total: 2}}, got)
 		assert.NotContains(t, got, empty)
 
 		one, err := repo.CountPlansByRisk(ctx, mine, b)

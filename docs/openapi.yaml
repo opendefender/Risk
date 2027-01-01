@@ -2520,6 +2520,7 @@ paths:
           schema:
             type: string
             enum: [tenant, risk, asset]
+            default: tenant
         - name: id
           in: query
           description: Required for the risk and asset scopes
@@ -8674,7 +8675,8 @@ components:
       type: object
       description: >
         What finished mitigations achieved, apart from what all of them are
-        expected to. Absent when they could not be read, and for an asset.
+        expected to. Absent when they could not be read, when measured is false,
+        and for an asset.
       required: [finished_plans, total_plans, planned_effectiveness, planned_residual, planned_residual_band, undeclared_risks, assumed_effectiveness, unplanned_risks]
       properties:
         finished_plans: { type: integer }
