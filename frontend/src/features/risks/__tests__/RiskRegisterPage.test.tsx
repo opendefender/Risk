@@ -46,7 +46,26 @@ const toast = vi.hoisted(() =>
 );
 vi.mock('sonner', () => ({ toast }));
 
-vi.mock('../components/EditRiskModal', () => ({ EditRiskModal: () => null }));
+// The window has its own tests. Here it only hands its answer to the page.
+vi.mock('../components/EditRiskModal', () => ({
+  EditRiskModal: ({
+    isOpen,
+    risk,
+    onSave,
+  }: {
+    isOpen: boolean;
+    risk: { title: string } | null;
+    onSave: (patch: object, before: object) => Promise<boolean>;
+  }) =>
+    isOpen && risk ? (
+      <button
+        type="button"
+        onClick={() => void onSave({ title: 'Un autre intitulé' }, { title: risk.title })}
+      >
+        save-edit
+      </button>
+    ) : null,
+}));
 vi.mock('../../mitigations/CreateMitigationModal', () => ({ CreateMitigationModal: () => null }));
 
 // The display currency is the tenant's; the entitlement plumbing has its own tests.
@@ -1641,6 +1660,21 @@ describe('editing one risk in place (#1966)', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(lastToast('error').message).toBe('Non enregistré : Intitulé');
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('undoes what the edit window saved (#2035)', async () => {
+    renderPage('/risks?focus=r1');
+    const was = rows[0].title;
+    await userEvent.click(
+      within(await screen.findByTestId('risk-drawer')).getByRole('button', { name: /Modifier/ }),
+    );
+    await userEvent.click(await screen.findByText('save-edit'));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/risks/r1', { title: 'Un autre intitulé' }),
+    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { title: was }));
   });
 
   it('never offers accepting or closing from the cell', async () => {

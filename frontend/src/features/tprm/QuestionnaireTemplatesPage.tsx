@@ -8,6 +8,7 @@
 // must lead somewhere — to the editor for someone who can manage vendors, and to
 // an honest "ask someone who can" for everyone else.
 
+import { matchesText } from '../../shared/foldText';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Plus } from 'lucide-react';
@@ -120,7 +121,7 @@ export function QuestionnaireTemplatesPage() {
           error={templates.isError}
           onRetry={() => void templates.refetch()}
           empty={empty}
-          clientSearch={(row, q) => row.name.toLowerCase().includes(q.toLowerCase())}
+          clientSearch={(row, q) => matchesText(q, [row.name])}
           onRowClick={(row) => navigate(`/vendors/questionnaires/${row.id}`)}
           exportFilename=""
           ariaLabel={t('vendorTemplates.title')}

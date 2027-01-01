@@ -11,6 +11,7 @@
 // export, edit / history / delete per row, and creation, import and attribute
 // schemas in the "more" menu.
 
+import { matchesText } from '../../shared/foldText';
 import { People } from '../../shared/people/People';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -520,9 +521,9 @@ export function InventoryPage() {
           onRetry={() => void refetch()}
           facets={facets}
           clientSearch={(a, q) =>
-            `${a.name ?? ''} ${slugOf(a)} ${a.type ?? ''} ${a.owner ?? ''} ${locationOf(a)}`
-              .toLowerCase()
-              .includes(q)
+            matchesText(q, [
+              `${a.name ?? ''} ${slugOf(a)} ${a.type ?? ''} ${a.owner ?? ''} ${locationOf(a)}`,
+            ])
           }
           searchPlaceholder={t('inventory.search')}
           toolbarExtra={

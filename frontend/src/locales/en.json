@@ -212,11 +212,15 @@
         "named": "Draft “{title}”",
         "unnamed": "Untitled draft",
         "savedAt": "from {date}.",
-        "hint": "If you type another risk without creating it, it replaces this draft.",
+        "hint": "You can also type another risk: this draft is kept.",
         "resume": "Resume",
         "delete": "Delete the draft",
         "kept": "Draft kept. It will be offered at the next “New risk”.",
-        "notKept": "The browser refused to save the draft: what you typed is lost."
+        "notKept": "The browser refused to save the draft: what you typed is lost.",
+        "others": {
+          "one": "{count} other draft is waiting.",
+          "other": "{count} other drafts are waiting."
+        }
       }
     },
     "scoreName": "P×I×C score",

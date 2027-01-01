@@ -1052,6 +1052,17 @@ html.vt-theme::view-transition-new(root) {
     --toast-edge: 0 calc(100% + 40px);
   }
 }
+/* A message never sits on the buttons pinned at the bottom (#2035): a drawer's are
+   in the same corner at every width, a dialog's only on a phone. */
+:root:has([data-pinned-footer='edge']) [data-sonner-toaster] {
+  --offset-bottom: 112px !important;
+  --mobile-offset-bottom: 112px !important;
+}
+@media (max-width: 600px) {
+  :root:has([data-pinned-footer]) [data-sonner-toaster] {
+    --mobile-offset-bottom: 112px !important;
+  }
+}
 /* The mark lands once the card has stopped. */
 [data-sonner-toast][data-mounted='true'].or-toast.or-toast
   [data-icon].or-toast-icon

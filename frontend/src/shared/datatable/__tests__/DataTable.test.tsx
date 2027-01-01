@@ -6,6 +6,7 @@
 // asserted deterministically in jsdom: URL round-tripping, facet combination,
 // selection scope, column persistence, CSV shape, and the three UI states.
 
+import { matchesText } from '../../foldText';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -114,7 +115,7 @@ function Harness({
         error={error}
         onRetry={onRetry}
         facets={FACETS}
-        clientSearch={(r, q) => r.name.toLowerCase().includes(q)}
+        clientSearch={(r, q) => matchesText(q, [r.name])}
         selectable
         rowActions={rowActions}
         bulkActions={bulkActions}

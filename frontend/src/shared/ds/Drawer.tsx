@@ -179,7 +179,10 @@ export function Drawer({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface-sunken px-5 py-3">
+          <footer
+            data-pinned-footer="edge"
+            className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface-sunken px-5 py-3"
+          >
             {footer}
           </footer>
         )}

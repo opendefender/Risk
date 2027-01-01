@@ -9,6 +9,7 @@
 // incident context, the timeline, the responders, the persisted response task
 // board and the Close action.
 
+import { matchesText } from '../../shared/foldText';
 import { People } from '../../shared/people/People';
 import { useConfirm } from '../../shared/useConfirm';
 import { useMemo, useState } from 'react';
@@ -462,7 +463,7 @@ export function IncidentsScreen() {
         onRetry={() => void refetch()}
         facets={facets}
         clientSearch={(inc, q) =>
-          `${inc.title} ${inc.description ?? ''} ${reporterLabel(inc, t)}`.toLowerCase().includes(q)
+          matchesText(q, [inc.title, inc.description ?? '', reporterLabel(inc, t)])
         }
         searchPlaceholder={tr(
           'Titre, description ou déclarant…',

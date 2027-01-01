@@ -328,7 +328,11 @@ const CreateRiskDialog = ({
                     }),
                   })}
                 </span>
-                <span className="block text-ink-muted">{t('risks.new.draft.hint')}</span>
+                <span className="block text-ink-muted">
+                  {earlier.length > 1 &&
+                    `${t('risks.new.draft.others', { count: earlier.length - 1 })} `}
+                  {t('risks.new.draft.hint')}
+                </span>
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button

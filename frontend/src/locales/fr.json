@@ -212,11 +212,15 @@
         "named": "Brouillon « {title} »",
         "unnamed": "Brouillon sans intitulé",
         "savedAt": "du {date}.",
-        "hint": "Si vous saisissez un autre risque sans le créer, il remplacera ce brouillon.",
+        "hint": "Vous pouvez aussi saisir un autre risque : ce brouillon reste conservé.",
         "resume": "Reprendre",
         "delete": "Supprimer le brouillon",
         "kept": "Brouillon conservé. Il vous sera proposé au prochain « Nouveau risque ».",
-        "notKept": "Le navigateur a refusé d’enregistrer le brouillon : la saisie est perdue."
+        "notKept": "Le navigateur a refusé d’enregistrer le brouillon : la saisie est perdue.",
+        "others": {
+          "one": "{count} autre brouillon attend.",
+          "other": "{count} autres brouillons attendent."
+        }
       }
     },
     "scoreName": "Score P×I×C",

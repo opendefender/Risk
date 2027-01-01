@@ -70,8 +70,8 @@ func (r *GormAuditEventRepository) List(ctx context.Context, tenantID uuid.UUID,
 		q = q.Where("created_at <= ?", *f.To)
 	}
 	if s := strings.TrimSpace(f.Search); s != "" {
-		like := "%" + strings.ToLower(s) + "%"
-		q = q.Where("LOWER(summary) LIKE ? OR LOWER(entity_type) LIKE ? OR LOWER(entity_id) LIKE ?", like, like, like)
+		cond, args := likeAnyFolded(q, s, "summary", "entity_type", "entity_id")
+		q = q.Where(cond, args...)
 	}
 
 	var total int64

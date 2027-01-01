@@ -10,6 +10,7 @@
 // panel stays until the user dismisses it, so a refused clipboard never leaves
 // them with a token they cannot see.
 
+import { matchesText } from '../../shared/foldText';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -289,7 +290,7 @@ export function ApiTokensPanel({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
         loading={isLoading}
         error={isError}
         onRetry={() => void refetch()}
-        clientSearch={(t, q) => `${t.name} ${t.token_prefix ?? ''}`.toLowerCase().includes(q)}
+        clientSearch={(t, q) => matchesText(q, [t.name, t.token_prefix ?? ''])}
         searchPlaceholder={tr('Nom ou préfixe…', 'Name or prefix…')}
         rowActions={rowActions}
         exportFilename="jetons-api"

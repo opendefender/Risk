@@ -9,12 +9,11 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { useRef } from 'react';
 import { useDismissableLayer } from '../../../shared/ds';
 
-const updateRiskMock = vi.fn((): Promise<unknown> => Promise.resolve());
+const onSave = vi.fn(
+  (_patch: Record<string, unknown>, _before: Record<string, unknown>): Promise<boolean> =>
+    Promise.resolve(true),
+);
 const fetchAssetsMock = vi.fn(() => Promise.resolve());
-
-vi.mock('../../../hooks/useRiskStore', () => ({
-  useRiskStore: () => ({ updateRisk: updateRiskMock }),
-}));
 
 const frameworks = vi.hoisted(() => ({ names: ['ISO/IEC 27001:2022', 'COBAC R-2024/01'] }));
 vi.mock('../useTaxonomy', () => ({
@@ -26,8 +25,6 @@ vi.mock('../useTaxonomy', () => ({
     refetch: vi.fn(),
   }),
 }));
-const toastSuccess = vi.hoisted(() => vi.fn());
-vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
 
 vi.mock('../../../hooks/useAssetStore', () => ({
   useAssetStore: () => ({ assets: [], fetchAssets: fetchAssetsMock }),
@@ -49,8 +46,7 @@ function LayerBelow({ onClose }: { onClose: () => void }) {
 
 describe('EditRiskModal', () => {
   beforeEach(() => {
-    updateRiskMock.mockClear();
-    toastSuccess.mockClear();
+    onSave.mockClear();
   });
 
   const saved = {
@@ -65,36 +61,60 @@ describe('EditRiskModal', () => {
 
   // #1976: ISO27001, CIS, NIST and OWASP were offered whatever was imported.
   it('offers the imported frameworks and nothing else', () => {
-    render(<EditRiskModal isOpen onClose={vi.fn()} risk={saved} />);
+    render(<EditRiskModal onSave={onSave} isOpen onClose={vi.fn()} risk={saved} />);
     expect(screen.getByRole('button', { name: 'COBAC R-2024/01' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'OWASP' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'CIS' })).not.toBeInTheDocument();
   });
 
   it('keeps a reference saved earlier, says it is not imported, and lets it go', async () => {
-    render(<EditRiskModal isOpen onClose={vi.fn()} risk={{ ...saved, frameworks: ['OWASP'] }} />);
+    render(
+      <EditRiskModal
+        onSave={onSave}
+        isOpen
+        onClose={vi.fn()}
+        risk={{ ...saved, frameworks: ['OWASP'] }}
+      />,
+    );
     const old = screen.getByRole('button', { name: 'OWASP, non importé' });
     expect(old).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(old);
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
     await waitFor(() =>
-      expect(updateRiskMock).toHaveBeenCalledWith('5', expect.objectContaining({ frameworks: [] })),
+      expect(onSave).toHaveBeenCalledWith({ frameworks: [] }, { frameworks: ['OWASP'] }),
     );
   });
 
-  it('says how the score moved and why', async () => {
-    updateRiskMock.mockResolvedValueOnce({
-      ...saved,
-      score: 24.2,
-      assets: [{ id: 'a1', criticality: 'CRITICAL' }],
-    });
-    render(<EditRiskModal isOpen onClose={vi.fn()} risk={saved} />);
+  // #2035: every field went out at each save, over what someone else had changed.
+  it('sends the changed fields only, with what they were', async () => {
+    const onClose = vi.fn();
+    const risk = { ...saved, tags: ['rgpd'], assets: [{ id: 'a1' }] as never };
+    render(<EditRiskModal onSave={onSave} isOpen onClose={onClose} risk={risk} />);
+    fireEvent.click(screen.getByTestId('edit-risk-impact-2'));
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
-    await waitFor(() =>
-      expect(toastSuccess).toHaveBeenCalledWith('Risque mis à jour', {
-        description: 'Score 8,1 → 24,2 : actif critique lié',
-      }),
-    );
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const [patch, before] = onSave.mock.calls[0];
+    expect(Object.keys(patch)).toEqual(['impact']);
+    expect(before).toEqual({ impact: 9 });
+  });
+
+  it('closes without a request when nothing changed', async () => {
+    const onClose = vi.fn();
+    render(<EditRiskModal onSave={onSave} isOpen onClose={onClose} risk={saved} />);
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('stays open when the server refuses', async () => {
+    onSave.mockResolvedValueOnce(false);
+    const onClose = vi.fn();
+    render(<EditRiskModal onSave={onSave} isOpen onClose={onClose} risk={saved} />);
+    fireEvent.change(screen.getByLabelText('Intitulé'), { target: { value: 'Autre titre' } });
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeEnabled());
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('renders existing risk and updates', async () => {
@@ -109,7 +129,7 @@ describe('EditRiskModal', () => {
       probability: 0.4,
       tags: [],
     };
-    render(<EditRiskModal isOpen={true} onClose={onClose} risk={risk} />);
+    render(<EditRiskModal onSave={onSave} isOpen={true} onClose={onClose} risk={risk} />);
 
     const title = screen.getByLabelText('Intitulé');
     fireEvent.change(title, { target: { value: 'Updated Title' } });
@@ -117,7 +137,9 @@ describe('EditRiskModal', () => {
     const submit = screen.getByRole('button', { name: /Enregistrer/i });
     fireEvent.click(submit);
 
-    await waitFor(() => expect(updateRiskMock).toHaveBeenCalledWith('1', expect.any(Object)));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({ title: 'Updated Title' }, { title: 'Old title' }),
+    );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
@@ -135,14 +157,17 @@ describe('EditRiskModal', () => {
       probability: 0.7,
       tags: ['rgpd'],
     };
-    render(<EditRiskModal isOpen={true} onClose={onClose} risk={risk} />);
+    render(<EditRiskModal onSave={onSave} isOpen={true} onClose={onClose} risk={risk} />);
 
+    fireEvent.change(screen.getByLabelText('Intitulé'), {
+      target: { value: 'Fuite de données 2' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
     await waitFor(() =>
-      expect(updateRiskMock).toHaveBeenCalledWith(
-        '42',
-        expect.objectContaining({ probability: 0.7, impact: 9.5 }),
+      expect(onSave).toHaveBeenCalledWith(
+        { title: 'Fuite de données 2' },
+        { title: 'Fuite de données' },
       ),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -153,7 +178,7 @@ describe('EditRiskModal', () => {
   // chips, and saving without touching them must not drop or re-split them —
   // the previous shape round-tripped through `join(',')` and `split(',')`, so a
   // tag containing a comma came back as two.
-  it('loads existing tags as chips and saves them unchanged', async () => {
+  it('loads existing tags as chips and leaves them alone on save', async () => {
     const risk = {
       id: '7',
       title: 'Fuite de données',
@@ -162,19 +187,16 @@ describe('EditRiskModal', () => {
       probability: 0.5,
       tags: ['rgpd', 'Sinistres, graves'],
     };
-    render(<EditRiskModal isOpen={true} onClose={vi.fn()} risk={risk} />);
+    const onClose = vi.fn();
+    render(<EditRiskModal onSave={onSave} isOpen={true} onClose={onClose} risk={risk} />);
 
     expect(screen.getByRole('button', { name: /Retirer.*rgpd/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sinistres, graves/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
-    await waitFor(() =>
-      expect(updateRiskMock).toHaveBeenCalledWith(
-        '7',
-        expect.objectContaining({ tags: ['rgpd', 'Sinistres, graves'] }),
-      ),
-    );
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   // Review defect (#751 phase 2): flashSuccess() and onClose() fired in the
@@ -190,11 +212,12 @@ describe('EditRiskModal', () => {
       probability: 0.5,
       tags: [],
     };
-    render(<EditRiskModal isOpen={true} onClose={vi.fn()} risk={risk} />);
+    render(<EditRiskModal onSave={onSave} isOpen={true} onClose={vi.fn()} risk={risk} />);
 
+    fireEvent.change(screen.getByLabelText('Intitulé'), { target: { value: 'Autre titre' } });
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
-    await waitFor(() => expect(updateRiskMock).toHaveBeenCalled());
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
 
     // Button's feedback="success" renders a drawn check as an svg <path>
     // with pathLength=1 / stroke-dasharray=1 (see shared/ds/Button.tsx). It
@@ -211,16 +234,13 @@ describe('EditRiskModal', () => {
       probability: 0.5,
       tags: ['rgpd', 'cyber'],
     };
-    render(<EditRiskModal isOpen={true} onClose={vi.fn()} risk={risk} />);
+    render(<EditRiskModal onSave={onSave} isOpen={true} onClose={vi.fn()} risk={risk} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Retirer.*rgpd/i }));
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
     await waitFor(() =>
-      expect(updateRiskMock).toHaveBeenCalledWith(
-        '8',
-        expect.objectContaining({ tags: ['cyber'] }),
-      ),
+      expect(onSave).toHaveBeenCalledWith({ tags: ['cyber'] }, { tags: ['rgpd', 'cyber'] }),
     );
   });
 
@@ -240,7 +260,7 @@ describe('EditRiskModal', () => {
     const { rerender } = render(
       <>
         <LayerBelow onClose={closeDrawer} />
-        <EditRiskModal isOpen={true} onClose={closeModal} risk={risk} />
+        <EditRiskModal onSave={onSave} isOpen={true} onClose={closeModal} risk={risk} />
       </>,
     );
 
@@ -251,7 +271,7 @@ describe('EditRiskModal', () => {
     rerender(
       <>
         <LayerBelow onClose={closeDrawer} />
-        <EditRiskModal isOpen={false} onClose={closeModal} risk={risk} />
+        <EditRiskModal onSave={onSave} isOpen={false} onClose={closeModal} risk={risk} />
       </>,
     );
     fireEvent.keyDown(document, { key: 'Escape' });

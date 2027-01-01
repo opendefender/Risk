@@ -16,6 +16,7 @@
 // Only the transport is mocked. migrateLegacyViews and the Zod form schema run
 // for real, because they are the two pieces whose behaviour the criteria are about.
 
+import { matchesText } from '../../foldText';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -84,7 +85,7 @@ function Harness() {
       api={api}
       mode="client"
       facets={FACETS}
-      clientSearch={(r, q) => r.name.toLowerCase().includes(q)}
+      clientSearch={(r, q) => matchesText(q, [r.name])}
       empty={<div>Rien pour le moment</div>}
     />
   );
