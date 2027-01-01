@@ -15,6 +15,7 @@ import {
 import { isPlanCapKey, planCapMessage } from './planCap';
 
 export const ENTITLEMENTS_KEY = ['entitlements'] as const;
+export const ENTITLEMENTS_STALE_MS = 60_000;
 export const BILLING_KEY = ['billing'] as const;
 
 /** The resolved plan/features/limits/usage snapshot. Cached 60s; drives the whole
@@ -23,7 +24,7 @@ export function useEntitlements() {
   return useQuery({
     queryKey: ENTITLEMENTS_KEY,
     queryFn: entitlementService.get,
-    staleTime: 60_000,
+    staleTime: ENTITLEMENTS_STALE_MS,
   });
 }
 
