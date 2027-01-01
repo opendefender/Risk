@@ -119,6 +119,7 @@ export interface IncidentOriginInfo {
   label: string;
   label_en: string;
   description: string;
+  description_en: string;
   automatic: boolean;
   where_to_configure?: string;
 }

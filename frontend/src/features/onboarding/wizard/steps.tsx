@@ -18,8 +18,8 @@ import { useAuthStore } from '../../../hooks/useAuthStore';
 import { i18n, type OnboardingStepKey } from '../../../services/activationService';
 import { useAdoptStarterRisks, useOnboardingSuggestions, useStarterRisks } from '../useActivation';
 import { useCatalogs, useImportCatalogAsFramework } from '../../compliance/useCompliance';
+import { COUNTRIES, guessCountry } from '../countries';
 import { SUPPORTED_CURRENCIES } from '../../financial/financialService';
-import { COUNTRIES } from '../countries';
 import { StarterAddError } from '../StarterAddError';
 import { StarterRiskList } from '../StarterRiskList';
 import { openStarterKeys } from '../starterSelection';
@@ -72,8 +72,10 @@ export function OrganizationStep() {
     setName(str(stored, 'name', initialOrgName(orgName, user?.full_name)));
     setIndustry(str(stored, 'industry'));
     setSize(str(stored, 'size'));
-    setCountry(str(stored, 'country'));
-    setCurrency(str(stored, 'currency'));
+    // A suggestion the person can change; a stored answer always wins (#1923).
+    const guessed = guessCountry();
+    setCountry(str(stored, 'country', guessed));
+    setCurrency(str(stored, 'currency', COUNTRIES.find((c) => c.code === guessed)?.currency ?? ''));
     setTimezone(str(stored, 'timezone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
     setFullName(str(stored, 'full_name', str(legacyProfile, 'full_name', user?.full_name ?? '')));
     setJobTitle(str(stored, 'job_title', str(legacyProfile, 'job_title', user?.department ?? '')));

@@ -92,10 +92,3 @@ func TestRenderCompliancePDF_EnglishLocale(t *testing.T) {
 		t.Fatal("english report is not a valid PDF")
 	}
 }
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}

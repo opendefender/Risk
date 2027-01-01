@@ -203,9 +203,6 @@ Located in `.github/workflows/e2e.yml` (pushes and PRs, the first job below) and
 - **Sessions:** it signs each persona in through the API (`tests/e2e/support/auth.ts`).
   That helper completes the MFA challenge with a built-in RFC 6238 TOTP, and stores the
   real HttpOnly session cookies as a `storageState` in `tests/e2e/.auth/`.
-- **Product tour:** the `storageState` marks the tour as seen
-  (`openrisk_tour_seen_v1`), because its coach-mark card otherwise sits over the screens
-  the specs drive.
 
 **Session lifetime.** An access token lives 15 minutes, and a run can take longer. While
 the run lasts, `tests/e2e/support/session-keeper.ts` renews the admin's session every five

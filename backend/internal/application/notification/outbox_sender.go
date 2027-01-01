@@ -276,7 +276,7 @@ func currentStateLines(st *domain.NoticeResourceState, locale string, tr func(st
 func itemLabel(resourceType string, en bool) string {
 	labels := map[string][2]string{
 		"risk":       {"un risque", "a risk"},
-		"mitigation": {"une mitigation", "a mitigation"},
+		"mitigation": {"un plan de traitement", "a mitigation"},
 		"incident":   {"un incident", "an incident"},
 		"asset":      {"un actif", "an asset"},
 	}

@@ -6,8 +6,6 @@
 package handler
 
 import (
-	"strings"
-
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
@@ -48,18 +46,8 @@ func NewAIHandler(
 	}
 }
 
-// localeOf resolves the caller's locale from a request field or the ?locale query,
-// defaulting to French (the primary market).
-func localeOf(c *fiber.Ctx, field string) string {
-	l := strings.ToLower(strings.TrimSpace(field))
-	if l == "" {
-		l = strings.ToLower(strings.TrimSpace(c.Query("locale")))
-	}
-	if l == "en" {
-		return "en"
-	}
-	return "fr"
-}
+// localeOf resolves the caller's locale the way every handler does.
+func localeOf(c *fiber.Ctx, field string) string { return locale(c, field) }
 
 // Status reports whether a real LLM is configured and which model is active.
 // GET /ai/status

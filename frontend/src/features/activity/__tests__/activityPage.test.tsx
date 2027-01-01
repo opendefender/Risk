@@ -10,7 +10,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useUIStore } from '../../../store/uiStore';
 import type { TimelineEvent, TimelinePage } from '../../entity-drawer/types';
-import { groupByDay, initialsOf, phraseKeys, relativeDay } from '../journal';
+import { groupByDay, initialsOf, phraseKeys, phraseText, relativeDay } from '../journal';
+import fr from '../../../locales/fr.json';
+import { translate } from '../../../i18n/translate';
 
 const calls = vi.fn<(params: Record<string, unknown>) => void>();
 let pages: Record<string, TimelinePage> = {};
@@ -112,6 +114,36 @@ beforeEach(() => {
   };
 });
 
+describe('#1976 — a control linked to a risk', () => {
+  const t = (k: string) => translate({ fr }, 'fr', k);
+  const link = (over: Partial<TimelineEvent>) =>
+    ev({ kind: 'link_control', domain: 'risk', object: 'Rançongiciel', ...over });
+
+  it('names the action and both objects', () => {
+    expect(phraseText(link({ related: 'A.8.13 Sauvegarde' }), t)).toBe(
+      'a rattaché le contrôle A.8.13 Sauvegarde au risque Rançongiciel',
+    );
+    expect(phraseText(link({ kind: 'unlink_control', related: 'A.8.13 Sauvegarde' }), t)).toBe(
+      'a détaché le contrôle A.8.13 Sauvegarde du risque Rançongiciel',
+    );
+  });
+
+  it('never says a risk was created for an older entry without names', () => {
+    expect(phraseText(link({ object: undefined }), t)).toBe('a rattaché un contrôle à un risque');
+  });
+
+  it('shows both names on the page', async () => {
+    pages['|'] = {
+      events: [link({ related: 'A.8.13 Sauvegarde', target: { type: 'risk', id: 'r1' } })],
+      sources: ['audit'],
+    };
+    renderPage();
+    expect(await screen.findByTestId('act-entry')).toHaveTextContent(
+      'a rattaché le contrôle A.8.13 Sauvegarde au risque Rançongiciel',
+    );
+  });
+});
+
 describe('#905 — wording helpers', () => {
   it('builds the phrase from the verb, the domain and status changes', () => {
     expect(phraseKeys(ev({ domain: 'risk', object: 'Rançongiciel' }))).toEqual({
@@ -162,7 +194,7 @@ describe('#905 — Activity page', () => {
     renderPage();
     const entries = await screen.findAllByTestId('act-entry');
     expect(entries[0]).toHaveTextContent(
-      "Fatou Ndiaye a créé la mitigation Bastion d'administration (PAM)",
+      "Fatou Ndiaye a créé le plan de traitement Bastion d'administration (PAM)",
     );
     expect(entries[0]).toHaveTextContent('FN');
     expect(entries[1]).toHaveTextContent('a changé le statut du risque Rançongiciel');

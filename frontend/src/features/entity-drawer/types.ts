@@ -188,6 +188,8 @@ export interface TimelineEvent {
   domain?: string;
   /** The object's name, when the journal knows it. */
   object?: string;
+  /** The other record of an entry about two: the control linked to the risk. */
+  related?: string;
 }
 
 export interface TimelinePage {

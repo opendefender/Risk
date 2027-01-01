@@ -30,6 +30,7 @@
     "description": "Description",
     "noResults": "No results found",
     "roleRefused": "Your role does not allow this action.",
+    "emailNotConfirmed": "Confirm your email address first: the banner at the top of the page can send you a new link.",
     "emptyState": "Nothing to show here",
     "planName": "{plan} plan",
     "rowDetails": "Details",
@@ -48,7 +49,25 @@
         "other": "incl. {count} open incidents: +{points} pt"
       }
     },
-    "themeNotSaved": "Your theme could not be saved to your profile, so the previous one is back."
+    "themeNotSaved": "Your theme could not be saved to your profile, so the previous one is back.",
+    "ds": {
+      "retry": "Retry",
+      "close": "Close",
+      "loading": "Loading…",
+      "required": "(required)",
+      "technicalDetail": "Technical detail",
+      "learnMore": "Learn more",
+      "axis": "Axis",
+      "noAccess": "You do not have access",
+      "noAccessTo": "You do not have access to",
+      "noPermission": "Your role does not include this permission.",
+      "askAdmin": "Ask an administrator for",
+      "commandPlaceholder": "Type a command or search…",
+      "commandEmpty": "No results"
+    },
+    "openNavigation": "Open navigation",
+    "colon": ":",
+    "langNotSaved": "Your language could not be saved to your profile, so the previous one is back."
   },
   "risks": {
     "title": "Risk Register",
@@ -84,7 +103,7 @@
     "riskCreatedAt": "Created At",
     "riskUpdatedAt": "Updated At",
     "riskSource": "Source",
-    "riskSourceCVE": "CVE Source",
+    "riskSourceCVE": "CVE source",
     "riskTreatmentPlan": "Treatment Plan",
     "riskResidualRisk": "Residual Risk",
     "scoreBreakdown": "Score Breakdown",
@@ -106,7 +125,10 @@
     "acceptanceReason": "Acceptance Reason",
     "duplicateRisk": "Duplicate Risk",
     "bulkActions": "Bulk Actions",
-    "selectedCount": "{count} selected",
+    "selectedCount": {
+      "one": "{count} selected",
+      "other": "{count} selected"
+    },
     "bulkDelete": "Delete",
     "bulkChangeStatus": "Change Status",
     "bulkAssignTo": "Assign To",
@@ -174,8 +196,8 @@
       "assetsHint": "The criticality of linked assets feeds the score.",
       "more": "More options",
       "mappingsFailed": {
-        "one": "Risk created, but {count} mapping could not be saved: {names}. Map it from \"Unmapped risks\".",
-        "other": "Risk created, but {count} mappings could not be saved: {names}. Map them from \"Unmapped risks\"."
+        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\".",
+        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\"."
       },
       "errors": {
         "titleShort": "The title must be at least 4 characters long.",
@@ -184,9 +206,35 @@
       },
       "assetsLabel": "Affected assets",
       "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
-      "liveScoreRetry": "Try again"
+      "liveScoreRetry": "Try again",
+      "draft": {
+        "label": "Draft",
+        "named": "Draft “{title}”",
+        "unnamed": "Untitled draft",
+        "savedAt": "from {date}.",
+        "hint": "If you type another risk without creating it, it replaces this draft.",
+        "resume": "Resume",
+        "delete": "Delete the draft",
+        "kept": "Draft kept. It will be offered at the next “New risk”.",
+        "notKept": "The browser refused to save the draft: what you typed is lost."
+      }
     },
-    "scoreName": "P×I×C score"
+    "scoreName": "P×I×C score",
+    "scoreMoved": "Score {from} → {to}",
+    "scoreMovedWhy": "Score {from} → {to}: {why}",
+    "scoreWhy": {
+      "criticalAssetLinked": "critical asset linked",
+      "assetLinked": "asset linked",
+      "assetUnlinked": "asset unlinked",
+      "probabilityUp": "probability raised",
+      "probabilityDown": "probability lowered",
+      "impactUp": "impact raised",
+      "impactDown": "impact lowered"
+    },
+    "frameworksEmpty": "No framework imported. Import one from Compliance.",
+    "frameworksError": "Could not load your frameworks.",
+    "frameworkNotImported": "{name}, not imported",
+    "createNamed": "Create the risk “{title}”"
   },
   "statuses": {
     "open": "Open",
@@ -328,7 +376,9 @@
     "riskRequired": "Choose the risk this plan treats.",
     "created": "Mitigation plan created",
     "createFailed": "The plan could not be created",
-    "risksFailed": "The risks could not be loaded."
+    "risksFailed": "The risks could not be loaded.",
+    "titleTooShort": "The title must be at least 3 characters long.",
+    "autoCompleted": "The scanner completed a step of a mitigation plan"
   },
   "compliance": {
     "title": "Compliance",
@@ -516,7 +566,23 @@
       "criticality": "Criticality",
       "owner": "Owner",
       "requiredAttribute": "Required field",
-      "missingAttributes": "Fill in the required fields marked below."
+      "missingAttributes": "Correct the fields marked in red.",
+      "details": "Add details (optional)",
+      "detailsHint": "A name, a type and a criticality are enough. The rest can be filled in later from the asset itself.",
+      "nameTooShort": "Give a name of at least 2 characters.",
+      "invalid": {
+        "value": "Invalid value",
+        "email": "Invalid email address",
+        "url": "Invalid URL, for example https://example.com",
+        "ip": "Invalid IP address, for example 10.0.0.12",
+        "cidr": "Invalid network range, for example 10.0.0.0/24",
+        "hostname": "Invalid hostname, for example srv-app-01",
+        "date": "Invalid date",
+        "number": "Invalid number",
+        "min": "At least {min}",
+        "max": "At most {max}",
+        "between": "Between {min} and {max}"
+      }
     },
     "criticality": {
       "LOW": "Low",
@@ -630,6 +696,7 @@
       "overdue": "past due",
       "inReview": "waiting for your validation",
       "noPlan": "no active mitigation",
+      "planActive": "mitigation plan under way",
       "expired": "expired",
       "expiring": "expiring soon",
       "unanswered": {
@@ -642,7 +709,8 @@
     "doneToast": "Action done: {title}",
     "doneFailed": "The action could not be completed. It is back in the list.",
     "emptyFilterTitle": "Nothing waiting in this category",
-    "emptyFilterBody": "New requests show up here as soon as they are assigned to you."
+    "emptyFilterBody": "New requests show up here as soon as they are assigned to you.",
+    "itemAction": "{action}: {title}"
   },
   "savedViews": {
     "loading": "Loading your views…",
@@ -1486,7 +1554,7 @@
       "audit": "Controls and evidence to handle",
       "exec": "Decisions and risks to follow",
       "link": "Action center",
-      "empty": "Nothing urgent. Actions show up here as soon as a deadline gets close.",
+      "empty": "No action waiting for you. A critical risk, a deadline or an approval request will show up here.",
       "overdue": {
         "one": "{count} d overdue",
         "other": "{count} d overdue"
@@ -1549,8 +1617,7 @@
         },
         "hide": "Hide the setup list",
         "progress": "Onboarding progress",
-        "now": "Do this next",
-        "tour": "Replay the product tour"
+        "now": "Do this next"
       }
     },
     "newRisk": "New risk",
@@ -1756,7 +1823,9 @@
       "cancel": "cancelled",
       "simulate": "simulated",
       "status": "changed the status of",
-      "fallback": "acted on"
+      "fallback": "acted on",
+      "link_control": "linked",
+      "unlink_control": "unlinked"
     },
     "noun": {
       "risk": "the risk",
@@ -1797,6 +1866,14 @@
       "compliance": "a compliance item",
       "report": "a report",
       "asset": "an asset"
+    },
+    "link": {
+      "control": "the control",
+      "controlUnnamed": "a control",
+      "to": "to the risk",
+      "from": "from the risk",
+      "toUnnamed": "to a risk",
+      "fromUnnamed": "from a risk"
     }
   },
   "inventory": {
@@ -2156,7 +2233,15 @@
     "flowPause": "Stop the flow",
     "flowPlay": "Animate the flow",
     "legendFlow": "goes to the assets that use it, volume not measured",
-    "legendFlowRoute": "direction it spreads"
+    "legendFlowRoute": "direction it spreads",
+    "unclassified": "Unclassified",
+    "env": {
+      "production": "production",
+      "pre-production": "pre-production",
+      "recette": "staging",
+      "developpement": "development",
+      "test": "test"
+    }
   },
   "vulns": {
     "title": "Vulnerabilities",
@@ -2684,7 +2769,7 @@
       "category": "Category",
       "source": "Source",
       "unmapped": "Controls",
-      "unmappedOption": "Not mapped to a control"
+      "unmappedOption": "Without a control"
     },
     "col": {
       "id": "ID",
@@ -2714,7 +2799,12 @@
       "closed": "Closed",
       "none": "No review planned",
       "overdue": "Review overdue",
-      "soon": "Review due within 14 days"
+      "soon": "Review due within 14 days",
+      "set": "Review date updated",
+      "cleared": "Review date removed",
+      "clear": "Remove the date",
+      "invalid": "Pick a date from tomorrow on.",
+      "plan": "Plan"
     },
     "ale": {
       "locked": "Financial exposure is not included in your plan."
@@ -2826,7 +2916,7 @@
       "section": {
         "lifecycle": "Lifecycle",
         "miti": "Mitigations",
-        "ai": "Treatment plan",
+        "ai": "AI suggestion",
         "score": "P×I×C score working",
         "smart": "Priority (SmartScore)",
         "financial": "Financial",
@@ -2913,10 +3003,25 @@
       "financialEdit": "Edit the assumptions",
       "tags": "Tags",
       "modified": "Modified",
-      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again."
+      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again.",
+      "titleSet": "Title updated",
+      "scenarioSet": "Scenario updated",
+      "addScenario": "Add a scenario",
+      "personSet": "Assignment saved",
+      "personRemoved": "Assignment removed"
     },
     "owner": {
       "none": "Unassigned"
+    },
+    "cell": {
+      "status": "Status of {risk}",
+      "owner": "Owner of {risk}",
+      "review": "Next review of {risk}",
+      "edit": "Click to edit",
+      "hintLine": "Enter to save, Escape to cancel.",
+      "hintLines": "Ctrl or ⌘ + Enter to save, Escape to cancel.",
+      "notSaved": "Not saved: {field}",
+      "reviewOn": "{label}: {date}"
     },
     "weights": {
       "financialHint": "Loss amount and annual frequency entered; not measured without both"
@@ -3059,7 +3164,15 @@
     "generate": {
       "period": "Report period",
       "placeholderFr": "Period, in French (e.g. Juillet 2026)",
-      "placeholderEn": "Period (e.g. July 2026)"
+      "placeholderEn": "Period (e.g. July 2026)",
+      "action": "Generate",
+      "failed": "The report could not be generated. Try again.",
+      "first": "Generate the first report",
+      "running": "Generating the report…",
+      "basis": "From the real data of your organisation",
+      "stepCollect": "Collecting the data (risks, compliance, finance)",
+      "stepWrite": "Writing the summary and the comments",
+      "stepFinish": "Finishing the draft"
     },
     "status": {
       "draft": "Draft",
@@ -3082,7 +3195,40 @@
     "remove": {
       "title": "Delete this report?",
       "body": "Its text and figures are deleted. This cannot be undone."
-    }
+    },
+    "title": "Board report",
+    "subtitle": "A monthly, non-technical summary for the board of directors: risk posture, regulatory compliance and financial exposure in your organisation's currency. It is generated as a draft, reviewed, then approved before it is shared.",
+    "language": "Report language",
+    "provenanceTemplate": "Written from a standard template (no AI)",
+    "provenanceAi": "Written by AI ({model})",
+    "listFailed": "The reports could not be loaded. Reload the page.",
+    "loadFailed": "This report could not be loaded. Reload the page.",
+    "empty": "No report yet. Generate the first board report in one click.",
+    "pick": "Select a report to read it.",
+    "compliance": "Compliance",
+    "risks": "Risks",
+    "activeRisks": "Active risks",
+    "critical": {
+      "one": "{count} critical",
+      "other": "{count} critical"
+    },
+    "noCritical": "none critical",
+    "band": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "section": {
+      "summary": "Executive summary",
+      "risk": "Risk posture",
+      "compliance": "Regulatory compliance",
+      "financial": "Financial exposure",
+      "recommendations": "Recommendations (one per line)",
+      "frameworks": "Compliance by framework"
+    },
+    "save": "Save changes",
+    "download": "Download the PDF"
   },
   "settings": {
     "menu": "Settings menu",
@@ -3432,6 +3578,30 @@
       "notAvailable": "Setup is closed on this install. Sign in instead."
     }
   },
+  "verifyEmail": {
+    "inviteRefused": "Confirm your email address first to invite colleagues.",
+    "region": "Email address to confirm",
+    "banner": "Confirm your address {email} to invite colleagues, export your data and create API tokens.",
+    "resend": "Send the email again",
+    "sending": "Sending…",
+    "fixAddress": "Correct the address",
+    "sent": "Email sent. The link is valid for 24 hours.",
+    "already": "Your address is already confirmed.",
+    "rateLimited": "Too many emails sent. Try again in an hour.",
+    "sendFailed": "The email could not be sent. Try again.",
+    "screen": {
+      "loading": "Confirming your email address…",
+      "successTitle": "Email address confirmed",
+      "successBody": "You can now invite colleagues, export your data and create API tokens.",
+      "invalidTitle": "This link is no longer valid",
+      "invalidBody": "It has expired, was already used, or was replaced by a newer one. Ask for a new link.",
+      "invalidSignedOut": "It has expired, was already used, or was replaced by a newer one. Sign in: if the address still needs confirming, a banner can send you a new link.",
+      "errorTitle": "Confirmation failed",
+      "errorBody": "Something went wrong. Check your connection, then open the link again.",
+      "continue": "Continue",
+      "signIn": "Sign in"
+    }
+  },
   "accountEmail": {
     "section": "Email address",
     "change": "Change",
@@ -3601,5 +3771,260 @@
     "consequences": "Consequences",
     "alternatives": "Other options",
     "none": "Nothing else is linked to this item."
+  },
+  "riskRule": {
+    "title": "Vulnerability → risk",
+    "pending": {
+      "one": "{count} draft to review",
+      "other": "{count} drafts to review"
+    },
+    "heading": "Automatic creation rule",
+    "introBefore": "When a vulnerability meets all of these conditions, a risk is created as a",
+    "introDraft": "draft",
+    "introAfter": "It never goes straight into the register: you decide, further down.",
+    "on": "On",
+    "off": "Off",
+    "minCvss": "Minimum CVSS",
+    "minCvssHelp": "0 to ignore the CVSS score.",
+    "minCrit": "Minimum asset criticality",
+    "minCritHelp": "An asset with no criticality set never meets a threshold.",
+    "any": "Any",
+    "exposed": "Only assets exposed to the internet",
+    "kev": "Only vulnerabilities in the CISA KEV catalogue",
+    "asset": "Only vulnerabilities attached to an asset",
+    "assetHelp": "Without an asset there is no business criticality and no owner, so nobody could act on the risk.",
+    "notify": "Notify administrators of each proposal",
+    "simulating": "Simulating…",
+    "preview": {
+      "one": "Out of {count} open vulnerability, drafts created:",
+      "other": "Out of {count} open vulnerabilities, drafts created:"
+    },
+    "linked": {
+      "one": "{count} already has a risk",
+      "other": "{count} already have a risk"
+    },
+    "previewFailed": "The simulation could not be run.",
+    "whyNone": "Why nothing would be created:",
+    "saving": "Saving…",
+    "save": "Save the rule",
+    "saved": "Rule saved.",
+    "saveFailed": "The rule could not be saved. Try again.",
+    "drafts": "Proposed drafts",
+    "selected": {
+      "one": "{count} selected",
+      "other": "{count} selected"
+    },
+    "accept": "Add to the register",
+    "dismiss": "Dismiss",
+    "empty": "No draft waiting",
+    "emptyBody": "When the rule applies, the proposed risks appear here for review.",
+    "selectAll": "Select all",
+    "accepted": {
+      "one": "{count} risk added to the register.",
+      "other": "{count} risks added to the register."
+    },
+    "dismissed": {
+      "one": "{count} proposal dismissed.",
+      "other": "{count} proposals dismissed."
+    },
+    "partial": "Processed: {done}. Not processed: {failed} ({reasons}).",
+    "reviewFailed": "The drafts could not be processed. Your selection is kept."
+  },
+  "unassignedVulns": {
+    "title": "Unattached vulnerabilities",
+    "count": "{count} to process",
+    "refresh": "Refresh",
+    "intro": "These vulnerabilities could not be matched to an asset with enough certainty. Until they are, their priority ignores the criticality of the asset and may be wrong. Your decision here is kept: the next scan will not overwrite it.",
+    "loadFailed": "The list could not be loaded.",
+    "retry": "Retry",
+    "empty": "Everything is attached",
+    "emptyBody": "Every known vulnerability is attached to an asset in your inventory.",
+    "ambiguous": "Ambiguous match",
+    "ambiguousHint": "Several assets match equally well. This is almost always a duplicate or an outdated record in the inventory.",
+    "none": "No match",
+    "noneHint": "No asset matches what the scanner reported. Either the asset is not in the inventory, or its record has no hostname, IP address or cloud ID.",
+    "best": "best match {pct}%",
+    "noMatch": "no match",
+    "pct": "{pct}%",
+    "candidates": "Candidate assets, most likely first:",
+    "attach": "Attach",
+    "noCandidate": "No candidate asset. Choose one yourself, or detach the vulnerability.",
+    "choose": "Choose another asset…",
+    "detach": "Concerns no asset",
+    "detachHint": "This vulnerability concerns none of our assets",
+    "attached": "Vulnerability attached. Its priority was recalculated with the criticality of this asset.",
+    "detached": "Vulnerability detached: it concerns no asset in the inventory.",
+    "failed": "Your choice could not be saved. Try again.",
+    "method": {
+      "cloud_id": "same cloud resource ID",
+      "external_id": "same external ID",
+      "ip": "same IP address",
+      "hostname_exact": "same hostname",
+      "hostname_short": "same short hostname",
+      "name": "same asset name",
+      "cpe": "shared CPE",
+      "manual": "chosen by a person"
+    }
+  },
+  "billing": {
+    "pitch": {
+      "free": "Try OpenDefender Risk",
+      "pro": "IT and security teams",
+      "business": "Small and mid-size organisations",
+      "enterprise": "Large companies and regulated sectors"
+    },
+    "highlight": {
+      "freeUsers": "2 users · 30 risks",
+      "freeFrameworks": "1 active framework",
+      "freeRules": "2 automation rules · 4 scans per month",
+      "freeScore": "Score, executive dashboard, annual loss (ALE)",
+      "freeSupport": "Community support",
+      "proUsers": "10 users · 500 risks",
+      "proFrameworks": "3 active frameworks",
+      "proRules": "20 rules · unlimited scans",
+      "proAi": "Monte Carlo · GRC AI",
+      "proSupport": "Email support",
+      "businessUsers": "50 users · unlimited risks",
+      "businessFrameworks": "10 active frameworks",
+      "businessCti": "Threat intelligence (CTI) · Vendors (TPRM)",
+      "businessSla": "99.5% SLA",
+      "businessSupport": "Priority support",
+      "enterpriseUsers": "Unlimited users",
+      "enterpriseOrgs": "Several organisations · On your servers",
+      "enterpriseSla": "99.9% SLA",
+      "enterpriseSupport": "Dedicated support"
+    },
+    "custom": "On request",
+    "freePrice": "Free",
+    "perMonth": "{price} / month",
+    "limit": {
+      "users": "Users",
+      "risks": "Risks",
+      "assets": "Assets",
+      "integrations": "Integrations",
+      "frameworks": "Active frameworks",
+      "automation_rules": "Active automation rules",
+      "scan_sources": "Scan sources",
+      "scans_per_month": "Scans this month",
+      "approval_workflows": "Approval workflows"
+    },
+    "cancelled": "Cancellation recorded.",
+    "cancelFailed": "The cancellation could not be recorded. Try again.",
+    "trialStarted": {
+      "one": "{count}-day {plan} trial started, no card needed.",
+      "other": "{count}-day {plan} trial started, no card needed."
+    },
+    "viaTeam": "The {plan} plan is activated by the OpenDefender Risk team.",
+    "nothingToCancel": "There is no subscription to cancel.",
+    "changeFailed": "The plan could not be changed. Try again later.",
+    "current": "Current plan",
+    "trialLeft": {
+      "one": "Trial · {count} day left",
+      "other": "Trial · {count} days left"
+    },
+    "cancelScheduled": "Cancellation scheduled",
+    "cancel": "Cancel the plan",
+    "noProvider": "No payment method is set up on this instance. Paid plans start as a free trial or through the OpenDefender Risk team.",
+    "usage": "Usage and limits",
+    "contact": "Contact us",
+    "downgrade": "Downgrade",
+    "trial": {
+      "one": "{count}-day free trial",
+      "other": "{count}-day free trial"
+    },
+    "choose": "Choose {plan}",
+    "invoices": "Invoices",
+    "view": "View"
+  },
+  "assetForm": {
+    "general": "General",
+    "none": "This category has no attribute.",
+    "fingerprint": "Used to recognise the asset and attach vulnerabilities to it",
+    "yes": "Yes",
+    "no": "No",
+    "list": "value1, value2"
+  },
+  "entityDrawer": {
+    "sections": "Record sections",
+    "thisRecord": "this record",
+    "auditTrail": "the audit trail",
+    "owner": "Owner",
+    "created": "Created",
+    "updated": "Updated",
+    "unavailable": "Not available",
+    "auditEmpty": "No audit records",
+    "auditEmptyBody": "Every change made in the application is recorded here, with its author, the request and the values before and after.",
+    "records": {
+      "one": "{count} record",
+      "other": "{count} records"
+    },
+    "latest": {
+      "one": "showing the most recent one",
+      "other": "showing the {count} most recent"
+    },
+    "system": "System",
+    "relationsEmpty": "No relations",
+    "relationsEmptyBody": "Nothing is linked to this record yet.",
+    "linkedEmpty": "Nothing linked yet",
+    "linkedEmptyBody": "Assets, risks, controls and incidents linked to this record appear here.",
+    "ofTotal": "{shown} of {total}",
+    "denied": "You do not have permission to see these linked records. Ask an administrator for access.",
+    "groupFailed": "These links could not be loaded. The rest of this record is unaffected.",
+    "activityEmpty": "No activity recorded",
+    "activityEmptyBody": "Changes to this record will appear here, with who made them and when.",
+    "activityLabel": "Activity, newest first",
+    "open": "Open the record",
+    "more": "Load more",
+    "source": {
+      "audit": "Audit trail",
+      "risk_history": "Score engine",
+      "incident_timeline": "Incident log",
+      "asset_snapshot": "Asset history"
+    },
+    "demoData": "Demo data"
+  },
+  "smartScore": {
+    "none": "Priority {score}/100. No aggravating factor.",
+    "drivers": "Priority {score}/100. What weighs most: {drivers}.",
+    "driver": "{factor} ({weight}% of the score)"
+  },
+  "controlLink": {
+    "attach": "Link a control",
+    "close": "Close",
+    "detach": "Unlink {label}",
+    "search": "Search a control by code or name",
+    "suggested": "Close to this risk",
+    "all": "Controls",
+    "frameworks": "A whole framework, if the control is not chosen yet",
+    "wholeFramework": "Whole framework",
+    "results": {
+      "one": "{count} result",
+      "other": "{count} results"
+    },
+    "more": "{shown} of {total} shown. Narrow the search.",
+    "noResult": "No control matches \"{query}\".",
+    "already": "already linked",
+    "linked": "{label} linked",
+    "unlinked": "{label} unlinked",
+    "undo": "Undo",
+    "linkFailed": "{label} could not be linked",
+    "unlinkFailed": "{label} could not be unlinked",
+    "loadError": "Could not load the controls.",
+    "retry": "Retry",
+    "noFramework": "No framework imported yet",
+    "noFrameworkBody": "Import a framework to link this risk to one of its controls.",
+    "import": "Import a framework",
+    "importAnother": "Import another framework",
+    "optional": "Optional. You can do it later from the risk itself."
+  },
+  "withoutControl": {
+    "title": "Risks without a control",
+    "link": "Risks without a control",
+    "intro": "No compliance control covers these risks yet. The most exposed come first.",
+    "loadError": "Could not load the list.",
+    "retry": "Retry",
+    "emptyTitle": "Every open risk has a control",
+    "emptyBody": "A new risk without a control will show up here.",
+    "open": "Open {title}"
   }
 }

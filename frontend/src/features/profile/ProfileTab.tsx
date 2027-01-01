@@ -195,22 +195,26 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, dirtyFields },
   } = useForm<ProfileValues>({ resolver: zodResolver(schema), defaultValues: valuesOf(profile) });
 
   useEffect(() => {
-    if (!isDirty) reset(valuesOf(profile));
-  }, [profile, isDirty, reset]);
+    // Only the fields being edited keep what was typed: a language or a theme
+    // switched in the header meanwhile must not be undone by this form (#1923).
+    reset(valuesOf(profile), { keepDirtyValues: true });
+  }, [profile, reset]);
 
   const onSubmit = (values: ProfileValues) => {
-    const patch: UserProfilePatch = values;
+    const patch: UserProfilePatch = Object.fromEntries(
+      Object.entries(values).filter(([field]) => dirtyFields[field as keyof ProfileValues]),
+    );
     update.mutate(patch, {
       onSuccess: (saved) => {
         reset(valuesOf(saved));
         toast.success(tr('Profil enregistré', 'Profile saved'));
       },
+      // The effect above puts the saved values back around what was typed.
       onError: (err) => {
-        reset(valuesOf(profile), { keepValues: true });
         toast.error(
           apiErrorMessage(err) ||
             tr(
@@ -222,6 +226,8 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     });
   };
 
+  // Not `isDirty`: a reset that keeps the typed fields turns it off.
+  const edited = Object.keys(dirtyFields).length > 0;
   const status = (k: keyof ProfileValues) => (errors[k] ? 'invalid' : 'default');
   const zoneOptions =
     profile.timezone && !zones.includes(profile.timezone) ? [profile.timezone, ...zones] : zones;
@@ -285,9 +291,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
           <div className="grid gap-4" style={grid}>
             <Field label={tr('Langue', 'Language')}>
               <Select {...register('locale')}>
-                <option value="">
-                  {orgDefault(profile.locale ? undefined : profile.effective.locale)}
-                </option>
+                <option value="">{tr('Selon ce navigateur', 'Follow this browser')}</option>
                 {ENABLED_LOCALES.map((c) => (
                   <option key={c} value={c}>
                     {LOCALES[c].nativeName}
@@ -341,7 +345,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
         <Button
           type="button"
           variant="ghost"
-          disabled={!isDirty || update.isPending}
+          disabled={!edited || update.isPending}
           onClick={() => reset(valuesOf(profile))}
         >
           {tr('Annuler', 'Cancel')}
@@ -349,7 +353,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
         <Button
           type="submit"
           variant="primary"
-          disabled={!isDirty || update.isPending}
+          disabled={!edited || update.isPending}
           data-testid="profile-save"
         >
           {update.isPending ? tr('Enregistrement…', 'Saving…') : tr('Enregistrer', 'Save')}

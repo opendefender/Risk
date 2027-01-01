@@ -144,7 +144,7 @@ type Repository interface {
 	BusinessRoleFor(userID, tenantID uuid.UUID) (domain.BusinessRoleKey, error)
 
 	OverdueMitigations(tenantID uuid.UUID, now time.Time, limit int) ([]domain.Mitigation, error)
-	CriticalRisksWithoutActiveMitigation(tenantID uuid.UUID, threshold float64, limit int) ([]domain.Risk, error)
+	OpenCriticalRisks(tenantID uuid.UUID, threshold float64, limit int) ([]CriticalRisk, error)
 	PendingApprovals(tenantID uuid.UUID, limit int) ([]domain.ApprovalRequest, error)
 	OpenIncidents(tenantID uuid.UUID, limit int) ([]domain.Incident, error)
 	ExpiringEvidence(tenantID uuid.UUID, now time.Time, limit int) ([]domain.Evidence, error)
@@ -157,6 +157,15 @@ type Repository interface {
 
 	// #811. Risks whose acceptance lapsed and that still sit in ASSESSED.
 	ExpiredAcceptances(tenantID uuid.UUID, limit int) ([]domain.Risk, error)
+}
+
+// CriticalRisk is an open critical risk. It stays on the list while a plan is
+// running (#1976): a plan started is not a risk reduced, and hiding the row made
+// the dashboard say nothing was urgent with a risk at 24 out of 30.
+type CriticalRisk struct {
+	Risk domain.Risk
+	// HasActivePlan says whether a plan is under way, so the row can say so.
+	HasActivePlan bool
 }
 
 // VendorFollowUp is an unanswered questionnaire and the vendor it was sent to.
@@ -380,7 +389,7 @@ func (uc *UseCase) gather(caller Caller, role domain.BusinessRoleKey, cats []int
 	}
 
 	if allows(cats, RankCriticalRisk) {
-		rows, err := uc.repo.CriticalRisksWithoutActiveMitigation(caller.TenantID, CriticalScoreThreshold, perSourceFetchLimit)
+		rows, err := uc.repo.OpenCriticalRisks(caller.TenantID, CriticalScoreThreshold, perSourceFetchLimit)
 		if err != nil {
 			return nil, err
 		}
@@ -571,7 +580,8 @@ func mitigationItem(m *domain.Mitigation, now time.Time) ActionItem {
 	}
 }
 
-func riskItem(r *domain.Risk) ActionItem {
+func riskItem(c *CriticalRisk) ActionItem {
+	r := &c.Risk
 	return ActionItem{
 		ID:                  "risk:" + r.ID.String(),
 		Type:                ItemTypeCriticalRisk,
@@ -581,6 +591,7 @@ func riskItem(r *domain.Risk) ActionItem {
 		DeepLink:            RiskLink(r.ID.String()),
 		CategoryRank:        RankCriticalRisk,
 		TenantID:            r.TenantID,
+		Meta:                map[string]string{"active_plan": strconv.FormatBool(c.HasActivePlan)},
 		sortA:               -r.Score, // highest score first
 	}
 }

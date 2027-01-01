@@ -35,10 +35,15 @@ import {
   type SearchResult,
   type SearchResultType,
 } from '../../services/searchService';
+import { foldText, matchesText } from '../../shared/foldText';
+import { navSynonyms } from '../../shared/navSynonyms';
+import { openNewRisk } from '../../shared/newRisk';
 import { changeTheme } from '../../shared/themeTransition';
 
 interface CmdItem {
   label: string;
+  /** Other words that find it; never shown. */
+  synonyms?: readonly string[];
   icon: LucideIcon;
   shortcut?: string;
   /** Right-hand hint: the nav group of a page, an entity's reference. */
@@ -162,6 +167,7 @@ export const CommandPalette = () => {
     const nav: CmdItem[] = visibleNavGroups(can, isAdmin()).flatMap((g) =>
       g.items.map((it) => ({
         label: L[it.labelKey],
+        synonyms: navSynonyms(it.key),
         icon: it.icon,
         hint: it.pinned ? undefined : L[g.groupKey],
         run: () => {
@@ -176,10 +182,11 @@ export const CommandPalette = () => {
         ? [
             {
               label: L.newRisk,
+              synonyms: ['créer', 'ajouter', 'déclarer', 'create', 'add'],
               icon: Plus,
               shortcut: 'N',
               run: () => {
-                window.dispatchEvent(new CustomEvent('openrisk:new-risk'));
+                openNewRisk();
                 close();
               },
             },
@@ -187,6 +194,7 @@ export const CommandPalette = () => {
         : []),
       {
         label: L.genReport,
+        synonyms: ['rapport', 'report', 'pdf', 'export'],
         icon: FileText,
         run: () => {
           navigate('/reports');
@@ -195,6 +203,7 @@ export const CommandPalette = () => {
       },
       {
         label: theme === 'dark' ? L.themeToLight : L.themeToDark,
+        synonyms: ['thème', 'theme', 'apparence', 'appearance', 'clair', 'sombre', 'dark', 'light'],
         icon: theme === 'dark' ? Sun : Moon,
         run: () => {
           changeTheme(toggleTheme);
@@ -203,6 +212,7 @@ export const CommandPalette = () => {
       },
       {
         label: lang === 'fr' ? 'English' : 'Français',
+        synonyms: ['langue', 'language', 'anglais', 'french'],
         icon: Languages,
         run: () => {
           toggleLang();
@@ -210,9 +220,17 @@ export const CommandPalette = () => {
         },
       },
     ];
-    const q = query.trim().toLowerCase();
+    // Accents and case do not matter. A synonym is matched from its start, and
+    // from two letters on, so that one letter does not bring half the list.
+    const q = foldText(query.trim());
     const flt = (items: CmdItem[]) =>
-      q ? items.filter((i) => i.label.toLowerCase().includes(q)) : items;
+      q
+        ? items.filter(
+            (i) =>
+              matchesText(q, [i.label]) ||
+              (q.length > 1 && i.synonyms?.some((s) => foldText(s).startsWith(q))),
+          )
+        : items;
     // Backend already matched these to the query — render as-is (no client filter).
     const resultItems: CmdItem[] = results.map((r) => ({
       label: r.title,
@@ -233,7 +251,7 @@ export const CommandPalette = () => {
         close();
       },
     }));
-    return [
+    const found = [
       { label: L.cmdActions, items: flt(actions) },
       {
         label: q ? L.cmdPages : L.cmdGoTo,
@@ -242,7 +260,40 @@ export const CommandPalette = () => {
       },
       { label: L.cmdResults, items: resultItems },
     ].filter((g) => g.items.length > 0);
-  }, [L, query, results, navigate, setOpen, theme, lang, toggleTheme, toggleLang, can, isAdmin]);
+    // Nothing found, and the server has answered: what was typed can become a risk.
+    if (found.length === 0 && !searching && q.length > 1 && can('risks:create')) {
+      const title = query.trim();
+      return [
+        {
+          label: L.cmdNothing,
+          items: [
+            {
+              label: L.cmdCreateRisk.replace('{title}', () => title),
+              icon: Plus,
+              run: () => {
+                openNewRisk(title);
+                close();
+              },
+            },
+          ],
+        },
+      ];
+    }
+    return found;
+  }, [
+    L,
+    query,
+    results,
+    searching,
+    navigate,
+    setOpen,
+    theme,
+    lang,
+    toggleTheme,
+    toggleLang,
+    can,
+    isAdmin,
+  ]);
 
   const flat = groups.flatMap((g) => g.items);
   const current = Math.min(active, Math.max(flat.length - 1, 0));

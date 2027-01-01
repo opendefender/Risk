@@ -60,7 +60,7 @@ func (h *IncidentHandler) CreateIncident(c *fiber.Ctx) error {
 	req.OriginExecutionID = nil
 	req.OriginRuleName = ""
 
-	incident, err := h.incidentService.CreateIncident(tenantID, req)
+	incident, err := h.incidentService.CreateIncident(c.UserContext(), tenantID, req)
 	if err != nil {
 		return writeAppError(c, err)
 	}
@@ -161,7 +161,7 @@ func (h *IncidentHandler) UpdateIncident(c *fiber.Ctx) error {
 	tenantID := safeGetString(c, "tenant_id")
 	userID := safeGetString(c, "user_id")
 
-	incident, err := h.incidentService.UpdateIncident(tenantID, uint(incidentID), req, userID)
+	incident, err := h.incidentService.UpdateIncident(c.UserContext(), tenantID, uint(incidentID), req, userID)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": "Incident not found"})

@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('MitigationCancel', () => {
   it('asks for a reason before cancelling', async () => {
     mount(miti({}));
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler la mitigation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler le plan de traitement' }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirmer l’annulation' }));
     expect(await screen.findByText('Indiquez le motif d’annulation.')).toBeInTheDocument();
     expect(patch).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ describe('MitigationCancel', () => {
 
   it('shows the reason of a cancelled plan', () => {
     mount(miti({ status: 'CANCELLED', cancel_reason: 'Actif retiré' }));
-    expect(screen.getByTestId('mitigation-cancelled')).toHaveTextContent('Annulée · Actif retiré');
+    expect(screen.getByTestId('mitigation-cancelled')).toHaveTextContent('Annulé · Actif retiré');
   });
 
   it('asks for the reason a plan cancelled earlier never got', () => {

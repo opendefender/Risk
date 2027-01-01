@@ -60,7 +60,8 @@ func newPgTokenHarness(t *testing.T) (*TokenManager, *gorm.DB) {
 	require.NoError(t, db.AutoMigrate(&RefreshToken{}))
 	// RevokeAllUserTokens stamps users.devices_revoked_at before its sweep
 	// (D-064, #879); without the table it fails before any DELETE starts.
-	require.NoError(t, db.Exec(`CREATE TABLE users (id uuid PRIMARY KEY, devices_revoked_at timestamptz, deleted_at timestamptz)`).Error)
+	require.NoError(t, db.Exec(`CREATE TABLE users (id uuid PRIMARY KEY, devices_revoked_at timestamptz, deleted_at timestamptz,
+		email_unconfirmed_since timestamptz, unconfirmed_seen_at timestamptz)`).Error)
 
 	priv, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
@@ -154,4 +155,38 @@ func TestRevocation_RacingRotation_Postgres(t *testing.T) {
 			}
 		})
 	}
+}
+
+// #1869 — an account waiting to confirm its address keeps a trace of its use,
+// whatever the sign-in method, and signing out does not erase it. The sweep that
+// deletes abandoned accounts relies on it.
+func TestTokenManager_RecordsUseOfAnUnconfirmedAccount_Postgres(t *testing.T) {
+	tm, db := newPgTokenHarness(t)
+	ctx := context.Background()
+	org, waiting, confirmed := uuid.New(), uuid.New(), uuid.New()
+	require.NoError(t, db.Exec(`INSERT INTO users (id, email_unconfirmed_since) VALUES (?, now()), (?, NULL)`, waiting, confirmed).Error)
+	seen := func(id uuid.UUID) *time.Time {
+		var row struct{ UnconfirmedSeenAt *time.Time }
+		require.NoError(t, db.Raw(`SELECT unconfirmed_seen_at FROM users WHERE id = ?`, id).Scan(&row).Error)
+		return row.UnconfirmedSeenAt
+	}
+	tm.SetSessionResolver(func(context.Context, uuid.UUID) (*SessionClaims, error) { return &SessionClaims{TenantID: org}, nil })
+	tm.SetOrgSessionResolver(func(context.Context, uuid.UUID, uuid.UUID) (*SessionClaims, error) {
+		return &SessionClaims{TenantID: org}, nil
+	})
+
+	pair, err := tm.GenerateTokenPair(ctx, waiting, org, nil, nil, nil, DeviceContext{})
+	require.NoError(t, err)
+	opened := seen(waiting)
+	require.NotNil(t, opened)
+
+	time.Sleep(5 * time.Millisecond)
+	_, err = tm.RefreshTokenPair(ctx, pair.RefreshToken, DeviceContext{})
+	require.NoError(t, err)
+	require.NoError(t, tm.RevokeAllUserTokens(ctx, waiting))
+	require.True(t, seen(waiting).After(*opened), "renewing a session counts, and signing out keeps the trace")
+
+	_, err = tm.GenerateTokenPair(ctx, confirmed, org, nil, nil, nil, DeviceContext{})
+	require.NoError(t, err)
+	require.Nil(t, seen(confirmed), "nothing to record once confirmed")
 }

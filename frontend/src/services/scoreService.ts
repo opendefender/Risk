@@ -226,6 +226,52 @@ export function unmeasuredReason(key: string | undefined, lang: LocaleCode): str
  */
 export const CRITICAL_INCIDENT_FLOOR = 'critical_incident_floor';
 
+const INPUT_LABELS: Record<string, { fr: string; en: string }> = {
+  critical_risks: { fr: 'Risques critiques', en: 'Critical risks' },
+  high_risks: { fr: 'Risques élevés', en: 'High risks' },
+  total_risks: { fr: 'Risques évalués', en: 'Risks assessed' },
+  implemented_controls: { fr: 'Contrôles implémentés', en: 'Controls implemented' },
+  applicable_controls: { fr: 'Contrôles applicables', en: 'Applicable controls' },
+  kev_vulnerabilities: { fr: 'Vulnérabilités CISA KEV', en: 'CISA KEV vulnerabilities' },
+  critical_vulnerabilities: { fr: 'Vulnérabilités critiques', en: 'Critical vulnerabilities' },
+  open_vulnerabilities: { fr: 'Vulnérabilités ouvertes', en: 'Open vulnerabilities' },
+  open_incidents: { fr: 'Incidents ouverts', en: 'Open incidents' },
+  open_low_incidents: { fr: 'Incidents ouverts, sévérité faible', en: 'Open incidents, low' },
+  open_medium_incidents: {
+    fr: 'Incidents ouverts, sévérité moyenne',
+    en: 'Open incidents, medium',
+  },
+  open_high_incidents: { fr: 'Incidents ouverts, sévérité élevée', en: 'Open incidents, high' },
+  critical_open_incidents: {
+    fr: 'Incidents ouverts, sévérité critique',
+    en: 'Open incidents, critical',
+  },
+  probability: { fr: 'Probabilité', en: 'Probability' },
+  impact: { fr: 'Impact', en: 'Impact' },
+  has_linked_asset: { fr: 'Actif lié', en: 'Linked asset' },
+  scale_probability: { fr: 'Échelle de probabilité', en: 'Probability scale' },
+  scale_impact: { fr: "Échelle d'impact", en: 'Impact scale' },
+  criticality: { fr: 'Criticité', en: 'Criticality' },
+  max_cvss: { fr: 'CVSS le plus élevé', en: 'Highest CVSS' },
+  internet_facing: { fr: 'Exposé sur Internet', en: 'Exposed to the internet' },
+  linked_risks: { fr: 'Risques liés', en: 'Linked risks' },
+};
+
+/** FR/EN label for a figure the score was computed from, keyed by the server's key. */
+export function inputLabel(key: string, lang: LocaleCode): string {
+  return pickLocalized(lang, INPUT_LABELS[key]) ?? key.replace(/_/g, ' ');
+}
+
+const SCOPE_LABELS: Record<string, { fr: string; en: string }> = {
+  tenant: { fr: 'Organisation', en: 'Organisation' },
+  asset: { fr: 'Actif', en: 'Asset' },
+  risk: { fr: 'Risque', en: 'Risk' },
+};
+
+export function scopeLabel(scope: string, lang: LocaleCode): string {
+  return pickLocalized(lang, SCOPE_LABELS[scope]) ?? scope;
+}
+
 /** FR/EN label for a factor, keyed by the server's factor key. */
 export function factorLabel(factor: string, lang: LocaleCode): string {
   const labels: Record<string, { fr: string; en: string }> = {

@@ -34,7 +34,7 @@ func NewOrganizationMemberHandler(svc *membership.Service) *OrganizationMemberHa
 	return &OrganizationMemberHandler{svc: svc}
 }
 
-// locale reads the preferred language for outbound mail: an explicit body or
+// locale reads the language of the answer or of the mail: an explicit body or
 // query value, else the Accept-Language header, defaulting to French.
 func locale(c *fiber.Ctx, explicit string) string {
 	v := strings.ToLower(strings.TrimSpace(explicit))

@@ -21,13 +21,6 @@ export const TOPOLOGY_EDGE_TYPES: TopologyEdgeType[] = [
   'processes_data_of',
 ];
 
-export const EDGE_LABELS: Record<TopologyEdgeType, string> = {
-  depends_on: 'dépend de',
-  hosted_on: 'hébergé sur',
-  connects_to: 'se connecte à',
-  processes_data_of: 'traite les données de',
-};
-
 /**
  * Edge styling. Colour is NOT used to distinguish edge types: the criticality
  * and exposure palettes already own colour in this view, and a third colour

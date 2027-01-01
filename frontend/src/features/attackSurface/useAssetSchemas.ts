@@ -13,11 +13,12 @@ export const ASSET_SCHEMAS_QUERY_KEY = ['attack-surface', 'schemas'];
  * The tenant's attribute schemas. Cached for the session: they change only when
  * an admin edits one, and every asset form needs them.
  */
-export function useAssetSchemas() {
+export function useAssetSchemas(enabled = true) {
   const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ASSET_SCHEMAS_QUERY_KEY,
+    enabled,
     queryFn: () => assetSchemaService.list(),
     staleTime: 5 * 60 * 1000,
   });

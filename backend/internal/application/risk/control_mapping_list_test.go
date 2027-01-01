@@ -71,3 +71,56 @@ func TestListForRisk_Unauthorized(t *testing.T) {
 
 	require.ErrorIs(t, err, domain.ErrUnauthorized)
 }
+
+// deletableMappings holds one risk's mapping and records what was deleted.
+type deletableMappings struct {
+	domain.RiskControlMappingRepository
+	riskID  uuid.UUID
+	mapping domain.RiskControlMapping
+	deleted uuid.UUID
+}
+
+func (m *deletableMappings) ListByRisk(_ context.Context, _, riskID uuid.UUID) ([]domain.RiskControlMapping, error) {
+	if riskID != m.riskID {
+		return nil, nil
+	}
+	return []domain.RiskControlMapping{m.mapping}, nil
+}
+
+func (m *deletableMappings) Delete(_ context.Context, id, _ uuid.UUID) error {
+	m.deleted = id
+	return nil
+}
+
+func TestDeleteMapping_Success(t *testing.T) {
+	tenant, riskID, id := uuid.New(), uuid.New(), uuid.New()
+	repo := &deletableMappings{riskID: riskID, mapping: domain.RiskControlMapping{ID: id, FrameworkName: "COBAC", ControlCode: "3.2"}}
+	uc := NewControlMappingUseCase(repo, ownedRisksRepo(map[uuid.UUID]uuid.UUID{riskID: tenant}))
+
+	got, err := uc.Delete(context.Background(), tenant, riskID, id)
+
+	require.NoError(t, err)
+	assert.Equal(t, "COBAC · 3.2", got.Label())
+	assert.Equal(t, id, repo.deleted)
+}
+
+func TestDeleteMapping_NotFound(t *testing.T) {
+	tenant, other, riskID, second := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	repo := &deletableMappings{riskID: riskID, mapping: domain.RiskControlMapping{ID: uuid.New()}}
+	uc := NewControlMappingUseCase(repo, ownedRisksRepo(map[uuid.UUID]uuid.UUID{riskID: tenant, second: tenant}))
+
+	_, unknown := uc.Delete(context.Background(), tenant, riskID, uuid.New())
+	_, wrongRisk := uc.Delete(context.Background(), tenant, second, repo.mapping.ID)
+	_, foreign := uc.Delete(context.Background(), other, riskID, repo.mapping.ID)
+
+	for _, err := range []error{unknown, wrongRisk, foreign} {
+		require.ErrorIs(t, err, domain.ErrNotFound)
+	}
+	assert.Equal(t, uuid.Nil, repo.deleted)
+}
+
+func TestDeleteMapping_Unauthorized(t *testing.T) {
+	uc := NewControlMappingUseCase(&deletableMappings{}, ownedRisksRepo(nil))
+	_, err := uc.Delete(context.Background(), uuid.Nil, uuid.New(), uuid.New())
+	require.ErrorIs(t, err, domain.ErrUnauthorized)
+}

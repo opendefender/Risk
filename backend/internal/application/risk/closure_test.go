@@ -474,3 +474,45 @@ func TestStatusWrites_ClosedAndDraftRisksDoNotSkipSteps(t *testing.T) {
 	f.plans.plans = []MitigationSnapshot{donePlan()}
 	require.ErrorIs(t, patch(f, domain.RiskMitigated), domain.ErrValidation)
 }
+
+// The list says what is missing when every mitigation was cancelled.
+func TestConditions_MitigatedWithNothingFinishedSaysSo(t *testing.T) {
+	cancelled := MitigationSnapshot{Ref: "MIT-C", Status: domain.MitigationCancelled, CancelReason: "Actif retiré"}
+	unmet := func(plans ...MitigationSnapshot) []string {
+		f := newClosureFixture(domain.StateMitigated)
+		f.plans.plans = plans
+		conds, err := f.uc.conditions(context.Background(), f.tenant, f.repo.risk, domain.StateClosed, false, "en")
+		require.NoError(t, err)
+		var out []string
+		for _, c := range conds {
+			if !c.Met {
+				out = append(out, c.Label)
+			}
+		}
+		return out
+	}
+	require.Equal(t, []string{"At least one mitigation carried through"}, unmet(cancelled))
+	require.Equal(t, []string{"At least one mitigation carried through"}, unmet())
+	require.Empty(t, unmet(donePlan(), cancelled))
+}
+
+// Both bulk routes reopen a closed risk before any other status.
+func TestBulkStatus_AClosedRiskIsReopenedFirst(t *testing.T) {
+	ctx := context.Background()
+	for _, s := range []domain.RiskStatus{domain.StatusDraft, domain.RiskOpen, domain.RiskInProgress, domain.StatusActive} {
+		f := newClosureFixture(domain.StateClosed)
+		_, err := NewBulkActionUseCase(f.repo, nil).WithStatusGate(f.uc).
+			Execute(ctx, f.tenant, BulkActionRequest{Type: BulkActionChangeStatus, RiskIDs: []uuid.UUID{f.risk}, Status: &s}, f.ciso)
+		require.ErrorIs(t, err, domain.ErrValidation, "%s", s)
+		err = BulkStatusValidator(f.uc)(ctx, bulk.Caller{TenantID: f.tenant, UserID: f.ciso, Locale: "fr"}, []uuid.UUID{f.risk},
+			domain.BulkChange{Action: domain.BulkActionChangeStatus, Status: string(s)})
+		require.ErrorIs(t, err, domain.ErrValidation, "%s", s)
+		require.Contains(t, domain.MessageFromError(err), "Fuite S3")
+		require.Equal(t, domain.StateClosed, f.repo.risk.State())
+
+		f = newClosureFixture(domain.StateAssessed)
+		require.NoError(t, f.uc.CheckBulkStatus(ctx, f.tenant, []uuid.UUID{f.risk}, s, "fr"), "an open risk takes %s", s)
+	}
+	f := newClosureFixture(domain.StateClosed)
+	require.NoError(t, f.uc.CheckBulkStatus(ctx, f.tenant, []uuid.UUID{f.risk}, domain.RiskClosed, "fr"))
+}

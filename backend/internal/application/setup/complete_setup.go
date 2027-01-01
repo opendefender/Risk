@@ -136,6 +136,12 @@ func (uc *CompleteSetupUseCase) Execute(ctx context.Context, in Input) (*Output,
 		return nil, errNotAvailable()
 	}
 	if !uc.tokens.Verify(in.Token) {
+		// The token is deleted when another setup wins. If that happened since the
+		// check above, there is nothing left to verify against: the setup is over,
+		// and this token was not necessarily wrong.
+		if !uc.tokens.Pending() {
+			return nil, errNotAvailable()
+		}
 		return nil, appError(domain.ErrForbidden, http.StatusForbidden, ReasonInvalidToken, "the setup token is not valid")
 	}
 

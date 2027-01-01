@@ -43,6 +43,8 @@ var Exemptions = []Exemption{
 	{Method: "POST", Path: "/api/v1/auth/mfa/challenge", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/auth/email/change", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/auth/email/confirm", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
+	{Method: "POST", Path: "/api/v1/auth/email/verify", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
+	{Method: "POST", Path: "/api/v1/auth/email/verify/resend", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/auth/mfa/disable", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/auth/mfa/setup", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},
 	{Method: "POST", Path: "/api/v1/auth/mfa/verify", Reason: "pre-authentication or credential-bound surface, or the caller's own session; it names no tenant object", NotApplicable: true},

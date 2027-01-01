@@ -370,13 +370,11 @@ export const automationService = {
     return res.data;
   },
   getState: async (): Promise<AutomationState> => {
-    const res = await api.get<AutomationState>('/automation/state', { params: { locale: 'fr' } });
+    const res = await api.get<AutomationState>('/automation/state');
     return res.data;
   },
   listTemplates: async (): Promise<TemplateListItem[]> => {
-    const res = await api.get<{ items: TemplateListItem[] }>('/automation/templates', {
-      params: { locale: 'fr' },
-    });
+    const res = await api.get<{ items: TemplateListItem[] }>('/automation/templates');
     return res.data.items ?? [];
   },
   adoptTemplate: async (key: string, name?: string): Promise<AutomationRule> => {

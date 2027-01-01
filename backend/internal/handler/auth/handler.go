@@ -51,6 +51,15 @@ type Handler struct {
 	// devices signs and checks the trusted-device cookie (D-064). Optional;
 	// without it no cookie is planted or read.
 	devices *coreauth.DeviceCookieSigner
+	// emailConfirmationEnforced says the install makes sign-ups confirm their
+	// address (#1869). Off, /auth/me never reports one as missing.
+	emailConfirmationEnforced bool
+}
+
+// WithEmailConfirmation says whether sign-ups must confirm their address.
+func (h *Handler) WithEmailConfirmation(enforced bool) *Handler {
+	h.emailConfirmationEnforced = enforced
+	return h
 }
 
 // WithTrustedDevices turns the trusted-device cookie on.
@@ -357,6 +366,9 @@ type RegisterResponse struct {
 	User         *domain.User         `json:"user"`
 	Organization *domain.Organization `json:"organization"`
 	Message      string               `json:"message"`
+	// EmailVerified is false when the address must still be confirmed before the
+	// account can invite, export or create API tokens (#1869).
+	EmailVerified bool `json:"email_verified"`
 }
 
 // Register godoc
@@ -436,9 +448,11 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 			}
 			switch domainErr.Err {
 			case domain.ErrValidation:
-				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-					"error": domainErr.Message,
-				})
+				body := fiber.Map{"error": domainErr.Message}
+				if domainErr.Reason != "" {
+					body["code"] = domainErr.Reason
+				}
+				return c.Status(fiber.StatusBadRequest).JSON(body)
 			case domain.ErrConflict:
 				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 					"error": domainErr.Message,
@@ -451,9 +465,10 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(RegisterResponse{
-		User:         result.User,
-		Organization: result.Organization,
-		Message:      result.Message,
+		User:          result.User,
+		Organization:  result.Organization,
+		Message:       result.Message,
+		EmailVerified: !result.ConfirmationPending,
 	})
 }
 
@@ -697,6 +712,10 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 			// identity-provider account confirms sensitive changes (turning MFA
 			// off) with an authenticator code instead. A fact, not the hash.
 			body["has_password"] = user.Password != ""
+			// #1869 — false only for a self-registered account that still has to
+			// confirm, on an install that enforces it. An account with nothing to
+			// confirm reads true.
+			body["email_verified"] = !h.emailConfirmationEnforced || user.EmailUnconfirmedSince == nil
 			// The CURRENT business role, re-read per call like everything else
 			// here. The client picks its persona and its landing route from
 			// this; before #338 the field did not exist on this response, so

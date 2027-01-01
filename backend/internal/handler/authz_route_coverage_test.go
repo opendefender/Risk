@@ -170,6 +170,7 @@ var routesWithoutPermissionGuard = []string{
 	// #1916 — moves the session's own account to a new address; the current
 	// password is the proof and the new address must confirm by link.
 	"POST /auth/email/change",
+	"POST /auth/email/verify/resend", // #1869: mails the caller's own address only
 	"POST /auth/pat",
 	"POST /auth/switch-org",
 	// D-034: deliberately open. Starting a trial spends nothing and sits on the
