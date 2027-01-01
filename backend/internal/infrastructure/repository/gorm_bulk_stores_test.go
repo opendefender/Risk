@@ -282,28 +282,3 @@ func TestBulkStores_Vulnerabilities_ValidateStatusVocabulary(t *testing.T) {
 	// A delete carries no status, so the vocabulary check does not apply.
 	assert.NoError(t, vulns.ValidateBulkChange(domain.BulkChange{Action: domain.BulkActionDelete}))
 }
-
-type assetDeletionRecorder struct{ got map[uuid.UUID][]uuid.UUID }
-
-func (r *assetDeletionRecorder) AssetsDeleted(_ context.Context, tenantID uuid.UUID, ids []uuid.UUID) {
-	r.got[tenantID] = append(r.got[tenantID], ids...)
-}
-
-// #2016: a batch deletion announces its assets, a refused batch announces nothing.
-func TestBulkStores_Assets_DeleteAnnouncesTheAssets(t *testing.T) {
-	_, assets, db := setupBulkStores(t)
-	rec := &assetDeletionRecorder{got: map[uuid.UUID][]uuid.UUID{}}
-	assets.WithDeletionNotifier(rec)
-	tenant, other := uuid.New(), uuid.New()
-	a, b := seedBulkAsset(t, db, tenant, "a"), seedBulkAsset(t, db, tenant, "b")
-	foreign := seedBulkAsset(t, db, other, "foreign")
-
-	_, err := assets.DeleteBulk(context.Background(), tenant, []uuid.UUID{a, foreign})
-	require.Error(t, err)
-	assert.Empty(t, rec.got)
-
-	_, err = assets.DeleteBulk(context.Background(), tenant, []uuid.UUID{a, b})
-	require.NoError(t, err)
-	assert.ElementsMatch(t, []uuid.UUID{a, b}, rec.got[tenant])
-	assert.Len(t, rec.got, 1)
-}

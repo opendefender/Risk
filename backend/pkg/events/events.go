@@ -91,8 +91,9 @@ type AssetCriticalityChangedEvent struct {
 }
 
 // AssetDeletedEvent est le payload publié sur asset.deleted.
+// Un lot supprimé en une fois tient dans un seul event.
 type AssetDeletedEvent struct {
-	AssetID   string `json:"asset_id"`
-	TenantID  string `json:"tenant_id"`
-	DeletedAt string `json:"deleted_at"` // RFC3339
+	AssetIDs  []string `json:"asset_ids"`
+	TenantID  string   `json:"tenant_id"`
+	DeletedAt string   `json:"deleted_at"` // RFC3339
 }

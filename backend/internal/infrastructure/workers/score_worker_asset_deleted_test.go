@@ -130,8 +130,28 @@ func TestScoreWorker_AssetDeleted_OtherTenantOrMalformedDoesNothing(t *testing.T
 	NewAssetEventPublisher(bus, zerolog.Nop()).AssetsDeleted(context.Background(), uuid.New(), assets)
 	assert.Equal(t, []string{events.AssetDeleted}, bus.drain(w))
 
-	for _, payload := range []string{`{`, `{"asset_id":"x","tenant_id":"y"}`, `{"asset_id":"` + uuid.NewString() + `"}`} {
+	for _, payload := range []string{`{`, `{"asset_ids":["x"],"tenant_id":"y"}`, `{"asset_ids":["x"],"tenant_id":"` + uuid.NewString() + `"}`, `{"asset_ids":["` + uuid.NewString() + `"]}`} {
 		w.handle(context.Background(), events.AssetDeleted, payload)
 	}
 	assert.Empty(t, bus.queue)
+}
+
+// A batch that empties a risk rescores it once, not once per asset.
+func TestScoreWorker_AssetsDeletedInABatch_RescoreEachRiskOnce(t *testing.T) {
+	ctx := context.Background()
+	db := systemrisktest.SQLite(t)
+	repo := repository.NewGormRiskRepository(db)
+	tenant := uuid.New()
+	riskID, assets := seedLinkedRisk(t, db, tenant, domain.CriticalityLow, domain.CriticalityLow)
+	bus := &fakeBus{}
+	w := &ScoreWorker{redis: bus, engine: scoring.NewEngine(), riskRepo: repo, logger: zerolog.Nop()}
+
+	_, err := repository.NewAssetBulkStore(db).DeleteBulk(ctx, tenant, assets)
+	require.NoError(t, err)
+	NewAssetEventPublisher(bus, zerolog.Nop()).AssetsDeleted(ctx, tenant, assets)
+
+	assert.Equal(t, []string{events.AssetDeleted, events.RiskUpdated, events.RiskScoreUpdated}, bus.drain(w))
+	got, err := repo.GetByID(ctx, riskID, tenant)
+	require.NoError(t, err)
+	assert.InDelta(t, 6.3, got.Score, 1e-9)
 }

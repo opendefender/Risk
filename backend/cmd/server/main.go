@@ -2521,7 +2521,8 @@ func main() {
 	// that would answer 400 — the capabilities endpoint tells the UI which
 	// actions exist so it never offers one that cannot work.
 	assetBulk := handlers.NewBulkHandler(
-		bulkapp.New(repository.NewAssetBulkStore(database.DB).WithDeletionNotifier(assetEvents), auditChainRepo))
+		bulkapp.New(repository.NewAssetBulkStore(database.DB), auditChainRepo).
+			WithAfterApply(bulkapp.AnnounceDeletedAssets(assetEvents)))
 	protected.Get("/assets/bulk/capabilities", assetRead, assetBulk.Capabilities)
 	protected.Post("/assets/bulk/preview", assetRead, assetBulk.Preview)
 	protected.Post("/assets/bulk/delete", assetDelete, assetBulk.Apply(domain.BulkActionDelete))

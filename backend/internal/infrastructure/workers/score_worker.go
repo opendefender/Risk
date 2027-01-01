@@ -258,7 +258,7 @@ func (w *ScoreWorker) handleAssetCriticalityChangedEvent(ctx context.Context, pa
 		Str("new_criticality", event.NewCriticality).
 		Msg("processing asset.criticality_changed event")
 
-	w.rescoreLinkedRisks(ctx, events.AssetCriticalityChanged, event.AssetID, event.TenantID)
+	w.rescoreLinkedRisks(ctx, events.AssetCriticalityChanged, event.TenantID, event.AssetID)
 }
 
 // handleAssetDeletedEvent traite un événement asset.deleted : l'asset supprimé
@@ -272,69 +272,54 @@ func (w *ScoreWorker) handleAssetDeletedEvent(ctx context.Context, payload strin
 			Msg("failed to unmarshal AssetDeletedEvent")
 		return
 	}
-	w.rescoreLinkedRisks(ctx, events.AssetDeleted, event.AssetID, event.TenantID)
+	w.rescoreLinkedRisks(ctx, events.AssetDeleted, event.TenantID, event.AssetIDs...)
 }
 
-// rescoreLinkedRisks republie risk.updated, avec les termes actuels, pour chaque
-// risque lié à l'asset. source est le canal qui a déclenché le recalcul.
-func (w *ScoreWorker) rescoreLinkedRisks(ctx context.Context, source, rawAssetID, rawTenantID string) {
-	assetID, err := uuid.Parse(rawAssetID)
-	if err != nil {
-		w.logger.Warn().
-			Err(err).
-			Str("source", source).
-			Str("asset_id", rawAssetID).
-			Msg("asset event has malformed asset_id, skipping")
-		return
-	}
+// rescoreLinkedRisks republie risk.updated, avec les termes actuels, une seule
+// fois pour chaque risque lié à l'un des assets. source est le canal qui a
+// déclenché le recalcul.
+func (w *ScoreWorker) rescoreLinkedRisks(ctx context.Context, source, rawTenantID string, rawAssetIDs ...string) {
+	logger := w.logger.With().Str("source", source).Str("tenant_id", rawTenantID).Logger()
+
 	tenantID, err := uuid.Parse(rawTenantID)
 	if err != nil {
-		w.logger.Warn().
-			Err(err).
-			Str("source", source).
-			Str("tenant_id", rawTenantID).
-			Msg("asset event has malformed tenant_id, skipping")
+		logger.Warn().Err(err).Msg("asset event has malformed tenant_id, skipping")
 		return
 	}
 
-	// Get all risks linked to this asset
-	risks, err := w.riskRepo.GetRisksByAssetID(ctx, assetID, tenantID)
-	if err != nil {
-		w.logger.Error().
-			Err(err).
-			Str("asset_id", rawAssetID).
-			Msg("failed to get risks for asset")
-		return
-	}
-
-	w.logger.Debug().
-		Str("asset_id", rawAssetID).
-		Int("affected_risks", len(risks)).
-		Msg("republishing risk.updated for affected risks")
-
-	// Republish risk.updated for each affected risk
-	for _, risk := range risks {
-		riskEvent := events.RiskUpdatedEvent{
-			RiskID:           risk.ID.String(),
-			TenantID:         risk.TenantID.String(),
-			Probability:      risk.Probability,
-			Impact:           risk.Impact,
-			AssetCriticality: risk.AssetCriticality,
-			TriggeredBy:      "system", // System-triggered recalculation
+	seen := map[uuid.UUID]struct{}{}
+	for _, raw := range rawAssetIDs {
+		assetID, err := uuid.Parse(raw)
+		if err != nil {
+			logger.Warn().Err(err).Str("asset_id", raw).Msg("asset event has malformed asset_id, skipping")
+			continue
 		}
-
-		if err := w.redis.Publish(ctx, events.RiskUpdated, riskEvent); err != nil {
-			w.logger.Error().
-				Err(err).
-				Str("risk_id", risk.ID.String()).
-				Msg("failed to republish risk.updated event")
+		risks, err := w.riskRepo.GetRisksByAssetID(ctx, assetID, tenantID)
+		if err != nil {
+			logger.Error().Err(err).Str("asset_id", raw).Msg("failed to get risks for asset")
+			continue
+		}
+		for _, risk := range risks {
+			if _, done := seen[risk.ID]; done {
+				continue
+			}
+			seen[risk.ID] = struct{}{}
+			if err := w.redis.Publish(ctx, events.RiskUpdated, events.RiskUpdatedEvent{
+				RiskID:           risk.ID.String(),
+				TenantID:         risk.TenantID.String(),
+				Probability:      risk.Probability,
+				Impact:           risk.Impact,
+				AssetCriticality: risk.AssetCriticality,
+				TriggeredBy:      "system", // System-triggered recalculation
+			}); err != nil {
+				logger.Error().Err(err).Str("risk_id", risk.ID.String()).Msg("failed to republish risk.updated event")
+			}
 		}
 	}
 
-	w.logger.Info().
-		Str("asset_id", rawAssetID).
-		Int("affected_risks", len(risks)).
-		Str("source", source).
+	logger.Info().
+		Int("assets", len(rawAssetIDs)).
+		Int("affected_risks", len(seen)).
 		Msg("asset change triggered risk recalculations")
 }
 

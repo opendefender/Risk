@@ -285,20 +285,10 @@ func (s *VulnerabilityBulkStore) DeleteBulk(ctx context.Context, tenantID uuid.U
 // which #582 forbids extending — only delete maps onto this model. Bulk
 // re-classification by Criticality would be a NEW action type and needs its own
 // issue.
-type AssetBulkStore struct {
-	db       *gorm.DB
-	notifier domain.AssetDeletionNotifier
-}
+type AssetBulkStore struct{ db *gorm.DB }
 
 // NewAssetBulkStore wires the store.
 func NewAssetBulkStore(db *gorm.DB) *AssetBulkStore { return &AssetBulkStore{db: db} }
-
-// WithDeletionNotifier announces the assets of a deleted batch, so the risks
-// linked to them lose their weight in the score (#2016).
-func (s *AssetBulkStore) WithDeletionNotifier(n domain.AssetDeletionNotifier) *AssetBulkStore {
-	s.notifier = n
-	return s
-}
 
 func (s *AssetBulkStore) EntityType() string { return "asset" }
 
@@ -336,14 +326,7 @@ func (s *AssetBulkStore) ApplyBulk(
 }
 
 func (s *AssetBulkStore) DeleteBulk(ctx context.Context, tenantID uuid.UUID, ids []uuid.UUID) ([]domain.BulkMutation, error) {
-	mutations, err := bulkDelete(ctx, s.db, tenantID, ids, "asset", assetRow)
-	if err != nil {
-		return nil, err
-	}
-	if s.notifier != nil {
-		s.notifier.AssetsDeleted(ctx, tenantID, ids)
-	}
-	return mutations, nil
+	return bulkDelete(ctx, s.db, tenantID, ids, "asset", assetRow)
 }
 
 // ===========================================================================

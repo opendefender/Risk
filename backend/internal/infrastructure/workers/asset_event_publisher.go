@@ -27,22 +27,32 @@ func NewAssetEventPublisher(bus EventBus, logger zerolog.Logger) *AssetEventPubl
 	return &AssetEventPublisher{bus: bus, logger: logger}
 }
 
-// AssetsDeleted publishes one event per asset. The deletion is already
-// committed, so a failure is logged and the other assets are still announced.
+// publishTimeout bounds the wait on a slow Redis: the caller's request is
+// still open.
+const publishTimeout = 3 * time.Second
+
+// AssetsDeleted publishes one event for the whole batch. The deletion is
+// already committed, so a failure is logged and not returned.
 func (p *AssetEventPublisher) AssetsDeleted(ctx context.Context, tenantID uuid.UUID, assetIDs []uuid.UUID) {
+	if len(assetIDs) == 0 {
+		return
+	}
 	// The client may hang up as soon as the deletion is done; the risks still
 	// have to be rescored.
-	ctx = context.WithoutCancel(ctx)
-	now := time.Now().UTC().Format(time.RFC3339)
-	for _, id := range assetIDs {
-		if err := p.bus.Publish(ctx, events.AssetDeleted, events.AssetDeletedEvent{
-			AssetID: id.String(), TenantID: tenantID.String(), DeletedAt: now,
-		}); err != nil {
-			p.logger.Error().
-				Err(err).
-				Str("asset_id", id.String()).
-				Str("tenant_id", tenantID.String()).
-				Msg("asset deleted, but its risks could not be queued for rescoring")
-		}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), publishTimeout)
+	defer cancel()
+
+	ids := make([]string, len(assetIDs))
+	for i, id := range assetIDs {
+		ids[i] = id.String()
+	}
+	if err := p.bus.Publish(ctx, events.AssetDeleted, events.AssetDeletedEvent{
+		AssetIDs: ids, TenantID: tenantID.String(), DeletedAt: time.Now().UTC().Format(time.RFC3339),
+	}); err != nil {
+		p.logger.Error().
+			Err(err).
+			Strs("asset_ids", ids).
+			Str("tenant_id", tenantID.String()).
+			Msg("assets deleted, but their risks could not be queued for rescoring")
 	}
 }
