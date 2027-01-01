@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,11 +29,10 @@ import (
 // in GeneratedByModel, which one actually wrote the prose.
 type GenerateBoardReportUseCase struct {
 	reports     domain.BoardReportRepository
-	risks       RiskPostureSource
+	financial   FinancialSource
 	comp        domain.ComplianceRepository
 	orgs        OrganizationLookup
 	advisor     ai.Advisor
-	exposure    ExposureModel
 	fallback    ai.Advisor
 	activation  ActivationRecorder
 	acceptances AcceptanceSource
@@ -58,20 +58,18 @@ func (uc *GenerateBoardReportUseCase) WithActivation(rec ActivationRecorder) *Ge
 
 func NewGenerateBoardReportUseCase(
 	reports domain.BoardReportRepository,
-	risks RiskPostureSource,
+	financial FinancialSource,
 	comp domain.ComplianceRepository,
 	orgs OrganizationLookup,
 	advisor ai.Advisor,
-	exposure ExposureModel,
 ) *GenerateBoardReportUseCase {
 	return &GenerateBoardReportUseCase{
-		reports:  reports,
-		risks:    risks,
-		comp:     comp,
-		orgs:     orgs,
-		advisor:  advisor,
-		exposure: exposure,
-		fallback: ai.NewTemplateAdvisor(),
+		reports:   reports,
+		financial: financial,
+		comp:      comp,
+		orgs:      orgs,
+		advisor:   advisor,
+		fallback:  ai.NewTemplateAdvisor(),
 	}
 }
 
@@ -97,16 +95,20 @@ func (uc *GenerateBoardReportUseCase) Execute(
 	}
 
 	// --- Risk posture ---
-	byCrit, err := uc.risks.CountRisksByCriticality(ctx, tenantID)
+	// A failure stops the report: a board must not read "not quantified" because
+	// a query failed.
+	fin, err := uc.financial.Execute(ctx, tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("aggregate risks: %w", err)
 	}
-	critical := byCrit["critical"]
-	high := byCrit["high"]
-	medium := byCrit["medium"]
-	low := byCrit["low"]
-	total := critical + high + medium + low
-	exposure := uc.exposure.Compute(critical, high, medium, low)
+	critical, high := fin.RiskCount("critical"), fin.RiskCount("high")
+	medium, low := fin.RiskCount("medium"), fin.RiskCount("low")
+	total := fin.TotalRisks
+	exposure := fin.Exposure()
+	exposureJSON, err := json.Marshal(exposure)
+	if err != nil {
+		return nil, fmt.Errorf("freeze exposure: %w", err)
+	}
 
 	// --- Compliance posture ---
 	frameworks, overallPct, err := uc.aggregateCompliance(ctx, tenantID)
@@ -125,7 +127,7 @@ func (uc *GenerateBoardReportUseCase) Execute(
 		RisksMedium:              medium,
 		RisksLow:                 low,
 		RisksTotal:               total,
-		FinancialExposureFCFA:    exposure,
+		Exposure:                 exposure,
 		Frameworks:               toAIFrameworks(frameworks),
 		OverallCompliancePercent: overallPct,
 	}
@@ -171,7 +173,7 @@ func (uc *GenerateBoardReportUseCase) Execute(
 		RisksMedium:              medium,
 		RisksLow:                 low,
 		RisksTotal:               total,
-		FinancialExposureFCFA:    exposure,
+		ExposureSnapshot:         datatypes.JSON(exposureJSON),
 		OverallCompliancePercent: overallPct,
 		FrameworksSnapshot:       datatypes.JSON(snapshot),
 		AcceptancesSnapshot:      acceptancesJSON,
@@ -182,6 +184,10 @@ func (uc *GenerateBoardReportUseCase) Execute(
 		Recommendations:          narrative.Recommendations,
 		GeneratedByModel:         generatedBy,
 		CreatedBy:                requestedBy,
+	}
+
+	if exposure.AmountXAF != nil {
+		report.FinancialExposureFCFA = int64(math.Round(min(*exposure.AmountXAF, 1e18))) // beyond int64 the total would turn negative
 	}
 
 	if err := uc.reports.Create(ctx, report); err != nil {
@@ -203,10 +209,11 @@ func (uc *GenerateBoardReportUseCase) Execute(
 // returning the narrative and the name of whichever advisor actually produced it.
 func (uc *GenerateBoardReportUseCase) narrate(ctx context.Context, posture ai.BoardPosture) (ai.BoardNarrative, string) {
 	if uc.advisor != nil {
-		if n, err := uc.advisor.GenerateBoardNarrative(ctx, posture); err == nil {
+		if n, err := uc.advisor.GenerateBoardNarrative(ctx, posture); err == nil && !n.HasForeignAmount(posture) {
 			return n, uc.advisor.Name()
 		}
-		// fall through to the deterministic fallback on any advisor error.
+		// fall through to the deterministic fallback on any advisor error, or when
+		// the text states an amount of money that is not the report's.
 	}
 	n, _ := uc.fallback.GenerateBoardNarrative(ctx, posture)
 	return n, uc.fallback.Name()

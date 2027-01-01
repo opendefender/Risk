@@ -26,7 +26,7 @@ func TestRiskRepo_ForeignCategoryIsNotPreloaded(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(`CREATE TABLE risk_categories (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, name TEXT, slug TEXT, description TEXT, color TEXT, sort_order INTEGER, active BOOLEAN, created_at DATETIME, updated_at DATETIME, deleted_at DATETIME)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE risks (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, title TEXT, category_id TEXT, probability REAL, impact REAL, score REAL, created_at DATETIME, updated_at DATETIME, deleted_at DATETIME)`).Error)
-	require.NoError(t, db.Exec(`CREATE TABLE mitigations (id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT, deleted_at DATETIME)`).Error)
+	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT, deleted_at DATETIME)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE assets (id TEXT PRIMARY KEY, tenant_id TEXT, organization_id TEXT, name TEXT, deleted_at DATETIME)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE risk_assets (risk_id TEXT, asset_id TEXT)`).Error)
 
@@ -77,7 +77,7 @@ func TestRiskRepo_ForeignAssetIsNotPreloaded(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(`CREATE TABLE risk_categories (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, name TEXT, slug TEXT, description TEXT, color TEXT, sort_order INTEGER, active BOOLEAN, created_at DATETIME, updated_at DATETIME, deleted_at DATETIME)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE risks (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, title TEXT, category_id TEXT, probability REAL, impact REAL, score REAL, created_at DATETIME, updated_at DATETIME, deleted_at DATETIME)`).Error)
-	require.NoError(t, db.Exec(`CREATE TABLE mitigations (id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT, deleted_at DATETIME)`).Error)
+	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT, deleted_at DATETIME)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE assets (id TEXT PRIMARY KEY, tenant_id TEXT, organization_id TEXT, name TEXT, deleted_at DATETIME)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE risk_assets (risk_id TEXT, asset_id TEXT)`).Error)
 

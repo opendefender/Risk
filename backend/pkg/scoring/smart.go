@@ -52,6 +52,15 @@ var FactorKeys = []FactorKey{
 	FactorThreatIntel,
 }
 
+// SmartFormulaVersion identifies the SmartScore model. Bump it on any change to
+// the way a score is computed: a stored score written under another version is
+// recomputed at boot, and the value it replaces is kept beside it, so a score
+// never moves without an explanation (ADR 0019).
+//
+//	1 (stored as "")  a risk without loss figures got a per-criticality value
+//	smart-2.0.0       such a risk leaves the financial factor out
+const SmartFormulaVersion = "smart-2.0.0"
+
 // factorLabels are the human-readable (English) default labels. The frontend may
 // override via i18n keyed on FactorKey, but the API always ships a label so a raw
 // consumer (curl, a report) is self-describing.
@@ -145,6 +154,9 @@ type SmartInput struct {
 
 	// 7. Financial value — annual loss expectancy (XAF) and the reference at which
 	//    the factor saturates. ALEReferenceXAF <= 0 → DefaultALEReferenceXAF.
+	//    ALEXAF <= 0 means the organisation has not quantified the risk: the
+	//    factor is not measured, it is left out, and the other weights are
+	//    brought back to 100 %.
 	ALEXAF          float64
 	ALEReferenceXAF float64
 
@@ -162,6 +174,7 @@ type FactorScore struct {
 	Value        float64   `json:"value"`        // factor risk contribution, [0,1] (1 = worst)
 	Contribution float64   `json:"contribution"` // Value × Weight × 100 — points this factor adds
 	Detail       string    `json:"detail"`       // short human explanation of the raw inputs
+	Measured     bool      `json:"measured"`     // false: no data, weight 0, not part of the score
 }
 
 // SmartResult is the computed smart score plus its full, radar-ready breakdown.
@@ -170,6 +183,17 @@ type SmartResult struct {
 	Criticality CriticalityLevel `json:"criticality"` // low|medium|high|critical
 	Factors     []FactorScore    `json:"factors"`     // one per factor, in FactorKeys order
 	Explanation string           `json:"explanation"` // top drivers, human readable
+	// FormulaVersion is the model that produced this score.
+	FormulaVersion string `json:"formula_version"`
+	// Previous is the last score stored under an earlier model, set by the use
+	// case so a reader sees that the method moved the score, not the risk.
+	Previous *PreviousSmartScore `json:"previous,omitempty"`
+}
+
+// PreviousSmartScore is a score computed by an earlier version of the model.
+type PreviousSmartScore struct {
+	Score       float64          `json:"score"`
+	Criticality CriticalityLevel `json:"criticality"`
 }
 
 // clampUnit bounds v to [0,1].
@@ -288,10 +312,12 @@ func factorValue(key FactorKey, in SmartInput) (float64, string) {
 			ref = DefaultALEReferenceXAF
 		}
 		if in.ALEXAF <= 0 {
-			return 0, "no financial exposure modelled"
+			return 0, "not measured: no loss amount and frequency entered"
 		}
 		v := clampUnit(in.ALEXAF / ref)
-		return v, fmt.Sprintf("ALE %.0f XAF", in.ALEXAF)
+		// No amount here: this text is stored and shown as is, and an amount would
+		// not follow the organisation's currency.
+		return v, fmt.Sprintf("annual loss at %.0f%% of the model's ceiling", v*100)
 
 	case FactorThreatIntel:
 		v := clampUnit(in.ActiveThreatSignal)
@@ -308,13 +334,26 @@ func factorValue(key FactorKey, in SmartInput) (float64, string) {
 	}
 }
 
-// normaliseWeights returns weights that sum to 1.0 across the eight factors,
-// filling missing keys from the defaults and clamping negatives to 0. If every
-// resulting weight is 0, falls back to equal weighting so a score is still produced.
-func normaliseWeights(w FactorWeights) map[FactorKey]float64 {
+// measured reports whether the input holds data for the factor. Only the
+// financial value can be missing: it is the one factor that exists solely when
+// the organisation enters it.
+func measured(key FactorKey, in SmartInput) bool {
+	return key != FactorFinancialValue || in.ALEXAF > 0
+}
+
+// normaliseWeights returns weights that sum to 1.0 across the measured factors,
+// filling missing keys from the defaults and clamping negatives to 0. A factor
+// that is not measured weighs 0. If every resulting weight is 0, falls back to
+// equal weighting of the measured factors so a score is still produced.
+func normaliseWeights(w FactorWeights, in SmartInput) map[FactorKey]float64 {
 	raw := make(map[FactorKey]float64, len(FactorKeys))
 	var sum float64
+	var n int
 	for _, k := range FactorKeys {
+		if !measured(k, in) {
+			continue
+		}
+		n++
 		v, ok := w[k]
 		if !ok {
 			v = defaultWeights[k]
@@ -327,9 +366,10 @@ func normaliseWeights(w FactorWeights) map[FactorKey]float64 {
 	}
 	out := make(map[FactorKey]float64, len(FactorKeys))
 	if sum <= 0 {
-		eq := 1.0 / float64(len(FactorKeys))
 		for _, k := range FactorKeys {
-			out[k] = eq
+			if measured(k, in) {
+				out[k] = 1.0 / float64(n)
+			}
 		}
 		return out
 	}
@@ -366,7 +406,7 @@ func ComputeSmart(in SmartInput, weights FactorWeights) SmartResult {
 	if weights == nil {
 		weights = defaultWeights
 	}
-	norm := normaliseWeights(weights)
+	norm := normaliseWeights(weights, in)
 
 	factors := make([]FactorScore, 0, len(FactorKeys))
 	var total float64
@@ -382,6 +422,7 @@ func ComputeSmart(in SmartInput, weights FactorWeights) SmartResult {
 			Value:        math.Round(val*10000) / 10000,
 			Contribution: math.Round(contribution*100) / 100,
 			Detail:       detail,
+			Measured:     measured(k, in),
 		})
 	}
 
@@ -395,6 +436,8 @@ func ComputeSmart(in SmartInput, weights FactorWeights) SmartResult {
 		Criticality: smartCriticality(score),
 		Factors:     factors,
 		Explanation: explainSmart(score, factors),
+
+		FormulaVersion: SmartFormulaVersion,
 	}
 }
 

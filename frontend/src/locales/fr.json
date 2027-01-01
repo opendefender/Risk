@@ -1453,6 +1453,7 @@
       "reductionSub": "M {currency} / an",
       "planCost": "Coût du plan",
       "planCostSub": "M {currency}, engagé",
+      "planCostNone": "aucun coût saisi",
       "appetite": "Appétence",
       "appetiteSub": "M {currency}, fixée par le conseil",
       "appetiteUnset": "à fixer dans la quantification",
@@ -1615,11 +1616,20 @@
     "subtitle": "Montants annualisés en millions de {currency} · ",
     "method": "méthode FAIR simplifiée, {iterations} tirages",
     "currencyLabel": "Devise d'affichage",
+    "notQuantified": "Non quantifié",
+    "exposureNotQuantified": "Non quantifiée",
+    "coverage": {
+      "one": "{count, number} risque sur {total, number} chiffré",
+      "other": "{count, number} risques sur {total, number} chiffrés"
+    },
+    "rate": "1 {currency} = {rate} FCFA au {date}, source : {source}",
+    "rateStatic": "table de référence intégrée",
+    "rateOperator": "taux fixé par l'administrateur",
     "loadError": "Les chiffres financiers n'ont pas pu être chargés.",
     "emptyRegister": "Aucun risque à quantifier. Ajoutez des risques et renseignez leurs pertes (SLE, ARO, coût des interruptions) pour voir l'exposition en argent.",
     "unquantified": {
-      "one": "Données insuffisantes : aucun risque du registre n'a encore ses propres montants de perte, tout chiffre affiché ici viendrait donc du seul modèle de référence. Quantifiez au moins {count} risque (perte unitaire et fréquence annuelle) pour voir votre exposition en argent.",
-      "other": "Données insuffisantes : aucun risque du registre n'a encore ses propres montants de perte, tout chiffre affiché ici viendrait donc du seul modèle de référence. Quantifiez au moins {count} risques (perte unitaire et fréquence annuelle) pour voir votre exposition en argent."
+      "one": "Exposition non quantifiée : aucun risque du registre n'a encore un montant de perte et une fréquence annuelle, il n'y a donc aucun montant à afficher. Quantifiez au moins {count} risque (montant de perte et fréquence annuelle) pour voir votre exposition en argent.",
+      "other": "Exposition non quantifiée : aucun risque du registre n'a encore un montant de perte et une fréquence annuelle, il n'y a donc aucun montant à afficher. Quantifiez au moins {count} risques (montant de perte et fréquence annuelle) pour voir votre exposition en argent."
     },
     "unquantifiedCta": "Ouvrir le registre des risques",
     "kpi": {
@@ -1691,12 +1701,12 @@
       "unitRisks": "risques",
       "src": {
         "input": "saisi",
-        "derived": "dérivé",
-        "reference": "référence"
+        "derived": "dérivé"
       },
       "a1": "Exposition totale = simulation Monte Carlo unique sommant la perte de chaque risque par itération (diversification prise en compte).",
       "a2": "Chaque risque : ALE = LEF × LM ; LM suit une loi PERT à 3 points (min / probable / max).",
-      "a3": "La courbe « après plan » applique à chaque risque l'efficacité attendue de son traitement, sur les mêmes tirages."
+      "a3": "La courbe « après plan » applique à chaque risque l'efficacité attendue de son traitement, sur les mêmes tirages.",
+      "a4": "Seuls les risques ayant un montant de perte et une fréquence annuelle saisis entrent dans le total. Aucune valeur n'est supposée pour les autres."
     },
     "sim": {
       "title": "Simulateur d'investissement",
@@ -1716,7 +1726,8 @@
       "currentAle": "ALE actuel",
       "residualAle": "ALE résiduel",
       "avoided": "Perte évitée / an :"
-    }
+    },
+    "partial": "les autres sont exclus, le total est donc partiel"
   },
   "activity": {
     "title": "Activité",
@@ -2582,6 +2593,11 @@
     "forbidden": "Votre rôle ne permet pas de créer des risques."
   },
   "riskRegister": {
+    "smart": {
+      "unmeasured": "Non mesuré",
+      "unmeasuredHint": "Aucune donnée : le poids de ce facteur est réparti sur les autres.",
+      "previous": "Avant le changement de méthode de calcul, le score était de {previous}."
+    },
     "fromModel": "Partir d’un modèle",
     "title": "Registre des risques",
     "newRisk": "Nouveau risque",
@@ -2590,8 +2606,8 @@
     "cancel": "Annuler",
     "subtitle": {
       "withAle": {
-        "one": "{count, number} risque actif · {ale} M {currency} d’exposition annualisée",
-        "other": "{count, number} risques actifs · {ale} M {currency} d’exposition annualisée"
+        "one": "{count, number} risque actif · {ale} M {currency} d’exposition annualisée · {coverage}",
+        "other": "{count, number} risques actifs · {ale} M {currency} d’exposition annualisée · {coverage}"
       },
       "noAle": {
         "one": "{count, number} risque actif",
@@ -2687,9 +2703,7 @@
       "tags": "Étiquettes",
       "updated": "Mis à jour",
       "category": "Catégorie",
-      "aleUnit": "ALE (M {currency})",
-      "aleReference": "réf.",
-      "aleReferenceHint": "Valeur de référence de la criticité : ce risque n’a pas encore de quantification propre (perte unitaire × fréquence)."
+      "aleUnit": "ALE (M {currency})"
     },
     "trend": {
       "up": "En hausse",
@@ -2858,13 +2872,41 @@
       },
       "loadFailedTitle": "Risque indisponible",
       "loadFailedBody": "Ce risque n’a pas pu être chargé. Il a peut-être été supprimé.",
-      "financialInputUnit": "Saisie en {unit} (unité de stockage).",
+      "financialMissing": {
+        "both": "Saisissez un montant de perte et une fréquence annuelle pour chiffrer ce risque.",
+        "amount": "Il manque un montant de perte pour chiffrer ce risque.",
+        "frequency": "Il manque la fréquence annuelle pour chiffrer ce risque."
+      },
+      "financialInvalid": "Saisissez des nombres positifs.",
+      "financialNoRate": "Le taux de change n’a pas pu être chargé : la saisie des montants est suspendue.",
+      "financialPrecedence": "La perte par occurrence saisie est prioritaire. À défaut, elle est composée des interruptions, amendes, pertes de données et autres coûts. Sans montant ni fréquence, le risque reste non quantifié.",
       "financialErrorTitle": "Chiffrage indisponible",
       "financialErrorBody": "L’évaluation financière de ce risque n’a pas pu être chargée.",
       "financialRetry": "Réessayer",
       "financialBand": "Bande Monte-Carlo (P10 · P50 · P90)",
       "financialBandLegend": "Perte annuelle : année favorable · médiane · année défavorable.",
       "financialMethodology": "Méthodologie",
+      "financialFields": {
+        "downtimeCost": "Coût interruptions",
+        "worstAle": "Pire cas (ALE)",
+        "averageAle": "ALE moyen",
+        "residualAle": "ALE résiduel",
+        "sleBasis": "Base SLE : {basis}",
+        "basisExplicit": "saisie explicite",
+        "basisComposed": "calculée (interruptions + amendes + perte de données + autre)",
+        "losses": "Pertes",
+        "sle": "SLE explicite ({currency})",
+        "aro": "ARO (fréquence / an)",
+        "downtimeHours": "Heures d’interruption",
+        "hourlyCost": "Coût horaire ({currency})",
+        "dataLoss": "Perte de données ({currency})",
+        "fines": "Amendes ({currency})",
+        "otherCost": "Autre coût direct ({currency})",
+        "remediation": "Remédiation (ROSI)",
+        "remediationCost": "Coût de remédiation ({currency})",
+        "effectiveness": "Efficacité",
+        "recalculate": "Recalculer l’exposition"
+      },
       "financialBandLocked": "Votre plan chiffre ce risque par une formule directe (ALE = SLE × ARO). La bande de pertes Monte-Carlo et sa méthodologie détaillée demandent la simulation.",
       "financialBandUnlock": "Passer au plan {plan}",
       "smartMore": "Voir les {count} facteurs",
@@ -2876,6 +2918,9 @@
     },
     "owner": {
       "none": "Non assigné"
+    },
+    "weights": {
+      "financialHint": "Montant de perte et fréquence annuelle saisis ; non mesuré sans les deux"
     }
   },
   "dangerZone": {
@@ -2966,6 +3011,7 @@
     "extendValidityDate": "Nouvelle date de validité",
     "upload": {
       "files": "Fichiers",
+      "titleMissing": "Donnez un intitulé à la preuve.",
       "nothingAttached": "Ajoutez un fichier, un lien ou une description : sans quoi cette preuve ne prouve rien.",
       "controlsSelected": {
         "one": "{count} contrôle sélectionné",
@@ -3000,6 +3046,17 @@
     }
   },
   "boardReport": {
+    "exposure": {
+      "label": "Exposition annuelle estimée",
+      "none": "Non quantifiée",
+      "toQuantify": {
+        "one": "{count, number} risque à chiffrer",
+        "other": "{count, number} risques à chiffrer"
+      },
+      "oldMethod": "Montant retiré (ancienne méthode)",
+      "oldMethodDetail": "Le total de ce rapport venait d'une valeur fixe par criticité ; il n'est plus affiché. Un montant cité dans le texte peut venir de ces valeurs. Générez un nouveau rapport pour voir l'exposition calculée sur les montants saisis.",
+      "oldMethodApproval": "Ce brouillon date de l'ancienne méthode : il ne peut plus être approuvé. Générez un nouveau rapport."
+    },
     "generate": {
       "period": "Période du rapport",
       "placeholderFr": "Période (ex. Juillet 2026)",
@@ -3119,6 +3176,17 @@
     "ask": "Si vous en avez besoin, demandez à un administrateur de changer votre rôle.",
     "back": "Retour"
   },
+  "governance": {
+    "missing": {
+      "approvalTitle": "Donnez un titre à la demande.",
+      "delegate": "Choisissez la personne qui reçoit les droits.",
+      "permissions": "Choisissez au moins un droit.",
+      "endsAt": "Indiquez la date de fin.",
+      "endsAtPast": "La date de fin doit être dans le futur.",
+      "workflowName": "Donnez un nom au workflow.",
+      "steps": "Ajoutez au moins une étape."
+    }
+  },
   "delegation": {
     "who": "Confier à",
     "scope": "Droits confiés",
@@ -3126,8 +3194,7 @@
     "some": "Certains droits seulement",
     "pick": "Choisissez les droits à confier",
     "unlisted": "Autre droit",
-    "more": "{count} droits",
-    "required": "Choisissez une personne, au moins un droit et une date de fin."
+    "more": "{count} droits"
   },
   "telemetry": {
     "title": "Télémétrie anonyme",
@@ -3409,6 +3476,57 @@
       "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien.",
       "backToSettings": "Retour aux paramètres"
     }
+  },
+  "riskClosure": {
+    "open": "Demander la clôture",
+    "conditions": "Conditions",
+    "met": "Remplie",
+    "unmet": "Non remplie",
+    "loadFailed": "L’état de la clôture n’a pas pu être chargé.",
+    "retry": "Réessayer",
+    "intro": "Le traitement n’est pas terminé. Pour clôturer quand même (doublon, risque sans objet), il faut un motif et l’accord du responsable du risque et du RSSI. L’un demande, l’autre approuve.",
+    "onlyParties": "Seuls le responsable du risque et le RSSI peuvent demander sa clôture.",
+    "reason": "Motif de clôture",
+    "reasonHint": "Conservé dans l’historique et la piste d’audit.",
+    "reasonRequired": "Indiquez le motif de clôture.",
+    "reasonTooLong": "1000 caractères au maximum.",
+    "secondApprover": "Second approbateur",
+    "secondApproverHint": "Vous êtes à la fois responsable du risque et RSSI : désignez la personne qui donnera le second accord.",
+    "secondApproverPlaceholder": "Choisir une personne",
+    "secondApproverRequired": "Désignez un second approbateur.",
+    "noCandidate": "Personne d’autre ne peut approuver. Donnez à un membre un rôle qui permet de modifier les risques.",
+    "submit": "Demander la clôture",
+    "requested": "Clôture demandée. Le risque reste ouvert jusqu’au second accord.",
+    "pendingTitle": "Clôture demandée par {name} le {date}",
+    "waitingFor": "En attente de l’accord de {names}. Le risque reste ouvert.",
+    "comment": "Commentaire (facultatif)",
+    "approve": "Approuver et clôturer",
+    "reject": "Refuser",
+    "withdraw": "Retirer la demande",
+    "approved": "Risque clôturé",
+    "rejected": "Clôture refusée",
+    "withdrawn": "Demande retirée",
+    "failed": "L’enregistrement a échoué. Réessayez.",
+    "closedTitle": "Clôturé avant la fin du traitement",
+    "requestedBy": "Demandé par",
+    "approvedBy": "Approuvé par",
+    "onDate": "{name}, le {date}",
+    "score": "Score à la clôture",
+    "formerMember": "Ancien membre"
+  },
+  "mitigationCancel": {
+    "cancelled": "Annulée",
+    "open": "Annuler la mitigation",
+    "reason": "Motif d’annulation",
+    "reasonHint": "Une mitigation annulée avec un motif ne bloque plus le risque.",
+    "reasonRequired": "Indiquez le motif d’annulation.",
+    "reasonTooLong": "1000 caractères au maximum.",
+    "confirm": "Confirmer l’annulation",
+    "back": "Revenir",
+    "done": "Mitigation annulée",
+    "failed": "L’annulation a échoué. Réessayez.",
+    "noReason": "Annulée sans motif. Indiquez-le pour que le risque puisse passer à « Traité ».",
+    "saveReason": "Enregistrer le motif"
   },
   "assetSchemas": {
     "saveFailed": "Le schéma n’a pas pu être enregistré.",

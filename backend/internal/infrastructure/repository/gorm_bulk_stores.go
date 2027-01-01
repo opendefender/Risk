@@ -47,6 +47,7 @@ func bulkApply[T any](
 	entity string,
 	project func(*T) domain.BulkRow,
 	mutate func(*T) error,
+	after ...func(tx *gorm.DB, mutations []domain.BulkMutation) error,
 ) ([]domain.BulkMutation, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewForbiddenError("tenant_id is required")
@@ -91,6 +92,11 @@ func bulkApply[T any](
 				Before: before.Snapshot, After: after.Snapshot,
 				ChangedFields: domain.BulkChangedFields(before.Snapshot, after.Snapshot),
 			})
+		}
+		for _, f := range after {
+			if err := f(tx, mutations); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -365,6 +371,15 @@ func (s *RiskBulkStore) ApplyBulk(
 		func(r *domain.Risk) error {
 			r.ApplyBulkChange(change)
 			return nil
+		},
+		func(tx *gorm.DB, mutations []domain.BulkMutation) error {
+			var moved []uuid.UUID
+			for _, m := range mutations {
+				if m.Before["lifecycle_state"] != m.After["lifecycle_state"] {
+					moved = append(moved, m.ID)
+				}
+			}
+			return retireClosures(tx, tenantID, moved, time.Now().UTC())
 		})
 }
 

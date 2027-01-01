@@ -39,6 +39,8 @@ export interface SmartFactorScore {
   value: number; // risk contribution [0,1] (1 = worst)
   contribution: number; // points added (value × weight × 100)
   detail: string;
+  /** False when there is no data for the factor: weight 0, not in the score. */
+  measured: boolean;
 }
 
 /** The multifactor smart score + its radar-ready breakdown. */
@@ -47,6 +49,9 @@ export interface SmartRiskScore {
   criticality: 'low' | 'medium' | 'high' | 'critical';
   factors: SmartFactorScore[];
   explanation: string;
+  formula_version: string;
+  /** The score the previous model gave; absent when the model has not changed. */
+  previous?: { score: number; criticality: SmartRiskScore['criticality'] };
 }
 
 /** A tenant's persisted factor weights. */

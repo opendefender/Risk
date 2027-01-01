@@ -25,7 +25,7 @@ const (
 
 // FinancialInputs are the raw, per-risk monetary drivers. Every field is a
 // pointer so "not provided" is distinct from "zero"; the engine composes what it
-// can and falls back to the reference model otherwise. Amounts are XAF (FCFA).
+// can and leaves the risk unquantified otherwise. Amounts are XAF (FCFA).
 type FinancialInputs struct {
 	// Single Loss Expectancy, when known explicitly (overrides the composed SLE).
 	SLEXAF *float64
@@ -56,11 +56,12 @@ type MethodologyInput struct {
 	Label  string  `json:"label"`
 	Value  float64 `json:"value"`
 	Unit   string  `json:"unit"`
-	Source string  `json:"source"` // "risk-input" | "reference-model" | "derived"
+	Source string  `json:"source"` // "risk-input" | "derived"
 }
 
 // Methodology is the audit trail for a quantified figure (spec §4): the model,
-// its exact intrants, assumptions, run parameters and the reference rate used.
+// its exact intrants, assumptions, run parameters and the exchange rate used,
+// with its date and its source.
 // ComputedAt is stamped by the caller (handler/use case), not the pure engine.
 type Methodology struct {
 	FormulaVersion string             `json:"formula_version"`
@@ -72,6 +73,7 @@ type Methodology struct {
 	Currency       Currency           `json:"currency"`
 	FXAsOf         time.Time          `json:"fx_as_of"`
 	FXRateXAF      float64            `json:"fx_rate_xaf"` // XAF per 1 unit of Currency
+	FXSource       string             `json:"fx_source"`   // where the rate comes from
 	Inputs         []MethodologyInput `json:"inputs"`
 	Assumptions    []string           `json:"assumptions"`
 }
@@ -79,6 +81,15 @@ type Methodology struct {
 // FinancialAssessment is the full monetary view of a single risk — the object a
 // CISO/CFO dashboard renders. Every monetary field carries both currencies.
 type FinancialAssessment struct {
+	// Quantified is false until the risk has a loss amount AND an annual
+	// frequency. Below that the annual figures are absent, not zero: the ALE,
+	// the band and the ROSI carry no information and must not be displayed.
+	// SLEBasis and ALEBasis say which input is missing.
+	Quantified bool `json:"quantified"`
+	// FX is the rate the amounts are converted at, served whether or not the
+	// risk is quantified: the entry form needs it before any amount exists.
+	FX *FXReference `json:"fx,omitempty"`
+
 	// --- FAIR-lite loss distribution (spec §2: P10/P50/P90, never one number) ---
 	Distribution *DistributionAmounts `json:"distribution,omitempty"`
 	// --- Explainability (spec §4) ---
@@ -91,16 +102,16 @@ type FinancialAssessment struct {
 	SLEAverage   Money `json:"sle_average"`   // PERT-expected single loss
 	SLEWorst     Money `json:"sle_worst"`     // worst-case single loss
 	DowntimeCost Money `json:"downtime_cost"` // downtime hours × hourly cost
-	SLEBasis     Basis `json:"sle_basis"`     // explicit | composed | reference
+	SLEBasis     Basis `json:"sle_basis"`     // explicit | composed | none
 
 	// --- Frequency ---
 	ARO float64 `json:"aro"`
 
 	// --- Annualized loss ---
-	ALE        Money `json:"ale"`         // SLE × ARO (or reference)
+	ALE        Money `json:"ale"`         // SLE × ARO
 	ALEAverage Money `json:"ale_average"` // average single loss × ARO
 	ALEWorst   Money `json:"ale_worst"`   // worst single loss × ARO
-	ALEBasis   Basis `json:"ale_basis"`   // explicit | reference
+	ALEBasis   Basis `json:"ale_basis"`   // explicit | none
 
 	// --- Treatment / investment (ROSI) ---
 	RemediationCost Money   `json:"remediation_cost"`
@@ -113,7 +124,7 @@ type FinancialAssessment struct {
 
 const (
 	// BasisComposed marks an SLE built from its components rather than supplied
-	// as a single figure or taken from the reference band.
+	// as a single figure.
 	BasisComposed Basis = "composed"
 )
 
@@ -143,20 +154,19 @@ func ROSI(aleBefore, aleAfter, remediationCost float64) (float64, bool) {
 // Assess runs the full financial model for one risk in XAF only (no tenant
 // currency). Kept for callers that don't present a currency; delegates to AssessP
 // with a plain XAF presenter.
-func (q *Quantifier) Assess(in FinancialInputs, criticality string) FinancialAssessment {
-	return q.AssessP(in, criticality, NewPresenter(CurrencyXAF, DefaultRateTable(), q.XAFPerUSD))
+func (q *Quantifier) Assess(in FinancialInputs) FinancialAssessment {
+	return q.AssessP(in, NewPresenter(CurrencyXAF, DefaultRateTable(), q.XAFPerUSD))
 }
 
 // SimulationInputFor derives the FAIR-lite Monte Carlo parameters (LEF + PERT
-// loss-magnitude band) from a risk's stored drivers. LEF is the ARO (falling back
-// to 1 loss/year when unknown so the reference band reads as an annual figure);
-// the PERT band is the composed/explicit SLE as the mode with the loss-band
+// loss-magnitude band) from a risk's stored drivers. LEF is the ARO, 0 when it is
+// not entered: an unknown frequency adds nothing to a simulation. The PERT band is the composed/explicit SLE as the mode with the loss-band
 // best/worst as the bounds.
-func (q *Quantifier) SimulationInputFor(in FinancialInputs, criticality string) SimulationInput {
+func (q *Quantifier) SimulationInputFor(in FinancialInputs) SimulationInput {
 	downtime := DowntimeCostXAF(in.DowntimeHours, in.HourlyDowntimeCostXAF)
-	sleXAF, _ := q.effectiveSLE(in, downtime, criticality)
+	sleXAF, _ := q.effectiveSLE(in, downtime)
 	best, worst := q.lossBand(in, sleXAF)
-	lef := 1.0
+	lef := 0.0
 	if in.ARO != nil && *in.ARO > 0 {
 		lef = *in.ARO
 	}
@@ -172,8 +182,8 @@ func (q *Quantifier) SimulationInputFor(in FinancialInputs, criticality string) 
 // ALE, worst/average, ROSI) WITHOUT the Monte Carlo distribution or methodology.
 // It is the cheap path the portfolio summary uses per risk, since the summary
 // runs a single shared portfolio simulation instead of one per risk.
-func (q *Quantifier) AssessDeterministic(in FinancialInputs, criticality string) FinancialAssessment {
-	return q.assessCore(in, criticality)
+func (q *Quantifier) AssessDeterministic(in FinancialInputs) FinancialAssessment {
+	return q.assessCore(in)
 }
 
 // AssessmentAmounts is the closed-form part of an assessment presented in the
@@ -202,33 +212,36 @@ func presentAssessment(fa FinancialAssessment, p Presenter) *AssessmentAmounts {
 // AssessDeterministicP is AssessDeterministic with the figures also presented in
 // the tenant's display currency via p. It is what a plan below the Monte-Carlo
 // depth receives for one risk: real numbers, no simulation.
-func (q *Quantifier) AssessDeterministicP(in FinancialInputs, criticality string, p Presenter) FinancialAssessment {
-	fa := q.assessCore(in, criticality)
+func (q *Quantifier) AssessDeterministicP(in FinancialInputs, p Presenter) FinancialAssessment {
+	fa := q.assessCore(in)
+	fa.FX = p.FX()
 	fa.Display = presentAssessment(fa, p)
 	return fa
 }
 
 // AssessP runs the full financial model for one risk and presents every figure in
 // the tenant's display currency via p, including the FAIR-lite loss distribution
-// and the explainability methodology. It never errors: absent inputs degrade
-// gracefully to the reference model so every risk still carries an
-// order-of-magnitude figure, exactly like Quantify.
-func (q *Quantifier) AssessP(in FinancialInputs, criticality string, p Presenter) FinancialAssessment {
-	fa := q.assessCore(in, criticality)
-	sim := q.SimulationInputFor(in, criticality)
+// and the explainability methodology. It never errors: a risk that is not
+// quantified comes back with Quantified false, no distribution and no
+// methodology, since there is no figure to spread or to explain.
+func (q *Quantifier) AssessP(in FinancialInputs, p Presenter) FinancialAssessment {
+	fa := q.AssessDeterministicP(in, p)
+	if !fa.Quantified {
+		return fa
+	}
+	sim := q.SimulationInputFor(in)
 	dist := p.Present(Simulate(sim))
 	fa.Distribution = &dist
 	fa.Methodology = q.methodology(in, sim, p, fa.SLEBasis)
-	fa.Display = presentAssessment(fa, p)
 	return fa
 }
 
 // assessCore computes the deterministic XAF figures shared by both paths.
-func (q *Quantifier) assessCore(in FinancialInputs, criticality string) FinancialAssessment {
+func (q *Quantifier) assessCore(in FinancialInputs) FinancialAssessment {
 	downtime := DowntimeCostXAF(in.DowntimeHours, in.HourlyDowntimeCostXAF)
 
 	// 1. Effective single-loss expectancy (XAF) + how we got it.
-	sleXAF, sleBasis := q.effectiveSLE(in, downtime, criticality)
+	sleXAF, sleBasis := q.effectiveSLE(in, downtime)
 
 	// 2. Loss band around the point estimate → average (PERT) and worst case.
 	best, worst := q.lossBand(in, sleXAF)
@@ -243,11 +256,9 @@ func (q *Quantifier) assessCore(in FinancialInputs, criticality string) Financia
 
 	// 4. Annualized loss: the one per-risk ALE definition (AnnualLoss), so the
 	//    register and the financial screens value a risk the same way (#1867).
-	aleXAF, aleBasis := q.annualLoss(in, sleXAF, criticality)
+	aleXAF, aleBasis := q.annualLoss(in, sleXAF)
 	// Annualized worst/average loss preserve the single-event loss-band ratio
-	// applied to ALE. For explicit/composed risks this equals worst×ARO /
-	// avg×ARO; for reference-only risks (no ARO) it keeps a sensible envelope
-	// around the reference ALE instead of collapsing to 0.
+	// applied to ALE: worst×ARO / avg×ARO.
 	aleWorst := aleXAF
 	aleAvg := aleXAF
 	if sleXAF > 0 {
@@ -266,6 +277,8 @@ func (q *Quantifier) assessCore(in FinancialInputs, criticality string) Financia
 	rosi, rosiOK := ROSI(aleXAF, aleAfter, remediation)
 
 	return FinancialAssessment{
+		Quantified: aleBasis != BasisNone,
+
 		SLE:          q.Money(sleXAF),
 		SLEAverage:   q.Money(avg),
 		SLEWorst:     q.Money(worst),
@@ -290,35 +303,25 @@ func (q *Quantifier) assessCore(in FinancialInputs, criticality string) Financia
 
 // AnnualLoss is a risk's annual loss expectancy (XAF) from its full monetary
 // drivers: the explicit SLE × ARO; else the SLE composed from the loss
-// components (downtime + fines + data loss + other) × ARO; else the reference
-// band for the criticality (× ARO when an ARO is given, as the assessment has
-// always done). It is the ALE every assessment carries, exposed on its own so
+// components (downtime + fines + data loss + other) × ARO; else nothing
+// (BasisNone). It is the ALE every assessment carries, exposed on its own so
 // GET /risks/summary and the register rows, which do not need the rest of the
-// model, give the figure GET /financial/summary gives (#1867). ALEXAF alone
-// ignores the components and would value a component-only risk at the
-// reference amount.
-func (q *Quantifier) AnnualLoss(in FinancialInputs, criticality string) (float64, Basis) {
-	downtime := DowntimeCostXAF(in.DowntimeHours, in.HourlyDowntimeCostXAF)
-	sleXAF, _ := q.effectiveSLE(in, downtime, criticality)
-	return q.annualLoss(in, sleXAF, criticality)
+// model, give the figure GET /analytics/financial gives (#1867).
+func (q *Quantifier) AnnualLoss(in FinancialInputs) (float64, Basis) {
+	sleXAF, _ := q.effectiveSLE(in, DowntimeCostXAF(in.DowntimeHours, in.HourlyDowntimeCostXAF))
+	return q.annualLoss(in, sleXAF)
 }
 
-// annualLoss annualizes an already-resolved effective SLE. The canonical ALE
-// (explicit SLE × ARO, or reference) wins; when it fell back to the reference
-// but an ARO is known, the effective SLE (composed or reference) is annualized
-// instead.
-func (q *Quantifier) annualLoss(in FinancialInputs, sleXAF float64, criticality string) (float64, Basis) {
-	aleXAF, basis := q.ALEXAF(in.SLEXAF, in.ARO, criticality)
-	if basis == BasisReference && in.ARO != nil && *in.ARO > 0 && sleXAF > 0 {
-		return round2(sleXAF * *in.ARO), BasisExplicit
-	}
-	return aleXAF, basis
+// annualLoss annualizes an already-resolved effective SLE. Without a loss
+// amount or without a frequency there is no annual loss to state.
+func (q *Quantifier) annualLoss(in FinancialInputs, sleXAF float64) (float64, Basis) {
+	return q.ALEXAF(&sleXAF, in.ARO)
 }
 
 // effectiveSLE resolves the single-loss expectancy: an explicit figure wins;
-// otherwise the components (downtime + fines + data loss + other) are summed;
-// if nothing was supplied it falls back to the reference band for the criticality.
-func (q *Quantifier) effectiveSLE(in FinancialInputs, downtime float64, criticality string) (float64, Basis) {
+// otherwise the components (downtime + fines + data loss + other) are summed.
+// With no amount entered there is none (BasisNone).
+func (q *Quantifier) effectiveSLE(in FinancialInputs, downtime float64) (float64, Basis) {
 	if in.SLEXAF != nil && *in.SLEXAF > 0 {
 		return round2(*in.SLEXAF), BasisExplicit
 	}
@@ -326,7 +329,7 @@ func (q *Quantifier) effectiveSLE(in FinancialInputs, downtime float64, critical
 	if composed > 0 {
 		return round2(composed), BasisComposed
 	}
-	return round2(q.Reference.For(criticality)), BasisReference
+	return 0, BasisNone
 }
 
 // lossBand returns (best, worst) single-event loss. Explicit bounds win; missing
@@ -357,7 +360,7 @@ func (q *Quantifier) lossBand(in FinancialInputs, sleXAF float64) (best, worst f
 // engine) and stamped by the caller.
 func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Presenter, sleBasis Basis) *Methodology {
 	inputs := []MethodologyInput{
-		{Key: "lef", Label: "Loss Event Frequency", Value: round2(sim.LEF), Unit: "events/year", Source: aroSource(in)},
+		{Key: "lef", Label: "Loss Event Frequency", Value: round2(sim.LEF), Unit: "events/year", Source: "risk-input"},
 		{Key: "lm_min", Label: "Loss Magnitude (min)", Value: round2(sim.LM.Min), Unit: "XAF", Source: "derived"},
 		{Key: "lm_mode", Label: "Loss Magnitude (most likely)", Value: round2(sim.LM.Mode), Unit: "XAF", Source: sleSource(sleBasis)},
 		{Key: "lm_max", Label: "Loss Magnitude (max)", Value: round2(sim.LM.Max), Unit: "XAF", Source: "derived"},
@@ -380,13 +383,11 @@ func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Pres
 		"ALE = LEF × LM ; LM follows a 3-point PERT distribution (min / most-likely / max).",
 		"Loss magnitude sampled by Monte Carlo; percentiles are P10 / P50 (median) / P90.",
 	}
-	if sleBasis == BasisReference {
-		assumptions = append(assumptions, "No explicit loss inputs on this risk, so the reference range for its criticality was used.")
-	}
 	if in.SLEBestXAF == nil || in.SLEWorstXAF == nil {
 		assumptions = append(assumptions, "Loss band derived from the point estimate (best = ×0.5, worst = ×2.0).")
 	}
 
+	asOf, source := p.Rates.Origin(p.Currency)
 	return &Methodology{
 		FormulaVersion: FormulaVersion,
 		Model:          "FAIR-lite: ALE = LEF × LM (PERT), Monte Carlo",
@@ -394,31 +395,21 @@ func (q *Quantifier) methodology(in FinancialInputs, sim SimulationInput, p Pres
 		Seed:           sim.Seed,
 		DocURL:         DocURL,
 		Currency:       p.Currency,
-		FXAsOf:         p.Rates.AsOf,
+		FXAsOf:         asOf,
 		FXRateXAF:      p.Rates.RateFor(p.Currency),
+		FXSource:       source,
 		Inputs:         inputs,
 		Assumptions:    assumptions,
 	}
 }
 
-// aroSource labels where the LEF came from.
-func aroSource(in FinancialInputs) string {
-	if in.ARO != nil && *in.ARO > 0 {
-		return "risk-input"
-	}
-	return "reference-model"
-}
-
-// sleSource labels where the loss-magnitude mode came from.
+// sleSource labels where the loss-magnitude mode came from: typed in, or summed
+// from the components typed in.
 func sleSource(b Basis) string {
-	switch b {
-	case BasisExplicit:
-		return "risk-input"
-	case BasisComposed:
+	if b == BasisComposed {
 		return "derived"
-	default:
-		return "reference-model"
 	}
+	return "risk-input"
 }
 
 // val safely dereferences an optional positive amount (nil / negative → 0).

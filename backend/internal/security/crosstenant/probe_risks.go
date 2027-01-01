@@ -28,6 +28,9 @@ var riskProbes = []Probe{
 	get("/api/v1/risks/:id/timeline/status-changes", KindRisk),
 	get("/api/v1/risks/:id/timeline/trend", KindRisk),
 	post("/api/v1/risks/:id/transfer-owner", `{"new_owner_id":"{{user}}"}`, KindRisk, KindUser),
+	get("/api/v1/risks/:id/closure", KindRisk),
+	post("/api/v1/risks/:id/closure", `{"reason":"attacker"}`, KindClosableRisk),
+	post("/api/v1/risks/:id/closure/decide", `{"request_id":"{{closurerequest}}","decision":"approve"}`, KindClosableRisk, KindClosureRequest),
 	post("/api/v1/risks/:id/transition", `{"to":"identified"}`, KindRisk),
 	get("/api/v1/risks/:id/transitions", KindRisk),
 

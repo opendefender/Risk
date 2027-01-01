@@ -119,4 +119,16 @@ var errorEntries = []entry{
 	{"invalid asset data format", "Les actifs de ce fichier ne sont pas lisibles. Vérifiez le format.", "The assets in this file cannot be read. Check the format."},
 	{"risk matrix thresholds are required", "Indiquez les seuils de la matrice des risques.", "Give the thresholds of the risk matrix."},
 	{"risk matrix thresholds must be in ascending order", "Les seuils de la matrice doivent être croissants.", "The matrix thresholds must be in ascending order."},
+
+	// Risk closure and treatment (#1880 and after).
+	{"this draft was generated with fixed values per criticality: generate a new report, then approve it", "Ce brouillon utilise des montants fixes par criticité. Générez un nouveau rapport, puis approuvez-le.", "This draft uses fixed amounts per criticality. Generate a new report, then approve it."},
+	{"cancel_reason must be 1000 characters or less", "Le motif d'annulation accepte 1000 caractères au plus. Raccourcissez-le.", "The cancellation reason takes 1000 characters at most. Shorten it."},
+	{"cancel_reason contains characters that cannot be saved", "Le motif d'annulation contient des caractères non enregistrables. Saisissez-le à nouveau.", "The cancellation reason holds characters that cannot be saved. Type it again."},
+	{"reason contains characters that cannot be saved", "Le motif contient des caractères non enregistrables. Saisissez-le à nouveau.", "The reason holds characters that cannot be saved. Type it again."},
+	{"Every mitigation of this risk was cancelled: none was carried out.", "Toutes les mesures de ce risque ont été annulées : aucune n'a été réalisée.", "Every mitigation of this risk was cancelled: none was carried out."},
+	{"this status cannot be verified here: use the lifecycle transition", "Ce statut se change par le cycle de vie du risque.", "Change this status through the risk lifecycle."},
+	{"this status cannot be set by a bulk operation: use the lifecycle of each risk", "Ce statut ne se change pas en masse. Passez par le cycle de vie de chaque risque.", "This status cannot be set in bulk. Use the lifecycle of each risk."},
+	{"decision must be approve, reject or withdraw", "Choisissez une décision : approuver, refuser ou retirer.", "Choose a decision: approve, reject or withdraw."},
+	{"closure request not found", "Demande de clôture introuvable. Actualisez la page, puis réessayez.", "Closure request not found. Reload the page and try again."},
+	{"unknown risk status", "Ce statut de risque n'existe pas. Choisissez-en un dans la liste.", "This risk status does not exist. Choose one from the list."},
 }

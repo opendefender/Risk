@@ -103,7 +103,7 @@ func (h *BulkHandler) parseBulk(c *fiber.Ctx) (bulkapp.Request, bool) {
 // body: tenant_id is what every read and write in the batch is scoped by, so a
 // client-supplied one would be a cross-tenant mutation primitive.
 func bulkCaller(c *fiber.Ctx) bulkapp.Caller {
-	return bulkapp.Caller{TenantID: tenantID(c), UserID: userID(c)}
+	return bulkapp.Caller{TenantID: tenantID(c), UserID: userID(c), Locale: c.Query("locale", "fr")}
 }
 
 // Preview — POST /api/v1/<register>/bulk/preview

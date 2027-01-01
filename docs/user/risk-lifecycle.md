@@ -36,7 +36,7 @@ stateDiagram-v2
     TREATMENT_PLANNED --> IN_TREATMENT : ⚠️ ≥ 1 mitigation active
     TREATMENT_PLANNED --> ASSESSED : ré-évaluer
 
-    IN_TREATMENT --> MITIGATED : ⚠️ 100 % des sous-actions terminées
+    IN_TREATMENT --> MITIGATED : ⚠️ mitigations terminées ou annulées avec motif
     IN_TREATMENT --> RESIDUAL_ACCEPTED : ⚠️ approbation Gouvernance validée
     IN_TREATMENT --> TREATMENT_PLANNED : replanifier
 
@@ -45,15 +45,16 @@ stateDiagram-v2
     MITIGATED --> IN_TREATMENT : la mesure n'a pas tenu
     RESIDUAL_ACCEPTED --> IN_TREATMENT : on retraite finalement
 
-    IDENTIFIED --> CLOSED : clôture anticipée
-    ASSESSED --> CLOSED : clôture anticipée
-    TREATMENT_PLANNED --> CLOSED : clôture anticipée
+    IDENTIFIED --> CLOSED : ⚠️ motif + deux accords
+    ASSESSED --> CLOSED : ⚠️ motif + deux accords
+    TREATMENT_PLANNED --> CLOSED : ⚠️ motif + deux accords
+    IN_TREATMENT --> CLOSED : ⚠️ motif + deux accords
 
     CLOSED --> REOPENED
     REOPENED --> ASSESSED
     REOPENED --> TREATMENT_PLANNED
     REOPENED --> IN_TREATMENT
-    REOPENED --> CLOSED
+    REOPENED --> CLOSED : ⚠️ motif + deux accords
 ```
 
 ⚠️ = transition **gardée** : le serveur vérifie une condition avant de l'autoriser.
@@ -72,7 +73,7 @@ stateDiagram-v2
 | `closed` | Résolu / sans objet | `closed` | `closed` |
 | `reopened` | Revenu après clôture | `open` | `identified` |
 
-## Les trois gardes
+## Les quatre gardes
 
 Elles sont appliquées **côté serveur**, dans
 `internal/application/risk/transition_state.go`. Ce n'est pas un détail : elles
@@ -87,16 +88,20 @@ Sans elle, « en traitement » est une affirmation sans rien derrière. Une miti
 
 > *Ce risque n'a aucune mitigation active. Créez-en une avant de démarrer le traitement.*
 
-### 2. `MITIGATED` exige 100 % des sous-actions terminées
+### 2. `MITIGATED` exige que chaque mitigation soit terminée, ou annulée avec un motif
 
-**Toutes** les mitigations actives du risque, pas seulement une. Un plan sans
-aucune sous-action compte comme terminé : la garde porte sur le travail restant,
-pas sur l'existence d'une checklist.
+**Toutes** les mitigations du risque, pas seulement une :
 
-C'est cette garde qui fait du cycle de vie et du plan de mitigation **un seul flux** :
-on ne coche pas « traité » d'un côté pendant que le plan reste ouvert de l'autre.
+- avec des sous-actions, une mitigation est terminée quand elles le sont toutes ;
+- sans sous-action, elle est terminée quand son statut est `DONE`. Une mitigation
+  « En cours » à 50 % bloque donc le passage ;
+- une mitigation `CANCELLED` ne bloque plus si son annulation porte un motif
+  (`cancel_reason`). Une annulation faite avant cette règle, sans motif, le demande.
 
-> *2 sous-action(s) restante(s) sur la mitigation MIT-14*
+Il faut au moins une mitigation terminée : un risque dont tout a été annulé n'est
+pas traité.
+
+> *La mitigation « Chiffrer les sauvegardes » n'est pas terminée (50 %).*
 
 ### 3. `RESIDUAL_ACCEPTED` exige une approbation Gouvernance validée
 
@@ -106,6 +111,30 @@ Une demande encore en attente n'est pas une approbation — le message la nomme 
 qu'on sache laquelle relancer.
 
 > *La demande d'approbation `a1b2c3d4` est encore en attente. Le risque résiduel ne peut être accepté qu'une fois validé par la Gouvernance.*
+
+### 4. `CLOSED` exige un traitement terminé, ou un motif et deux accords
+
+Un risque traité se clôture directement : `MITIGATED` avec au moins une mitigation terminée,
+ou `RESIDUAL_ACCEPTED`, et dans les deux cas sans mitigation en suspens. Tout autre risque peut être clôturé plus tôt, parce que c'est un
+doublon ou qu'il est sans objet, à ces conditions :
+
+1. Le responsable du risque ou le RSSI demande la clôture et donne le motif.
+2. L'autre approuve. **Le risque reste ouvert en attendant.**
+3. Ce sont toujours deux personnes différentes. Si le responsable est aussi le seul
+   RSSI, la demande désigne un second approbateur.
+4. Sans responsable ou sans RSSI, la demande est refusée et le message dit qui nommer.
+
+Le responsable et les rôles sont relus au moment de l'accord. Si le risque a changé
+d'étape ou de responsable, la demande n'est plus valable et il faut en refaire une.
+
+Le motif, les deux personnes, les dates et le score à la clôture restent affichés sur
+le risque clôturé et sont inscrits dans la piste d'audit.
+
+La même règle s'applique à `PATCH /risks/:id` et aux actions groupées : un statut
+« Traité » ou « Clôturé » y passe les mêmes contrôles. `POST /bulk-operations` refuse ces
+statuts. Une règle d'automatisation ne marque pas « Traité » un risque dont une mitigation
+est encore ouverte, ou dont toutes les mitigations ont été annulées. Un risque clos se rouvre
+avant tout changement de statut.
 
 ### Une garde non vérifiable **bloque**
 
@@ -134,6 +163,23 @@ Réponses :
 | `404` | Risque inconnu **ou appartenant à un autre tenant** |
 | `409` | Le risque a changé pendant le traitement (`code: risk_changed`) : rechargez-le et recommencez |
 | `500` | Le changement n'a pas pu être enregistré : **rien n'a été modifié** |
+
+### Clôturer un risque non traité
+
+- `GET /api/v1/risks/:id/closure` : la clôture est-elle soumise à accord, qui manque,
+  la demande en cours, ce que l'appelant peut faire. Sur un risque clôturé : la demande
+  qui l'a clôturé.
+- `POST /api/v1/risks/:id/closure` : `{ "reason": "Doublon", "second_approver_id": "…" }`.
+  `second_approver_id` ne sert que si le responsable est aussi le seul RSSI.
+- `POST /api/v1/risks/:id/closure/decide` :
+  `{ "request_id": "…", "decision": "approve" | "reject" | "withdraw", "comment": "…" }`.
+
+| Code | Quand |
+|---|---|
+| `400` | Motif absent, personne à nommer d'abord, ou risque qui n'a pas besoin de demande |
+| `403` | L'appelant n'est ni responsable ni RSSI, ou approuve sa propre demande |
+| `404` | Risque ou demande inconnus, ou d'un autre tenant |
+| `409` | Demande déjà en cours (`closure_pending`), plus valable (`closure_stale`), ou risque modifié (`risk_changed`) |
 
 ### La piste d'audit
 
@@ -211,6 +257,7 @@ une régression, pas un retour arrière.
 | Application des gardes, API des transitions | `backend/internal/application/risk/transition_state.go` |
 | Adaptateurs des gardes (mitigations, approbations) | `backend/cmd/server/lifecycle_wiring.go` |
 | Routes | `POST /risks/:id/transition`, `GET /risks/:id/transitions` (`cmd/server/main.go`) |
+| Clôture à deux accords | `backend/internal/application/risk/{closure_guard,request_closure,decide_closure,closure_view}.go`, `frontend/src/features/risks/ClosurePanel.tsx` |
 | Tests du graphe (produit croisé complet) | `backend/internal/domain/risk_state_test.go` |
 | Tests des gardes | `backend/internal/application/risk/transition_state_test.go` |
 | Stepper | `frontend/src/features/risks/LifecycleStepper.tsx` |

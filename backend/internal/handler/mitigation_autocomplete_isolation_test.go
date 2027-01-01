@@ -38,7 +38,7 @@ import (
 // DDL mirroring the columns the mitigation repository reads. Kept explicit
 // because AutoMigrate cannot render the Postgres defaults on the domain models.
 const mitigationPlansDDL = `
-CREATE TABLE IF NOT EXISTS mitigations (
+CREATE TABLE IF NOT EXISTS mitigations (cancel_reason TEXT, 
 	id TEXT PRIMARY KEY,
 	tenant_id TEXT NOT NULL,
 	risk_id TEXT,

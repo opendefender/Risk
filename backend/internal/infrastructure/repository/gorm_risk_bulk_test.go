@@ -47,6 +47,7 @@ func setupRiskBulkRepo(t *testing.T) (*GormRiskRepository, *gorm.DB) {
 	// table is created the same way.
 	createTableFromModel(t, db, &domain.Risk{})
 	createTableFromModel(t, db, &domain.RiskHistory{})
+	createTableFromModel(t, db, &domain.RiskClosureRequest{})
 
 	return NewGormRiskRepository(db), db
 }
@@ -267,5 +268,49 @@ func sqliteAffinity(ft reflect.Type) string {
 		return "BOOLEAN"
 	default:
 		return "TEXT"
+	}
+}
+
+// #1965: a bulk move leaves no closure request behind, on either bulk path, and
+// another tenant's request is not touched.
+func TestBulkStatus_RetiresClosureRequests(t *testing.T) {
+	repo, db := setupRiskBulkRepo(t)
+	ctx, tenant := context.Background(), uuid.New()
+	seed := func(tn, risk uuid.UUID, status domain.ClosureRequestStatus) uuid.UUID {
+		c := domain.RiskClosureRequest{ID: uuid.New(), TenantID: tn, RiskID: risk, Status: status, Reason: "x",
+			FromState: domain.StateIdentified, RequestedBy: uuid.New(), RequestedAt: time.Now()}
+		require.NoError(t, db.Create(&c).Error)
+		return c.ID
+	}
+	status := func(id uuid.UUID) domain.ClosureRequestStatus {
+		var c domain.RiskClosureRequest
+		require.NoError(t, db.First(&c, "id = ?", id).Error)
+		return c.Status
+	}
+	for name, move := range map[string]func(ids []uuid.UUID) error{
+		"governed": func(ids []uuid.UUID) error {
+			_, err := NewRiskBulkStore(db).ApplyBulk(ctx, tenant, ids, domain.BulkChange{Action: domain.BulkActionChangeStatus, Status: "mitigated"})
+			return err
+		},
+		"legacy": func(ids []uuid.UUID) error {
+			_, err := repo.BulkApply(ctx, tenant, ids, func(r *domain.Risk) error { r.SetState(domain.StateMitigated); return nil })
+			return err
+		},
+		"tags only": func(ids []uuid.UUID) error {
+			_, err := NewRiskBulkStore(db).ApplyBulk(ctx, tenant, ids, domain.BulkChange{Action: domain.BulkActionAddTags, Tags: []string{"a"}})
+			return err
+		},
+	} {
+		risk := seedBulkRisk(t, db, tenant, "open")
+		pending, approved := seed(tenant, risk, domain.ClosurePending), seed(tenant, risk, domain.ClosureApproved)
+		foreign := seed(uuid.New(), risk, domain.ClosurePending)
+		require.NoError(t, move([]uuid.UUID{risk}), name)
+		if name == "tags only" {
+			require.Equal(t, domain.ClosurePending, status(pending))
+			continue
+		}
+		require.Equal(t, domain.ClosureCancelled, status(pending), name)
+		require.Equal(t, domain.ClosureSuperseded, status(approved), name)
+		require.Equal(t, domain.ClosurePending, status(foreign), name)
 	}
 }

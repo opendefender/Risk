@@ -47,10 +47,8 @@ export interface UiRisk {
   desc: string;
   /** Linked assets, whole list (the table shows two, the drawer all). */
   assetRefs: { id: string; name: string }[];
-  /** Annual loss expectancy in XAF, null when the API did not send one. */
+  /** Annual loss expectancy in XAF, null while the risk is not quantified. */
   ale: number | null;
-  /** True when `ale` is the reference value of the band, not this risk's own SLE × ARO. */
-  aleFromReference: boolean;
   trend: RiskTrend | null;
   nextReviewAt: string | null;
   /** Residual score (after treatments), same scale as `score`; null when absent. */
@@ -150,7 +148,6 @@ export function mapRisk(r: Risk, lang: LocaleCode): UiRisk {
     desc: r.description || '—',
     assetRefs: (r.assets ?? []).map((a) => ({ id: String(a.id), name: a.name ?? '—' })),
     ale: typeof r.ale_xaf === 'number' ? r.ale_xaf : null,
-    aleFromReference: r.ale_basis === 'reference',
     trend: toTrend(r.trend),
     nextReviewAt: r.next_review_at ?? null,
     residual: typeof r.residual_risk === 'number' ? r.residual_risk : null,

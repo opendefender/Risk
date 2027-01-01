@@ -11,15 +11,17 @@
 
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { Modal } from '../../shared/ds';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { Btn } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useFrameworks, useControls } from '../compliance/useCompliance';
 import { useI18n } from '../../hooks/useI18n';
+import { focusFirstInvalid } from '../../shared/focusFirstInvalid';
 import type { EvidenceUploadOptions } from '../../services/evidenceService';
 import { EVIDENCE_TYPE_META } from './evidenceMeta';
 import { EvidenceFilePicker } from './EvidenceFilePicker';
+import { missingEvidenceFields } from './evidenceFields';
 import { titleFor } from './uploadItems';
 import { useFileUploads } from './useFileUploads';
 import type { CreateEvidenceInput, EvidenceType } from '../../types/evidence';
@@ -57,12 +59,25 @@ export function CreateEvidenceModal({
   const { frameworks } = useFrameworks();
   const { controls } = useControls(frameworkId || undefined);
 
-  const substance = Boolean(externalUrl.trim() || description.trim());
-  const canSubmit =
-    items.length > 0 ? uploads.ready : !pending && Boolean(title.trim()) && substance;
+  // A file carries its own name and is proof enough. Without one, the window
+  // says what is missing when asked to save, rather than greying the button (#1987).
+  const canSubmit = items.length > 0 ? uploads.ready : !pending;
+  const [attempted, setAttempted] = useState(false);
+  const form = useRef<HTMLDivElement>(null);
+  const ids = useId();
+  const missing = missingEvidenceFields({ title, externalUrl, description });
+  const titleMissing = items.length === 0 && missing.has('title');
+  const substanceMissing = items.length === 0 && missing.has('substance');
+  const showTitleError = attempted && titleMissing;
+  const showSubstanceError = attempted && substanceMissing;
 
   async function submit() {
     setError(null);
+    setAttempted(true);
+    if (titleMissing || substanceMissing) {
+      focusFirstInvalid(form.current);
+      return;
+    }
     const shared = {
       type,
       description: description.trim() || undefined,
@@ -124,20 +139,36 @@ export function CreateEvidenceModal({
           </>
         }
       >
-        <div className="space-y-4">
+        <div ref={form} className="space-y-4">
           <Field
             label={tr('Intitulé', 'Title')}
+            htmlFor={`${ids}-title`}
             hint={items.length > 1 ? t('evidence.upload.titleManyHint') : undefined}
           >
             <input
+              id={`${ids}-title`}
               value={title}
+              aria-invalid={showTitleError || undefined}
+              aria-describedby={showTitleError ? `${ids}-title-error` : undefined}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={tr(
                 "ex. Rapport de test d'intrusion 2026",
                 'e.g. Penetration test report 2026',
               )}
-              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
+              className={controlClasses(
+                showTitleError ? 'invalid' : 'default',
+                'h-(--control-h-md) text-sm',
+              )}
             />
+            {showTitleError ? (
+              <p
+                id={`${ids}-title-error`}
+                role="alert"
+                className="m-0 mt-1 text-xs text-danger-text"
+              >
+                {t('evidence.upload.titleMissing')}
+              </p>
+            ) : null}
           </Field>
 
           <Field
@@ -171,23 +202,43 @@ export function CreateEvidenceModal({
             <EvidenceFilePicker {...uploads.pickerProps} />
           </div>
 
-          <Field label={tr('Lien externe', 'External link')}>
+          <Field label={tr('Lien externe', 'External link')} htmlFor={`${ids}-link`}>
             <input
+              id={`${ids}-link`}
+              aria-invalid={showSubstanceError || undefined}
+              aria-describedby={substanceMissing ? `${ids}-substance` : undefined}
               value={externalUrl}
               onChange={(e) => setExternalUrl(e.target.value)}
               placeholder="https://…"
-              className={controlClasses('default', 'h-(--control-h-md) text-sm')}
+              className={controlClasses(
+                showSubstanceError ? 'invalid' : 'default',
+                'h-(--control-h-md) text-sm',
+              )}
             />
           </Field>
 
-          <Field label={tr('Description', 'Description')}>
+          <Field label={tr('Description', 'Description')} htmlFor={`${ids}-description`}>
             <textarea
+              id={`${ids}-description`}
+              aria-describedby={substanceMissing ? `${ids}-substance` : undefined}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               className={controlClasses('default', 'h-(--control-h-md) text-sm')}
             />
           </Field>
+
+          {substanceMissing ? (
+            <p
+              // A new key, so the refusal is a new node and gets read out.
+              key={showSubstanceError ? 'refused' : 'hint'}
+              id={`${ids}-substance`}
+              role={showSubstanceError ? 'alert' : undefined}
+              className={`text-[12.5px] ${showSubstanceError ? 'text-danger-text' : 'text-ink-muted'}`}
+            >
+              {t('evidence.upload.nothingAttached')}
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-3">
             <Field
@@ -271,11 +322,6 @@ export function CreateEvidenceModal({
             ) : null}
           </Field>
 
-          {!substance && items.length === 0 ? (
-            <p className="text-[12.5px]" style={{ color: 'var(--medium)' }}>
-              {t('evidence.upload.nothingAttached')}
-            </p>
-          ) : null}
           {error ? (
             <p role="alert" className="text-[12.5px]" style={{ color: 'var(--critical)' }}>
               {error}
@@ -289,16 +335,20 @@ export function CreateEvidenceModal({
 
 function Field({
   label,
+  htmlFor,
   hint,
   children,
 }: {
   label: string;
+  htmlFor?: string;
   hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="block text-[13px] font-medium text-ink mb-1">{label}</label>
+      <label htmlFor={htmlFor} className="block text-[13px] font-medium text-ink mb-1">
+        {label}
+      </label>
       {hint ? <p className="text-[12px] text-ink-muted mb-1.5">{hint}</p> : null}
       {children}
     </div>

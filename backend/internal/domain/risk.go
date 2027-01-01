@@ -292,15 +292,15 @@ type Risk struct {
 	AcceptanceExpiredAt    *time.Time `gorm:"column:acceptance_expired_at;index" json:"acceptance_expired_at,omitempty"`
 
 	// Cyber Risk Quantification (CRQ) — monetary loss inputs (pkg/crq). Optional:
-	// when both are set, ALE = SLE × ARO; otherwise a reference value per
-	// criticality is used. Amounts are XAF (FCFA); USD is derived on read.
+	// when both are set, ALE = SLE × ARO; otherwise the risk is not quantified
+	// and has no ALE. Amounts are XAF (FCFA); USD is derived on read.
 	SLEXAF *float64 `gorm:"type:numeric(16,2)" json:"sle_xaf"` // single loss expectancy (XAF)
 	ARO    *float64 `gorm:"type:numeric(10,4)" json:"aro"`     // annualized rate of occurrence (events/year)
 
 	// Full financial-quantification drivers (spec §9). When SLE is not supplied
 	// explicitly it is composed from these: downtime cost + fines + data loss +
 	// other. RemediationCost + MitigationEffectiveness drive ROSI. All XAF, all
-	// optional; the engine (pkg/crq) degrades gracefully to the reference model.
+	// optional.
 	DowntimeHours           *float64 `gorm:"type:numeric(10,2)" json:"downtime_hours"`           // business hours lost per incident
 	HourlyDowntimeCostXAF   *float64 `gorm:"type:numeric(16,2)" json:"hourly_downtime_cost_xaf"` // cost per hour of downtime
 	DataLossCostXAF         *float64 `gorm:"type:numeric(16,2)" json:"data_loss_cost_xaf"`       // data recovery / breach cost
@@ -310,9 +310,10 @@ type Risk struct {
 	MitigationEffectiveness *float64 `gorm:"type:numeric(5,4)" json:"mitigation_effectiveness"`  // [0,1] share of ALE removed
 
 	// Computed, NOT persisted — filled by the handler via pkg/crq before responding.
-	ALEXAF   float64 `gorm:"-" json:"ale_xaf"`   // annual loss expectancy (XAF)
-	ALEUSD   float64 `gorm:"-" json:"ale_usd"`   // annual loss expectancy (USD)
-	ALEBasis string  `gorm:"-" json:"ale_basis"` // "explicit" | "reference"
+	// Both amounts are null until the risk is quantified: 0 would be a figure.
+	ALEXAF   *float64 `gorm:"-" json:"ale_xaf"`   // annual loss expectancy (XAF)
+	ALEUSD   *float64 `gorm:"-" json:"ale_usd"`   // annual loss expectancy (USD)
+	ALEBasis string   `gorm:"-" json:"ale_basis"` // "explicit" | "none"
 
 	// Smart Risk Calculation (spec §8) — the multifactor score computed by
 	// pkg/scoring.ComputeSmart from eight factors (business criticality, internet
@@ -324,6 +325,13 @@ type Risk struct {
 	SmartLevel      CriticalityLevel `gorm:"type:varchar(20)" json:"smart_level"`                  // low|medium|high|critical
 	SmartFactors    datatypes.JSON   `gorm:"type:jsonb" json:"smart_factors,omitempty"`
 	SmartComputedAt *time.Time       `json:"smart_computed_at,omitempty"`
+	// SmartFormulaVersion is the model the stored score comes from ("" before
+	// versions were recorded). When the model changes, the score it replaces is
+	// kept in the two Previous columns, so the change of method can be told
+	// from a change of risk (ADR 0019).
+	SmartFormulaVersion string           `gorm:"type:varchar(20);not null;default:''" json:"smart_formula_version,omitempty"`
+	SmartPreviousScore  *float64         `gorm:"type:numeric(5,2)" json:"smart_previous_score,omitempty"`
+	SmartPreviousLevel  CriticalityLevel `gorm:"type:varchar(20);not null;default:''" json:"smart_previous_level,omitempty"`
 
 	// Review cadence — automated risk-review reminders. ReviewIntervalDays = 0
 	// disables it; NextReviewAt is when the owner is next nudged; LastReviewedAt is
@@ -473,18 +481,20 @@ func (r *Risk) OwnershipBlock() *Ownership { return &r.Ownership }
 
 // HasLossFigures reports whether the tenant entered at least one loss amount
 // above zero for this risk: an SLE, a fine, a data-loss or other direct cost,
-// or the downtime pair. A zero is not a loss figure: the CRQ engine ignores it
-// and falls back to the reference model. This is the Go twin of the
-// "quantified" FILTER in GormRiskRepository.CountFinancialCoverage (financial
-// screen) and in the dashboard aggregate (dashboard_handler.go); a Postgres
-// test keeps the first equal to it (#1033). A risk with loss figures but no
-// ARO is quantified even though its ALE falls back to the reference value,
-// since the frequency is the only thing missing.
+// or the downtime pair. A zero is not a loss figure.
 func (r *Risk) HasLossFigures() bool {
-	pos := func(p *float64) bool { return p != nil && *p > 0 }
-	return pos(r.SLEXAF) || pos(r.FinesXAF) || pos(r.DataLossCostXAF) ||
-		pos(r.OtherDirectCostXAF) || (pos(r.DowntimeHours) && pos(r.HourlyDowntimeCostXAF))
+	return posAmount(r.SLEXAF) || posAmount(r.FinesXAF) || posAmount(r.DataLossCostXAF) ||
+		posAmount(r.OtherDirectCostXAF) || (posAmount(r.DowntimeHours) && posAmount(r.HourlyDowntimeCostXAF))
 }
+
+// IsQuantified is THE rule for showing money (ADR 0019): the risk has a loss
+// amount AND an annual frequency, so its annual loss can be computed from what
+// the organisation entered and nothing else. Only these risks enter a total.
+// Its SQL twins are in GormRiskRepository.CountFinancialCoverage and in the
+// dashboard aggregate (dashboard_handler.go); a Postgres test keeps them equal.
+func (r *Risk) IsQuantified() bool { return r.HasLossFigures() && posAmount(r.ARO) }
+
+func posAmount(p *float64) bool { return p != nil && *p > 0 }
 
 // CountMitigations fills the computed count from the preloaded relation.
 // Called by the repository after every read that preloads Mitigations.
