@@ -1648,7 +1648,7 @@ func main() {
 		WithCategories(repository.NewGormRiskCategoryRepository(database.DB))
 	deleteRiskUseCase := risk.NewDeleteRiskUseCase(riskRepo)
 	// Cyber Risk Quantification: XAF→USD rate configurable via XAF_USD_RATE
-	// (default ≈ 600 FCFA/USD).
+	// (default: the dollar rate of the built-in table).
 	xafPerUSD := crq.DefaultXAFPerUSD
 	fxSource := workers.StaticFXSource{}
 	if v := os.Getenv("XAF_USD_RATE"); v != "" {

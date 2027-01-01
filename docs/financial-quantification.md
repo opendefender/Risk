@@ -44,19 +44,25 @@ built into the product; an operator can override its USD rate with `XAF_USD_RATE
 then cited as the administrator's, dated from the start of the server. It is not a live feed.
 
 Eleven currencies can be chosen, at onboarding or on the quantification page: XAF, XOF, EUR,
-USD, NGN, MAD, TND, DZD, CAD, GHS and ZAR. The table is dated 1 August 2026:
+USD, NGN, MAD, TND, DZD, CAD, GHS and ZAR. The table is dated 1 January 2027:
 
 | Currency | XAF for one unit | Where the rate comes from |
 |---|---|---|
 | XOF | 1 | Same fixed parity with the euro as XAF |
 | EUR | 655.957 | Fixed parity |
-| CAD | 406.946 | InforEuro, August 2026: 1 EUR = 1.6119 CAD |
-| TND | 193.583 | InforEuro, August 2026: 1 EUR = 3.3885 TND |
-| DZD | 4.301 | InforEuro, August 2026: 1 EUR = 152.518 DZD |
-| USD, NGN, MAD, GHS, ZAR | 600, 0.40, 60, 40, 33 | Rounded approximations |
+| USD | 619.003 | InforEuro, January 2027: 1 EUR = 1.0597 USD |
+| NGN | 0.442526 | InforEuro, January 2027: 1 EUR = 1482.3 NGN |
+| MAD | 59.9461 | InforEuro, January 2027: 1 EUR = 10.94245 MAD |
+| TND | 196.586 | InforEuro, January 2027: 1 EUR = 3.33675 TND |
+| DZD | 4.38494 | InforEuro, January 2027: 1 EUR = 149.5933 DZD |
+| CAD | 428.646 | InforEuro, January 2027: 1 EUR = 1.5303 CAD |
+| GHS | 52.4258 | InforEuro, January 2027: 1 EUR = 12.5121 GHS |
+| ZAR | 34.5043 | InforEuro, January 2027: 1 EUR = 19.0109 ZAR |
 
-InforEuro is the European Commission's monthly accounting rate. Its August 2026 rates are
-[published here](https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2026&month=8).
+InforEuro is the European Commission's monthly accounting rate. Its January 2027 rates are
+[published here](https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2027&month=1).
+Each rate above is 655.957 divided by the InforEuro rate, kept to six significant digits. The
+screens and the reports print the rate they calculate with.
 
 The rate is applied when an amount is read. If the table changes, an amount typed in euros
 is shown at the new rate. A board report keeps the amount and the rate of the day it was
