@@ -60,15 +60,14 @@ export interface TransitionsView {
 export const lifecycleKey = (riskId: string) => ['risks', riskId, 'transitions'] as const;
 
 export function useRiskTransitions(riskId: string, enabled = true) {
-  // The labels and reasons come worded by the server, so each language is its
-  // own answer (#1989).
-  const lang = useUIStore((s) => s.lang);
+  // The server words the reasons, so the language is part of the key.
+  const locale = useUIStore((s) => s.lang);
   return useQuery({
-    queryKey: [...lifecycleKey(riskId), lang],
+    queryKey: [...lifecycleKey(riskId), locale],
     enabled: enabled && Boolean(riskId),
     queryFn: async (): Promise<TransitionsView> => {
       const { data } = await api.get<TransitionsView>(`/risks/${riskId}/transitions`, {
-        params: { locale: lang },
+        params: { locale },
       });
       return data;
     },
