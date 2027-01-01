@@ -279,9 +279,9 @@ func (e *Engine) resolveSubject(ctx context.Context, rule *domain.AutomationRule
 	if need == "" {
 		// Never handed to the resolver: a type with no declared permission would
 		// load unguarded.
-		rep.SubjectSource = "this type of record cannot be traced — traced on a synthetic subject"
+		rep.SubjectSource = "this type of record cannot be traced, so an example subject was used"
 	} else if !canRead {
-		rep.SubjectSource = "your role cannot read this type of record (" + need + ") — traced on a synthetic subject"
+		rep.SubjectSource = "your role cannot read this type of record (" + need + "). Traced on an example subject."
 	} else if e.subjects != nil {
 		tc, source, err := e.subjects.Resolve(ctx, tenantID, rule.Trigger, req.SubjectType, req.SubjectID)
 		if err == nil && tc != nil {
