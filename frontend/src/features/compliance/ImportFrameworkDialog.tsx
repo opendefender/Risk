@@ -83,7 +83,7 @@ export function ImportFrameworkDialog({
         // Stop here: what is imported stays, the rest stays ticked for a retry.
         const reason =
           planCapErrorMessage(err, locale) ?? (apiErrorMessage(err) || t('frameworkPicker.failed'));
-        toast.error(`${catalog.name} : ${reason}`);
+        toast.error(`${catalog.name}${t('common.colon')} ${reason}`);
         setProgress(null);
         return;
       }

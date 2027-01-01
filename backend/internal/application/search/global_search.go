@@ -18,6 +18,7 @@ import (
 
 	"github.com/opendefender/openrisk/internal/domain"
 	cti "github.com/opendefender/openrisk/pkg/cti"
+	"github.com/opendefender/openrisk/pkg/textfold"
 )
 
 // Result is one hit, shaped for direct rendering by the palette (the icon is
@@ -165,10 +166,10 @@ func (uc *UseCase) searchAssets(ctx context.Context, tenantID uuid.UUID, q strin
 	if err != nil {
 		return nil
 	}
-	ql := strings.ToLower(q)
+	ql := textfold.Fold(q)
 	res := make([]Result, 0, perTypeLimit)
 	for _, a := range assets {
-		if !strings.Contains(strings.ToLower(a.Name), ql) && !strings.Contains(strings.ToLower(a.Type), ql) {
+		if !textfold.Contains(a.Name, ql) && !textfold.Contains(a.Type, ql) {
 			continue
 		}
 		res = append(res, Result{
@@ -241,10 +242,10 @@ func (uc *UseCase) searchAudits(ctx context.Context, tenantID uuid.UUID, q strin
 	if err != nil {
 		return nil
 	}
-	ql := strings.ToLower(q)
+	ql := textfold.Fold(q)
 	res := make([]Result, 0, perTypeLimit)
 	for _, a := range audits {
-		if !strings.Contains(strings.ToLower(a.Title), ql) && !strings.Contains(strings.ToLower(a.Auditor), ql) {
+		if !textfold.Contains(a.Title, ql) && !textfold.Contains(a.Auditor, ql) {
 			continue
 		}
 		res = append(res, Result{
@@ -266,10 +267,10 @@ func (uc *UseCase) searchReports(ctx context.Context, tenantID uuid.UUID, q stri
 	if err != nil {
 		return nil
 	}
-	ql := strings.ToLower(q)
+	ql := textfold.Fold(q)
 	res := make([]Result, 0, perTypeLimit)
 	for _, r := range reports {
-		if !strings.Contains(strings.ToLower(r.Title), ql) && !strings.Contains(strings.ToLower(r.PeriodLabel), ql) {
+		if !textfold.Contains(r.Title, ql) && !textfold.Contains(r.PeriodLabel, ql) {
 			continue
 		}
 		title := r.Title
@@ -317,16 +318,16 @@ func (uc *UseCase) searchUsers(ctx context.Context, tenantID uuid.UUID, q string
 	if err != nil {
 		return nil
 	}
-	ql := strings.ToLower(q)
+	ql := textfold.Fold(q)
 	res := make([]Result, 0, perTypeLimit)
 	for _, m := range members {
 		u := m.User
 		if u == nil {
 			continue
 		}
-		if !strings.Contains(strings.ToLower(u.FullName), ql) &&
-			!strings.Contains(strings.ToLower(u.Email), ql) &&
-			!strings.Contains(strings.ToLower(u.Username), ql) {
+		if !textfold.Contains(u.FullName, ql) &&
+			!textfold.Contains(u.Email, ql) &&
+			!textfold.Contains(u.Username, ql) {
 			continue
 		}
 		title := u.FullName

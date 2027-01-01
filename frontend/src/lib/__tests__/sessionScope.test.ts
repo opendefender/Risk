@@ -38,6 +38,12 @@ describe('clearSessionScope', () => {
     expect(client.getQueryCache().getAll()).toHaveLength(0);
   });
 
+  it('drops the language of the profile that was signed in', () => {
+    localStorage.setItem('openrisk-lang', 'profile:en');
+    clearSessionScope();
+    expect(localStorage.getItem('openrisk-lang')).toBeNull();
+  });
+
   it('returns registered tenant stores to their initial state', () => {
     const useStore = create(() => ({ risks: [{ id: 'r1' }], total: 1, isLoading: true }));
     registerTenantStore(useStore, { risks: [], total: 0, isLoading: false });
@@ -77,7 +83,7 @@ describe('clearSessionScope', () => {
     // Device preferences: these must survive, or signing in flips the theme and
     // replays the product tour for whoever comes next.
     localStorage.setItem('openrisk-ui', '{"theme":"dark"}');
-    localStorage.setItem('openrisk_tour_seen_v1', '1');
+    localStorage.setItem('openrisk_device_pref', '1');
     localStorage.setItem('locale', 'fr');
     sessionStorage.setItem('anything', 'x');
 
@@ -93,7 +99,7 @@ describe('clearSessionScope', () => {
     expect(sessionStorage.getItem('anything')).toBeNull();
 
     expect(localStorage.getItem('openrisk-ui')).toBe('{"theme":"dark"}');
-    expect(localStorage.getItem('openrisk_tour_seen_v1')).toBe('1');
+    expect(localStorage.getItem('openrisk_device_pref')).toBe('1');
     expect(localStorage.getItem('locale')).toBe('fr');
   });
 

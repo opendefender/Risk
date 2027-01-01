@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { Filter, X } from 'lucide-react';
 import { useAssetSchemas } from './useAssetSchemas';
-import { ASSET_CATEGORIES, type AssetCategory } from './schemaTypes';
+import { ASSET_CATEGORIES, attributeLabel, type AssetCategory } from './schemaTypes';
 import { useI18n } from '../../hooks/useI18n';
 
 /**
@@ -30,7 +30,7 @@ export function AttributeSearchBar({
   onChange,
   resultCount,
 }: AttributeSearchBarProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { defsFor } = useAssetSchemas();
   const defs = defsFor(category);
   const [pendingKey, setPendingKey] = useState('');
@@ -104,7 +104,7 @@ export function AttributeSearchBar({
               <option value="">{t('assets.attributeSearch.attributePlaceholder')}</option>
               {defs.map((d) => (
                 <option key={d.key} value={d.key}>
-                  {d.label}
+                  {attributeLabel(d, locale)}
                 </option>
               ))}
             </select>
@@ -191,12 +191,12 @@ export function AttributeSearchBar({
                   color: 'var(--accent-500)',
                 }}
               >
-                {def?.label ?? key} = {value}
+                {def ? attributeLabel(def, locale) : key} = {value}
                 <button
                   type="button"
                   onClick={() => removeTerm(key)}
                   aria-label={t('assets.attributeSearch.removeTerm', {
-                    term: `${def?.label ?? key} = ${value}`,
+                    term: `${def ? attributeLabel(def, locale) : key} = ${value}`,
                   })}
                 >
                   <X size={12} aria-hidden="true" />

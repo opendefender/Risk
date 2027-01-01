@@ -197,7 +197,7 @@ var activationSteps = []ActivationStepDef{
 			"fr": "La criticité de l'actif pondère le score de chaque risque qui le touche.",
 			"en": "Asset criticality weights the score of every risk that touches it.",
 		},
-		DeepLink: "/assets",
+		DeepLink: "/assets?action=create",
 		Order:    4,
 	},
 	{

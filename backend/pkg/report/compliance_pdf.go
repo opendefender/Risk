@@ -335,20 +335,38 @@ func drawSummary(pdf *fpdf.Fpdf, tr func(string) string, lbl labels, data Compli
 	}
 	chipY := barY + 9
 	chipX := barX
-	pdf.SetFont("Arial", "", 8)
-	for _, ch := range chips {
+	const square = 3.0
+	texts := make([]string, len(chips))
+	for i, ch := range chips {
+		texts[i] = tr(fmt.Sprintf(" %s: %d", lbl.statusNames[ch.s], ch.count))
+	}
+	// Large counts close the gaps first, then shrink the text, so the last chip
+	// stays inside the card (#1977).
+	var gap float64
+	for size := 8.0; ; size -= 0.5 {
+		pdf.SetFont("Arial", "", size)
+		free := barW
+		for _, txt := range texts {
+			free -= square + pdf.GetCellMargin() + pdf.GetStringWidth(txt)
+		}
+		gap = min(6, free/float64(len(chips)-1))
+		if gap >= 2.5 || size <= 6 {
+			break
+		}
+	}
+	for i, ch := range chips {
 		c := statusColor(ch.s)
 		setFill(pdf, c)
-		pdf.Rect(chipX, chipY+1, 3, 3, "F")
+		pdf.Rect(chipX, chipY+1, square, square, "F")
 		setText(pdf, textDark)
-		txt := fmt.Sprintf(" %s: %d", lbl.statusNames[ch.s], ch.count)
-		pdf.SetXY(chipX+3, chipY)
-		w := pdf.GetStringWidth(tr(txt)) + 6
-		pdf.CellFormat(w, 5, tr(txt), "", 0, "L", false, 0, "")
-		chipX += w + 4
+		pdf.SetXY(chipX+square, chipY)
+		w := pdf.GetCellMargin() + pdf.GetStringWidth(texts[i])
+		pdf.CellFormat(w, 5, texts[i], "", 0, "L", false, 0, "")
+		chipX += square + w + gap
 	}
 
 	// Declared is not proven: say how much of the figure above has evidence.
+	pdf.SetFont("Arial", "", 8)
 	pdf.SetXY(barX, chipY+6)
 	setText(pdf, textDark)
 	pdf.CellFormat(barW, 5, tr(fmt.Sprintf(lbl.evidenced, data.ImplementedWithEvidence, data.Implemented)), "", 0, "L", false, 0, "")

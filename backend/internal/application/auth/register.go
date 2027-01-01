@@ -15,12 +15,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
-	"github.com/opendefender/openrisk/pkg/notify"
 )
 
 const (
-	// How long the welcome email may take once the request has been answered.
-	welcomeEmailTimeout = 30 * time.Second
 	// Bounded searches: a free username, and a free organization slug. The slug
 	// search used to be unbounded and retried a FAILING lookup for ever, so a
 	// database blip hung the request and spun a core.
@@ -54,8 +51,9 @@ type RegisterInput struct {
 	Password    string
 	FullName    string
 	CompanyName string
-	// Locale is the language the sign-up was made in ("fr" | "en"). Used only
-	// for the owner alert when the account records no language of its own.
+	// Locale is the language the sign-up was made in ("fr" | "en"): the language
+	// of the welcome and confirmation mails, and of the owner alert when the
+	// account records none of its own.
 	Locale string
 }
 
@@ -64,6 +62,24 @@ type RegisterOutput struct {
 	User         *domain.User
 	Organization *domain.Organization
 	Message      string
+	// ConfirmationPending is true when the address must be confirmed before the
+	// account can invite, export or create API tokens (#1869).
+	ConfirmationPending bool
+}
+
+// ReasonSignupInvalidEmail is the stable code of a sign-up refused because the
+// address is not one mail could be sent to.
+const ReasonSignupInvalidEmail = "INVALID_EMAIL"
+
+// WelcomeMailer greets a new account that has nothing to confirm.
+type WelcomeMailer interface {
+	SendWelcome(ctx context.Context, to, fullName, locale string) error
+}
+
+// VerificationSender mails the confirmation link. Satisfied by
+// *SendEmailVerificationUseCase.
+type VerificationSender interface {
+	Execute(ctx context.Context, in SendEmailVerificationInput) (bool, error)
 }
 
 // ActivationRecorder anchors t0 for the time-to-Aha metric. Narrow port,
@@ -79,7 +95,7 @@ type ActivationRecorder interface {
 type RegisterUseCase struct {
 	userRepo       UserRepository
 	orgRepo        OrganizationRepository
-	notifyService  notify.Service
+	welcome        WelcomeMailer
 	passwordHasher PasswordHasher
 	activation     ActivationRecorder
 	accounts       AccountCreator
@@ -88,6 +104,15 @@ type RegisterUseCase struct {
 	// setup closes registration while the first administrator is still to be
 	// created (#1917). Nil means no gate.
 	setup SetupGate
+	// verification makes new accounts confirm their address (#1869). Nil when the
+	// install cannot send mail or the operator turned the step off.
+	verification VerificationSender
+}
+
+// WithEmailVerification makes every new account confirm its address.
+func (uc *RegisterUseCase) WithEmailVerification(v VerificationSender) *RegisterUseCase {
+	uc.verification = v
+	return uc
 }
 
 // ReasonSetupPending is the stable code of a sign-up refused because the install
@@ -126,13 +151,13 @@ func (uc *RegisterUseCase) WithAccounts(a AccountCreator) *RegisterUseCase {
 func NewRegisterUseCase(
 	userRepo UserRepository,
 	orgRepo OrganizationRepository,
-	notifyService notify.Service,
+	welcome WelcomeMailer,
 	passwordHasher PasswordHasher,
 ) *RegisterUseCase {
 	return &RegisterUseCase{
 		userRepo:       userRepo,
 		orgRepo:        orgRepo,
-		notifyService:  notifyService,
+		welcome:        welcome,
 		passwordHasher: passwordHasher,
 	}
 }
@@ -224,6 +249,9 @@ func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*R
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}
+	if uc.verification != nil {
+		user.EmailUnconfirmedSince = &now
+	}
 	member := &domain.OrganizationMember{
 		OrganizationID: org.ID,
 		UserID:         user.ID,
@@ -247,25 +275,38 @@ func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*R
 		})
 	}
 
-	// The welcome email outlives the request. It used to run on the request's own
-	// context, which the handler cancels the moment it answers, so the send could
-	// be aborted halfway. The address is never logged; the user id is.
-	if uc.notifyService != nil {
-		mailCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), welcomeEmailTimeout)
-		recipient, name, id := user.Email, user.FullName, user.ID
-		go func() {
-			defer cancel()
-			if err := uc.notifyService.SendWelcomeEmail(mailCtx, recipient, name); err != nil {
-				log.Printf("register: welcome email failed for user %s: %v", id, err)
-			}
-		}()
-	}
-
 	return &RegisterOutput{
-		User:         user,
-		Organization: org,
-		Message:      "Registration successful. Please check your email for confirmation.",
+		User:                user,
+		Organization:        org,
+		Message:             uc.greet(ctx, user, input.Locale),
+		ConfirmationPending: uc.verification != nil,
 	}, nil
+}
+
+// greet sends the one mail a new account receives and returns what to tell the
+// person. The account exists by now, so a mail that fails is logged and never
+// undoes it, and the message claims a mail only when one was handed over.
+func (uc *RegisterUseCase) greet(ctx context.Context, user *domain.User, locale string) string {
+	const done = "Registration successful."
+	if uc.verification != nil {
+		sent, err := uc.verification.Execute(ctx, SendEmailVerificationInput{
+			UserID: user.ID, FullName: user.FullName, Locale: locale,
+		})
+		if err != nil {
+			// The user id is logged, never the address.
+			log.Printf("register: confirmation email failed for user %s: %v", user.ID, err)
+		}
+		if err != nil || !sent {
+			return done
+		}
+		return done + " Open the link sent to your email address to confirm it."
+	}
+	if uc.welcome != nil {
+		if err := uc.welcome.SendWelcome(ctx, user.Email, user.FullName, normaliseLocale(locale)); err != nil {
+			log.Printf("register: welcome email failed for user %s: %v", user.ID, err)
+		}
+	}
+	return done
 }
 
 // resolveUsername returns a username that is free.
@@ -332,6 +373,13 @@ func usernameFromEmail(email string) string {
 func (uc *RegisterUseCase) validateInput(input RegisterInput) error {
 	if input.Email == "" {
 		return domain.NewValidationError("email is required")
+	}
+	// The same rule as the address change. It used to be left to the browser, so
+	// the API took "a@b" (#1869).
+	if !domain.ValidEmailAddress(domain.NormaliseEmail(input.Email)) {
+		e := domain.NewValidationError("invalid email address")
+		e.Reason = ReasonSignupInvalidEmail
+		return e
 	}
 	// No username check: the field is optional (#687) and resolveUsername
 	// derives a free one when the client sends none.

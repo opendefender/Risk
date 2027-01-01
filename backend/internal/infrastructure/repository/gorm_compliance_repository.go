@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -434,11 +433,11 @@ func (r *GormComplianceRepository) SearchControls(ctx context.Context, tenantID 
 	if limit <= 0 || limit > 50 {
 		limit = 8
 	}
-	like := "%" + strings.ToLower(strings.TrimSpace(q)) + "%"
+	cond, args := likeAnyFolded(r.db, q, "reference_code", "name", "COALESCE(description,'')")
 	var controls []domain.ComplianceControl
 	err := r.db.WithContext(ctx).
 		Where("tenant_id = ?", tenantID).
-		Where("LOWER(reference_code) LIKE ? OR LOWER(name) LIKE ? OR LOWER(COALESCE(description,'')) LIKE ?", like, like, like).
+		Where(cond, args...).
 		Order("reference_code ASC").
 		Limit(limit).
 		Find(&controls).Error

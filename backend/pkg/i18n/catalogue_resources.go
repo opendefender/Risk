@@ -35,7 +35,7 @@ var notFound = [][3]string{
 	{"logo", "Logo", "Logo"},
 	{"member", "Membre", "Member"},
 	{"MFA secret", "Configuration de la double authentification", "Two-factor setup"},
-	{"mitigation", "Mesure d'atténuation", "Mitigation"},
+	{"mitigation", "Plan de traitement", "Mitigation"},
 	{"online agent", "Agent en ligne", "Online agent"},
 	{"organization", "Organisation", "Organisation"},
 	{"plan", "Plan", "Plan"},

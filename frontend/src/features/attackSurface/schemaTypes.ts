@@ -51,3 +51,21 @@ export const ATTRIBUTE_TYPES: AttributeType[] = [
 export function isListType(t: AttributeType | undefined): boolean {
   return t === 'multi_enum' || t === 'ip_list' || t === 'string_list';
 }
+
+/** The English of the server's own attributes in English, else the label as written. */
+export function attributeLabel(
+  def: Pick<AttributeDef, 'label' | 'label_en'>,
+  lang: string,
+): string {
+  return (lang === 'en' && def.label_en) || def.label;
+}
+
+/**
+ * The text shown for an enum value. The stored value is an unaccented machine
+ * key ("developpement"); the server ships its display labels in `enum_labels`.
+ * A value without a label (a tenant-defined one) falls back to the key.
+ */
+export function enumOptionLabel(def: AttributeDef, value: string, lang: string): string {
+  const l = def.enum_labels?.[value];
+  return (lang === 'fr' ? l?.fr : l?.en) || value;
+}

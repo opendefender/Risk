@@ -117,7 +117,6 @@ import (
 	"github.com/opendefender/openrisk/pkg/i18n"
 	"github.com/opendefender/openrisk/pkg/monitoring"
 	"github.com/opendefender/openrisk/pkg/netguard"
-	"github.com/opendefender/openrisk/pkg/notify"
 	"github.com/opendefender/openrisk/pkg/pwpolicy"
 	"github.com/opendefender/openrisk/pkg/scoring"
 	"github.com/opendefender/openrisk/pkg/storage"
@@ -650,11 +649,6 @@ func main() {
 	// global search, and member management (§5.10).
 	membershipRepo := repository.NewGormMembershipRepository(database.DB)
 
-	// Initialize notification service (mock email transport - swap for SMTP in production)
-	emailFromAddr := os.Getenv("EMAIL_FROM")
-	if emailFromAddr == "" {
-		emailFromAddr = "noreply@openrisk.local"
-	}
 	appBaseURL := os.Getenv("APP_BASE_URL")
 	if appBaseURL == "" {
 		appBaseURL = "http://localhost:5173"
@@ -669,7 +663,6 @@ func main() {
 	// invitation flow surfaces it, because "we emailed them" is that feature's
 	// entire user-visible outcome.
 	emailTransport := buildEmailTransport()
-	notificationService := notify.NewEmailService(emailTransport, emailFromAddr, appBaseURL)
 
 	// Password hashing (#484). Argon2id with explicit, documented parameters
 	// (ARGON2ID_* overrides, floors enforced) and a process-wide cap on
@@ -879,6 +872,39 @@ func main() {
 			<-ticker.C
 		}
 	}()
+	// Sign-up address confirmation (#1869, D-181). Enforced only where mail really
+	// leaves the server, or a new account would wait for a link nobody sent.
+	emailVerification, err := loadEmailVerificationConfig(os.Getenv, email.Mode(emailTransport))
+	if err != nil {
+		log.Fatalf("FATAL: %v", err)
+	}
+	log.Printf("Email confirmation at sign-up: %s", emailVerification.Describe())
+	emailVerificationRepo := repository.NewGormEmailVerificationRepository(database.DB)
+	var sendVerificationUseCase *auth.SendEmailVerificationUseCase
+	// A nil reader makes the guard a no-op, so it stays an untyped nil when off.
+	var emailConfirmationReader middleware.EmailConfirmationReader
+	if emailVerification.Enforced {
+		sendVerificationUseCase = auth.NewSendEmailVerificationUseCase(emailVerificationRepo, securityMailer, appBaseURL)
+		emailConfirmationReader = emailVerificationRepo
+	}
+	confirmedEmail := middleware.RequireConfirmedEmail(emailConfirmationReader)
+	// The notice is sent synchronously: a deletion nobody could be warned of is
+	// withdrawn, and the asynchronous mailer never reports a failure.
+	sweepUnconfirmedUseCase := auth.NewSweepUnconfirmedAccountsUseCase(
+		emailVerificationRepo, authmail.New(emailTransport), appBaseURL, emailVerification.PurgeAfter)
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			cutoff := time.Now().Add(-domain.EmailVerificationWindow)
+			if n, err := emailVerificationRepo.DeleteExpiredBefore(context.Background(), cutoff); err != nil {
+				log.Printf("email verification purge error: %v", err)
+			} else if n > 0 {
+				log.Printf("email verification purge: deleted %d expired link(s)", n)
+			}
+			<-ticker.C
+		}
+	}()
 	oauthLinkRepo := repository.NewGormOAuthLinkRepository(database.DB)
 
 	// Initialize use cases. Login enforces MFA when the user has a verified secret,
@@ -918,7 +944,7 @@ func main() {
 		repository.NewGormSetupRepository(database.DB),
 		passwordHasher, passwordPolicy,
 	)
-	registerUseCase := auth.NewRegisterUseCase(userRepo, orgRepo, notificationService, passwordHasher).
+	registerUseCase := auth.NewRegisterUseCase(userRepo, orgRepo, securityMailer, passwordHasher).
 		// Anchors t0 for the time-to-Aha histogram.
 		WithActivation(activationRecorder).
 		// Organization + owner + root membership in one transaction (#687).
@@ -928,6 +954,9 @@ func main() {
 		// Same Redis store as the sign-in lock, under its own keys.
 		WithDuplicateGuard(loginAttemptStore, securityMailer, appBaseURL).
 		WithSetupGate(completeSetupUseCase)
+	if sendVerificationUseCase != nil {
+		registerUseCase.WithEmailVerification(sendVerificationUseCase)
+	}
 	refreshUseCase := auth.NewRefreshTokenUseCase(tokenManager)
 	// #689 — logout also blacklists the access token it was called with, so the
 	// session ends now instead of at the end of the access TTL.
@@ -1010,7 +1039,8 @@ func main() {
 	confirmResetUseCase := auth.NewConfirmPasswordResetUseCase(
 		userRepo, passwordResetRepo, passwordHasher, passwordPolicy, tokenManager, securityMailer,
 	).WithLoginLockClearer(loginAttemptStore).WithEmailChangeCanceller(emailChangeRepo).
-		WithProviderLinks(oauthLinkRepo)
+		WithProviderLinks(oauthLinkRepo).
+		WithMailboxConfirmer(emailVerificationRepo)
 	passwordHandler := authhandler.NewPasswordHandler(
 		requestResetUseCase, confirmResetUseCase, passwordPolicy, appBaseURL, authAudit,
 	).WithChangePassword(auth.NewChangePasswordUseCase(
@@ -1023,6 +1053,9 @@ func main() {
 		auth.NewConfirmEmailChangeUseCase(userRepo, emailChangeRepo, tokenManager, securityMailer),
 		appBaseURL, authAudit,
 	)
+
+	emailVerificationHandler := authhandler.NewEmailVerificationHandler(
+		sendVerificationUseCase, auth.NewConfirmEmailVerificationUseCase(emailVerificationRepo), userRepo, authAudit)
 
 	// First-administrator setup (#1917, D-172). The token is read from the file
 	// the boot seed wrote (SETUP_TOKEN_FILE), so a restarted process or another
@@ -1062,7 +1095,8 @@ func main() {
 		// membership row and cannot disagree (#338).
 		WithMemberLookup(userRepo).
 		WithAccessTokenRevocation(rsaKeys).
-		WithTrustedDevices(deviceCookies)
+		WithTrustedDevices(deviceCookies).
+		WithEmailConfirmation(emailVerification.Enforced)
 
 	// OAuth identity resolution: known link → verified-email link → provision.
 	// An identity with no account is refused unless the operator allowed its
@@ -1164,6 +1198,8 @@ func main() {
 	// Confirmation of an account email change (#1916): public, the link's token
 	// is the credential. Same per-IP bucket as the password reset.
 	api.Post("/auth/email/confirm", authLimits.Reset, emailChangeHandler.ConfirmChange)
+	// Confirmation of a sign-up address (#1869): public, same reasons.
+	api.Post("/auth/email/verify", authLimits.Reset, emailVerificationHandler.Verify)
 
 	// --- First-administrator setup (public, #1917) ---
 	// /setup/status says only whether the page is open. /setup/admin takes the
@@ -1511,6 +1547,8 @@ func main() {
 	// Account email change (#1916, D-171): re-proves the current password, sends
 	// a link to the new address. Acts on the session's own user.
 	protected.Post("/auth/email/change", authLimits.Reauth, emailChangeHandler.RequestChange)
+	// A new confirmation link for the session's own address (#1869).
+	protected.Post("/auth/email/verify/resend", authLimits.Reauth, emailVerificationHandler.Resend)
 	protected.Delete("/auth/sessions/:id", sessionHandler.RevokeSession)
 
 	// Organization switching — list the orgs the user may enter, and switch into
@@ -1523,7 +1561,7 @@ func main() {
 	// Every PAT verb acts on the CALLER's own tokens (the service scopes by user
 	// id and Create refuses a PAT minting another PAT), so the session is the
 	// authorization — #529, bucket 1.
-	protected.Post("/auth/pat", patHandler.Create)
+	protected.Post("/auth/pat", confirmedEmail, patHandler.Create)
 	protected.Get("/auth/pat", patHandler.List)
 	protected.Delete("/auth/pat/:id", patHandler.Revoke)
 
@@ -1973,7 +2011,7 @@ func main() {
 	// before any /:frameworkId route. Import creates a framework, so it carries the
 	// same permission and plan cap as creating one by hand.
 	protected.Post("/compliance/frameworks/import", complianceFrameworkCreate, capFrameworks, complianceHandler.ImportFramework)
-	protected.Get("/compliance/frameworks/:frameworkId/export", complianceFrameworkRead, complianceHandler.ExportFramework)
+	protected.Get("/compliance/frameworks/:frameworkId/export", complianceFrameworkRead, confirmedEmail, complianceHandler.ExportFramework)
 	protected.Post("/compliance/frameworks", complianceFrameworkCreate, capFrameworks, complianceHandler.CreateFramework)
 	protected.Get("/compliance/frameworks/:frameworkId", complianceFrameworkRead, complianceHandler.GetFramework)
 	protected.Delete("/compliance/frameworks/:frameworkId", complianceFrameworkDelete, complianceHandler.DeleteFramework)
@@ -1990,7 +2028,7 @@ func main() {
 	protected.Post("/compliance/control-mappings", complianceControlUpdate, complianceHandler.CreateControlMapping)
 	protected.Delete("/compliance/control-mappings/:mappingId", complianceControlUpdate, complianceHandler.DeleteControlMapping)
 	// Compliance self-assessment report (PDF, 1-click) — reads a tenant's controls/evidence, same tier as reading them.
-	protected.Get("/compliance/frameworks/:frameworkId/report", complianceControlRead, complianceHandler.GenerateReport)
+	protected.Get("/compliance/frameworks/:frameworkId/report", complianceControlRead, confirmedEmail, complianceHandler.GenerateReport)
 	protected.Get("/compliance/frameworks/:frameworkId/controls", complianceControlRead, complianceHandler.ListControls)
 	protected.Post("/compliance/frameworks/:frameworkId/controls", complianceControlCreate, complianceHandler.CreateControl)
 	protected.Get("/compliance/controls/:controlId", complianceControlRead, complianceHandler.GetControl)
@@ -2214,7 +2252,7 @@ func main() {
 	protected.Patch("/reports/board/:reportId", boardUpdate, boardHandler.Update)
 	protected.Post("/reports/board/:reportId/approve", boardApprove, boardHandler.Approve)
 	protected.Delete("/reports/board/:reportId", boardDelete, boardHandler.Delete)
-	protected.Get("/reports/board/:reportId/pdf", boardRead, boardHandler.DownloadPDF)
+	protected.Get("/reports/board/:reportId/pdf", boardRead, confirmedEmail, boardHandler.DownloadPDF)
 
 	// ---------------------------------------------------------------------
 	// Report jobs — a generated report is an addressable artifact.
@@ -2239,7 +2277,7 @@ func main() {
 	protected.Get("/reports/jobs", complianceControlRead, reportJobHandler.List)
 	protected.Post("/reports/jobs", complianceControlRead, reportJobHandler.Create)
 	protected.Get("/reports/jobs/:jobId", complianceControlRead, reportJobHandler.Get)
-	protected.Get("/reports/jobs/:jobId/download", complianceControlRead, reportJobHandler.Download)
+	protected.Get("/reports/jobs/:jobId/download", complianceControlRead, confirmedEmail, reportJobHandler.Download)
 
 	// Assets (M3 — see ROADMAP.md §3). Previously these two routes bypassed
 	// RBAC entirely (any authenticated user, any role, could write inventory
@@ -2380,10 +2418,10 @@ func main() {
 	protected.Put("/vendor-questionnaire-templates/:id", vendorManage, featVendor, vendorAssessmentHandler.UpdateTemplate)
 	protected.Post("/vendor-questionnaire-templates/:id/archive", vendorManage, featVendor, vendorAssessmentHandler.ArchiveTemplate)
 	protected.Get("/vendors/:id/assessments", vendorRead, featVendor, vendorAssessmentHandler.ListAssessments)
-	protected.Post("/vendors/:id/assessments", vendorManage, featVendor, vendorAssessmentHandler.SendAssessment)
+	protected.Post("/vendors/:id/assessments", vendorManage, confirmedEmail, featVendor, vendorAssessmentHandler.SendAssessment)
 	protected.Get("/vendor-assessments/:id", vendorRead, featVendor, vendorAssessmentHandler.GetAssessment)
 	protected.Post("/vendor-assessments/:id/revoke", vendorManage, featVendor, vendorAssessmentHandler.RevokeAssessment)
-	protected.Post("/vendor-assessments/:id/resend", vendorManage, featVendor, vendorAssessmentHandler.ResendAssessment)
+	protected.Post("/vendor-assessments/:id/resend", vendorManage, confirmedEmail, featVendor, vendorAssessmentHandler.ResendAssessment)
 
 	// Attack Surface — typed attribute schemas. Reading is open to anyone who
 	// can read assets (the form generator needs it); editing the schema is an
@@ -2688,7 +2726,7 @@ func main() {
 	api.Get("/stats/mitigation-metrics", cacheableHandlers.CacheDashboardStatsGET(handlers.GetMitigationMetrics))
 	api.Get("/stats/top-vulnerabilities", cacheableHandlers.CacheDashboardStatsGET(handlers.GetTopVulnerabilities))
 	// The PDF is the risk register: same permission as GET /risks.
-	api.Get("/export/pdf", middleware.RequirePermission("risks:read"), handlers.ExportRisksPDF)
+	api.Get("/export/pdf", middleware.RequirePermission("risks:read"), confirmedEmail, handlers.ExportRisksPDF)
 	api.Get("/stats/trends", middleware.Protected(rsaKeys, jtiBlacklistChecker), cacheableHandlers.CacheDashboardTimelineGET(handlers.GetGlobalRiskTrend))
 	// TODO(Phase 3): Reconnect /mitigations/recommended once the handler is
 	// properly implemented with tests and pagination.
@@ -2710,7 +2748,7 @@ func main() {
 	// --- User Management (Admin only) ---
 	adminRole := middleware.RequireRole("admin")
 	protected.Get("/users", adminRole, handlers.GetUsers)
-	protected.Post("/users", adminRole, capUsers, handlers.CreateUser)
+	protected.Post("/users", adminRole, confirmedEmail, capUsers, handlers.CreateUser)
 	// PATCH /users/:id/status, PATCH /users/:id/role and DELETE /users/:id were
 	// removed (#807). They wrote the global users row, so an admin of one
 	// organization could lock a person out of every other one, or delete them
@@ -2859,7 +2897,7 @@ func main() {
 	protected.Post("/reports", complianceControlRead, reportHandler.Create)
 	protected.Get("/reports/:reportId", complianceControlRead, reportHandler.Get)
 	protected.Delete("/reports/:reportId", complianceControlRead, reportHandler.Delete)
-	protected.Get("/reports/:reportId/download", complianceControlRead, reportHandler.Download)
+	protected.Get("/reports/:reportId/download", complianceControlRead, confirmedEmail, reportHandler.Download)
 	protected.Get("/reports/:reportId/verify", complianceControlRead, reportHandler.Verify)
 	protected.Get("/reports/:reportId/versions", complianceControlRead, reportHandler.Versions)
 	protected.Get("/reports/:reportId/compare", complianceControlRead, reportHandler.Compare)
@@ -3032,7 +3070,7 @@ func main() {
 	protected.Get("/analytics/mitigations/metrics", analyticsHandler.GetMitigationMetrics)
 	protected.Get("/analytics/frameworks", analyticsHandler.GetFrameworkAnalytics)
 	protected.Get("/analytics/dashboard", analyticsHandler.GetDashboardSnapshot)
-	protected.Get("/analytics/export", analyticsHandler.GetExportData)
+	protected.Get("/analytics/export", confirmedEmail, analyticsHandler.GetExportData)
 	// Financial Risk Quantification dashboard (spec §9) — tenant-wide portfolio
 	// ALE / worst-case / residual / remediation budget / ROSI for the CFO/CISO screen.
 	protected.Get("/analytics/financial",
@@ -3090,7 +3128,7 @@ func main() {
 	// User Management Endpoints (admin-only)
 	rbacUsers := protected.Group("/rbac/users", adminRole)
 	rbacUsers.Get("", rbacUserHandler.ListUsers)
-	rbacUsers.Post("", rbacUserHandler.AddUserToTenant)
+	rbacUsers.Post("", confirmedEmail, rbacUserHandler.AddUserToTenant)
 	// Static sub-path before /:user_id (Fiber trap): "stats" is not a user id (#1519).
 	rbacUsers.Get("/stats", rbacUserHandler.GetTenantUserStats)
 	rbacUsers.Get("/:user_id", rbacUserHandler.GetUser)
@@ -3139,7 +3177,7 @@ func main() {
 	).WithNotifier(orgdeletioninfra.NewAdminNotifier(database.DB, notificationUseCase)).
 		WithObserver(orgdeletioninfra.MetricsObserver{})
 	orgDeletionHandler := handlers.NewOrgDeletionHandler(orgDeletionService, orgExporter)
-	protected.Get("/organization/export", adminRole, orgDeletionHandler.ExportOrganization)
+	protected.Get("/organization/export", adminRole, confirmedEmail, orgDeletionHandler.ExportOrganization)
 	protected.Get("/organization/deletion", adminRole, orgDeletionHandler.GetDeletion)
 	protected.Post("/organization/deletion", adminRole, orgDeletionHandler.RequestDeletion)
 	protected.Post("/organization/deletion/cancel", adminRole, orgDeletionHandler.CancelDeletion)
@@ -3150,6 +3188,14 @@ func main() {
 		ticker := time.NewTicker(6 * time.Hour)
 		defer ticker.Stop()
 		for range ticker.C {
+			// #1869 — first withdraw the deletions of accounts confirmed or used
+			// since they were warned. If that fails, purge nothing this time.
+			if n, err := sweepUnconfirmedUseCase.Execute(context.Background()); err != nil {
+				log.Printf("unconfirmed-account sweep error, purge skipped: %v", err)
+				continue
+			} else if n > 0 {
+				log.Printf("unconfirmed-account sweep: %d deletion(s) scheduled", n)
+			}
 			if n, err := orgDeletionService.RunDuePurges(context.Background()); err != nil {
 				log.Printf("org-deletion purge sweep error: %v", err)
 			} else if n > 0 {
@@ -3253,9 +3299,9 @@ func main() {
 	protected.Get("/organization/invitations",
 		middleware.RequirePermission("organization:members:read"), memberHandler.ListInvitations)
 	protected.Post("/organization/invitations",
-		middleware.RequirePermission("organization:members:invite"), capUsers, memberHandler.CreateInvitation)
+		middleware.RequirePermission("organization:members:invite"), confirmedEmail, capUsers, memberHandler.CreateInvitation)
 	protected.Post("/organization/invitations/:invitationId/resend",
-		middleware.RequirePermission("organization:members:invite"), memberHandler.ResendInvitation)
+		middleware.RequirePermission("organization:members:invite"), confirmedEmail, memberHandler.ResendInvitation)
 	protected.Delete("/organization/invitations/:invitationId",
 		middleware.RequirePermission("organization:members:invite"), memberHandler.RevokeInvitation)
 
@@ -3524,7 +3570,7 @@ func main() {
 	protected.Post("/scanner/configs", scannerCreate, capScanSources, scannerHandler.CreateScanConfig)
 	protected.Delete("/scanner/configs/:id", scannerDelete, scannerHandler.DeleteScanConfig)
 	protected.Post("/scanner/configs/:id/scan", scannerScan, scannerHandler.TriggerScan)
-	protected.Post("/scanner/configs/:id/registration-token", scannerCreate, scannerHandler.IssueRegistrationToken)
+	protected.Post("/scanner/configs/:id/registration-token", scannerCreate, confirmedEmail, scannerHandler.IssueRegistrationToken)
 	protected.Get("/scanner/agents", scannerRead, scannerHandler.ListAgents)
 	protected.Delete("/scanner/agents/:id", scannerDelete, scannerHandler.RevokeAgent)
 	protected.Get("/scanner/jobs", scannerRead, scannerHandler.ListScanJobs)
@@ -3882,8 +3928,8 @@ func main() {
 	protected.Get("/automation/sla/stats", automationRead, automationHandler.SLAStats)
 	protected.Get("/automation/channels", automationRead, automationHandler.GetChannels)
 	protected.Get("/automation/channels/catalogue", automationRead, automationHandler.ListChannelCatalogue)
-	protected.Put("/automation/channels", automationAdmin, automationHandler.SaveChannels)
-	protected.Post("/automation/channels/test", automationWrite, automationHandler.TestChannel)
+	protected.Put("/automation/channels", automationAdmin, confirmedEmail, automationHandler.SaveChannels)
+	protected.Post("/automation/channels/test", automationWrite, confirmedEmail, automationHandler.TestChannel)
 	protected.Get("/automation/state", automationRead, automationHandler.AutomationState)
 	protected.Get("/automation/templates", automationRead, automationHandler.ListTemplates)
 	protected.Post("/automation/templates/:key/adopt", automationWrite, automationHandler.CreateRuleFromTemplate)
@@ -3972,7 +4018,7 @@ func main() {
 
 	// Audit trail — admin only (matches /audit-logs). Static sub-paths first
 	// (Fiber trap: /:id would otherwise swallow "export" and "verify").
-	protected.Get("/governance/audit-events/export", governanceAdmin, governanceHandler.ExportAuditEvents)
+	protected.Get("/governance/audit-events/export", governanceAdmin, confirmedEmail, governanceHandler.ExportAuditEvents)
 	protected.Get("/governance/audit-events/verify", governanceAdmin, governanceHandler.VerifyAuditChain)
 	protected.Get("/governance/audit-events", governanceAdmin, governanceHandler.ListAuditEvents)
 	protected.Get("/governance/audit-retention", governanceAdmin, governanceHandler.GetAuditRetention)

@@ -91,9 +91,14 @@ func (uc *CreateAssetUseCase) Execute(ctx context.Context, tenantID uuid.UUID, i
 			return nil, err
 		}
 		category = parsed
-		attrs, defs, err = uc.validateAttributes(ctx, tenantID, category, input.Attributes)
-		if err != nil {
-			return nil, err
+		// No bag at all means "details later" (#1976): the category is kept, since
+		// it is what files the asset (a vendor IS an asset of category vendor). A
+		// bag that was sent, even empty, must satisfy the schema.
+		if input.Attributes != nil {
+			attrs, defs, err = uc.validateAttributes(ctx, tenantID, category, input.Attributes)
+			if err != nil {
+				return nil, err
+			}
 		}
 	} else if len(input.Attributes) > 0 {
 		return nil, domain.NewValidationError("attributes require an asset category: pick one so the values can be validated against its schema")

@@ -355,9 +355,9 @@ var businessRoles = []BusinessRole{
 	},
 	{
 		Key:            BusinessRoleRiskOwner,
-		LabelFR:        "Propriétaire de risque",
+		LabelFR:        "Responsable de risque",
 		LabelEN:        "Risk Owner",
-		DescriptionFR:  "Propriétaire de risques : traite les risques dont il a la charge et leurs plans de mitigation.",
+		DescriptionFR:  "Responsable de risques : traite les risques dont il a la charge et leurs plans de traitement.",
 		DescriptionEN:  "Risk owner: treats the risks they own and their mitigation plans.",
 		DefaultLanding: "/risks",
 		Permissions: []PermissionKey{

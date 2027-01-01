@@ -8,6 +8,7 @@ package risk
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,10 @@ import (
 // UpdateRiskInput represents the input for updating a risk.
 // Pointer fields allow partial updates (nil = don't update).
 type UpdateRiskInput struct {
+	// OnRelinked is told the asset ids before and after once a changed set of
+	// links is saved. The caller journals them; nil means nobody does.
+	OnRelinked func(risk *domain.Risk, before, after []string)
+
 	Title       *string
 	Description *string
 	Impact      *float64 // ERD numeric(5,1) — bounds [0,10]
@@ -52,6 +57,9 @@ type UpdateRiskInput struct {
 	MitigationEffectiveness *float64 // [0,1]
 	// Review cadence (days). 0 disables; >0 (re)initialises NextReviewAt when unset.
 	ReviewIntervalDays *int
+	// NextReviewAt sets the date of the next review, or clears it (null). A past
+	// date is accepted: undoing a change must be able to restore a late review.
+	NextReviewAt domain.NullableTime
 	// Actor is the authenticated user performing the update — the one whose own
 	// assignments must NOT generate a notification to themselves.
 	Actor uuid.UUID
@@ -239,6 +247,10 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 			risk.NextReviewAt = nil
 		}
 	}
+	// After the cadence: a date given explicitly wins over the one it computes.
+	if input.NextReviewAt.Present {
+		risk.NextReviewAt = input.NextReviewAt.Value
+	}
 
 	// 2b. Ownership. Applied through the manager so a user from another tenant
 	// (or a deactivated account) is rejected before anything is written.
@@ -256,6 +268,7 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 	// links GetByID preloaded stay, and still feed the score below.
 	relink := uc.assets != nil && input.AssetIDs != nil
 	var linked []*domain.Asset
+	assetsBefore := assetIDStrings(risk.Assets)
 	if relink {
 		linked = []*domain.Asset{}
 		if len(input.AssetIDs) > 0 {
@@ -282,6 +295,14 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 	}
 	if err != nil {
 		return nil, domain.NewInternalError(fmt.Sprintf("failed to update risk: %v", err))
+	}
+
+	// The links live in a join table the row diff does not see, and they move the
+	// score: the trail names them, or a lower score would have no cause (#1976).
+	if after := assetIDStrings(linked); relink && !slices.Equal(assetsBefore, after) {
+		if input.OnRelinked != nil {
+			input.OnRelinked(risk, assetsBefore, after)
+		}
 	}
 
 	// 5. Tell the newly assigned people, AFTER the write succeeded — nobody
@@ -334,4 +355,16 @@ func (uc *UpdateRiskUseCase) applyStatus(ctx context.Context, tenantID uuid.UUID
 		risk.LastMitigatedAt = &now
 	}
 	return nil
+}
+
+// assetIDStrings lists the ids of assets, sorted, so two sets compare.
+func assetIDStrings(assets []*domain.Asset) []string {
+	ids := make([]string, 0, len(assets))
+	for _, a := range assets {
+		if a != nil {
+			ids = append(ids, a.ID.String())
+		}
+	}
+	slices.Sort(ids)
+	return ids
 }

@@ -120,7 +120,8 @@ func (uc *UpdateAssetUseCase) Execute(ctx context.Context, tenantID uuid.UUID, a
 			if len(input.Attributes) > 0 {
 				return nil, domain.NewValidationError("attributes require an asset category: pick one so the values can be validated against its schema")
 			}
-		} else {
+		} else if input.Attributes != nil || len(existing.Attributes) > 0 {
+			// An asset without details, saved without any, stays that way (#1976).
 			raw := input.Attributes
 			if raw == nil {
 				// Category changed but no new values were sent: re-validate what

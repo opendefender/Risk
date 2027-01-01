@@ -71,7 +71,7 @@ import { RuleEditorModal } from './RuleEditorModal';
 import { PlanCapNotice } from '../billing/PlanCapNotice';
 import { planCapErrorMessage } from '../billing/useEntitlements';
 import { apiErrorMessage } from '../../lib/apiError';
-import { useI18n } from '../../hooks/useI18n';
+import { useI18n, usePreferredDate } from '../../hooks/useI18n';
 
 type Tab = 'rules' | 'sla' | 'history' | 'channels';
 
@@ -744,6 +744,7 @@ function SLAView() {
 // answerable for it. Everything a run is asked about after the fact.
 // ---------------------------------------------------------------------------
 function HistoryView() {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { data: execs = [], isLoading } = useAutomationExecutions();
@@ -832,7 +833,7 @@ function HistoryView() {
                   {e.actor_email || e.trigger_ref}
                 </span>
                 <span className="text-[11px] text-ink-muted shrink-0 ml-auto">
-                  {new Date(e.started_at).toLocaleString()}
+                  {when.dateTime(e.started_at)}
                 </span>
               </button>
               {canWrite && (

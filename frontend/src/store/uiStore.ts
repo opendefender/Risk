@@ -7,6 +7,7 @@ import {
   DEFAULT_LOCALE,
   ENABLED_LOCALES,
   localeDirection,
+  negotiateLocale,
   resolveLocale,
   type LocaleCode,
 } from '../i18n/locales';
@@ -67,10 +68,6 @@ interface UIState {
    * (criterion 1). Different surfaces, opposite rules.
    */
   checklistHidden: boolean;
-  /** The language last picked on this tab with a language switch (not
-   *  persisted). Loading and syncing go through setLang and leave it alone, so
-   *  it says what the person chose and should be saved to their profile. */
-  pickedLang?: { lang: Lang };
   /** ⌘K command palette open state (not persisted). */
   cmdkOpen: boolean;
 
@@ -79,7 +76,12 @@ interface UIState {
   toggleTheme: () => void;
   setVariant: (v: Variant) => void;
   setOrgAccent: (accent: string | undefined) => void;
+  /** A person picks a language with the switch. */
   setLang: (l: Lang) => void;
+  /** The signed-in person's profile says this language. */
+  setProfileLang: (l: Lang) => void;
+  /** Forget the language picked here and follow the browser again. */
+  followBrowserLang: () => void;
   toggleLang: () => void;
   setDensity: (d: Density) => void;
   cycleDensity: () => void;
@@ -114,21 +116,59 @@ function applyDensity(density: Density) {
 const DENSITY_CYCLE: Density[] = ['comfort', 'compact', 'spacious'];
 
 /**
- * First language on a first visit: the legacy `locale` key if one was stored,
- * else French — the primary market, per the original design default.
- *
- * The registry also exposes `negotiateLocale()`, which would pick from
- * `navigator.languages` instead. It is deliberately NOT wired here: defaulting
- * to the browser's language is a product decision (it would open the app in
- * English for a French customer on an English laptop), and it is logged for the
- * owner in docs/DECISIONS.md rather than taken as a side effect of #315.
- *
- * The stored value is an untrusted string, so it goes through the registry.
+ * Where a language someone picked is kept, as `<source>:<language>`. Absent =
+ * nobody picked one. A key of its own: older versions wrote the organization's
+ * language under `locale`, so what is there says nothing about a choice (D-179).
  */
-const legacyLocale: Lang = resolveLocale(
-  typeof localStorage !== 'undefined' ? localStorage.getItem('locale') : null,
-  DEFAULT_LOCALE,
-);
+const LANG_CHOICE_KEY = 'openrisk-lang';
+
+/**
+ * `switch`: picked with the header switch, not in the profile yet.
+ * `profile`: a copy of what the signed-in person's profile says. It goes when
+ * the profile no longer says it, or when that person signs out.
+ */
+type LangSource = 'switch' | 'profile';
+export interface LangChoice {
+  source: LangSource;
+  lang: Lang;
+}
+
+/** A language just picked whose words are still loading. It is recorded with them
+ *  (#966), but it is already the choice for anyone who asks meanwhile. */
+let pendingChoice: LangChoice | null = null;
+
+/** The language picked for this device, or null when the browser decides. */
+export function langChoice(): LangChoice | null {
+  if (pendingChoice) return pendingChoice;
+  try {
+    const [source, stored] = (localStorage.getItem(LANG_CHOICE_KEY) ?? '').split(':');
+    if (source !== 'switch' && source !== 'profile') return null;
+    // An untrusted string, so it goes through the registry.
+    const lang = resolveLocale(stored, null as unknown as Lang) as Lang | null;
+    return lang ? { source, lang } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Drop the previous person's language when a session ends. */
+export function forgetProfileLang(): void {
+  if (langChoice()?.source === 'profile') localStorage.removeItem(LANG_CHOICE_KEY);
+}
+
+/** Fired when someone picks a language in this tab, once it shows. */
+export const LANG_PICKED_EVENT = 'openrisk:lang-picked';
+
+/** The browser's preferred language among those offered, else the default (#1923). */
+export function browserLang(): Lang {
+  if (typeof navigator === 'undefined') return DEFAULT_LOCALE;
+  return negotiateLocale(navigator.languages ?? navigator.language, DEFAULT_LOCALE);
+}
+
+/** What to open in: the choice made here, else the browser's language. */
+function initialLang(): Lang {
+  return langChoice()?.lang ?? browserLang();
+}
 
 /** The language most recently asked for, so a slow catalogue fetch cannot
  *  overwrite a choice made after it. */
@@ -147,13 +187,65 @@ export function isSyncingFromOtherTab(): boolean {
   return syncingFromOtherTab;
 }
 
+/**
+ * Show the app in `lang`, and record who decided it: a person (`switch`), their
+ * profile, or the `browser`. `keep` shows a language already recorded elsewhere.
+ */
+function switchLang(lang: Lang, by: LangSource | 'browser' | 'keep') {
+  const apply = () => {
+    try {
+      if (by === 'switch' || by === 'profile')
+        localStorage.setItem(LANG_CHOICE_KEY, `${by}:${lang}`);
+    } catch {
+      // Storage refused (private mode, quota): the language still changes here.
+    }
+    const { theme, variant } = useUIStore.getState();
+    applyDom(theme, variant, lang);
+    useUIStore.setState({ lang });
+    // Keep any consumer listening on the legacy event in sync.
+    window.dispatchEvent(new CustomEvent('locale-change', { detail: { locale: lang } }));
+    if (by === 'switch') window.dispatchEvent(new Event(LANG_PICKED_EVENT));
+  };
+  latestLangRequest = lang;
+  pendingChoice = null;
+  if (by === 'browser') {
+    // At once: were the words never to load, the old choice would reach the
+    // next person to sign in here.
+    try {
+      localStorage.removeItem(LANG_CHOICE_KEY);
+    } catch {
+      // Storage refused: there is nothing recorded either.
+    }
+  }
+  // A loaded language switches synchronously, as it always has.
+  if (isCatalogLoaded(lang)) {
+    apply();
+    return;
+  }
+  // A lazy one switches once its words have arrived (#966), so the screen
+  // never flips to a language it cannot yet print. If the fetch fails the
+  // language stays as it was, and choosing it again retries. A second,
+  // later choice wins over a slow first one.
+  const pending = by === 'switch' || by === 'profile' ? { source: by, lang } : null;
+  pendingChoice = pending;
+  loadCatalog(lang).then(
+    () => {
+      if (pendingChoice === pending) pendingChoice = null;
+      if (latestLangRequest === lang) apply();
+    },
+    () => {
+      if (pendingChoice === pending) pendingChoice = null;
+    },
+  );
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set, get) => ({
       theme: resolveTheme('system'),
       themeMode: 'system',
       variant: 'azure',
-      lang: legacyLocale,
+      lang: initialLang(),
       density: 'comfort',
       sidebarCollapsed: false,
       checklistHidden: false,
@@ -183,41 +275,17 @@ export const useUIStore = create<UIState>()(
         set({ variant });
       },
       setOrgAccent: (orgAccent) => set({ orgAccent }),
-      setLang: (requested) => {
-        // A registered-but-disabled locale (one with no catalogue yet) must never
-        // become the active language, however it arrives — a stale localStorage
-        // value, a deep link, or a switcher rendered from a stale build.
-        const lang = resolveLocale(requested, get().lang);
-        const apply = () => {
-          if (typeof localStorage !== 'undefined') localStorage.setItem('locale', lang);
-          applyDom(get().theme, get().variant, lang);
-          set({ lang });
-          // Keep any consumer listening on the legacy event in sync.
-          window.dispatchEvent(new CustomEvent('locale-change', { detail: { locale: lang } }));
-        };
-        latestLangRequest = lang;
-        // A loaded language switches synchronously, as it always has.
-        if (isCatalogLoaded(lang)) {
-          apply();
-          return;
-        }
-        // A lazy one switches once its words have arrived (#966), so the screen
-        // never flips to a language it cannot yet print. If the fetch fails the
-        // language stays as it was, and choosing it again retries. A second,
-        // later choice wins over a slow first one.
-        loadCatalog(lang).then(
-          () => {
-            if (latestLangRequest === lang) apply();
-          },
-          () => undefined,
-        );
-      },
+      // A registered-but-disabled locale (one with no catalogue yet) must never
+      // become the active language, however it arrives — a stale localStorage
+      // value, a deep link, or a switcher rendered from a stale build.
+      setLang: (requested) => switchLang(resolveLocale(requested, get().lang), 'switch'),
+      setProfileLang: (requested) => switchLang(resolveLocale(requested, get().lang), 'profile'),
+      followBrowserLang: () => switchLang(browserLang(), 'browser'),
       /** Cycle through the languages actually offered, in registry order. */
       toggleLang: () => {
         const offered = ENABLED_LOCALES;
         const next = offered[(offered.indexOf(get().lang) + 1) % offered.length];
         get().setLang(next);
-        set({ pickedLang: { lang: next } });
       },
       setDensity: (density) => {
         applyDensity(density);
@@ -258,6 +326,9 @@ export const useUIStore = create<UIState>()(
         // waits for a lazy catalogue (#966). Taking it raw here would flip this
         // tab to a language it cannot print yet.
         if (syncingFromOtherTab) merged.lang = current.lang;
+        // Nobody picked a language: the browser's wins over the one stored with
+        // the rest of the state, which was only a default (#1923).
+        else merged.lang = initialLang();
         return merged;
       },
       onRehydrateStorage: () => (state) => {
@@ -266,9 +337,6 @@ export const useUIStore = create<UIState>()(
           // Re-resolve rather than trusting a stored resolved value: under
           // 'system' the OS may have changed since the last visit.
           state.theme = resolveTheme(state.themeMode ?? 'system');
-          // A persisted language from an older build may name a locale this
-          // build no longer offers; re-resolve instead of trusting it.
-          state.lang = resolveLocale(state.lang, DEFAULT_LOCALE);
           applyDom(state.theme, state.variant, state.lang);
           applyDensity(state.density);
         }
@@ -317,25 +385,23 @@ export async function syncFromStorage(): Promise<void> {
   } finally {
     syncingFromOtherTab = false;
   }
-  let stored: unknown;
-  try {
-    stored = (
-      JSON.parse(localStorage.getItem('openrisk-ui') ?? 'null') as {
-        state?: { lang?: unknown };
-      } | null
-    )?.state?.lang;
-  } catch {
-    return;
-  }
-  if (typeof stored !== 'string') return;
-  const lang = resolveLocale(stored, useUIStore.getState().lang);
-  if (lang !== useUIStore.getState().lang) useUIStore.getState().setLang(lang);
+  // The language comes from the recorded choice, not from the other tab's whole
+  // state, which may hold one that tab was only about to leave.
+  const lang = initialLang();
+  // Wins over a slower request made before it, even when it is on screen already;
+  // but then nothing is written, or two tabs would answer each other forever.
+  latestLangRequest = lang;
+  if (lang !== useUIStore.getState().lang) switchLang(lang, 'keep');
 }
 
 if (typeof window !== 'undefined') {
+  // The browser's language list changed while the app was open.
+  window.addEventListener('languagechange', () => {
+    if (langChoice() === null) useUIStore.getState().followBrowserLang();
+  });
   window.addEventListener('storage', (e) => {
     // key === null is localStorage.clear() in another tab.
-    if (e.key !== null && e.key !== 'openrisk-ui') return;
+    if (e.key !== null && e.key !== 'openrisk-ui' && e.key !== LANG_CHOICE_KEY) return;
     void syncFromStorage();
   });
 }

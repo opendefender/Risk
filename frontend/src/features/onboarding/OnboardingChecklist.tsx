@@ -16,7 +16,7 @@
 
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, ChevronDown, Compass, X } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 
 import { useUIStore } from '../../store/uiStore';
 import { useI18n } from '../../hooks/useI18n';
@@ -115,19 +115,6 @@ export function OnboardingQueueRow({ state }: { state: ActivationState }) {
                 />
               ))}
             </ul>
-
-            {/* The tour lives here rather than as a permanent header button: it
-                is a first-run aid, and someone who wants to replay it is already
-                looking at the getting-started list. */}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={Compass}
-              className="mt-2"
-              onClick={() => window.dispatchEvent(new CustomEvent('openrisk:tour'))}
-            >
-              {t('dashboard.queue.onboarding.tour')}
-            </Button>
           </div>
         )}
       </div>

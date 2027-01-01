@@ -25,6 +25,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
 
   use: {
+    // The app opens in the browser's language (#1923); these suites read French.
+    locale: 'fr-FR',
     /*
      * Overridable, because a stale dev server is a real hazard for this suite:
      * Tailwind generates utilities from the config it loaded at startup, so a

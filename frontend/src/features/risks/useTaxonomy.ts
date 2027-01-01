@@ -1,7 +1,9 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ControlOption } from './controlSearch';
 import {
   taxonomyService,
   type RiskCategory,
@@ -34,12 +36,46 @@ export function useImportedFrameworks() {
   });
 }
 
-export function useFrameworkControls(frameworkId: string | null) {
-  return useQuery({
-    queryKey: ['compliance', 'frameworks', frameworkId, 'controls'],
-    enabled: Boolean(frameworkId),
-    queryFn: () => taxonomyService.listFrameworkControls(frameworkId as string),
+/**
+ * Every control of every imported framework, for one search across them all
+ * (#1976).
+ */
+export function useImportedControls() {
+  const frameworks = useImportedFrameworks();
+  const list = frameworks.data;
+  const controls = useQueries({
+    queries: (list ?? []).map((f) => ({
+      queryKey: ['compliance', 'frameworks', f.id, 'controls'],
+      queryFn: () => taxonomyService.listFrameworkControls(f.id),
+      staleTime: 60_000,
+    })),
+    combine: (results) => ({
+      lists: results.map((r) => r.data),
+      isLoading: results.some((r) => r.isLoading),
+      isError: results.some((r) => r.isError),
+      refetch: () => results.forEach((r) => r.isError && void r.refetch()),
+    }),
   });
+  const options = useMemo<ControlOption[]>(
+    () =>
+      (list ?? []).flatMap((framework, i) =>
+        (controls.lists[i] ?? []).map((control) => ({ framework, control })),
+      ),
+    [list, controls.lists],
+  );
+  const { refetch: refetchFrameworks, isError: frameworksFailed } = frameworks;
+  const { refetch: refetchControls } = controls;
+  const refetch = useCallback(() => {
+    if (frameworksFailed) void refetchFrameworks();
+    else refetchControls();
+  }, [frameworksFailed, refetchFrameworks, refetchControls]);
+  return {
+    frameworks: list ?? [],
+    options,
+    isLoading: frameworks.isLoading || controls.isLoading,
+    isError: frameworks.isError || controls.isError,
+    refetch,
+  };
 }
 
 export function useRiskMappings(riskId: string, enabled = true) {

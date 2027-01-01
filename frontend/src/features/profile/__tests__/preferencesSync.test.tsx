@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PreferencesSync } from '../PreferencesSync';
 import { usePreferenceStore } from '../../../shared/preferences/preferenceStore';
-import { syncFromStorage, useUIStore } from '../../../store/uiStore';
+import { langChoice, syncFromStorage, useUIStore } from '../../../store/uiStore';
 import type { MyProfile } from '../profileService';
 
 const getMe = vi.fn();
@@ -55,15 +55,17 @@ beforeEach(() => {
   updateMe.mockReset();
   toastError.mockReset();
   usePreferenceStore.getState().clear();
-  useUIStore.getState().setLang('fr');
+  localStorage.removeItem('openrisk-lang');
+  useUIStore.getState().followBrowserLang();
   useUIStore.getState().setThemeMode('light');
 });
 
 describe('PreferencesSync', () => {
-  it('applies theme, effective language and date preferences from the server', async () => {
+  it('applies theme, own language and date preferences from the server', async () => {
     getMe.mockResolvedValue(
       profile({
         theme_mode: 'dark',
+        locale: 'en',
         effective: { locale: 'en', timezone: 'Africa/Douala', date_format: 'YYYY-MM-DD' },
       }),
     );
@@ -84,8 +86,16 @@ describe('PreferencesSync', () => {
     expect(useUIStore.getState().lang).toBe('fr');
   });
 
+  // #1923: the browser decides, not the organization.
+  it('does not take the organization language for a person who chose none', async () => {
+    getMe.mockResolvedValue(profile({ effective: { locale: 'en', timezone: 'Africa/Dakar' } }));
+    mount();
+    await waitFor(() => expect(usePreferenceStore.getState().timeZone).toBe('Africa/Dakar'));
+    expect(useUIStore.getState().lang).toBe('fr');
+  });
+
   it('never applies a locale that is not enabled', async () => {
-    getMe.mockResolvedValue(profile({ effective: { locale: 'ar' } }));
+    getMe.mockResolvedValue(profile({ locale: 'ar', effective: { locale: 'ar' } }));
     mount();
     await waitFor(() => expect(getMe).toHaveBeenCalled());
     expect(useUIStore.getState().lang).toBe('fr');
@@ -192,43 +202,72 @@ describe('PreferencesSync — saving the theme chosen in the app (#1853)', () =>
   });
 });
 
-describe('PreferencesSync: saving the language picked in the app (#1980)', () => {
-  it('TestSaveLanguage_Success: saves the language picked with the switch', async () => {
-    getMe.mockResolvedValue(profile({}));
+describe('PreferencesSync — the language (#1923)', () => {
+  it('saves a language picked with the switch, once', async () => {
+    getMe.mockResolvedValue(profile({ locale: 'fr' }));
     updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
     mount();
-    await waitFor(() => expect(getMe).toHaveBeenCalled());
+    await waitFor(() => expect(langChoice()?.source).toBe('profile'));
 
-    useUIStore.getState().toggleLang();
+    useUIStore.getState().setLang('en');
 
     await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }), SAVE_WAIT);
+    await waitFor(() => expect(langChoice()).toEqual({ source: 'profile', lang: 'en' }));
     expect(updateMe).toHaveBeenCalledTimes(1);
   });
 
-  it('TestSaveLanguage_NotFound: never saves on load or on sync', async () => {
-    getMe.mockResolvedValue(profile({ effective: { locale: 'en' } }));
+  it('moves a language picked before signing in to a profile that has none', async () => {
+    useUIStore.getState().setLang('en');
+    getMe.mockResolvedValue(profile({}));
+    updateMe.mockImplementation(async (patch: Partial<MyProfile>) => profile(patch));
     mount();
-    await waitFor(() => expect(useUIStore.getState().lang).toBe('en'));
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }), SAVE_WAIT);
+    expect(useUIStore.getState().lang).toBe('en');
+  });
 
-    const stored = JSON.parse(localStorage.getItem('openrisk-ui') ?? '{"state":{},"version":0}');
-    stored.state.lang = 'fr';
-    localStorage.setItem('openrisk-ui', JSON.stringify(stored));
-    await syncFromStorage();
-    expect(useUIStore.getState().lang).toBe('fr');
-
-    await new Promise((r) => setTimeout(r, 900));
+  it('goes back to the browser when the profile no longer names a language', async () => {
+    // Cleared on another device, or left by the person who signed in before.
+    useUIStore.getState().setProfileLang('en');
+    getMe.mockResolvedValue(profile({}));
+    mount();
+    await waitFor(() => expect(useUIStore.getState().lang).toBe('fr'));
+    expect(langChoice()).toBeNull();
     expect(updateMe).not.toHaveBeenCalled();
   });
 
-  it('TestSaveLanguage_Unauthorized: a refused save restores the language and says so', async () => {
-    getMe.mockResolvedValue(profile({}));
+  it('a refused save puts the profile language back and says so', async () => {
+    getMe.mockResolvedValue(profile({ locale: 'fr' }));
     updateMe.mockRejectedValue(new Error('403'));
     mount();
-    await waitFor(() => expect(getMe).toHaveBeenCalled());
-
-    useUIStore.getState().toggleLang();
-
+    await waitFor(() => expect(langChoice()?.source).toBe('profile'));
+    useUIStore.getState().setLang('en');
     await waitFor(() => expect(toastError).toHaveBeenCalled(), SAVE_WAIT);
     await waitFor(() => expect(useUIStore.getState().lang).toBe('fr'));
+  });
+
+  it('keeps the new language when a theme save answers first', async () => {
+    getMe.mockResolvedValue(profile({ locale: 'fr' }));
+    let langAnswer: (p: MyProfile) => void = () => undefined;
+    updateMe.mockImplementation((patch: Partial<MyProfile>) =>
+      patch.locale
+        ? new Promise((resolve) => (langAnswer = resolve))
+        : // Read before the language was written.
+          new Promise((r) => setTimeout(() => r(profile({ locale: 'fr', ...patch })), 50)),
+    );
+    mount();
+    await waitFor(() => expect(langChoice()?.source).toBe('profile'));
+
+    useUIStore.getState().setLang('en');
+    useUIStore.getState().setThemeMode('dark');
+    await waitFor(() => expect(updateMe).toHaveBeenCalledTimes(2), SAVE_WAIT);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(useUIStore.getState().lang).toBe('en');
+
+    getMe.mockResolvedValue(profile({ locale: 'en', theme_mode: 'dark' }));
+    langAnswer(profile({ locale: 'en', theme_mode: 'dark' }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(useUIStore.getState()).toMatchObject({ lang: 'en', themeMode: 'dark' });
+    // One answer was left out, so the profile is read again.
+    await waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
   });
 });

@@ -37,7 +37,7 @@ vi.mock('../../../services/activationService', async () => {
 });
 
 import { OrganizationStep } from '../wizard/steps';
-import { COUNTRIES } from '../countries';
+import { COUNTRIES, guessCountry } from '../countries';
 import { SUPPORTED_CURRENCIES } from '../../financial/financialService';
 
 function renderStep() {
@@ -80,5 +80,28 @@ describe('OrganizationStep country', () => {
       .filter(Boolean);
     expect(offered).toEqual([...SUPPORTED_CURRENCIES]);
     for (const c of COUNTRIES) expect(offered).toContain(c.currency);
+  });
+});
+
+describe('guessCountry (#1923)', () => {
+  it('preselects the country of the time zone', async () => {
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockImplementation(function (this: Intl.DateTimeFormat) {
+        return { ...real.call(this), timeZone: 'Africa/Douala' };
+      });
+    try {
+      renderStep();
+      expect(await screen.findByTestId('org-country')).toHaveValue('CM');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+  it('suggests the country of the time zone', () => {
+    expect(guessCountry('Africa/Douala')).toBe('CM');
+  });
+  it('suggests nothing it does not know', () => {
+    expect(guessCountry('Asia/Tokyo')).toBe('');
   });
 });

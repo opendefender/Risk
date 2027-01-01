@@ -81,6 +81,7 @@ var internalOnly = map[string]bool{
 	"auth.RegenerateBackupCodes: no TOTP key configured": true,
 	"mfa code mismatch": true,
 	"org purge: organisation locked out, erasure deferred to a later sweep": true,
+	"org purge: request withdrawn, nothing erased":                          true,
 }
 
 // machineValues are compared by the client or name a field: never prose.

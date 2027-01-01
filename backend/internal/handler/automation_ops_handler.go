@@ -151,7 +151,7 @@ func (h *AutomationHandler) ReplayExecution(c *fiber.Ctx) error {
 
 // AutomationState GET /automation/state — the live indicator the UI polls.
 func (h *AutomationHandler) AutomationState(c *fiber.Ctx) error {
-	state, err := h.rules.State(c.UserContext(), h.tenant(c), c.Query("locale", "fr"))
+	state, err := h.rules.State(c.UserContext(), h.tenant(c), locale(c, ""))
 	if err != nil {
 		return serverError(c, "could not read automation state", err)
 	}
@@ -161,7 +161,7 @@ func (h *AutomationHandler) AutomationState(c *fiber.Ctx) error {
 // ListTemplates GET /automation/templates — the ready-made playbooks, each
 // rendered as the sentence it will become.
 func (h *AutomationHandler) ListTemplates(c *fiber.Ctx) error {
-	locale := c.Query("locale", "fr")
+	lang := locale(c, "")
 	templates := domain.AutomationTemplates()
 	items := make([]fiber.Map, 0, len(templates))
 	for _, t := range templates {
@@ -172,7 +172,7 @@ func (h *AutomationHandler) ListTemplates(c *fiber.Ctx) error {
 		}
 		items = append(items, fiber.Map{
 			"template": t,
-			"sentence": preview.Describe(locale),
+			"sentence": preview.Describe(lang),
 		})
 	}
 	return c.JSON(fiber.Map{"items": items})

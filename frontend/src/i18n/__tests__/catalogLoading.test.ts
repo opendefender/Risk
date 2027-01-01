@@ -78,7 +78,7 @@ describe('switching to a lazy language (#966)', () => {
     await vi.waitFor(() => expect(useUIStore.getState().lang).toBe('en'));
     expect(isCatalogLoaded('en')).toBe(true);
     expect(document.documentElement.getAttribute('lang')).toBe('en');
-    expect(localStorage.getItem('locale')).toBe('en');
+    expect(localStorage.getItem('openrisk-lang')).toBe('switch:en');
   });
 
   it('lets a later choice win over a slow earlier one', async () => {

@@ -6,9 +6,13 @@
 package handler
 
 import (
+	"fmt"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/application/risk"
+	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/audittrail"
 )
 
 // RiskTaxonomyHandler serves the two halves of the classification model that are
@@ -155,18 +159,49 @@ func (h *RiskTaxonomyHandler) CreateRiskMapping(c *fiber.Ctx) error {
 	if err != nil {
 		return writeAppError(c, err)
 	}
+	h.journalMapping(c, created, domain.AuditFieldLinkedControl)
 	return c.Status(201).JSON(created)
+}
+
+// journalMapping puts the link in the trail as what it is: a change of the risk,
+// naming the risk and the control (#1976). field says whether the control was
+// linked or unlinked.
+func (h *RiskTaxonomyHandler) journalMapping(c *fiber.Ctx, m *domain.RiskControlMapping, field string) {
+	col, ok := audittrail.CollectorFromContext(c.UserContext())
+	if !ok {
+		return
+	}
+	title := h.mappings.RiskTitle(c.UserContext(), tenantID(c), m.RiskID)
+	verb := "link control"
+	if field == domain.AuditFieldUnlinkedControl {
+		verb = "unlink control"
+	}
+	col.Add(audittrail.Mutation{
+		EntityType: "risk",
+		EntityID:   m.RiskID.String(),
+		Action:     domain.AuditActionUpdate,
+		Summary:    fmt.Sprintf("%s %q, risk %q", verb, m.Label(), title),
+		After:      domain.JSONMap{"title": title, field: m.Label()},
+		Changed:    domain.StringList{field},
+		Explicit:   true,
+	})
 }
 
 // DeleteRiskMapping DELETE /risks/:id/control-mappings/:mappingId
 func (h *RiskTaxonomyHandler) DeleteRiskMapping(c *fiber.Ctx) error {
+	riskID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "invalid risk id"})
+	}
 	mappingID, err := uuid.Parse(c.Params("mappingId"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid mapping id"})
 	}
-	if err := h.mappings.Delete(c.UserContext(), tenantID(c), mappingID); err != nil {
+	removed, err := h.mappings.Delete(c.UserContext(), tenantID(c), riskID, mappingID)
+	if err != nil {
 		return writeAppError(c, err)
 	}
+	h.journalMapping(c, removed, domain.AuditFieldUnlinkedControl)
 	return c.SendStatus(204)
 }
 

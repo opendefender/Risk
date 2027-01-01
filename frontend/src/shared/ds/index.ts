@@ -28,6 +28,7 @@ export {
   type SelectProps,
 } from './Field';
 export { Listbox, type ListboxProps, type ListboxOption, type ListboxSize } from './Listbox';
+export { DsLabelsContext, DEFAULT_DS_LABELS, type DsLabels } from './dsLabels';
 export { ListboxLabelsContext, DEFAULT_LISTBOX_LABELS, type ListboxLabels } from './listboxLabels';
 export { Label, type LabelProps } from './Label';
 export { Shake } from './Shake';

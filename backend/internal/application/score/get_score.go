@@ -39,6 +39,9 @@ type (
 	// GormRiskRepository, deliberately off the domain port).
 	RiskCounter interface {
 		CountRisksByCriticality(ctx context.Context, tenantID uuid.UUID) (map[string]int, error)
+		// CriticalRiskSeverity sums how far each critical risk sits into its band:
+		// 0 at the threshold, 1 at the top of the scale.
+		CriticalRiskSeverity(ctx context.Context, tenantID uuid.UUID) (float64, error)
 	}
 	// RiskReader loads one risk, tenant-scoped.
 	RiskReader interface {
@@ -151,6 +154,10 @@ func (uc *UseCase) tenantScore(ctx context.Context, tenantID uuid.UUID) (*scorin
 			in.HighRisks = counts["high"]
 			in.TotalRisks = counts["critical"] + counts["high"] + counts["medium"] + counts["low"]
 			in.HasRiskData = true
+			// Without it a critical risk weighs what it always did.
+			if severity, err := uc.riskCounts.CriticalRiskSeverity(ctx, tenantID); err == nil {
+				in.CriticalSeverity = severity
+			}
 		}
 	}
 

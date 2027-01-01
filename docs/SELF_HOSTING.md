@@ -307,6 +307,26 @@ optional keys:
 - **Public URL / CORS:** `APP_BASE_URL`, `CORS_ORIGINS`, `VITE_API_URL` when you
   put OpenRisk behind a real domain / reverse proxy.
 
+### Outgoing mail and address confirmation
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `EMAIL_FROM` to send
+mail. `APP_BASE_URL` must be the address your users open: the links use it.
+
+With SMTP set, someone who signs up gets a link, valid 24 hours, to confirm their address.
+Until they open it they can use the product, but they cannot add or invite anyone, send a
+vendor questionnaire, set up an alert channel, export, or create an API or scan agent token.
+Accounts that existed before, invited people and accounts created by a provider sign-in have
+nothing to confirm. What the person can read on screen stays readable: this holds back what
+leaves the organisation, it is not a data protection measure.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `EMAIL_VERIFICATION` | `auto` | `auto` asks for confirmation when SMTP is set. `off` never asks. Without a mail server nothing is asked either way. |
+| `EMAIL_VERIFICATION_PURGE_DAYS` | `30` | Erases an account whose address was never confirmed and that nobody uses any more. With `N` days: the account must be at least `N - 7` days old, with no session opened or renewed for `N - 7` days. A notice then goes out and the account is erased 7 days later, unless its owner comes back. This applies at any age, so an account used for two months and then left is erased too. Its owner must be alone in the organisation, which is erased **with its data**. If the notice cannot be handed to the mail server, nothing is erased. `0` never erases. Any other value must be above 7. |
+
+Another value stops the boot. If your mail server breaks after people have signed up, set
+`EMAIL_VERIFICATION=off` and restart: everyone regains invitations, exports and tokens.
+
 ### Applying a plan by hand (operator)
 
 A paid plan is applied by hand, **only by the operator of the instance**. A tenant

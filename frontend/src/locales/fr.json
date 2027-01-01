@@ -30,6 +30,7 @@
     "description": "Description",
     "noResults": "Aucun résultat trouvé",
     "roleRefused": "Votre rôle ne permet pas cette action.",
+    "emailNotConfirmed": "Confirmez d’abord votre adresse e-mail : le bandeau en haut de la page permet de recevoir un nouveau lien.",
     "emptyState": "Rien à afficher ici",
     "planName": "Plan {plan}",
     "rowDetails": "Détails",
@@ -49,7 +50,24 @@
       }
     },
     "themeNotSaved": "Votre thème n'a pas pu être enregistré dans votre profil. Le précédent est rétabli.",
-    "languageNotSaved": "Votre langue n'a pas pu être enregistrée dans votre profil. La précédente est rétablie."
+    "ds": {
+      "retry": "Réessayer",
+      "close": "Fermer",
+      "loading": "Chargement…",
+      "required": "(obligatoire)",
+      "technicalDetail": "Détail technique",
+      "learnMore": "En savoir plus",
+      "axis": "Axe",
+      "noAccess": "Accès refusé",
+      "noAccessTo": "Accès refusé :",
+      "noPermission": "Votre rôle ne donne pas cette permission.",
+      "askAdmin": "Demandez à un administrateur la permission",
+      "commandPlaceholder": "Tapez une commande ou une recherche…",
+      "commandEmpty": "Aucun résultat"
+    },
+    "openNavigation": "Ouvrir la navigation",
+    "colon": " :",
+    "langNotSaved": "Votre langue n'a pas pu être enregistrée dans votre profil. La précédente est rétablie."
   },
   "risks": {
     "title": "Registre des Risques",
@@ -79,13 +97,13 @@
       "max": "Nombre maximum d’étiquettes atteint. {tag} n’a pas été ajoutée."
     },
     "riskAssets": "Actifs concernés",
-    "riskOwner": "Propriétaire",
+    "riskOwner": "Responsable",
     "riskAssignedTo": "Assigné à",
     "riskCreatedBy": "Créé par",
     "riskCreatedAt": "Créé le",
     "riskUpdatedAt": "Modifié le",
     "riskSource": "Source",
-    "riskSourceCVE": "CVE Source",
+    "riskSourceCVE": "Source CVE",
     "riskTreatmentPlan": "Plan de traitement",
     "riskResidualRisk": "Risque résiduel",
     "scoreBreakdown": "Détail du score",
@@ -94,20 +112,23 @@
     "impact": "Impact",
     "assetCriticality": "Criticité de l'actif",
     "formula": "Formule",
-    "mitigations": "Plans d'atténuation",
+    "mitigations": "Plans de traitement",
     "timeline": "Chronologie",
     "history": "Historique",
     "cti": "Informations de menace",
     "aiAdvice": "Conseils IA",
     "financial": "Analyse financière",
-    "addMitigation": "Ajouter un plan d'atténuation",
+    "addMitigation": "Ajouter un plan de traitement",
     "editMitigation": "Modifier le plan",
     "deleteMitigation": "Supprimer le plan",
     "acceptRisk": "Accepter le risque",
     "acceptanceReason": "Justification de l'acceptation",
     "duplicateRisk": "Dupliquer le risque",
     "bulkActions": "Actions en masse",
-    "selectedCount": "{count} sélectionné(s)",
+    "selectedCount": {
+      "one": "{count} sélectionné",
+      "other": "{count} sélectionnés"
+    },
     "bulkDelete": "Supprimer",
     "bulkChangeStatus": "Changer le statut",
     "bulkAssignTo": "Assigner à",
@@ -125,7 +146,7 @@
     "createRiskSubtitle": "Créez un risque : son score est calculé pendant la saisie.",
     "category": "Catégorie",
     "uncategorised": "Non classé",
-    "fieldTitle": "Titre",
+    "fieldTitle": "Intitulé",
     "tags": "Étiquettes (séparées par des virgules)",
     "frameworks": "Référentiels",
     "affectedAssets": "Actifs concernés",
@@ -175,8 +196,8 @@
       "assetsHint": "La criticité des actifs liés entre dans le calcul du score.",
       "more": "Plus d’options",
       "mappingsFailed": {
-        "one": "Risque créé, mais {count} rattachement n’a pas pu être enregistré : {names}. Rattachez-le depuis « Risques non mappés ».",
-        "other": "Risque créé, mais {count} rattachements n’ont pas pu être enregistrés : {names}. Rattachez-les depuis « Risques non mappés »."
+        "one": "Risque créé, mais {count} contrôle n’a pas pu être rattaché : {names}. Ouvrez le risque, puis Contexte, et cliquez sur « Rattacher un contrôle ».",
+        "other": "Risque créé, mais {count} contrôles n’ont pas pu être rattachés : {names}. Ouvrez le risque, puis Contexte, et cliquez sur « Rattacher un contrôle »."
       },
       "errors": {
         "titleShort": "L’intitulé doit comporter au moins 4 caractères.",
@@ -185,9 +206,35 @@
       },
       "assetsLabel": "Actifs concernés",
       "liveScoreError": "Aperçu indisponible : le score sera calculé à l’enregistrement.",
-      "liveScoreRetry": "Réessayer"
+      "liveScoreRetry": "Réessayer",
+      "draft": {
+        "label": "Brouillon",
+        "named": "Brouillon « {title} »",
+        "unnamed": "Brouillon sans intitulé",
+        "savedAt": "du {date}.",
+        "hint": "Si vous saisissez un autre risque sans le créer, il remplacera ce brouillon.",
+        "resume": "Reprendre",
+        "delete": "Supprimer le brouillon",
+        "kept": "Brouillon conservé. Il vous sera proposé au prochain « Nouveau risque ».",
+        "notKept": "Le navigateur a refusé d’enregistrer le brouillon : la saisie est perdue."
+      }
     },
-    "scoreName": "Score P×I×C"
+    "scoreName": "Score P×I×C",
+    "scoreMoved": "Score {from} → {to}",
+    "scoreMovedWhy": "Score {from} → {to} : {why}",
+    "scoreWhy": {
+      "criticalAssetLinked": "actif critique lié",
+      "assetLinked": "actif lié",
+      "assetUnlinked": "actif détaché",
+      "probabilityUp": "probabilité relevée",
+      "probabilityDown": "probabilité abaissée",
+      "impactUp": "impact relevé",
+      "impactDown": "impact abaissé"
+    },
+    "frameworksEmpty": "Aucun référentiel importé. Importez-en un depuis Conformité.",
+    "frameworksError": "Impossible de charger vos référentiels.",
+    "frameworkNotImported": "{name}, non importé",
+    "createNamed": "Créer le risque « {title} »"
   },
   "statuses": {
     "open": "Ouvert",
@@ -251,9 +298,9 @@
     "riskDeletedSuccess": "Risque supprimé",
     "riskAcceptedSuccess": "Risque accepté",
     "riskDuplicatedSuccess": "Risque dupliqué",
-    "mitigationAddedSuccess": "Plan d'atténuation ajouté",
-    "mitigationUpdatedSuccess": "Plan d'atténuation mis à jour",
-    "mitigationDeletedSuccess": "Plan d'atténuation supprimé",
+    "mitigationAddedSuccess": "Plan de traitement ajouté",
+    "mitigationUpdatedSuccess": "Plan de traitement mis à jour",
+    "mitigationDeletedSuccess": "Plan de traitement supprimé",
     "exportCompleted": "Export terminé"
   },
   "filters": {
@@ -278,10 +325,10 @@
     "byStatus": "Par statut"
   },
   "mitigations": {
-    "title": "Plans d'atténuation",
-    "description": "Suivez vos plans d'atténuation",
+    "title": "Plans de traitement",
+    "description": "Suivez vos plans de traitement",
     "createNew": "Nouveau plan",
-    "noMitigations": "Aucun plan d'atténuation",
+    "noMitigations": "Aucun plan de traitement",
     "noMitigationsDescription": "Créez un premier plan pour traiter un risque",
     "columns": {
       "todo": "À faire",
@@ -319,17 +366,19 @@
     "save": "Sauvegarder",
     "dragHint": "Glissez des plans ici",
     "reviewPending": "en retard",
-    "createTitle": "Créer une mitigation",
-    "createSubtitle": "Créez un plan pour atténuer un risque",
+    "createTitle": "Créer un plan de traitement",
+    "createSubtitle": "Ce que vous allez faire pour réduire un risque",
     "fieldTitle": "Titre",
     "fieldDescription": "Description",
     "fieldDeadline": "Échéance",
     "fieldPriority": "Priorité",
     "fieldRisk": "Risque à traiter",
-    "riskRequired": "Choisissez le risque que cette mitigation traite.",
-    "created": "Mitigation créée",
-    "createFailed": "La mitigation n’a pas pu être créée",
-    "risksFailed": "Les risques n’ont pas pu être chargés."
+    "titleTooShort": "Le titre doit comporter au moins 3 caractères.",
+    "riskRequired": "Choisissez le risque que ce plan traite.",
+    "created": "Plan de traitement créé",
+    "createFailed": "Le plan de traitement n’a pas pu être créé",
+    "risksFailed": "Les risques n’ont pas pu être chargés.",
+    "autoCompleted": "Une étape d’un plan de traitement a été terminée par le scanner"
   },
   "compliance": {
     "title": "Conformité",
@@ -517,7 +566,23 @@
       "criticality": "Criticité",
       "owner": "Propriétaire",
       "requiredAttribute": "Champ obligatoire",
-      "missingAttributes": "Renseignez les champs obligatoires signalés ci-dessous."
+      "missingAttributes": "Corrigez les champs signalés en rouge.",
+      "details": "Ajouter les détails (facultatif)",
+      "detailsHint": "Le nom, le type et la criticité suffisent. Le reste se complète plus tard depuis la fiche de l’actif.",
+      "nameTooShort": "Donnez un nom d’au moins 2 caractères.",
+      "invalid": {
+        "value": "Valeur non valide",
+        "email": "Adresse e-mail non valide",
+        "url": "URL non valide, par exemple https://exemple.com",
+        "ip": "Adresse IP non valide, par exemple 10.0.0.12",
+        "cidr": "Plage réseau non valide, par exemple 10.0.0.0/24",
+        "hostname": "Nom d’hôte non valide, par exemple srv-app-01",
+        "date": "Date non valide",
+        "number": "Nombre non valide",
+        "min": "Au moins {min}",
+        "max": "Au plus {max}",
+        "between": "Entre {min} et {max}"
+      }
     },
     "criticality": {
       "LOW": "Faible",
@@ -563,7 +628,7 @@
     "emptyPageTitle": "Rien sur cette page",
     "emptyPageDescription": "Ce numéro de page dépasse la fin de votre liste. Revenez à la page précédente pour voir vos éléments en attente.",
     "types": {
-      "overdue_mitigation": "Mitigation en retard",
+      "overdue_mitigation": "Plan de traitement en retard",
       "critical_risk": "Risque critique",
       "pending_approval": "Approbation en attente",
       "open_incident": "Incident ouvert",
@@ -572,7 +637,7 @@
       "unknown": "Action requise",
       "vulnerability_sla": "Échéance de vulnérabilité",
       "vendor_followup": "Relance fournisseur",
-      "mitigation_review": "Mitigation à valider",
+      "mitigation_review": "Plan de traitement à valider",
       "expired_acceptance": "Acceptation de risque expirée"
     },
     "summary": {
@@ -600,8 +665,8 @@
       "none": "Sans échéance"
     },
     "kind": {
-      "overdue_mitigation": "Mitigation",
-      "mitigation_review": "Mitigation",
+      "overdue_mitigation": "Plan de traitement",
+      "mitigation_review": "Plan de traitement",
       "critical_risk": "Risque",
       "pending_approval": "Approbation",
       "open_incident": "Incident",
@@ -630,7 +695,8 @@
       "slaDue": "SLA en cours",
       "overdue": "échéance dépassée",
       "inReview": "attend votre validation",
-      "noPlan": "aucune mitigation active",
+      "noPlan": "aucun plan de traitement en cours",
+      "planActive": "plan de traitement en cours",
       "expired": "expirée",
       "expiring": "expire bientôt",
       "unanswered": {
@@ -643,7 +709,8 @@
     "doneToast": "Action terminée : {title}",
     "doneFailed": "L'action n'a pas pu être terminée. Elle est revenue dans la liste.",
     "emptyFilterTitle": "Rien en attente dans cette catégorie",
-    "emptyFilterBody": "Les nouvelles demandes apparaîtront ici dès qu'elles vous seront assignées."
+    "emptyFilterBody": "Les nouvelles demandes apparaîtront ici dès qu'elles vous seront assignées.",
+    "itemAction": "{action} : {title}"
   },
   "savedViews": {
     "loading": "Chargement de vos vues…",
@@ -1433,7 +1500,7 @@
       },
       "openRisks": "Risques ouverts",
       "openRisksSub": "hors risques clos",
-      "withoutMitigation": "Sans mitigation",
+      "withoutMitigation": "Sans plan de traitement",
       "withoutMitigationSub": "à planifier",
       "inTreatment": "En traitement",
       "inTreatmentSub": "plans actifs",
@@ -1487,7 +1554,7 @@
       "audit": "Contrôles et preuves à traiter",
       "exec": "Décisions et risques à suivre",
       "link": "Centre d'actions",
-      "empty": "Rien d'urgent. Les actions apparaissent ici dès qu'une échéance approche.",
+      "empty": "Aucune action en attente pour vous. Un risque critique, une échéance ou une demande d'approbation apparaîtra ici.",
       "overdue": {
         "one": "En retard de {count} j",
         "other": "En retard de {count} j"
@@ -1550,8 +1617,7 @@
         },
         "hide": "Masquer la liste de démarrage",
         "progress": "Progression de la prise en main",
-        "now": "À faire maintenant",
-        "tour": "Revoir la visite guidée"
+        "now": "À faire maintenant"
       }
     },
     "newRisk": "Nouveau risque",
@@ -1678,8 +1744,8 @@
       "empty": "Aucun risque chiffré. Renseignez la perte unitaire et la fréquence d'un risque pour le voir ici."
     },
     "payback": {
-      "title": "Rentabilité des mitigations",
-      "sub": "Triées par délai de retour sur investissement",
+      "title": "Rentabilité des plans de traitement",
+      "sub": "Triés par délai de retour sur investissement",
       "row": "coût {cost} · −{reduction}/an",
       "months": "{n} mois",
       "empty": "Aucun plan de traitement chiffré. Renseignez le coût et l'efficacité attendue du traitement d'un risque pour calculer son retour."
@@ -1738,7 +1804,7 @@
       "risk": "Risques",
       "incident": "Incidents",
       "vulnerability": "Vulnérabilités",
-      "mitigation": "Mitigations",
+      "mitigation": "Traitements",
       "evidence": "Preuves",
       "compliance": "Conformité",
       "report": "Rapports"
@@ -1757,13 +1823,15 @@
       "cancel": "a annulé",
       "simulate": "a simulé",
       "status": "a changé le statut",
-      "fallback": "a agi sur"
+      "fallback": "a agi sur",
+      "link_control": "a rattaché",
+      "unlink_control": "a détaché"
     },
     "noun": {
       "risk": "le risque",
       "incident": "l'incident",
       "vulnerability": "la vulnérabilité",
-      "mitigation": "la mitigation",
+      "mitigation": "le plan de traitement",
       "evidence": "la preuve",
       "compliance": "l'élément de conformité",
       "report": "le rapport",
@@ -1774,7 +1842,7 @@
       "risk": "du risque",
       "incident": "de l'incident",
       "vulnerability": "de la vulnérabilité",
-      "mitigation": "de la mitigation",
+      "mitigation": "du plan de traitement",
       "evidence": "de la preuve",
       "compliance": "de l'élément de conformité",
       "report": "du rapport",
@@ -1793,11 +1861,19 @@
       "risk": "un risque",
       "incident": "un incident",
       "vulnerability": "une vulnérabilité",
-      "mitigation": "une mitigation",
+      "mitigation": "un plan de traitement",
       "evidence": "une preuve",
       "compliance": "un élément de conformité",
       "report": "un rapport",
       "asset": "un actif"
+    },
+    "link": {
+      "control": "le contrôle",
+      "controlUnnamed": "un contrôle",
+      "to": "au risque",
+      "from": "du risque",
+      "toUnnamed": "à un risque",
+      "fromUnnamed": "d’un risque"
     }
   },
   "inventory": {
@@ -2157,7 +2233,15 @@
     "flowPause": "Arrêter le flux",
     "flowPlay": "Animer le flux",
     "legendFlow": "va vers les actifs qui s’en servent, volume non mesuré",
-    "legendFlowRoute": "sens de la propagation"
+    "legendFlowRoute": "sens de la propagation",
+    "unclassified": "Non classé",
+    "env": {
+      "production": "production",
+      "pre-production": "pré-production",
+      "recette": "recette",
+      "developpement": "développement",
+      "test": "test"
+    }
   },
   "vulns": {
     "title": "Vulnérabilités",
@@ -2651,7 +2735,7 @@
       "status": "Statut",
       "owner": "Responsable",
       "allStatuses": "Tous les statuts",
-      "allOwners": "Tous les propriétaires",
+      "allOwners": "Tous les responsables",
       "reset": "Réinitialiser"
     },
     "layout": {
@@ -2685,7 +2769,7 @@
       "category": "Catégorie",
       "source": "Origine",
       "unmapped": "Contrôles",
-      "unmappedOption": "Non mappés à un contrôle"
+      "unmappedOption": "Sans contrôle"
     },
     "col": {
       "id": "ID",
@@ -2715,7 +2799,12 @@
       "closed": "Clos",
       "none": "Aucune revue planifiée",
       "overdue": "Revue en retard",
-      "soon": "Revue dans moins de 14 jours"
+      "soon": "Revue dans moins de 14 jours",
+      "set": "Date de revue mise à jour",
+      "cleared": "Date de revue retirée",
+      "clear": "Retirer la date",
+      "invalid": "Choisissez une date à partir de demain.",
+      "plan": "Planifier"
     },
     "ale": {
       "locked": "L’exposition financière n’est pas incluse dans votre offre."
@@ -2745,14 +2834,14 @@
     "row": {
       "view": "Voir",
       "edit": "Modifier",
-      "mitigate": "Créer une mitigation",
+      "mitigate": "Créer un plan de traitement",
       "export": "Exporter en CSV",
       "delete": "Supprimer"
     },
     "delete": {
       "title": "Supprimer ce risque ?",
       "body": "Action irréversible. Voici ce qui sera supprimé :",
-      "impactMiti": "Plans de mitigation liés",
+      "impactMiti": "Plans de traitement liés",
       "impactHistory": "Historique et scores du risque",
       "lost": "perdus",
       "exportFirst": "Exporter le risque (CSV) avant de supprimer",
@@ -2762,7 +2851,7 @@
       "failed": "Le risque n’a pas pu être supprimé"
     },
     "miti": {
-      "linked": "Plan de mitigation lié au risque"
+      "linked": "Plan de traitement lié au risque"
     },
     "bulk": {
       "status": "Changer le statut…",
@@ -2826,8 +2915,8 @@
       },
       "section": {
         "lifecycle": "Cycle de vie",
-        "miti": "Mitigations",
-        "ai": "Plan de traitement",
+        "miti": "Plans de traitement",
+        "ai": "Suggestion de l'IA",
         "score": "Détail du score P×I×C",
         "smart": "Priorité (SmartScore)",
         "financial": "Financier",
@@ -2847,7 +2936,7 @@
       "owner": "Responsable",
       "unassigned": "Non assigné",
       "statusSet": "Statut : {status}",
-      "ownerSet": "Propriétaire mis à jour",
+      "ownerSet": "Responsable mis à jour",
       "saveFailed": "L’enregistrement a échoué. La valeur précédente est rétablie.",
       "scenario": "Scénario",
       "noScenario": "Aucun scénario renseigné.",
@@ -2864,9 +2953,9 @@
       "transitionNone": "Cette action n’est pas disponible à l’étape actuelle du risque.",
       "transitionBlocked": "Cette action est bloquée à l’étape actuelle du risque.",
       "miti": {
-        "empty": "Aucune mitigation planifiée pour ce risque.",
-        "add": "Planifier une mitigation",
-        "done": "Terminée",
+        "empty": "Aucun plan de traitement pour ce risque.",
+        "add": "Créer un plan de traitement",
+        "done": "Terminé",
         "inProgress": "En cours",
         "planned": "À planifier"
       },
@@ -2914,10 +3003,25 @@
       "financialEdit": "Modifier les hypothèses",
       "tags": "Étiquettes",
       "modified": "Modifié",
-      "sectionFailed": "« {section} » n’a pas pu s’afficher. Rouvrez le panneau pour réessayer."
+      "sectionFailed": "« {section} » n’a pas pu s’afficher. Rouvrez le panneau pour réessayer.",
+      "titleSet": "Intitulé mis à jour",
+      "scenarioSet": "Scénario mis à jour",
+      "addScenario": "Ajouter un scénario",
+      "personSet": "Affectation enregistrée",
+      "personRemoved": "Affectation retirée"
     },
     "owner": {
       "none": "Non assigné"
+    },
+    "cell": {
+      "status": "Statut de {risk}",
+      "owner": "Responsable de {risk}",
+      "review": "Prochaine revue de {risk}",
+      "edit": "Cliquer pour modifier",
+      "hintLine": "Entrée pour enregistrer, Échap pour annuler.",
+      "hintLines": "Ctrl ou ⌘ + Entrée pour enregistrer, Échap pour annuler.",
+      "notSaved": "Non enregistré : {field}",
+      "reviewOn": "{label} : {date}"
     },
     "weights": {
       "financialHint": "Montant de perte et fréquence annuelle saisis ; non mesuré sans les deux"
@@ -3060,7 +3164,15 @@
     "generate": {
       "period": "Période du rapport",
       "placeholderFr": "Période (ex. Juillet 2026)",
-      "placeholderEn": "Période, en anglais (ex. July 2026)"
+      "placeholderEn": "Période, en anglais (ex. July 2026)",
+      "action": "Générer",
+      "failed": "Le rapport n’a pas pu être généré. Réessayez.",
+      "first": "Générer le premier rapport",
+      "running": "Génération du rapport…",
+      "basis": "À partir des données réelles de votre organisation",
+      "stepCollect": "Collecte des données (risques, conformité, finances)",
+      "stepWrite": "Rédaction de la synthèse et des commentaires",
+      "stepFinish": "Finalisation du brouillon"
     },
     "status": {
       "draft": "Brouillon",
@@ -3083,7 +3195,40 @@
     "remove": {
       "title": "Supprimer ce rapport ?",
       "body": "Son texte et ses chiffres sont supprimés. Cette action est définitive."
-    }
+    },
+    "title": "Rapport du conseil",
+    "subtitle": "Une synthèse mensuelle, non technique, pour le conseil d'administration : posture de risque, conformité réglementaire et exposition financière dans la devise de l'organisation. Généré en brouillon, relu, puis approuvé avant diffusion.",
+    "language": "Langue du rapport",
+    "provenanceTemplate": "Rédigé à partir d’un modèle type (sans IA)",
+    "provenanceAi": "Rédigé par l'IA ({model})",
+    "listFailed": "Les rapports n’ont pas pu être chargés. Rechargez la page.",
+    "loadFailed": "Ce rapport n’a pas pu être chargé. Rechargez la page.",
+    "empty": "Aucun rapport pour l'instant. Générez le premier rapport du conseil en un clic.",
+    "pick": "Sélectionnez un rapport pour le consulter.",
+    "compliance": "Conformité",
+    "risks": "Risques",
+    "activeRisks": "Risques actifs",
+    "critical": {
+      "one": "{count} critique",
+      "other": "{count} critiques"
+    },
+    "noCritical": "aucun critique",
+    "band": {
+      "critical": "Critiques",
+      "high": "Élevés",
+      "medium": "Moyens",
+      "low": "Faibles"
+    },
+    "section": {
+      "summary": "Synthèse exécutive",
+      "risk": "Posture de risque",
+      "compliance": "Conformité réglementaire",
+      "financial": "Exposition financière",
+      "recommendations": "Recommandations (une par ligne)",
+      "frameworks": "Conformité par référentiel"
+    },
+    "save": "Enregistrer les modifications",
+    "download": "Télécharger le PDF"
   },
   "settings": {
     "menu": "Menu des paramètres",
@@ -3432,6 +3577,30 @@
       "notAvailable": "L'installation est fermée sur ce serveur. Connectez-vous."
     }
   },
+  "verifyEmail": {
+    "inviteRefused": "Confirmez d’abord votre adresse e-mail pour inviter des collègues.",
+    "region": "Adresse e-mail à confirmer",
+    "banner": "Confirmez votre adresse {email} pour inviter des collègues, exporter vos données et créer des jetons d’API.",
+    "resend": "Renvoyer l’e-mail",
+    "sending": "Envoi…",
+    "fixAddress": "Corriger l’adresse",
+    "sent": "E-mail envoyé. Le lien est valable 24 heures.",
+    "already": "Votre adresse est déjà confirmée.",
+    "rateLimited": "Trop d’envois. Réessayez dans une heure.",
+    "sendFailed": "L’e-mail n’a pas pu être envoyé. Réessayez.",
+    "screen": {
+      "loading": "Confirmation de votre adresse e-mail…",
+      "successTitle": "Adresse e-mail confirmée",
+      "successBody": "Vous pouvez maintenant inviter des collègues, exporter vos données et créer des jetons d’API.",
+      "invalidTitle": "Ce lien n’est plus valide",
+      "invalidBody": "Il a expiré, a déjà servi ou a été remplacé par un lien plus récent. Demandez-en un nouveau.",
+      "invalidSignedOut": "Il a expiré, a déjà servi ou a été remplacé par un lien plus récent. Connectez-vous : si l’adresse reste à confirmer, un bandeau permet de recevoir un nouveau lien.",
+      "errorTitle": "Confirmation impossible",
+      "errorBody": "Un problème est survenu. Vérifiez votre connexion, puis rouvrez le lien.",
+      "continue": "Continuer",
+      "signIn": "Se connecter"
+    }
+  },
   "accountEmail": {
     "section": "Adresse e-mail",
     "change": "Modifier",
@@ -3515,17 +3684,17 @@
     "formerMember": "Ancien membre"
   },
   "mitigationCancel": {
-    "cancelled": "Annulée",
-    "open": "Annuler la mitigation",
+    "cancelled": "Annulé",
+    "open": "Annuler le plan de traitement",
     "reason": "Motif d’annulation",
-    "reasonHint": "Une mitigation annulée avec un motif ne bloque plus le risque.",
+    "reasonHint": "Un plan annulé avec un motif ne bloque plus le risque.",
     "reasonRequired": "Indiquez le motif d’annulation.",
     "reasonTooLong": "1000 caractères au maximum.",
     "confirm": "Confirmer l’annulation",
     "back": "Revenir",
-    "done": "Mitigation annulée",
+    "done": "Plan de traitement annulé",
     "failed": "L’annulation a échoué. Réessayez.",
-    "noReason": "Annulée sans motif. Indiquez-le pour que le risque puisse passer à « Traité ».",
+    "noReason": "Annulé sans motif. Indiquez-le pour que le risque puisse passer à « Traité ».",
     "saveReason": "Enregistrer le motif"
   },
   "assetSchemas": {
@@ -3601,5 +3770,260 @@
     "consequences": "Conséquences",
     "alternatives": "Autres possibilités",
     "none": "Rien d’autre n’est lié à cet élément."
+  },
+  "riskRule": {
+    "title": "Vulnérabilité → risque",
+    "pending": {
+      "one": "{count} brouillon à valider",
+      "other": "{count} brouillons à valider"
+    },
+    "heading": "Règle de création automatique",
+    "introBefore": "Quand une vulnérabilité remplit toutes ces conditions, un risque est créé en",
+    "introDraft": "brouillon",
+    "introAfter": "Il n'entre jamais directement dans le registre : c'est vous qui décidez, plus bas.",
+    "on": "Activée",
+    "off": "Désactivée",
+    "minCvss": "CVSS minimum",
+    "minCvssHelp": "0 pour ne pas filtrer sur le CVSS.",
+    "minCrit": "Criticité de l'actif au minimum",
+    "minCritHelp": "Un actif sans criticité définie ne satisfait aucun seuil.",
+    "any": "Toutes",
+    "exposed": "Uniquement les actifs exposés sur Internet",
+    "kev": "Uniquement les vulnérabilités au catalogue CISA KEV",
+    "asset": "Uniquement les vulnérabilités rattachées à un actif",
+    "assetHelp": "Sans actif, il n'y a ni criticité métier ni responsable : personne ne pourrait agir sur le risque.",
+    "notify": "Notifier les administrateurs à chaque proposition",
+    "simulating": "Simulation en cours…",
+    "preview": {
+      "one": "Sur {count} vulnérabilité ouverte, brouillons créés :",
+      "other": "Sur {count} vulnérabilités ouvertes, brouillons créés :"
+    },
+    "linked": {
+      "one": "{count} a déjà un risque",
+      "other": "{count} ont déjà un risque"
+    },
+    "previewFailed": "La simulation n’a pas pu être calculée.",
+    "whyNone": "Pourquoi rien ne se déclencherait :",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer la règle",
+    "saved": "Règle enregistrée.",
+    "saveFailed": "La règle n'a pas pu être enregistrée. Réessayez.",
+    "drafts": "Brouillons proposés",
+    "selected": {
+      "one": "{count} sélectionné",
+      "other": "{count} sélectionnés"
+    },
+    "accept": "Ajouter au registre",
+    "dismiss": "Écarter",
+    "empty": "Aucun brouillon en attente",
+    "emptyBody": "Quand la règle se déclenchera, les risques proposés apparaîtront ici pour validation.",
+    "selectAll": "Tout sélectionner",
+    "accepted": {
+      "one": "{count} risque ajouté au registre.",
+      "other": "{count} risques ajoutés au registre."
+    },
+    "dismissed": {
+      "one": "{count} proposition écartée.",
+      "other": "{count} propositions écartées."
+    },
+    "partial": "Traités : {done}. Non traités : {failed} ({reasons}).",
+    "reviewFailed": "Les brouillons n’ont pas pu être traités. Votre sélection est conservée."
+  },
+  "unassignedVulns": {
+    "title": "Vulnérabilités non rattachées",
+    "count": "{count} à traiter",
+    "refresh": "Actualiser",
+    "intro": "Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant que ce n'est pas fait, leur priorité ne tient pas compte de la criticité de l'actif et peut donc être fausse. Votre décision ici est conservée : le prochain scan ne l'écrasera pas.",
+    "loadFailed": "La liste n'a pas pu être chargée.",
+    "retry": "Réessayer",
+    "empty": "Tout est rattaché",
+    "emptyBody": "Chaque vulnérabilité connue est attribuée à un actif de votre inventaire.",
+    "ambiguous": "Rattachement ambigu",
+    "ambiguousHint": "Plusieurs actifs correspondent aussi bien l'un que l'autre. C'est presque toujours un doublon ou une fiche obsolète dans l'inventaire.",
+    "none": "Aucune correspondance",
+    "noneHint": "Aucun actif ne correspond aux informations remontées par le scanner. Soit l'actif n'est pas dans l'inventaire, soit sa fiche n'indique ni son nom d'hôte, ni son adresse IP, ni son identifiant cloud.",
+    "best": "meilleure correspondance {pct} %",
+    "noMatch": "aucune correspondance",
+    "pct": "{pct} %",
+    "candidates": "Actifs candidats, du plus au moins probable :",
+    "attach": "Rattacher",
+    "noCandidate": "Aucun actif candidat. Choisissez-en un manuellement, ou détachez la vulnérabilité.",
+    "choose": "Choisir un autre actif…",
+    "detach": "Ne concerne aucun actif",
+    "detachHint": "Cette vulnérabilité ne concerne aucun actif que nous possédons",
+    "attached": "Vulnérabilité rattachée. La priorité a été recalculée avec la criticité de cet actif.",
+    "detached": "Vulnérabilité détachée : elle ne concerne aucun actif inventorié.",
+    "failed": "Votre choix n’a pas pu être enregistré. Réessayez.",
+    "method": {
+      "cloud_id": "identifiant de ressource cloud identique",
+      "external_id": "identifiant externe identique",
+      "ip": "adresse IP identique",
+      "hostname_exact": "nom d'hôte identique",
+      "hostname_short": "nom d'hôte court identique",
+      "name": "nom d'actif identique",
+      "cpe": "CPE en commun",
+      "manual": "choix manuel"
+    }
+  },
+  "billing": {
+    "pitch": {
+      "free": "Découvrir OpenDefender Risk",
+      "pro": "Équipes IT / Sécurité",
+      "business": "PME / organisations",
+      "enterprise": "Grandes entreprises / secteurs régulés"
+    },
+    "highlight": {
+      "freeUsers": "2 utilisateurs · 30 risques",
+      "freeFrameworks": "1 référentiel actif",
+      "freeRules": "2 règles d’automatisation · 4 scans/mois",
+      "freeScore": "Score, tableau exécutif, perte annuelle (ALE)",
+      "freeSupport": "Support communauté",
+      "proUsers": "10 utilisateurs · 500 risques",
+      "proFrameworks": "3 référentiels actifs",
+      "proRules": "20 règles · scans illimités",
+      "proAi": "Monte-Carlo · IA GRC",
+      "proSupport": "Support e-mail",
+      "businessUsers": "50 utilisateurs · risques illimités",
+      "businessFrameworks": "10 référentiels actifs",
+      "businessCti": "Veille des menaces (CTI) · Fournisseurs (TPRM)",
+      "businessSla": "SLA 99,5 %",
+      "businessSupport": "Support prioritaire",
+      "enterpriseUsers": "Utilisateurs illimités",
+      "enterpriseOrgs": "Plusieurs organisations · Sur vos serveurs",
+      "enterpriseSla": "SLA 99,9 %",
+      "enterpriseSupport": "Support dédié"
+    },
+    "custom": "Sur devis",
+    "freePrice": "Gratuit",
+    "perMonth": "{price} / mois",
+    "limit": {
+      "users": "Utilisateurs",
+      "risks": "Risques",
+      "assets": "Actifs",
+      "integrations": "Intégrations",
+      "frameworks": "Référentiels actifs",
+      "automation_rules": "Règles d’automatisation actives",
+      "scan_sources": "Sources de scan",
+      "scans_per_month": "Scans ce mois-ci",
+      "approval_workflows": "Circuits d’approbation"
+    },
+    "cancelled": "Résiliation enregistrée.",
+    "cancelFailed": "La résiliation n’a pas pu être enregistrée. Réessayez.",
+    "trialStarted": {
+      "one": "Essai {plan} de {count} jour activé, sans carte.",
+      "other": "Essai {plan} de {count} jours activé, sans carte."
+    },
+    "viaTeam": "Le plan {plan} s'active via l'équipe OpenDefender Risk.",
+    "nothingToCancel": "Aucun abonnement à résilier.",
+    "changeFailed": "Le changement de plan n’a pas abouti. Réessayez plus tard.",
+    "current": "Plan actuel",
+    "trialLeft": {
+      "one": "Essai · {count} j restant",
+      "other": "Essai · {count} j restants"
+    },
+    "cancelScheduled": "Résiliation programmée",
+    "cancel": "Résilier",
+    "noProvider": "Aucun moyen de paiement n'est configuré sur cette instance. Les plans payants s'activent en essai gratuit ou via l'équipe OpenDefender Risk.",
+    "usage": "Utilisation et limites",
+    "contact": "Nous contacter",
+    "downgrade": "Rétrograder",
+    "trial": {
+      "one": "Essai gratuit de {count} jour",
+      "other": "Essai gratuit de {count} jours"
+    },
+    "choose": "Choisir {plan}",
+    "invoices": "Factures",
+    "view": "Voir"
+  },
+  "assetForm": {
+    "general": "Général",
+    "none": "Cette catégorie n’a aucun attribut.",
+    "fingerprint": "Sert à reconnaître l'actif et à lui rattacher des vulnérabilités",
+    "yes": "Oui",
+    "no": "Non",
+    "list": "valeur1, valeur2"
+  },
+  "entityDrawer": {
+    "sections": "Sections de la fiche",
+    "thisRecord": "cette fiche",
+    "auditTrail": "la piste d'audit",
+    "owner": "Responsable",
+    "created": "Création",
+    "updated": "Modification",
+    "unavailable": "Non disponible",
+    "auditEmpty": "Aucune trace d'audit",
+    "auditEmptyBody": "Chaque modification faite dans l'application est enregistrée ici, avec son auteur, la requête et les valeurs avant et après.",
+    "records": {
+      "one": "{count} enregistrement",
+      "other": "{count} enregistrements"
+    },
+    "latest": {
+      "one": "le plus récent est affiché",
+      "other": "les {count} plus récents sont affichés"
+    },
+    "system": "Système",
+    "relationsEmpty": "Aucune relation",
+    "relationsEmptyBody": "Rien n'est encore lié à cette fiche.",
+    "linkedEmpty": "Rien de lié pour l'instant",
+    "linkedEmptyBody": "Les actifs, risques, contrôles et incidents liés à cette fiche s'afficheront ici.",
+    "ofTotal": "{shown} sur {total}",
+    "denied": "Vous n'avez pas le droit de voir ces éléments liés. Demandez l'accès à un administrateur.",
+    "groupFailed": "Ces liens n'ont pas pu être chargés. Le reste de la fiche n'est pas concerné.",
+    "activityEmpty": "Aucune activité enregistrée",
+    "activityEmptyBody": "Les modifications de cette fiche apparaîtront ici, avec leur auteur et leur date.",
+    "activityLabel": "Activité, de la plus récente à la plus ancienne",
+    "open": "Ouvrir la fiche",
+    "more": "Afficher la suite",
+    "source": {
+      "audit": "Piste d'audit",
+      "risk_history": "Moteur de score",
+      "incident_timeline": "Journal de l'incident",
+      "asset_snapshot": "Historique de l'actif"
+    },
+    "demoData": "Données de démonstration"
+  },
+  "smartScore": {
+    "none": "Priorité {score}/100. Aucun facteur aggravant.",
+    "drivers": "Priorité {score}/100. Ce qui pèse le plus : {drivers}.",
+    "driver": "{factor} ({weight} % du score)"
+  },
+  "controlLink": {
+    "attach": "Rattacher un contrôle",
+    "close": "Fermer",
+    "detach": "Détacher {label}",
+    "search": "Chercher un contrôle par code ou par nom",
+    "suggested": "Proches de ce risque",
+    "all": "Contrôles",
+    "frameworks": "Tout un référentiel, si le contrôle n’est pas encore choisi",
+    "wholeFramework": "Référentiel entier",
+    "results": {
+      "one": "{count} résultat",
+      "other": "{count} résultats"
+    },
+    "more": "{shown} affichés sur {total}. Précisez la recherche.",
+    "noResult": "Aucun contrôle ne correspond à « {query} ».",
+    "already": "déjà rattaché",
+    "linked": "{label} rattaché",
+    "unlinked": "{label} détaché",
+    "undo": "Annuler",
+    "linkFailed": "{label} n’a pas pu être rattaché",
+    "unlinkFailed": "{label} n’a pas pu être détaché",
+    "loadError": "Impossible de charger les contrôles.",
+    "retry": "Réessayer",
+    "noFramework": "Aucun référentiel importé",
+    "noFrameworkBody": "Importez un référentiel pour rattacher ce risque à un de ses contrôles.",
+    "import": "Importer un référentiel",
+    "importAnother": "Importer un autre référentiel",
+    "optional": "Facultatif. Vous pourrez le faire plus tard depuis la fiche du risque."
+  },
+  "withoutControl": {
+    "title": "Risques sans contrôle",
+    "link": "Risques sans contrôle",
+    "intro": "Aucun contrôle de conformité ne couvre encore ces risques. Les plus exposés sont en premier.",
+    "loadError": "Impossible de charger la liste.",
+    "retry": "Réessayer",
+    "emptyTitle": "Chaque risque ouvert a un contrôle",
+    "emptyBody": "Un nouveau risque sans contrôle apparaîtra ici.",
+    "open": "Ouvrir {title}"
   }
 }

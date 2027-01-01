@@ -8,7 +8,7 @@
 // felt like and the server accepted them, so a risk could be marked "traité"
 // with two sub-actions still open. Now the server decides, and this renders its
 // answer verbatim: a blocked step is SHOWN, greyed, with its reason
-// ("2 sous-actions restantes sur la mitigation MIT-14") and a way out — never
+// ("2 sous-actions restantes sur le plan MIT-14") and a way out — never
 // hidden, because a user who cannot see the next step has no way to learn what
 // to do about it.
 
@@ -125,7 +125,7 @@ export function LifecycleStepper({
   const wayOutLabel = (guard: TransitionGuard) =>
     guard === 'governance_approval'
       ? tr('Ouvrir la Gouvernance', 'Open Governance')
-      : tr('Ouvrir le plan de mitigation', 'Open the mitigation plan');
+      : tr('Ouvrir le plan de traitement', 'Open the mitigation plan');
 
   const forward = data.options.filter((o) => o.is_forward);
   const backward = data.options.filter((o) => !o.is_forward);
