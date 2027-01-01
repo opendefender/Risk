@@ -22,6 +22,8 @@ type DeleteAssetUseCase struct {
 	// links to a removed asset. Wired via WithDependencyRepository so the
 	// original 1-arg constructor (and its tests) keep working unchanged.
 	deps domain.AssetDependencyRepository
+	// notifier is optional. When set, it gets the linked risks rescored.
+	notifier domain.AssetDeletionNotifier
 }
 
 func NewDeleteAssetUseCase(repo domain.AssetRepository) *DeleteAssetUseCase {
@@ -31,6 +33,13 @@ func NewDeleteAssetUseCase(repo domain.AssetRepository) *DeleteAssetUseCase {
 // WithDependencyRepository enables dependency-edge cascade on delete.
 func (uc *DeleteAssetUseCase) WithDependencyRepository(deps domain.AssetDependencyRepository) *DeleteAssetUseCase {
 	uc.deps = deps
+	return uc
+}
+
+// WithDeletionNotifier announces each deletion, so the risks linked to the asset
+// lose its weight in their score (#2016).
+func (uc *DeleteAssetUseCase) WithDeletionNotifier(n domain.AssetDeletionNotifier) *DeleteAssetUseCase {
+	uc.notifier = n
 	return uc
 }
 
@@ -69,6 +78,9 @@ func (uc *DeleteAssetUseCase) Execute(ctx context.Context, tenantID uuid.UUID, a
 
 	if err := uc.repo.Delete(ctx, assetID, tenantID); err != nil {
 		return domain.NewInternalError(err.Error())
+	}
+	if uc.notifier != nil {
+		uc.notifier.AssetsDeleted(ctx, tenantID, []uuid.UUID{assetID})
 	}
 	return nil
 }

@@ -31,13 +31,16 @@ func setupRiskScoringRepo(t *testing.T) (*GormRiskRepository, *gorm.DB) {
 			tenant_id TEXT NOT NULL,
 			probability REAL NOT NULL DEFAULT 0,
 			impact REAL NOT NULL DEFAULT 0,
-			score REAL NOT NULL DEFAULT 0
+			score REAL NOT NULL DEFAULT 0,
+			deleted_at DATETIME
 		);
 	`).Error)
 	require.NoError(t, db.Exec(`
 		CREATE TABLE assets (
 			id TEXT PRIMARY KEY,
-			criticality TEXT NOT NULL DEFAULT 'MEDIUM'
+			tenant_id TEXT NOT NULL,
+			criticality TEXT NOT NULL DEFAULT 'MEDIUM',
+			deleted_at DATETIME
 		);
 	`).Error)
 	require.NoError(t, db.Exec(`
@@ -62,7 +65,7 @@ func TestGetRisksByAssetID_ScansCriticalityWithoutError(t *testing.T) {
 	assetID := uuid.New()
 
 	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, probability, impact, score) VALUES (?, ?, 0.5, 8.0, 4.0)`, riskID, tenantID).Error)
-	require.NoError(t, db.Exec(`INSERT INTO assets (id, criticality) VALUES (?, 'HIGH')`, assetID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'HIGH')`, assetID, tenantID).Error)
 	require.NoError(t, db.Exec(`INSERT INTO risk_assets (risk_id, asset_id) VALUES (?, ?)`, riskID, assetID).Error)
 
 	risks, err := repo.GetRisksByAssetID(ctx, assetID, tenantID)
@@ -85,8 +88,8 @@ func TestGetRisksByAssetID_AveragesAcrossAllLinkedAssets(t *testing.T) {
 	assetCritical := uuid.New()
 
 	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, probability, impact, score) VALUES (?, ?, 0.5, 8.0, 4.0)`, riskID, tenantID).Error)
-	require.NoError(t, db.Exec(`INSERT INTO assets (id, criticality) VALUES (?, 'LOW')`, assetLow).Error)
-	require.NoError(t, db.Exec(`INSERT INTO assets (id, criticality) VALUES (?, 'CRITICAL')`, assetCritical).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'LOW')`, assetLow, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'CRITICAL')`, assetCritical, tenantID).Error)
 	require.NoError(t, db.Exec(`INSERT INTO risk_assets (risk_id, asset_id) VALUES (?, ?)`, riskID, assetLow).Error)
 	require.NoError(t, db.Exec(`INSERT INTO risk_assets (risk_id, asset_id) VALUES (?, ?)`, riskID, assetCritical).Error)
 
@@ -115,11 +118,62 @@ func TestGetRisksByAssetID_ScopedToTenant(t *testing.T) {
 	assetID := uuid.New()
 
 	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, probability, impact, score) VALUES (?, ?, 0.5, 8.0, 4.0)`, riskID, tenantA).Error)
-	require.NoError(t, db.Exec(`INSERT INTO assets (id, criticality) VALUES (?, 'MEDIUM')`, assetID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'MEDIUM')`, assetID, tenantA).Error)
 	require.NoError(t, db.Exec(`INSERT INTO risk_assets (risk_id, asset_id) VALUES (?, ?)`, riskID, assetID).Error)
 
 	risks, err := repo.GetRisksByAssetID(ctx, assetID, tenantB)
 
 	require.NoError(t, err)
 	assert.Empty(t, risks, "a risk belonging to tenant A must not surface for tenant B")
+}
+
+// #2016: a deleted asset keeps its link row but no longer weighs on the score.
+func TestGetRisksByAssetID_IgnoresDeletedAssets(t *testing.T) {
+	repo, db := setupRiskScoringRepo(t)
+	ctx := context.Background()
+	tenantID := uuid.New()
+	riskID := uuid.New()
+	low, high := uuid.New(), uuid.New()
+
+	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, probability, impact, score) VALUES (?, ?, 0.9, 7.0, 9.45)`, riskID, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'LOW')`, low, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'HIGH')`, high, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO risk_assets (risk_id, asset_id) VALUES (?, ?), (?, ?)`, riskID, low, riskID, high).Error)
+
+	softDelete := func(id uuid.UUID) {
+		t.Helper()
+		require.NoError(t, db.Exec(`UPDATE assets SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND tenant_id = ?`, id, tenantID).Error)
+	}
+
+	softDelete(low)
+	risks, err := repo.GetRisksByAssetID(ctx, low, tenantID)
+	require.NoError(t, err)
+	require.Len(t, risks, 1, "the risk is still found from the deleted asset")
+	assert.Equal(t, 2.5, risks[0].AssetCriticality, "only the remaining asset counts")
+
+	softDelete(high)
+	risks, err = repo.GetRisksByAssetID(ctx, high, tenantID)
+	require.NoError(t, err)
+	require.Len(t, risks, 1)
+	assert.Equal(t, 1.0, risks[0].AssetCriticality, "no live asset: neutral factor")
+}
+
+func TestGetRisksByAssetID_IgnoresForeignAssetsAndDeletedRisks(t *testing.T) {
+	repo, db := setupRiskScoringRepo(t)
+	ctx := context.Background()
+	tenantID := uuid.New()
+	live, gone := uuid.New(), uuid.New()
+	mine, foreign := uuid.New(), uuid.New()
+
+	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, probability, impact, score) VALUES (?, ?, 0.5, 8.0, 4.0)`, live, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO risks (id, tenant_id, probability, impact, score, deleted_at) VALUES (?, ?, 0.5, 8.0, 4.0, CURRENT_TIMESTAMP)`, gone, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'LOW')`, mine, tenantID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO assets (id, tenant_id, criticality) VALUES (?, ?, 'CRITICAL')`, foreign, uuid.New()).Error)
+	require.NoError(t, db.Exec(`INSERT INTO risk_assets (risk_id, asset_id) VALUES (?, ?), (?, ?), (?, ?)`, live, mine, live, foreign, gone, mine).Error)
+
+	risks, err := repo.GetRisksByAssetID(ctx, mine, tenantID)
+	require.NoError(t, err)
+	require.Len(t, risks, 1, "a deleted risk is not rescored")
+	assert.Equal(t, live, risks[0].ID)
+	assert.Equal(t, 0.5, risks[0].AssetCriticality, "another tenant's asset does not weigh on the score")
 }

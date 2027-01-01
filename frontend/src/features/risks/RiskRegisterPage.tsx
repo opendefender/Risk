@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import {
   Download,
@@ -80,6 +81,7 @@ import {
   type RiskStatusValue,
   type RiskView,
 } from './riskViews';
+import { useLiveRegister } from './useLiveRegister';
 import { useRiskColumns } from './useRiskColumns';
 import { useRiskPanel } from './useRiskPanel';
 import { PICKABLE_STATUSES, useRiskWrite } from './useRiskWrite';
@@ -109,6 +111,7 @@ export function RiskRegisterPage() {
   const isLoading = useRiskStore((s) => s.isLoading);
   const loadError = useRiskStore((s) => s.error);
   const fetchRisks = useRiskStore((s) => s.fetchRisks);
+  const refreshRisks = useRiskStore((s) => s.refreshRisks);
   const deleteRisk = useRiskStore((s) => s.deleteRisk);
   const removeOptimistically = useRiskStore((s) => s.removeOptimistically);
   const patchRisks = useRiskStore((s) => s.patchRisks);
@@ -155,13 +158,28 @@ export function RiskRegisterPage() {
   // not when an unrelated URL param (?focus) comes or goes.
   const paramsKey = JSON.stringify(buildRiskParams(state, layout));
   const params = useMemo(() => JSON.parse(paramsKey) as Params, [paramsKey]);
+  const { openId, target, open: openDrawer, setTab, close: closeDrawer } = useRiskPanel();
+  // Reading the list again can take the open risk off the page: its score moved,
+  // or it no longer matches a filter. The panel then reads it on its own, and
+  // starts from the row on screen: without it the panel closes and opens again,
+  // and what was being typed in it is lost.
+  const openRisk = useRef(openId);
+  useEffect(() => {
+    openRisk.current = openId;
+  }, [openId]);
+  const keepOpenRisk = useCallback(() => {
+    const row = useRiskStore.getState().risks.find((r) => r.id === openRisk.current);
+    // updatedAt 0: old already, so the panel does read it.
+    if (row) qc.setQueryData(['risks', 'detail', row.id], row, { updatedAt: 0 });
+  }, [qc]);
   const reload = useCallback(() => {
+    keepOpenRisk();
     void fetchRisks(params).catch(() => {});
     void qc.invalidateQueries({ queryKey: RISK_SUMMARY_KEY });
     // The exposure, the dashboard and the actions are computed from the risks.
     for (const key of ['score', 'dashboard', 'action-center'])
       void qc.invalidateQueries({ queryKey: [key] });
-  }, [fetchRisks, params, qc]);
+  }, [fetchRisks, keepOpenRisk, params, qc]);
   // The list refetches whenever the query changes. An effect is right here: it
   // synchronises with the server, it does not derive state.
   // `hasLoaded` closes the frame between the first render (nothing loading yet,
@@ -188,7 +206,6 @@ export function RiskRegisterPage() {
   // /risks?focus=<id>&tab=<name> (universal search, the timeline redirect, the
   // vulnerability page, a row): the drawer is open while the param is there. A
   // risk that is not on the loaded page is fetched on its own.
-  const { openId, target, open: openDrawer, setTab, close: closeDrawer } = useRiskPanel();
   const inList = openId ? ui.find((r) => r.id === openId) : undefined;
   const detail = useQuery({
     queryKey: ['risks', 'detail', openId],
@@ -200,7 +217,9 @@ export function RiskRegisterPage() {
     () => (detail.data ? mapRisk(detail.data, locale) : undefined),
     [detail.data, locale],
   );
-  const drawerRisk = inList ?? detailRisk;
+  // Deleted elsewhere while the panel was open. Any other failure keeps what is shown.
+  const gone = isAxiosError(detail.error) && detail.error.response?.status === 404;
+  const drawerRisk = inList ?? (gone ? undefined : detailRisk);
 
   // One field of one risk, changed from its cell or from the drawer.
   const onRiskChanged = useCallback(
@@ -463,6 +482,23 @@ export function RiskRegisterPage() {
       );
     },
   });
+
+  // A change made elsewhere (another tab, a colleague, the score engine) reaches
+  // this list without a reload: same filters, same page, no loading state.
+  const readAgain = useCallback(
+    async (signal: AbortSignal) => {
+      const outcome = await refreshRisks(params, { signal, beforeApply: keepOpenRisk });
+      if (outcome === 'applied' && openRisk.current) {
+        // Here and not in the realtime sync: once per read, not once per event.
+        for (const key of [['risk-score-working'], ['smart-score', 'risk']])
+          void qc.invalidateQueries({ queryKey: [...key, openRisk.current] });
+      }
+      return outcome;
+    },
+    [keepOpenRisk, params, qc, refreshRisks],
+  );
+  // Nor do the rows move under a bulk preview the user is about to confirm.
+  useLiveRegister(readAgain, isLoading || writer.saving || deleting || bulk.phase.kind !== 'idle');
 
   const bulkActions: BulkAction<UiRisk>[] = useMemo(
     () => [

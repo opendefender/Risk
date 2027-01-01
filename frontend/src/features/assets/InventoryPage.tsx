@@ -601,7 +601,9 @@ export function InventoryPage() {
             ? [
                 {
                   label: t('inventory.delete.risks'),
-                  detail: String(toDelete.risks?.length ?? 0),
+                  detail: toDelete.risks?.length
+                    ? t('inventory.delete.risksDetail', { count: toDelete.risks.length })
+                    : '0',
                 },
                 {
                   label: t('inventory.delete.deps'),

@@ -313,7 +313,9 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
         impacts={[
           {
             label: tr('Risques qui s’appuient sur cet actif', 'Risks that rely on this asset'),
-            detail: String(linkedRisks),
+            detail: linkedRisks
+              ? tr(`${linkedRisks} · score recalculé`, `${linkedRisks} · score recalculated`)
+              : '0',
           },
           {
             label: tr('Dépendances liées (cartographie)', 'Linked dependencies'),
