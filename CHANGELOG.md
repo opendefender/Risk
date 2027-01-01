@@ -134,6 +134,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
+- Deleting an asset, alone or in a batch, recalculates the score of the risks it was linked to
+  (#2016). They kept the score computed with the deleted asset, so a high risk could stay medium,
+  and a deleted asset still counted when another asset of the risk changed. A score left wrong by
+  an earlier deletion is corrected the next time the risk is saved.
 - **Linking a risk to a control, step by step** (#1976). Controls can be searched by code or
   name, those close to the risk come first, and one click links them. The list of risks
   without a control is reachable from the register, and the journal names the risk and the

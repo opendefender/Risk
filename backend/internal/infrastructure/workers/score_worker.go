@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
-	redisclient "github.com/opendefender/openrisk/internal/infrastructure/redis"
 	"github.com/opendefender/openrisk/pkg/events"
 	"github.com/opendefender/openrisk/pkg/scoring"
+	goredis "github.com/redis/go-redis/v9"
 	"github.com/rs/zerolog"
 )
 
@@ -25,26 +25,32 @@ import (
 // depuis un handler. Toujours via cet event Redis.
 //
 // Flux exact:
-//  1. Subscribe sur risk.updated ET asset.criticality_changed
+//  1. Subscribe sur risk.updated, asset.criticality_changed ET asset.deleted
 //  2. Pour risk.updated:
 //     a. Désérialiser RiskUpdatedEvent
 //     b. Appeler scoring.Engine.Breakdown(probability, impact, criticality)
 //     c. Mettre à jour le risque en DB via RiskRepository.UpdateScore()
 //     d. Publier risk.score_updated avec RiskScoreUpdatedEvent
-//  3. Pour asset.criticality_changed:
+//  3. Pour asset.criticality_changed et asset.deleted:
 //     a. Récupérer tous les risques liés à cet asset (via repository)
 //     b. Pour chacun → republier risk.updated (déclenche le flux du 2)
 //  4. Graceful shutdown via context.Done()
 //  5. Retry: si erreur DB → retry 3× avec backoff 100ms/500ms/2s
 //     Si toujours en échec → logger l'erreur + continuer (ne pas panic)
 type ScoreWorker struct {
-	redis    *redisclient.Client
+	redis    EventBus
 	engine   scoring.Engine
 	riskRepo RiskRepository
 	logger   zerolog.Logger
 	// audit journals every score the engine changes (#486). Optional: nil
 	// keeps the worker running without a trail, as before.
 	audit ScoreAuditAppender
+}
+
+// EventBus is the part of the Redis client the worker uses.
+type EventBus interface {
+	Publish(ctx context.Context, channel string, payload interface{}) error
+	Subscribe(ctx context.Context, channels ...string) *goredis.PubSub
 }
 
 // ScoreAuditAppender is the chained audit store (GormAuditChainRepository).
@@ -78,7 +84,7 @@ type RiskRepository interface {
 
 // NewScoreWorker crée une nouvelle instance.
 func NewScoreWorker(
-	redis *redisclient.Client,
+	redis EventBus,
 	engine scoring.Engine,
 	riskRepo RiskRepository,
 	logger zerolog.Logger,
@@ -93,7 +99,7 @@ func NewScoreWorker(
 
 // Start démarre l'écoute des events. Bloquant jusqu'à ctx.Done().
 func (w *ScoreWorker) Start(ctx context.Context) {
-	pubsub := w.redis.Subscribe(ctx, events.RiskUpdated, events.AssetCriticalityChanged)
+	pubsub := w.redis.Subscribe(ctx, events.RiskUpdated, events.AssetCriticalityChanged, events.AssetDeleted)
 	defer pubsub.Close()
 
 	ch := pubsub.Channel()
@@ -112,14 +118,20 @@ func (w *ScoreWorker) Start(ctx context.Context) {
 				return
 			}
 
-			switch msg.Channel {
-			case events.RiskUpdated:
-				w.handleRiskUpdatedEvent(ctx, msg.Payload)
-
-			case events.AssetCriticalityChanged:
-				w.handleAssetCriticalityChangedEvent(ctx, msg.Payload)
-			}
+			w.handle(ctx, msg.Channel, msg.Payload)
 		}
+	}
+}
+
+// handle dispatches one message by channel.
+func (w *ScoreWorker) handle(ctx context.Context, channel, payload string) {
+	switch channel {
+	case events.RiskUpdated:
+		w.handleRiskUpdatedEvent(ctx, payload)
+	case events.AssetCriticalityChanged:
+		w.handleAssetCriticalityChangedEvent(ctx, payload)
+	case events.AssetDeleted:
+		w.handleAssetDeletedEvent(ctx, payload)
 	}
 }
 
@@ -246,61 +258,69 @@ func (w *ScoreWorker) handleAssetCriticalityChangedEvent(ctx context.Context, pa
 		Str("new_criticality", event.NewCriticality).
 		Msg("processing asset.criticality_changed event")
 
-	assetID, err := uuid.Parse(event.AssetID)
-	if err != nil {
-		w.logger.Warn().
-			Err(err).
-			Str("asset_id", event.AssetID).
-			Msg("asset.criticality_changed event has malformed asset_id, skipping")
-		return
-	}
-	tenantID, err := uuid.Parse(event.TenantID)
-	if err != nil {
-		w.logger.Warn().
-			Err(err).
-			Str("tenant_id", event.TenantID).
-			Msg("asset.criticality_changed event has malformed tenant_id, skipping")
-		return
-	}
+	w.rescoreLinkedRisks(ctx, events.AssetCriticalityChanged, event.TenantID, event.AssetID)
+}
 
-	// Get all risks linked to this asset
-	risks, err := w.riskRepo.GetRisksByAssetID(ctx, assetID, tenantID)
-	if err != nil {
+// handleAssetDeletedEvent traite un événement asset.deleted : l'asset supprimé
+// ne pèse plus dans le score des risques qui lui étaient liés (#2016).
+func (w *ScoreWorker) handleAssetDeletedEvent(ctx context.Context, payload string) {
+	var event events.AssetDeletedEvent
+	if err := json.Unmarshal([]byte(payload), &event); err != nil {
 		w.logger.Error().
 			Err(err).
-			Str("asset_id", event.AssetID).
-			Msg("failed to get risks for asset")
+			Str("payload", payload).
+			Msg("failed to unmarshal AssetDeletedEvent")
+		return
+	}
+	w.rescoreLinkedRisks(ctx, events.AssetDeleted, event.TenantID, event.AssetIDs...)
+}
+
+// rescoreLinkedRisks republie risk.updated, avec les termes actuels, une seule
+// fois pour chaque risque lié à l'un des assets. source est le canal qui a
+// déclenché le recalcul.
+func (w *ScoreWorker) rescoreLinkedRisks(ctx context.Context, source, rawTenantID string, rawAssetIDs ...string) {
+	logger := w.logger.With().Str("source", source).Str("tenant_id", rawTenantID).Logger()
+
+	tenantID, err := uuid.Parse(rawTenantID)
+	if err != nil {
+		logger.Warn().Err(err).Msg("asset event has malformed tenant_id, skipping")
 		return
 	}
 
-	w.logger.Debug().
-		Str("asset_id", event.AssetID).
-		Int("affected_risks", len(risks)).
-		Msg("republishing risk.updated for affected risks")
-
-	// Republish risk.updated for each affected risk
-	for _, risk := range risks {
-		riskEvent := events.RiskUpdatedEvent{
-			RiskID:           risk.ID.String(),
-			TenantID:         risk.TenantID.String(),
-			Probability:      risk.Probability,
-			Impact:           risk.Impact,
-			AssetCriticality: risk.AssetCriticality,
-			TriggeredBy:      "system", // System-triggered recalculation
+	seen := map[uuid.UUID]struct{}{}
+	for _, raw := range rawAssetIDs {
+		assetID, err := uuid.Parse(raw)
+		if err != nil {
+			logger.Warn().Err(err).Str("asset_id", raw).Msg("asset event has malformed asset_id, skipping")
+			continue
 		}
-
-		if err := w.redis.Publish(ctx, events.RiskUpdated, riskEvent); err != nil {
-			w.logger.Error().
-				Err(err).
-				Str("risk_id", risk.ID.String()).
-				Msg("failed to republish risk.updated event")
+		risks, err := w.riskRepo.GetRisksByAssetID(ctx, assetID, tenantID)
+		if err != nil {
+			logger.Error().Err(err).Str("asset_id", raw).Msg("failed to get risks for asset")
+			continue
+		}
+		for _, risk := range risks {
+			if _, done := seen[risk.ID]; done {
+				continue
+			}
+			seen[risk.ID] = struct{}{}
+			if err := w.redis.Publish(ctx, events.RiskUpdated, events.RiskUpdatedEvent{
+				RiskID:           risk.ID.String(),
+				TenantID:         risk.TenantID.String(),
+				Probability:      risk.Probability,
+				Impact:           risk.Impact,
+				AssetCriticality: risk.AssetCriticality,
+				TriggeredBy:      "system", // System-triggered recalculation
+			}); err != nil {
+				logger.Error().Err(err).Str("risk_id", risk.ID.String()).Msg("failed to republish risk.updated event")
+			}
 		}
 	}
 
-	w.logger.Info().
-		Str("asset_id", event.AssetID).
-		Int("affected_risks", len(risks)).
-		Msg("asset criticality change triggered risk recalculations")
+	logger.Info().
+		Int("assets", len(rawAssetIDs)).
+		Int("affected_risks", len(seen)).
+		Msg("asset change triggered risk recalculations")
 }
 
 // scoreEpsilon is half the stored precision (numeric(8,3)): below it the
