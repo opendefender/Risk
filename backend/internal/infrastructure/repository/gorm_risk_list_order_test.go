@@ -25,7 +25,7 @@ func TestRiskList_Success_TiedRowsKeepOneOrderAcrossPages(t *testing.T) {
 		seedTxRisk(t, db, tenantA)
 	}
 	foreign := seedTxRisk(t, db, tenantB)
-	require.NoError(t, db.Exec(`UPDATE risks SET score = 3`).Error)
+	require.NoError(t, db.Exec(`UPDATE risks SET score = 3, created_at = '2026-12-31 10:00:00'`).Error)
 
 	for _, sort := range []string{"score", "created_at", "status"} {
 		var ids []string
@@ -39,8 +39,6 @@ func TestRiskList_Success_TiedRowsKeepOneOrderAcrossPages(t *testing.T) {
 		}
 		require.Len(t, ids, 12)
 		assert.NotContains(t, ids, foreign.String())
-		if sort != "created_at" {
-			assert.IsIncreasing(t, ids, "%s: ties are broken by id", sort)
-		}
+		assert.IsIncreasing(t, ids, "%s: ties are broken by id", sort)
 	}
 }

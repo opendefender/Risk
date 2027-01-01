@@ -8,7 +8,7 @@
 import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 import { entitlementService } from '../../services/entitlementService';
 import { useDirectory } from '../../shared/people/useDirectory';
-import { ENTITLEMENTS_KEY, useFeature } from '../billing/useEntitlements';
+import { ENTITLEMENTS_KEY, ENTITLEMENTS_STALE_MS, useFeature } from '../billing/useEntitlements';
 import { currencyLabel, toDisplay } from '../financial/money';
 import {
   riskRegisterService,
@@ -17,6 +17,7 @@ import {
 } from './riskRegisterService';
 
 export const RISK_SUMMARY_KEY = ['risks', 'summary'] as const;
+const SUMMARY_STALE_MS = 15_000;
 
 export function useRiskSummary(query: RiskSummaryQuery) {
   return useQuery({
@@ -24,7 +25,7 @@ export function useRiskSummary(query: RiskSummaryQuery) {
     queryFn: ({ signal }) => riskRegisterService.summary(query, signal),
     // Counts stay on screen while the next ones load: no flicker per keystroke.
     placeholderData: keepPreviousData,
-    staleTime: 15_000,
+    staleTime: SUMMARY_STALE_MS,
   });
 }
 
@@ -74,16 +75,21 @@ export function useRegisterMoney(): RegisterMoney {
 
 /**
  * The same, awaited: an export started before the currency or the plan is known
- * must wait for them, not write a file with blank amounts (#2017). Rejects when
- * either cannot be read.
+ * must wait for them, not write a file with blank amounts (#2017). A stale or
+ * invalidated answer is read again. Rejects when either cannot be read.
  */
 export async function loadRegisterMoney(qc: QueryClient): Promise<RegisterMoney> {
   const [summary, plan] = await Promise.all([
-    qc.ensureQueryData({
+    qc.fetchQuery({
       queryKey: [...RISK_SUMMARY_KEY, WHOLE_REGISTER.view, WHOLE_REGISTER.q],
       queryFn: ({ signal }) => riskRegisterService.summary(WHOLE_REGISTER, signal),
+      staleTime: SUMMARY_STALE_MS,
     }),
-    qc.ensureQueryData({ queryKey: ENTITLEMENTS_KEY, queryFn: entitlementService.get }),
+    qc.fetchQuery({
+      queryKey: ENTITLEMENTS_KEY,
+      queryFn: entitlementService.get,
+      staleTime: ENTITLEMENTS_STALE_MS,
+    }),
   ]);
   return toRegisterMoney(summary.active?.fx, plan.features?.[FINANCIAL]?.enabled ?? false);
 }

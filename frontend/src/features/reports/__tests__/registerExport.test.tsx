@@ -56,8 +56,7 @@ function answer(url: string, config?: Config) {
   return new Promise(() => {});
 }
 
-function renderScreen() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderScreen(qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
@@ -135,6 +134,34 @@ describe('register export card (#2017)', () => {
     await waitFor(() => expect(files).toHaveLength(1));
     // 2 000 000 XAF at 655.957, in millions of euros.
     expect(files[0].split('\n')[1]).toContain('"0,003"');
+  });
+
+  it('reads the currency again once it changed, not the cached one', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    qc.setQueryData(['risks', 'summary', 'all', ''], {
+      active: { fx: { currency: 'USD', rate_xaf: 600 } },
+    });
+    // What changing the organisation's currency does.
+    await qc.invalidateQueries({ queryKey: ['risks', 'summary'] });
+    renderScreen(qc);
+    await userEvent.click(button());
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files[0]).toContain('ALE (M EUR)');
+  });
+
+  it('stops reading the register when the currency cannot be read', async () => {
+    let signal: AbortSignal | undefined;
+    get.mockImplementation((url: string, config?: Config) => {
+      if (url === '/risks/summary') return Promise.reject(new Error('boom'));
+      if (url !== '/risks') return answer(url, config);
+      signal = config?.signal;
+      return new Promise(() => {});
+    });
+    renderScreen();
+    await userEvent.click(button());
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(button()).toBeEnabled();
+    expect(signal?.aborted).toBe(true);
   });
 
   it('is busy while it runs and ignores a second click', async () => {

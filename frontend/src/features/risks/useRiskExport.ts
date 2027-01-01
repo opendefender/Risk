@@ -61,7 +61,11 @@ export function useRiskExport() {
           money,
         );
       } catch {
-        return controller.signal.aborted ? 'cancelled' : 'failed';
+        if (controller.signal.aborted) return 'cancelled';
+        // One read failed: stop the other, or a retry would run beside it.
+        controller.abort();
+        setExporting(false);
+        return 'failed';
       } finally {
         inFlight.current = null;
         if (!controller.signal.aborted) setExporting(false);
