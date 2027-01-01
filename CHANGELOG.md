@@ -99,8 +99,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   Executive roles do not hold this permission, so the risk and asset sheets no longer list
   linked incidents for them. An access token that reads incidents must carry the scope.
   Two other paths are closed with it: an automation dry run loads a real record only if the
-  caller can read that type of record, and the action centre follows the scopes of an access
-  token instead of its owner's role.
+  caller can read that type of record, and each action centre category that comes from a role
+  also needs its own read permission. Pending approvals and risks that name the caller are
+  still shown.
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).

@@ -66,6 +66,22 @@ func TestRoleCategoryMapUsesDeclaredRanksOnly(t *testing.T) {
 	}
 }
 
+// Written out a second time on purpose: the checks above read the same map the
+// use case enforces, so weakening an entry would otherwise pass unnoticed.
+func TestCategoryReadPermissions(t *testing.T) {
+	require.Equal(t, map[int]domain.PermissionKey{
+		RankOverdueMitigation:  "mitigations:read",
+		RankCriticalRisk:       "risks:read",
+		RankOpenIncident:       "incidents:read",
+		RankExpiringEvidence:   "compliance:evidences:read",
+		RankOverdueRemediation: "compliance:remediations:read",
+		RankVulnerabilitySLA:   "vulnerabilities:read",
+		RankVendorFollowUp:     "vendors:read",
+		RankMitigationReview:   "mitigations:read",
+		RankExpiredAcceptance:  "risks:read",
+	}, categoryReadPermission)
+}
+
 // An access token can be narrower than its owner: the job role alone must not
 // open a category, for a named role or for an administrator.
 func TestActionCenter_FollowsTheRequestPermissions(t *testing.T) {

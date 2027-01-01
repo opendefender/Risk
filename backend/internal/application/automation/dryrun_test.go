@@ -460,6 +460,20 @@ func TestTemplates_AreWellFormed(t *testing.T) {
 	}
 }
 
+func TestDryRun_NeverLoadsATypeWithNoDeclaredPermission(t *testing.T) {
+	tenant := uuid.New()
+	rule := fullChainRule(tenant)
+	e, _, _ := dryRunFixture(t, rule)
+	e.WithSubjectResolver(stubSubjects{tc: &TriggerContext{Subject: "secret title"}, source: "live"})
+	rep, err := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{SubjectType: "control", CanRead: canReadAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.RealSubject || rep.Subject == "secret title" {
+		t.Fatalf("an undeclared type was loaded: %+v", rep)
+	}
+}
+
 // automation:read opens the trace, not the record behind it.
 func TestDryRun_NeedsTheReadPermissionOfItsSubject(t *testing.T) {
 	tenant := uuid.New()

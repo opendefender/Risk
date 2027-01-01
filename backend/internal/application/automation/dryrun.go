@@ -276,7 +276,11 @@ func (e *Engine) DryRun(ctx context.Context, ruleID, tenantID uuid.UUID, req Dry
 
 // resolveSubject loads a real record when it can, and is explicit when it can't.
 func (e *Engine) resolveSubject(ctx context.Context, rule *domain.AutomationRule, tenantID uuid.UUID, req DryRunRequest, rep *DryRunReport, need string, canRead bool) TriggerContext {
-	if need != "" && !canRead {
+	if need == "" {
+		// Never handed to the resolver: a type with no declared permission would
+		// load unguarded.
+		rep.SubjectSource = "this type of record cannot be traced — traced on a synthetic subject"
+	} else if !canRead {
 		rep.SubjectSource = "your role cannot read this type of record (" + need + ") — traced on a synthetic subject"
 	} else if e.subjects != nil {
 		tc, source, err := e.subjects.Resolve(ctx, tenantID, rule.Trigger, req.SubjectType, req.SubjectID)
