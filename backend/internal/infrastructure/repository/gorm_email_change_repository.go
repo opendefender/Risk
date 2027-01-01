@@ -175,6 +175,11 @@ func (r *GormEmailChangeRepository) apply(ctx context.Context, in domain.EmailCh
 			Updates(map[string]any{"email": in.NewEmail, "updated_at": now}).Error; err != nil {
 			return err
 		}
+		// The link was opened from the new mailbox: that address is proved, whether
+		// or not the sign-up one ever was (#1869).
+		if err := confirmUserEmail(tx, in.UserID, now); err != nil {
+			return err
+		}
 		// Reset links issued to the old address must not outlive it: whoever still
 		// reads that mailbox could otherwise take the account by resetting the
 		// password after the change.

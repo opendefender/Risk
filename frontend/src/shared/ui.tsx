@@ -341,6 +341,7 @@ export function RadialGauge({
    *  is false. */
   fresh?: boolean;
 }) {
+  const { fmt, locale } = useI18n();
   const pct = Math.max(0, Math.min(1, value / max));
   const h = size * 0.68;
   const cx = size / 2,
@@ -391,9 +392,14 @@ export function RadialGauge({
           style={{ fontSize: size * 0.2 }}
         >
           {countUp ? (
-            <SlotReel value={value} rollOnMount={fresh} formatOptions={formatOptions} />
+            <SlotReel
+              value={value}
+              rollOnMount={fresh}
+              locale={locale}
+              formatOptions={formatOptions}
+            />
           ) : (
-            new Intl.NumberFormat(undefined, formatOptions).format(value)
+            fmt.number(value, formatOptions)
           )}
           {suffix}
         </div>

@@ -6,6 +6,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/uuid"
@@ -75,7 +76,7 @@ func TestUpdateIncidentLinks_Success(t *testing.T) {
 	svc := NewIncidentService(db)
 	actor := uuid.NewString()
 
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
 	require.NoError(t, err)
 
 	got, err := svc.UpdateIncidentLinks(tenant.String(), inc.ID, domain.IncidentLinksUpdateRequest{
@@ -128,9 +129,9 @@ func TestUpdateIncidentLinks_NotFound(t *testing.T) {
 	foreignControl := seedControl(t, db, other, "foreign control")
 	svc := NewIncidentService(db)
 
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", RiskIDs: []string{own.String()}})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", RiskIDs: []string{own.String()}})
 	require.NoError(t, err)
-	foreignInc, err := svc.CreateIncident(other.String(), domain.IncidentCreateRequest{Title: "theirs", Severity: "high"})
+	foreignInc, err := svc.CreateIncident(context.Background(), other.String(), domain.IncidentCreateRequest{Title: "theirs", Severity: "high"})
 	require.NoError(t, err)
 
 	update := func(incID uint, req domain.IncidentLinksUpdateRequest) error {
@@ -166,7 +167,7 @@ func TestUpdateIncidentLinks_Unauthorized(t *testing.T) {
 	tenant := uuid.New()
 	own := seedNamedRisk(t, db, tenant, "own")
 	svc := NewIncidentService(db)
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
 	require.NoError(t, err)
 
 	for _, tenantID := range []string{"", "not-a-uuid", uuid.Nil.String()} {
@@ -182,7 +183,7 @@ func TestGetIncidentDetail_DeletedLinkFlagged(t *testing.T) {
 	tenant := uuid.New()
 	control := seedControl(t, db, tenant, "Revue des accès")
 	svc := NewIncidentService(db)
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
 	require.NoError(t, err)
 	_, err = svc.UpdateIncidentLinks(tenant.String(), inc.ID, domain.IncidentLinksUpdateRequest{ControlIDs: ids(control)}, "u")
 	require.NoError(t, err)
@@ -197,7 +198,7 @@ func TestUpdateIncidentLinks_TooManyIDs(t *testing.T) {
 	db := newIncidentLinksDB(t)
 	tenant := uuid.New()
 	svc := NewIncidentService(db)
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
 	require.NoError(t, err)
 	many := make([]string, MaxIncidentLinks+1)
 	for i := range many {
@@ -214,7 +215,7 @@ func TestGetIncidentDetail_ForeignLegacyIDNeverNamed(t *testing.T) {
 	tenant, other := uuid.New(), uuid.New()
 	foreign := seedNamedRisk(t, db, other, "Secret de l'autre tenant")
 	svc := NewIncidentService(db)
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high"})
 	require.NoError(t, err)
 	require.NoError(t, db.Model(&domain.Incident{}).Where("id = ?", inc.ID).
 		Update("risk_ids", domain.StringList{foreign.String()}).Error)

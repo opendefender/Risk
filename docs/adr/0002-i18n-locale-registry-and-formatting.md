@@ -94,8 +94,8 @@ while the sweep is done screen by screen.
 * **English dates are now consistent.** Fifteen sites previously formatted
   English as `en-GB`; the registry maps `en` to `en-US`, so bare dates move from
   `DD/MM/YYYY` to `MM/DD/YYYY` for English users. Logged for the owner as D-037.
-* First-visit language stays French. `negotiateLocale()` exists and is tested but
-  is deliberately **not** wired to `navigator.languages` — see D-038.
+* ~~First-visit language stays French.~~ Changed by D-179 (owner, 2026-12-31): a
+  first visit opens in the browser's language, through `negotiateLocale()`.
 * Three `'fr' | 'en'` unions survive on purpose: `features/ai/Locale`,
   `types/report/ReportLocale`, `types/board/BoardLocale`. They describe what the
   **server** can render, not what the UI can display. Widening them would claim

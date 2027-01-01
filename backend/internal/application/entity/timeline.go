@@ -305,6 +305,14 @@ func (s *TimelineService) auditEvents(ctx context.Context, tenantID uuid.UUID, e
 		From:        f.Since,
 		Limit:       limit,
 	}
+	// A control link is stored as an update of the risk: only the field it
+	// changed tells it apart, so these two kinds are asked for by that field.
+	switch {
+	case strings.EqualFold(f.Kind, KindLinkControl):
+		filter.Action, filter.ChangedField = string(domain.AuditActionUpdate), domain.AuditFieldLinkedControl
+	case strings.EqualFold(f.Kind, KindUnlinkControl):
+		filter.Action, filter.ChangedField = string(domain.AuditActionUpdate), domain.AuditFieldUnlinkedControl
+	}
 	if f.Until != nil {
 		filter.To = f.Until
 	}
@@ -367,7 +375,7 @@ func (s *TimelineService) paginate(candidates []TimelineEvent, cur *cursor, limi
 		if cur != nil && !beforeCursor(e, cur) {
 			continue
 		}
-		if f.Kind != "" && !strings.EqualFold(e.Kind, f.Kind) {
+		if f.Kind != "" && !strings.EqualFold(e.Kind, f.Kind) && !strings.EqualFold(e.storedAction, f.Kind) {
 			continue
 		}
 		if f.Since != nil && e.OccurredAt.Before(*f.Since) {
@@ -550,6 +558,9 @@ func auditToTimeline(e domain.AuditEvent) TimelineEvent {
 	case e.ActorType == domain.AuditActorUnattributed:
 		ev.Actor = &Actor{Kind: e.ActorType}
 	}
+	if kind, control, ok := controlLink(e); ok {
+		ev.Kind, ev.Related, ev.storedAction = kind, control, string(e.Action)
+	}
 	for _, field := range e.ChangedFields {
 		ev.Changes = append(ev.Changes, Change{Field: field})
 	}
@@ -557,6 +568,36 @@ func auditToTimeline(e domain.AuditEvent) TimelineEvent {
 		ev.Summary = fmt.Sprintf("%s %s", strings.Title(string(e.Action)), e.EntityType) //nolint:staticcheck // ASCII verbs only
 	}
 	return ev
+}
+
+// Kinds of a timeline entry that says a control was linked to a risk, or
+// unlinked from it.
+const (
+	KindLinkControl   = "link_control"
+	KindUnlinkControl = "unlink_control"
+)
+
+// controlLink reads a risk's trail entry as a control being linked or unlinked,
+// with the control's label when the entry holds it.
+func controlLink(e domain.AuditEvent) (kind, control string, ok bool) {
+	if e.EntityType != "risk" {
+		return "", "", false
+	}
+	for _, field := range e.ChangedFields {
+		label, _ := e.After[field].(string)
+		switch field {
+		case domain.AuditFieldLinkedControl:
+			return KindLinkControl, label, true
+		case domain.AuditFieldUnlinkedControl:
+			return KindUnlinkControl, label, true
+		}
+	}
+	// Entries written before #1976 say "create" and name neither record. The
+	// trail is append-only, so they are read right rather than rewritten.
+	if e.Action == domain.AuditActionCreate && strings.HasPrefix(e.Summary, "control-mappings risk") {
+		return KindLinkControl, "", true
+	}
+	return "", "", false
 }
 
 // =============================================================================

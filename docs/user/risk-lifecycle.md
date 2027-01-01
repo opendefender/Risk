@@ -134,7 +134,7 @@ La même règle s'applique à `PATCH /risks/:id` et aux actions groupées : un s
 « Traité » ou « Clôturé » y passe les mêmes contrôles. `POST /bulk-operations` refuse ces
 statuts. Une règle d'automatisation ne marque pas « Traité » un risque dont une mitigation
 est encore ouverte, ou dont toutes les mitigations ont été annulées. Un risque clos se rouvre
-avant tout changement de statut.
+avant tout changement de statut, y compris par action groupée.
 
 ### Une garde non vérifiable **bloque**
 

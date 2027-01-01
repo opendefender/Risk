@@ -72,16 +72,16 @@ func unsettledReason(plans []MitigationSnapshot, en bool) string {
 		}
 		if !p.Active {
 			return fmt.Sprintf(pick(en,
-				"La mitigation %s a été annulée sans motif. Indiquez-le, ou reprenez-la.",
+				"Le plan de traitement %s a été annulé sans motif. Indiquez-le, ou reprenez-le.",
 				"Mitigation %s was cancelled without a reason. Give one, or resume it."), p.ref())
 		}
 		if remaining := p.RemainingSubActions(); remaining > 0 {
 			return fmt.Sprintf(pick(en,
-				"%d sous-action(s) restante(s) sur la mitigation %s",
+				"%d sous-action(s) restante(s) sur le plan de traitement %s",
 				"%d sub-action(s) remaining on mitigation %s"), remaining, p.ref())
 		}
 		return fmt.Sprintf(pick(en,
-			"La mitigation %s n'est pas terminée (%d %%).",
+			"Le plan de traitement %s n'est pas terminé (%d %%).",
 			"Mitigation %s is not finished (%d%%)."), p.ref(), p.progress())
 	}
 	return ""
@@ -184,12 +184,10 @@ func (uc *TransitionRiskStateUseCase) CheckResolved(ctx context.Context, tenantI
 
 // CheckBulkStatus is CheckStatusWrite over a selection. The refusal names the
 // first risk in the way. An id that does not resolve is left to the store,
-// which refuses the whole batch.
+// which refuses the whole batch. A working status has no condition of its own,
+// but a closed risk is reopened first, whatever the status.
 func (uc *TransitionRiskStateUseCase) CheckBulkStatus(ctx context.Context, tenantID uuid.UUID, ids []uuid.UUID, status domain.RiskStatus, locale string) error {
 	target := domain.RiskStateFromLegacy(status, "")
-	if target != domain.StateMitigated && target != domain.StateClosed {
-		return nil
-	}
 	for _, id := range ids {
 		r, err := uc.riskRepo.GetByID(ctx, id, tenantID)
 		if domain.HTTPStatusFromError(err) == http.StatusNotFound && err != nil {
@@ -201,7 +199,12 @@ func (uc *TransitionRiskStateUseCase) CheckBulkStatus(ctx context.Context, tenan
 		if r == nil {
 			continue
 		}
-		if err := uc.CheckStatusWrite(ctx, tenantID, r, target, locale); err != nil {
+		if r.State().IsTerminal() && target != r.State() {
+			err = errReopenFirst(locale)
+		} else {
+			err = uc.CheckStatusWrite(ctx, tenantID, r, target, locale)
+		}
+		if err != nil {
 			if domain.HTTPStatusFromError(err) == http.StatusBadRequest {
 				return domain.NewValidationError(fmt.Sprintf("%s : %s", riskLabel(r), domain.MessageFromError(err)))
 			}
@@ -226,7 +229,7 @@ func (uc *TransitionRiskStateUseCase) conditions(ctx context.Context, tenantID u
 	switch target {
 	case domain.StateInTreatment:
 		return []domain.TransitionCondition{{
-			Label: pick(en, "Au moins une mitigation active", "At least one active mitigation"), Met: allowed,
+			Label: pick(en, "Au moins un plan de traitement actif", "At least one active mitigation"), Met: allowed,
 		}}, nil
 	case domain.StateResidualAccepted:
 		return []domain.TransitionCondition{{
@@ -250,9 +253,12 @@ func (uc *TransitionRiskStateUseCase) conditions(ctx context.Context, tenantID u
 			Label: pick(en, "Risque traité, ou risque résiduel accepté", "Risk treated, or residual risk accepted"),
 			Met:   s == domain.StateMitigated || s == domain.StateResidualAccepted,
 		})
-	} else if countActive(plans) == 0 {
+	}
+	// Closing a mitigated risk asks for it again: the mitigations may have been
+	// cancelled since.
+	if (target == domain.StateMitigated || r.State() == domain.StateMitigated) && countActive(plans) == 0 {
 		out = append(out, domain.TransitionCondition{
-			Label: pick(en, "Au moins une mitigation menée à terme", "At least one mitigation carried through"),
+			Label: pick(en, "Au moins un plan de traitement mené à terme", "At least one mitigation carried through"),
 		})
 	}
 	for _, p := range plans {
@@ -262,9 +268,9 @@ func (uc *TransitionRiskStateUseCase) conditions(ctx context.Context, tenantID u
 		}
 		c := domain.TransitionCondition{Met: p.settled()}
 		if p.Active {
-			c.Label = fmt.Sprintf(pick(en, "Mitigation « %s » terminée (%d %%)", "Mitigation “%s” finished (%d%%)"), name, p.progress())
+			c.Label = fmt.Sprintf(pick(en, "Plan de traitement « %s » terminé (%d %%)", "Mitigation “%s” finished (%d%%)"), name, p.progress())
 		} else {
-			c.Label = fmt.Sprintf(pick(en, "Mitigation « %s » annulée avec un motif", "Mitigation “%s” cancelled with a reason"), name)
+			c.Label = fmt.Sprintf(pick(en, "Plan de traitement « %s » annulé avec un motif", "Mitigation “%s” cancelled with a reason"), name)
 		}
 		out = append(out, c)
 	}

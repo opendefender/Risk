@@ -276,6 +276,29 @@ func TestCompleteSetup_ConcurrentClaimOneWins(t *testing.T) {
 	assert.NoFileExists(t, f.tokenFile)
 }
 
+// consumedTokens is a token file that another setup deletes between the first
+// look and the check of the token.
+type consumedTokens struct{ looks int }
+
+func (c *consumedTokens) Pending() bool {
+	c.looks++
+	return c.looks == 1
+}
+func (*consumedTokens) Verify(string) bool { return false }
+func (*consumedTokens) Consume() error     { return nil }
+
+func TestCompleteSetup_TokenConsumedBeforeTheCheckIsNotFound(t *testing.T) {
+	f := newFixture(t)
+	uc := NewCompleteSetupUseCase(&consumedTokens{}, repository.NewGormSetupRepository(f.db), f.hasher, pwpolicy.New())
+
+	_, err := uc.Execute(context.Background(), f.input())
+	require.Error(t, err)
+	ae := appErr(t, err)
+	assert.Equal(t, 404, ae.Code)
+	assert.Equal(t, ReasonNotAvailable, ae.Reason)
+	assert.EqualValues(t, 0, f.users(t))
+}
+
 type lostRaceWriter struct{}
 
 func (lostRaceWriter) HasUsers(context.Context) (bool, error) { return false, nil }

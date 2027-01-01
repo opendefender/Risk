@@ -96,7 +96,7 @@ func (r *RiskResolver) Summary(ctx context.Context, c Caller, id string) (*Summa
 			Value:     risk.Score,
 			Max:       30.0, // 1.0 probability × 10.0 impact × 3.0 asset criticality
 			Tone:      severityToneOf(string(risk.Criticality)),
-			Basis:     "Score Engine — probability × impact × asset criticality",
+			Basis:     "Score Engine: probability × impact × asset criticality",
 		}
 	} else {
 		s.Score = unavailableScore("risk_score", "Risk score", "this risk has not been scored yet")

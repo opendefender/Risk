@@ -50,6 +50,58 @@ type Collector struct {
 	muts      []Mutation
 	journaled bool
 	event     *domain.AuditEvent
+	notes     []Note
+}
+
+// Note is one more changed field of an entity, for a change its own row does not
+// hold (the assets linked to a risk live in a join table). It is merged into the
+// request's entry and never competes with the row diff to describe it.
+type Note struct {
+	EntityID string
+	// Name is the entity's title, used when no row diff named it.
+	Name          string
+	Field         string
+	Before, After interface{}
+}
+
+// Annotate adds a note to the request's entry.
+func (c *Collector) Annotate(n Note) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.notes = append(c.notes, n)
+}
+
+// ApplyNotes merges the notes about ev's entity into it.
+func (c *Collector) ApplyNotes(ev *domain.AuditEvent) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, n := range c.notes {
+		if n.EntityID != ev.EntityID {
+			continue
+		}
+		ev.Before = with(ev.Before, n.Field, n.Before)
+		ev.After = with(ev.After, n.Field, n.After)
+		if _, named := ev.After["title"]; !named && n.Name != "" {
+			ev.After["title"] = n.Name
+		}
+		ev.ChangedFields = append(append(domain.StringList{}, ev.ChangedFields...), n.Field)
+	}
+}
+
+// with returns a copy of m holding key: the maps belong to the mutation.
+func with(m domain.JSONMap, key string, value interface{}) domain.JSONMap {
+	out := make(domain.JSONMap, len(m)+2)
+	for k, v := range m {
+		out[k] = v
+	}
+	out[key] = value
+	return out
 }
 
 // NewCollector returns an empty collector.

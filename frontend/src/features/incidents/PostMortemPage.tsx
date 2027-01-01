@@ -276,7 +276,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
       if (res.mitigations_created > 0) {
         toast.success(
           tr(
-            `Publié. ${res.mitigations_created} action(s) corrective(s) sont devenues des plans de mitigation suivis.`,
+            `Publié. ${res.mitigations_created} action(s) corrective(s) sont devenues des plans de traitement suivis.`,
             `Published. ${res.mitigations_created} corrective action(s) became tracked mitigation plans.`,
           ),
         );
@@ -343,7 +343,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               'Published. The record can no longer be edited.',
             )
           : tr(
-              'Brouillon enregistré automatiquement. Publier fige le compte rendu et crée les plans de mitigation.',
+              'Brouillon enregistré automatiquement. Publier fige le compte rendu et crée les plans de traitement.',
               'Draft, saved automatically. Publishing freezes the record and creates the mitigation plans.',
             )
       }
@@ -531,7 +531,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                 {timeline.length === 0 && (
                   <p className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
                     {tr(
-                      'Reconstituez la séquence : détection, escalade, atténuation, résolution.',
+                      'Reconstituez la séquence : détection, escalade, confinement, résolution.',
                       'Reconstruct the sequence: detection, escalation, mitigation, resolution.',
                     )}
                   </p>
@@ -565,11 +565,11 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
               <p className="text-[11.5px] mb-1.5" style={{ color: 'var(--fg-secondary)' }}>
                 {riskIds.length > 0
                   ? tr(
-                      'À la publication, chacune devient un plan de mitigation sur le risque choisi (par défaut, le premier risque lié à l’incident).',
+                      'À la publication, chacune devient un plan de traitement sur le risque choisi (par défaut, le premier risque lié à l’incident).',
                       'On publication, each becomes a mitigation plan on the chosen risk (by default, the first risk linked to the incident).',
                     )
                   : tr(
-                      'Cet incident n’est lié à aucun risque : les actions seront conservées, mais aucun plan de mitigation ne pourra être créé à la publication.',
+                      'Cet incident n’est lié à aucun risque : les actions seront conservées, mais aucun plan de traitement ne pourra être créé à la publication.',
                       'This incident is linked to no risk: the actions will be kept, but no mitigation plan can be created on publication.',
                     )}
               </p>
@@ -652,7 +652,7 @@ function PostMortemEditor({ id }: { id: string | undefined }) {
                             style={{ color: 'var(--low)' }}
                           >
                             <CheckCircle2 size={12} />
-                            {tr('Suivi comme plan de mitigation', 'Tracked as a mitigation plan')}
+                            {tr('Suivi comme plan de traitement', 'Tracked as a mitigation plan')}
                             {a.risk_id && <> · {riskLabel(a.risk_id)}</>}
                             <a
                               href={`/mitigations?focus=${a.mitigation_id}`}

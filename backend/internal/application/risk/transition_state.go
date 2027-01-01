@@ -517,7 +517,7 @@ func (uc *TransitionRiskStateUseCase) evaluate(ctx context.Context, tenantID uui
 				if en {
 					return guard, "This risk has no active mitigation. Create one before starting treatment.", nil
 				}
-				return guard, "Ce risque n'a aucune mitigation active. Créez-en une avant de démarrer le traitement.", nil
+				return guard, "Ce risque n'a aucun plan de traitement en cours. Créez-en un avant de démarrer le traitement.", nil
 			}
 
 		case domain.GuardSubActionsComplete:
@@ -532,7 +532,7 @@ func (uc *TransitionRiskStateUseCase) evaluate(ctx context.Context, tenantID uui
 				if en {
 					return guard, "This risk has no active mitigation, so there is nothing to complete.", nil
 				}
-				return guard, "Ce risque n'a aucune mitigation active : il n'y a rien à terminer.", nil
+				return guard, "Ce risque n'a aucun plan de traitement en cours : il n'y a rien à terminer.", nil
 			}
 			if reason := unsettledReason(plans, en); reason != "" {
 				return guard, reason, nil

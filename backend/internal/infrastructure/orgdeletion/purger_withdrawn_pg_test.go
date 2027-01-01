@@ -1,0 +1,74 @@
+// Copyright (c) 2026 OpenDefender Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+// This program is free software: you can redistribute it and/or modify it under
+// the terms of the GNU Affero General Public License v3.0 (see LICENSE).
+
+package orgdeletion
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/opendefender/openrisk/internal/domain"
+)
+
+// #1869 — the due list is read before the purge starts. A request withdrawn in
+// between, or an account that came back, must leave the organisation untouched.
+func TestPurgeTenant_LeavesAWithdrawnRequestAlone_Postgres(t *testing.T) {
+	db := migratedDB(t)
+	ctx := context.Background()
+	cases := []struct {
+		name, reason, change string
+		want                 domain.OrgDeletionStatus
+		purged               bool
+	}{
+		{"cancelled", "closing down", `UPDATE org_deletion_requests SET status = 'canceled' WHERE requested_by = ?`, domain.DeletionCanceled, false},
+		{"confirmed", domain.OrgDeletionReasonEmailUnconfirmed, `UPDATE users SET email_unconfirmed_since = NULL WHERE id = ?`, domain.DeletionCanceled, false},
+		{"used and signed out", domain.OrgDeletionReasonEmailUnconfirmed, `UPDATE users SET unconfirmed_seen_at = now() WHERE id = ?`, domain.DeletionCanceled, false},
+		{"still abandoned", domain.OrgDeletionReasonEmailUnconfirmed, `UPDATE users SET updated_at = now() WHERE id = ?`, domain.DeletionPending, true},
+		{"asked for by its owner, who still signs in", "closing down", `UPDATE users SET last_login = now() WHERE id = ?`, domain.DeletionPending, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			org, id, since := uuid.New(), uuid.New(), time.Now().Add(-40*24*time.Hour)
+			short := id.String()[:13]
+			require.NoError(t, db.Create(&domain.User{ID: id, Email: short + "@example.test", Username: short, Password: "x",
+				IsActive: true, DefaultOrgID: &org, EmailUnconfirmedSince: &since}).Error)
+			require.NoError(t, db.Create(&domain.Organization{ID: org, Name: short, Slug: short, OwnerID: id, IsActive: true}).Error)
+			require.NoError(t, db.Create(&domain.OrganizationMember{ID: uuid.New(), OrganizationID: org, UserID: id, Role: domain.RoleRoot, IsActive: true}).Error)
+			req := domain.OrgDeletionRequest{ID: uuid.New(), OrganizationID: org, RequestedBy: id, Status: domain.DeletionPending,
+				Reason: tc.reason, CreatedAt: time.Now().Add(-8 * 24 * time.Hour), ScheduledPurgeAt: time.Now().Add(-time.Hour)}
+			require.NoError(t, db.Create(&req).Error)
+			t.Cleanup(func() {
+				db.Exec(`DELETE FROM org_deletion_requests WHERE organization_id = ?`, org)
+				db.Exec(`DELETE FROM organization_members WHERE organization_id = ?`, org)
+				db.Exec(`UPDATE users SET default_org_id = NULL WHERE id = ?`, id)
+				db.Exec(`DELETE FROM organizations WHERE id = ?`, org)
+				db.Exec(`DELETE FROM users WHERE id = ?`, id)
+			})
+			require.NoError(t, db.Exec(tc.change, id).Error)
+
+			_, err := NewTablePurger(db, nil, t.TempDir()).PurgeTenant(ctx, req, time.Now())
+			if tc.purged {
+				require.ErrorIs(t, err, domain.ErrOrgPurgeDeferred)
+			} else {
+				require.ErrorIs(t, err, domain.ErrOrgPurgeWithdrawn)
+			}
+			var row struct {
+				Status         domain.OrgDeletionStatus
+				OrgActive, Mem bool
+			}
+			require.NoError(t, db.Raw(`SELECT d.status, o.is_active AS org_active, m.is_active AS mem
+				FROM org_deletion_requests d JOIN organizations o ON o.id = d.organization_id
+				JOIN organization_members m ON m.organization_id = o.id WHERE d.organization_id = ?`, org).Scan(&row).Error)
+			assert.Equal(t, tc.want, row.Status)
+			assert.Equal(t, !tc.purged, row.OrgActive)
+			assert.Equal(t, !tc.purged, row.Mem)
+		})
+	}
+}

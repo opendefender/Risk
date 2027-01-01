@@ -39,3 +39,15 @@ export const COUNTRIES = [
   },
   { code: 'CA', fr: 'Canada', en: 'Canada', currency: 'CAD', timezone: 'America/Toronto' },
 ];
+
+/**
+ * The country to preselect: the one whose time zone the browser runs on, which it
+ * already tells every site (#1923). '' when none matches. The region of the
+ * browser's language is not used: a laptop set to French (France) is common in
+ * Douala, and a wrong country brings a wrong currency and wrong frameworks.
+ */
+export function guessCountry(
+  timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): string {
+  return COUNTRIES.find((c) => c.timezone === timeZone)?.code ?? '';
+}

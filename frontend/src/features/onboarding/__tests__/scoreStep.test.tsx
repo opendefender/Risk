@@ -13,6 +13,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -93,7 +94,19 @@ describe('ScoreStep', () => {
     );
   });
 
-  it('opens the sliders on the risk’s own values, not on a hard-coded default', async () => {
+  it('scores by the five levels used everywhere else (#1966)', async () => {
+    getOnboardingState.mockResolvedValue(
+      baseState({ score_target: { id: 'r-1', title: 'Un risque', probability: 0.62, impact: 8 } }),
+    );
+    renderStep();
+    // The stored value shows as it is until a level is picked.
+    await waitFor(() => expect(screen.getByTestId('score-probability')).toHaveTextContent('0,62'));
+    expect(document.querySelector('input[type="range"]')).toBeNull();
+    await userEvent.click(screen.getByTestId('score-probability-5'));
+    await waitFor(() => expect(screen.getByTestId('score-readout')).toHaveTextContent('7,20'));
+  });
+
+  it('opens the levels on the risk’s own values, not on a hard-coded default', async () => {
     getOnboardingState.mockResolvedValue(
       baseState({
         score_target: { id: 'r-1', title: 'Un risque', probability: 0.9, impact: 8 },

@@ -9,7 +9,8 @@ import { useI18n } from '../../../hooks/useI18n';
 import { useActionItems } from '../../action-center/useActionItems';
 import type { ActionItemType } from '../../action-center/actionCenterService';
 import { linkableItems } from '../../action-center/actionLinks';
-import { iconFor, kindOf } from '../../action-center/actionKinds';
+import { actionFacts } from '../../action-center/actionFacts';
+import { iconFor } from '../../action-center/actionKinds';
 import type { DashboardVariant } from '../dashboardVariant';
 import { DuePill } from '../../action-center/DuePill';
 import { BlockEmpty, BlockError, BlockSkeleton, HeaderLink, Panel, PanelTitle } from './Panel';
@@ -84,9 +85,7 @@ export function PriorityList({
               <span className="flex-1 min-w-0">
                 <span className="block text-[13px] font-medium text-ink truncate">{a.title}</span>
                 <span className="block text-[11.5px] text-ink-muted truncate">
-                  {kindOf(a.type)
-                    ? t(`actionCenter.kind.${a.type}`)
-                    : t('actionCenter.types.unknown')}
+                  {actionFacts(a, t)}
                 </span>
               </span>
               {a.due_at && <DuePill iso={a.due_at} />}

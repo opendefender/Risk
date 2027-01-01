@@ -7,7 +7,7 @@ import { afterEach, vi, beforeAll, afterAll } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { loadCatalog, loadScreenCatalogs } from '../i18n/catalog';
-import { LOCALE_CODES } from '../i18n/locales';
+import { LOCALE_CODES, localeTag } from '../i18n/locales';
 
 // Outside the default language, catalogues are lazy chunks the app fetches
 // before it renders or switches (#966). Tests set the language directly on the
@@ -15,6 +15,12 @@ import { LOCALE_CODES } from '../i18n/locales';
 // The screens' part of the default language too (#858): tests render screens
 // directly, without the lazyScreen loader that fetches it in the app.
 await Promise.all([...LOCALE_CODES.map(loadCatalog), loadScreenCatalogs()]);
+
+// The tests are written in French; jsdom's browser speaks English (#1923).
+Object.defineProperty(window.navigator, 'languages', {
+  configurable: true,
+  value: [localeTag('fr'), 'fr'],
+});
 
 // Cleanup after each test
 afterEach(() => {
