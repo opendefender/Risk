@@ -14,7 +14,9 @@ import (
 
 // Agree is fmt.Sprintf where each "(s)" of the format agrees with the last
 // number before it: "%d risque(s)" reads "1 risque" or "3 risques". Only the
-// format is changed, never a value, so a typed "(s)" stays.
+// format is changed, never a value, so a typed "(s)" stays. The format may hold
+// only the verbs that verb knows (%s %q %d %v %f): another one would shift the
+// count of the arguments.
 func Agree(l Lang, format string, args ...any) string {
 	arg := 0
 	return fmt.Sprintf(agree(l, format, verb, func(v string) (int, bool) {

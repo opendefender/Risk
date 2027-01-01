@@ -82,12 +82,12 @@ func questionnaireCopy(mail tprm.QuestionnaireMail) copyBlock {
 	if requester == "" {
 		requester, subjectOrg = "Une organisation utilisant OpenDefender Risk", "OpenDefender Risk"
 	}
-	subject := fmt.Sprintf("Questionnaire de sécurité de %s", subjectOrg)
+	subject := fmt.Sprintf("Questionnaire de sécurité envoyé par %s", subjectOrg)
 	switch mail.Reason {
 	case domain.VendorTokenReasonResend:
-		subject = fmt.Sprintf("Nouveau lien : questionnaire de sécurité de %s", subjectOrg)
+		subject = fmt.Sprintf("Nouveau lien : questionnaire de sécurité envoyé par %s", subjectOrg)
 	case domain.VendorTokenReasonReminder:
-		subject = fmt.Sprintf("Rappel : questionnaire de sécurité de %s", subjectOrg)
+		subject = fmt.Sprintf("Rappel : questionnaire de sécurité envoyé par %s", subjectOrg)
 	}
 	intro := requester + " vous demande de compléter un questionnaire de sécurité"
 	if vendor != "" {

@@ -226,7 +226,7 @@ func (n *ApprovalNotifier) pendingBody(req *domain.ApprovalRequest) string {
 		}
 	}
 	if req.ExpiresAt != nil {
-		b.WriteString("Deadline: " + req.ExpiresAt.Format(time.RFC3339) +
+		b.WriteString("Deadline: " + req.ExpiresAt.UTC().Format("2006-01-02 15:04 UTC") +
 			". After that the request closes as expired without a decision.\n")
 	}
 	return b.String()

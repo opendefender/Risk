@@ -25,4 +25,7 @@ func TestAgree_InNotices(t *testing.T) {
 	assert.Equal(t, "Preuve à renouveler sous 1 jour : Plan(s) du site", TranslateText(FR, src))
 	assert.Equal(t, "Evidence to renew within 1 day: Plan(s) du site", TranslateText(EN, src))
 	assert.Equal(t, "Evidence to renew within 7 days: Bail", TranslateText(EN, "Preuve à renouveler sous 7 jour(s) : Bail"))
+	const scan = "Nessus found 1 assets and 2 findings. Review and import from the Scan Preview (expires in 48h)."
+	assert.Contains(t, TranslateText(FR, scan), "1 actif et 2 résultats")
+	assert.Contains(t, TranslateText(EN, scan), "1 asset and 2 findings")
 }

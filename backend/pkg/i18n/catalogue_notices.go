@@ -32,12 +32,12 @@ var noticeEntries = []entry{
 
 	// Scans.
 	{"Scan complete, review pending", "Scan terminé, à relire", ""},
-	{"%s found %d assets and %d findings. Review and import from the Scan Preview (expires in 48h).", "{1} a trouvé {2} actifs et {3} résultats. Relisez-les et importez-les depuis l'aperçu du scan (disponible 48 h).", ""},
+	{"%s found %d assets and %d findings. Review and import from the Scan Preview (expires in 48h).", "{1} a trouvé {2} actif(s) et {3} résultat(s). Relisez-les et importez-les depuis l'aperçu du scan (disponible 48 h).", "{1} found {2} asset(s) and {3} finding(s). Review and import from the Scan Preview (expires in 48h)."},
 	{"Scan failed", "Le scan a échoué", ""},
 
 	// SLA.
 	{"SLA breached: %s", "Délai dépassé : {1}", ""},
-	{"The remediation SLA for %q (%s) is overdue by %d minutes and requires immediate attention.", "Le délai de correction de « {1} » ({2:t}) est dépassé de {3} minutes. Traitez-le maintenant.", "The fix for \"{1}\" ({2}) is {3} minutes past its time limit. Act on it now."},
+	{"The remediation SLA for %q (%s) is overdue by %d minutes and requires immediate attention.", "Le délai de correction de « {1} » ({2:t}) est dépassé de {3} minute(s). Traitez-le maintenant.", "The fix for \"{1}\" ({2}) is {3} minute(s) past its time limit. Act on it now."},
 
 	// Incidents.
 	{"[%s] Incident declared: %s", "[{1}] Incident déclaré : {2}", ""},
@@ -61,7 +61,7 @@ var noticeEntries = []entry{
 
 	// Organisation deletion (#1330), written in French by the code.
 	{"Suppression d'organisation programmée", "", "Organisation deletion scheduled"},
-	{"La suppression de « %s » a été programmée pour le %s (délai de grâce de %d jours). Toute personne administratrice peut l'annuler avant cette date.", "", "The deletion of \"{1}\" is scheduled for {2} ({3} days of grace). Any administrator can cancel it before that date."},
+	{"La suppression de « %s » a été programmée pour le %s (délai de grâce de %d jours). Toute personne administratrice peut l'annuler avant cette date.", "La suppression de « {1} » a été programmée pour le {2} (délai de grâce de {3} jour(s)). Toute personne administratrice peut l'annuler avant cette date.", "The deletion of \"{1}\" is scheduled for {2} ({3} day(s) of grace). Any administrator can cancel it before that date."},
 	{"Suppression d'organisation annulée", "", "Organisation deletion cancelled"},
 	{"La suppression programmée de votre organisation a été annulée.", "", "The scheduled deletion of your organisation was cancelled."},
 
