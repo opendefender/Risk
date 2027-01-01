@@ -57,7 +57,7 @@ func (f fakeIncidents) IncidentAnalytics(context.Context, string, int) (*Inciden
 // --- tests ------------------------------------------------------------------
 
 func TestExecutiveDashboard_Success(t *testing.T) {
-	q := crq.NewQuantifier(crq.DefaultXAFPerUSD, crq.DefaultReference())
+	q := crq.NewQuantifier(crq.DefaultXAFPerUSD)
 
 	fin := &risk.FinancialSummary{
 		Currency:        "XAF",

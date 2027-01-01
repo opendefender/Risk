@@ -9,6 +9,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **Amounts in Tunisian dinars, Algerian dinars and Canadian dollars** (#1821). Onboarding
+  already offered these three currencies, but the calculation did not know them and showed
+  FCFA. **Upgrading:** an organisation that picked one of them was left in FCFA. An
+  administrator has to choose the currency again on the quantification page (Pro plan), or
+  with `PUT /analytics/financial/currency` on any plan.
 - **COBAC R-2024/01, IT risk management** (#1892): a new framework of 85 controls for the
   institutions COBAC supervises, next to COBAC R-2016/04 and separate from it. Onboarding
   suggests it to CEMAC countries and for the COBAC goal. Articles 35 and 41 are not covered
@@ -38,6 +43,45 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - **The browser chooses the language and the theme** (#1923) until you pick one with the
   switch or in your profile. The organization's language no longer changes the screen.
   Onboarding suggests your country from the browser's time zone.
+- `PATCH /risks/{id}` with `"asset_ids": []` removes every asset from the risk. The empty
+  list used to be ignored; leave the field out to keep the links (#1976).
+- `POST /assets` accepts a `category` without `attributes`: the details can come later. A
+  bag that is sent must still satisfy the category's schema (#1976).
+- **Handling a risk without losing your place** (#1966). Closing "New risk" keeps what you
+  typed as a draft, offered at the next opening. In the register, on a wide screen, status,
+  owner and next review are changed in the cell; the title and the scenario are changed in the
+  panel. These changes offer "Undo", except a change out of accepted or closed. The open risk
+  and its tab are in the address, so reload and Back keep your place. Probability and impact
+  are five levels in every form.
+- Search in ⌘K, the risk register and the vulnerability list ignores accents. In ⌘K and the
+  risk register, a search that finds nothing offers to create the risk
+  under that title (#1966).
+- `PATCH /risks/:id` stores `0` for probability and impact and an empty description, where it
+  used to ignore them, and accepts `next_review_at`. A client that sent these values to mean
+  "unchanged" must now leave them out (#1966).
+- **Money is shown only when you entered it** (#1880, D-178). A risk has an annual loss once it
+  has a loss amount and an annual frequency; the fixed values per criticality are gone from the
+  register, the financial tab, the dashboards, the exports, the SmartScore and the board
+  report. Until then it reads "Not quantified". Totals say how many risks they add up ("3 of
+  12 quantified"), and amounts are typed and shown in your organisation's currency;
+  the rate, its date and its source are in the risk's Financial tab, the methodology panel and
+  the board and executive reports. **Upgrading:** your exposure will fall, to nothing if no
+  amount was entered. Board reports generated before this version no longer show a total. Their
+  text is not changed, so an amount written in it is still there and may come from a fixed
+  value per criticality. Files already in the report library are not rewritten. A draft from
+  before this version can no longer be approved; generate a new report. The change since last
+  quarter is blank until a comparable snapshot exists.
+  The database gets migration 0099, which only adds columns.
+- **SmartScores move once, because the model changed** (#1880). The financial factor no
+  longer counts an amount nobody entered: it reads "Not measured" and its weight goes to the
+  other factors. A critical risk around 75 goes to about 72 and may read "high"; a low one
+  around 24 goes to about 27 and may read "medium". Stored scores are recomputed at the first
+  start, and the risk shows its previous score beside the new one. The main score
+  (probability × impact × asset criticality) does not change.
+- API: `ale_xaf` and `ale_usd` are null and `ale_basis` is `none` on a risk that is not
+  quantified; `reference` no longer exists. `GET /risks/{id}/financial` adds `quantified` and
+  `fx`, `GET /risks/summary` adds `active.fx`, the SmartScore adds `formula_version`,
+  `previous` and `measured`, and a board report adds `exposure_snapshot` (#1880).
 - The risk drawer has five tabs instead of ten, all visible at once: Overview, Treatment,
   Score, Context and History (#1967). Nothing was removed, and older links to a tab open
   the section that now holds it. Assets, controls and incidents moved from Overview to
@@ -66,18 +110,38 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   install needs `INITIAL_ADMIN_EMAIL` or the `/setup` page. Scripts that signed in as
   `admin@opendefender.app` on a fresh install must use their own address.
 
+### Removed
+- The three-step guided tour. Help on hover stays (#1966).
+
 ### Security
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).
 
 ### Fixed
+- **Linking a risk to a control, step by step** (#1976). Controls can be searched by code or
+  name, those close to the risk come first, and one click links them. The list of risks
+  without a control is reachable from the register, and the journal names the risk and the
+  control instead of saying that a risk was created.
+- A critical risk stays in the action center while its treatment plan is under way, and the
+  row says so (#1976).
+- The exposure figure follows how severe the critical risks are, not only how many there are.
+  Expect a step in the trend on upgrade (#1976, D-180).
+- Saving a risk says how its score moved and why. Its frameworks are those you imported (#1976).
+- Creating an asset asks for a name, a type and a criticality. When details are refused, every
+  field to correct is marked at once: the API lists them in `errors`, each with a `code` (#1976).
+- French says "plan de traitement" everywhere for what was also called mitigation or
+  atténuation (#1976).
 - The compliance report no longer calls itself an official attestation (#1975). It is now a
   self-assessment report, in French and in English, and says it is based on the organization's
   own declarations and is not a certification. It also says how many of the controls declared
   implemented have valid evidence, and what "valid" means: accepted in the register and not
   expired, not independently checked. The report of the Reports module counted evidence on controls
   that are not implemented; it no longer does. Reports already generated are not changed.
+- The controls table of the self-assessment report prints each status in the language of the
+  document instead of a code such as `not_implemented`, in PDF, DOCX and XLSX (#1977). In the
+  one-click PDF, the status counts no longer leave the summary card from two digits up. A report
+  generated again has a different content fingerprint, because its text changed.
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
   For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT
@@ -109,8 +173,7 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - Risks already stored are not changed by this entry. Repairing their scores is planned in #1767.
 
 What you may notice after upgrading:
-- Newly opened automatic risks have different scores and bands than before, and so do the
-  reference loss amounts of those with no loss figures.
+- Newly opened automatic risks have different scores and bands than before.
 - Linked-risk counts on assets go up.
 - An asset takes the tags of its linked risks, so an automation rule with an asset-tag
   condition on `auto`, `cti` or `vulnerability` can start to match.

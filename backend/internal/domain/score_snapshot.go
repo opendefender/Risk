@@ -30,12 +30,19 @@ type TenantScoreSnapshot struct {
 	// The other headline figures of the day (#903), so the executive view can
 	// say how each moved since the last quarter. Nil when the source could not
 	// be read that day: a gap, never a zero.
-	ALEXAF        *float64  `gorm:"column:ale_xaf;type:double precision" json:"ale_xaf"`
+	ALEXAF *float64 `gorm:"column:ale_xaf;type:double precision" json:"ale_xaf"`
+	// ALEBasis is ALEBasisEntered when ALEXAF adds only risks quantified by the
+	// organisation. Rows written before that rule (ADR 0019) are empty: their
+	// amount includes made-up values and is never compared with a new one.
+	ALEBasis      string    `gorm:"column:ale_basis;type:varchar(16);not null;default:''" json:"ale_basis"`
 	CriticalRisks *int      `json:"critical_risks"`
 	CompliancePct *float64  `gorm:"type:double precision" json:"compliance_pct"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
+
+// ALEBasisEntered marks a snapshot whose exposure rests on entered amounts only.
+const ALEBasisEntered = "entered"
 
 // TableName pins the table so the SQL migration and AutoMigrate agree.
 func (TenantScoreSnapshot) TableName() string { return "tenant_score_snapshots" }

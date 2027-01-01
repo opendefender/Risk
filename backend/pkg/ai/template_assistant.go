@@ -59,11 +59,11 @@ func (a *TemplateAssistant) SuggestTreatmentPlan(_ context.Context, in RiskConte
 			"It affects asset \"%s\" (%s, %s criticality). "),
 			in.AssetName, in.AssetType, in.AssetCriticality)
 	}
-	if in.ALEXAF > 0 {
+	if in.AnnualLoss != "" {
 		summary += fmt.Sprintf(tr(in.Locale,
 			"L'exposition annuelle estimée est de %s. ",
 			"Estimated annual loss exposure is %s. "),
-			FormatFCFA(in.ALEXAF))
+			in.AnnualLoss)
 	}
 
 	theme := matchTreatmentTheme(in)
@@ -72,7 +72,7 @@ func (a *TemplateAssistant) SuggestTreatmentPlan(_ context.Context, in RiskConte
 	case "accept":
 		actions = append(actions, TreatmentPlanAction{
 			Title:       tr(in.Locale, "Documenter l'acceptation du risque", "Document risk acceptance"),
-			Description: tr(in.Locale, "Faire valider l'acceptation par le propriétaire du risque et fixer une date de revue.", "Have the risk owner sign off on acceptance and set a review date."),
+			Description: tr(in.Locale, "Faire valider l'acceptation par le responsable du risque et fixer une date de revue.", "Have the risk owner sign off on acceptance and set a review date."),
 			Priority:    "low",
 		})
 	default:

@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -55,6 +56,69 @@ func (t riskLifecycleTx) Update(ctx context.Context, r *domain.Risk) error {
 	return updateInTenant(t.tx.WithContext(ctx).Omit(clause.Associations), r.TenantID, r)
 }
 
+// PendingClosure needs no lock of its own: every writer holds the risk row.
+func (t riskLifecycleTx) PendingClosure(ctx context.Context, tenantID, riskID uuid.UUID) (*domain.RiskClosureRequest, error) {
+	return firstClosure(t.tx.WithContext(ctx).
+		Where("tenant_id = ? AND risk_id = ? AND status = ?", tenantID, riskID, domain.ClosurePending))
+}
+
+func (t riskLifecycleTx) SaveClosure(ctx context.Context, req *domain.RiskClosureRequest) error {
+	var n int64
+	db := t.tx.WithContext(ctx)
+	if err := db.Model(&domain.RiskClosureRequest{}).
+		Where("id = ? AND tenant_id = ?", req.ID, req.TenantID).Count(&n).Error; err != nil {
+		return err
+	}
+	if n == 0 {
+		return db.Create(req).Error
+	}
+	return updateInTenant(db, req.TenantID, req)
+}
+
+func (t riskLifecycleTx) RetireClosures(ctx context.Context, tenantID, riskID uuid.UUID, at time.Time) error {
+	return retireClosures(t.tx.WithContext(ctx), tenantID, []uuid.UUID{riskID}, at)
+}
+
+// retireClosures runs in the transaction that moves the risks, on every path
+// that changes their lifecycle state.
+func retireClosures(tx *gorm.DB, tenantID uuid.UUID, riskIDs []uuid.UUID, at time.Time) error {
+	if len(riskIDs) == 0 {
+		return nil
+	}
+	rows := func(status domain.ClosureRequestStatus) *gorm.DB {
+		return tx.Model(&domain.RiskClosureRequest{}).
+			Where("tenant_id = ? AND risk_id IN ? AND status = ?", tenantID, riskIDs, status)
+	}
+	if err := rows(domain.ClosurePending).
+		Updates(map[string]interface{}{"status": domain.ClosureCancelled, "decided_at": at}).Error; err != nil {
+		return err
+	}
+	return rows(domain.ClosureApproved).Update("status", domain.ClosureSuperseded).Error
+}
+
 func (t riskLifecycleTx) AppendAudit(ctx context.Context, e *domain.AuditEvent) error {
 	return t.audit.AppendTx(ctx, t.tx, e)
+}
+
+// GormRiskClosureRepository reads closure requests (#1965). Writes go through
+// RunLifecycleTx, with the risk locked.
+type GormRiskClosureRepository struct{ db *gorm.DB }
+
+func NewGormRiskClosureRepository(db *gorm.DB) *GormRiskClosureRepository {
+	return &GormRiskClosureRepository{db: db}
+}
+
+// Latest returns the pending request, else the most recent one, else nil.
+func (r *GormRiskClosureRepository) Latest(ctx context.Context, tenantID, riskID uuid.UUID) (*domain.RiskClosureRequest, error) {
+	return firstClosure(r.db.WithContext(ctx).
+		Where("tenant_id = ? AND risk_id = ?", tenantID, riskID).
+		Order("CASE WHEN status = 'pending' THEN 0 ELSE 1 END, requested_at DESC"))
+}
+
+func firstClosure(q *gorm.DB) (*domain.RiskClosureRequest, error) {
+	var rows []domain.RiskClosureRequest
+	if err := q.Limit(1).Find(&rows).Error; err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return &rows[0], nil
 }

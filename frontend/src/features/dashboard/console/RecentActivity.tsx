@@ -12,7 +12,7 @@ import { useI18n } from '../../../hooks/useI18n';
 import { formatTime } from '../../../i18n/format';
 import { fetchTenantTimeline } from '../../entity-drawer/entityService';
 import type { TimelineEvent } from '../../entity-drawer/types';
-import { phraseKeys } from '../../activity/journal';
+import { phraseText } from '../../activity/journal';
 import { BlockEmpty, BlockError, BlockSkeleton, HeaderLink, Panel, PanelTitle } from './Panel';
 
 export function RecentActivity({ className = '' }: { className?: string }) {
@@ -27,8 +27,7 @@ export function RecentActivity({ className = '' }: { className?: string }) {
   // journal could not classify.
   const phrase = (e: TimelineEvent) => {
     if (!e.domain) return e.summary;
-    const k = phraseKeys(e);
-    return [t(k.verb), k.noun ? t(k.noun) : '', e.object ?? ''].filter(Boolean).join(' ');
+    return phraseText(e, t);
   };
 
   return (

@@ -6,6 +6,7 @@
 package repository
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -45,7 +46,7 @@ func newActionCenterTestDB(t *testing.T) *gorm.DB {
 	// sqliteschema documents: several of these carry Postgres-only DDL
 	// (gen_random_uuid() defaults, jsonb columns) that GORM cannot emit here.
 	for _, ddl := range []string{
-		`CREATE TABLE mitigations (id TEXT PRIMARY KEY)`,
+		`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY)`,
 		`CREATE TABLE risks (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE approval_requests (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE incidents (id INTEGER PRIMARY KEY AUTOINCREMENT)`,
@@ -147,11 +148,11 @@ func TestActionCenter_TenantIsolation(t *testing.T) {
 	})
 
 	t.Run("critical risks", func(t *testing.T) {
-		rows, err := repo.CriticalRisksWithoutActiveMitigation(tA, 7.0, 100)
+		rows, err := repo.OpenCriticalRisks(tA, 7.0, 100)
 		requireNoErr(t, err)
 		requireLen(t, len(rows), 1, "risks")
-		if rows[0].TenantID != tA {
-			t.Fatalf("leaked tenant %s", rows[0].TenantID)
+		if rows[0].Risk.TenantID != tA {
+			t.Fatalf("leaked tenant %s", rows[0].Risk.TenantID)
 		}
 	})
 
@@ -307,17 +308,17 @@ func TestActionCenter_CategoryPredicates(t *testing.T) {
 			ID: uuid.New(), TenantID: tB, Title: "accepted", Score: 9.5, Status: domain.RiskAccepted,
 		})
 
-		rows, err := repo.CriticalRisksWithoutActiveMitigation(tB, 7.0, 100)
+		rows, err := repo.OpenCriticalRisks(tB, 7.0, 100)
 		requireNoErr(t, err)
 		titles := map[string]bool{}
 		for _, r := range rows {
-			titles[r.Title] = true
+			titles[r.Risk.Title] = true
 		}
 		if !titles["unattended"] {
 			t.Fatalf("a critical risk whose only mitigation is DONE must be listed; got %v", titles)
 		}
-		if titles["attended"] {
-			t.Fatalf("a risk with an in-flight mitigation must not be listed")
+		if !titles["attended"] {
+			t.Fatalf("a critical risk stays listed while its plan runs (#1976); got %v", titles)
 		}
 		if titles["not critical"] || titles["accepted"] {
 			t.Fatalf("threshold/disposition filter leaked: %v", titles)
@@ -351,5 +352,64 @@ func requireLen(t *testing.T, got, want int, what string) {
 	t.Helper()
 	if got != want {
 		t.Fatalf("%s: got %d rows, want %d — a cross-tenant leak is a P0 defect", what, got, want)
+	}
+}
+
+// #1976: a plan under way does not make a critical risk less critical. The row
+// stays and says a plan is running; another tenant's plan says nothing here.
+func TestOpenCriticalRisks_KeepsPlannedRisks(t *testing.T) {
+	db := newActionCenterTestDB(t)
+	repo := NewActionCenterRepository(db)
+	risk := func(title string, score float64, status domain.RiskStatus) uuid.UUID {
+		id := uuid.New()
+		mustCreate(t, db, &domain.Risk{ID: id, TenantID: tA, Title: title, Score: score, Status: status})
+		return id
+	}
+	plan := func(tenant, riskID uuid.UUID, status domain.MitigationStatus) {
+		mustCreate(t, db, &domain.Mitigation{
+			ID: uuid.New(), TenantID: tenant, RiskID: riskID, Title: "plan", Status: status, CreatedBy: uuid.New(),
+		})
+	}
+	plan(tA, risk("planned", 24.2, domain.RiskOpen), domain.MitigationInProgress)
+	plan(tA, risk("cancelled plan", 12, domain.RiskOpen), domain.MitigationCancelled)
+	plan(tB, risk("foreign plan", 9, domain.RiskOpen), domain.MitigationInProgress)
+	risk("closed", 29, domain.RiskStatus("CLOSED"))
+	risk("high only", 6.9, domain.RiskOpen)
+
+	rows, err := repo.OpenCriticalRisks(tA, 7.0, 100)
+	requireNoErr(t, err)
+	want := []struct {
+		title string
+		plan  bool
+	}{{"planned", true}, {"cancelled plan", false}, {"foreign plan", false}}
+	requireLen(t, len(rows), len(want), "risks")
+	for i, w := range want {
+		if rows[i].Risk.Title != w.title || rows[i].HasActivePlan != w.plan {
+			t.Errorf("row %d = %q plan %v, want %q plan %v", i, rows[i].Risk.Title, rows[i].HasActivePlan, w.title, w.plan)
+		}
+	}
+}
+
+func TestCriticalRiskSeverity_TenantScoped(t *testing.T) {
+	db := newActionCenterTestDB(t)
+	repo := NewGormRiskRepository(db)
+	add := func(tenant uuid.UUID, score float64, level domain.CriticalityLevel) {
+		mustCreate(t, db, &domain.Risk{ID: uuid.New(), TenantID: tenant, Title: "r", Score: score, Criticality: level})
+	}
+	add(tA, 7, "critical")
+	add(tA, 30, "critical")
+	add(tA, 18.5, "CRITICAL")
+	add(tA, 6, "high")
+	add(tB, 30, "critical")
+
+	got, err := repo.CriticalRiskSeverity(context.Background(), tA)
+	requireNoErr(t, err)
+	if got < 1.49 || got > 1.51 {
+		t.Fatalf("severity = %v, want 1.5 (0 + 1 + 0.5)", got)
+	}
+	none, err := repo.CriticalRiskSeverity(context.Background(), uuid.New())
+	requireNoErr(t, err)
+	if none != 0 {
+		t.Fatalf("unknown tenant = %v, want 0", none)
 	}
 }

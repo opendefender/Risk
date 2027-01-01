@@ -7,7 +7,7 @@
 // The first three steps ask. These two show, and that asymmetry is the whole
 // point of the issue: five screens that only collect facts and then drop the
 // user on a checklist is the activation cliff. Here the matrix lights as the
-// user moves a slider, and the residual falls on screen when they accept a
+// user picks a level, and the residual falls on screen when they accept a
 // control.
 //
 // Both honour prefers-reduced-motion by rendering the FINAL state directly
@@ -23,6 +23,7 @@ import { riskLevelLabel } from '../../../shared/labels';
 import { StepShell } from './stepPrimitives';
 import { num, useStepNav, useStoredAnswers } from './stepNav';
 import { useOnboardingState, usePosture, usePrefersReducedMotion } from '../useActivation';
+import { ScoreLevelFields } from '../../risks/ScoreLevelFields';
 import type { PostureRiskView } from '../../../services/activationService';
 
 // ---------------------------------------------------------------------------
@@ -71,20 +72,20 @@ export function ScoreStep() {
   const { go, busy, error, retry } = useStepNav('score');
 
   // WHICH risk this step scores, resolved by the server (#643). The step used to
-  // render "Évaluez ce risque" over two sliders and no risk at all, so the user
+  // render "Évaluez ce risque" over two fields and no risk at all, so the user
   // was scoring something the screen never named — and the score was stored as
   // an opaque answer and applied to nothing.
   const { data: state } = useOnboardingState();
   const target = state?.score_target;
 
-  // Derived, not copied into state by an effect. The sliders have three possible
-  // sources in priority order — what the user is dragging right now, what they
+  // Derived, not copied into state by an effect. The values have three possible
+  // sources in priority order — what the user has just picked, what they
   // stored here last time, and the risk's own values — and an effect that copied
   // the latter two into state would both cascade a render and race the query:
   // the server's answer arrives after the first paint, so the effect had to fire
   // a second time to correct what it had already shown.
   //
-  // `edited` is null until the user touches a slider, which is exactly the
+  // `edited` is null until the user picks a level, which is exactly the
   // "uncontrolled until interacted with" semantics this step wants.
   const [edited, setEdited] = useState<{ probability: number; impact: number } | null>(null);
   const probability = edited?.probability ?? num(stored, 'probability', target?.probability ?? 0.5);
@@ -113,12 +114,12 @@ export function ScoreStep() {
       subtitle={
         target
           ? tr(
-              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs. C’est le score qui sera enregistré sur ce risque.',
-              'Likelihood and impact. The matrix updates as you move the sliders. This is the score that will be saved on this risk.',
+              'Probabilité et impact. La matrice se met à jour quand vous changez un niveau. C’est le score qui sera enregistré sur ce risque.',
+              'Likelihood and impact. The matrix updates as you change a level. This is the score that will be saved on this risk.',
             )
           : tr(
-              'Probabilité et impact. La matrice se met à jour pendant que vous bougez les curseurs. C’est le score que le moteur calculera.',
-              'Likelihood and impact. The matrix updates as you move the sliders. This is the score the engine will compute.',
+              'Probabilité et impact. La matrice se met à jour quand vous changez un niveau. C’est le score que le moteur calculera.',
+              'Likelihood and impact. The matrix updates as you change a level. This is the score the engine will compute.',
             )
       }
       onBack={() => go({ probability, impact }, -1)}
@@ -163,32 +164,18 @@ export function ScoreStep() {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <Slider
-            id="score-probability"
-            testId="score-probability"
-            label={tr('Probabilité', 'Likelihood')}
-            min={0}
-            max={1}
-            step={0.05}
-            value={probability}
-            display={`${Math.round(probability * 100)} %`}
-            onChange={setProbability}
-          />
-          <Slider
-            id="score-impact"
-            testId="score-impact"
-            label={tr('Impact', 'Impact')}
-            min={0}
-            max={10}
-            step={0.5}
-            value={impact}
-            display={nf.fixed(impact, 1)}
-            onChange={setImpact}
+          <ScoreLevelFields
+            className="grid gap-4"
+            idPrefix="score"
+            probability={probability}
+            impact={impact}
+            onProbability={setProbability}
+            onImpact={setImpact}
           />
 
           {/* The live announcement criterion 12 asks for. `polite` rather than
-              `assertive`: a slider fires many changes, and an assertive region
-              would interrupt the screen reader on every one of them. */}
+              `assertive`: an assertive region would cut the name of the level just
+              picked. */}
           <div
             className="mt-4 rounded-lg p-3"
             style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
@@ -222,51 +209,6 @@ export function ScoreStep() {
   );
 }
 
-function Slider({
-  id,
-  testId,
-  label,
-  min,
-  max,
-  step,
-  value,
-  display,
-  onChange,
-}: {
-  id: string;
-  testId: string;
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  display: string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="mb-4">
-      <div className="flex items-baseline justify-between mb-1.5">
-        <label htmlFor={id} className="text-[12.5px] font-medium text-ink">
-          {label}
-        </label>
-        <span className="text-[12.5px] font-medium text-ink-soft tabular-nums">{display}</span>
-      </div>
-      <input
-        id={id}
-        data-testid={testId}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full"
-        aria-valuetext={display}
-      />
-    </div>
-  );
-}
-
 /**
  * The 5×5 grid. A `<table>` rather than a div soup: it IS tabular data, and a
  * screen reader reading "likelihood 70%, impact 8, high" beats it reading
@@ -280,7 +222,7 @@ function Matrix({
 }: {
   pIndex: number;
   iIndex: number;
-  /** The live P × I the sliders produce — what the readout shows. */
+  /** The live P × I the levels produce — what the readout shows. */
   score: number;
   tr: (fr: string, en: string) => string;
 }) {
@@ -493,8 +435,8 @@ function ResidualCard({
           />
           <div className="text-[12px] text-ink-soft mt-3" data-testid="cover-next-action">
             {tr(
-              'Aucun contrôle n’est encore rattaché à ce risque. Après la configuration, ouvrez « Risques non mappés » et cliquez sur « Rattacher » : le score résiduel baissera dès que le contrôle sera mis en œuvre.',
-              'No control is mapped to this risk yet. After setup, open "Unmapped risks" and click "Map": the residual score falls once the control is implemented.',
+              'Aucun contrôle n’est encore rattaché à ce risque. À la fin de ce parcours, ouvrez le registre des risques, puis « Risques sans contrôle », et cliquez sur « Rattacher un contrôle ». Le résiduel baissera dès que le contrôle sera mis en œuvre.',
+              'No control is linked to this risk yet. Once you are done here, open the risk register, then "Risks without a control", and click "Link a control". The residual falls once the control is implemented.',
             )}
           </div>
         </>

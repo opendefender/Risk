@@ -64,7 +64,7 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 	);`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE mitigations (
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT,
-		title TEXT, description TEXT, status TEXT, priority TEXT,
+		title TEXT, description TEXT, status TEXT, priority TEXT, cancel_reason TEXT,
 		owner_id TEXT, assignee_id TEXT, reviewer_id TEXT,
 		assigned_to TEXT, progress INTEGER DEFAULT 0,
 		reminder_d7_sent_at DATETIME, reminder_d1_sent_at DATETIME, reminder_overdue_sent_at DATETIME,
@@ -93,7 +93,7 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 	);`).Error)
 
 	// Transitions write their trail entry with the change (#1516).
-	require.NoError(t, db.AutoMigrate(&domain.AuditEvent{}))
+	require.NoError(t, db.AutoMigrate(&domain.AuditEvent{}, &domain.RiskClosureRequest{}))
 
 	database.DB = db
 
@@ -117,7 +117,7 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		transitionUC,
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	)
 
 	app := fiber.New()
@@ -161,6 +161,7 @@ func (a *e2eMitigationInspector) SnapshotForRisk(_ context.Context, tenantID, ri
 		snap := applicationrisk.MitigationSnapshot{
 			ID: m.ID, Ref: "MIT-" + m.ID.String()[:6], Title: m.Title,
 			Active: m.Status != domain.MitigationCancelled,
+			Status: m.Status, CancelReason: m.CancelReason,
 		}
 		subs, err := a.subs.List(tenantID.String(), m.ID)
 		if err != nil {
@@ -343,7 +344,7 @@ func TestRiskLifecycle_EndToEnd_WithResidualAcceptance(t *testing.T) {
 	// --- 3. GUARD 1: IN_TREATMENT needs an active mitigation --------------
 	code, body = h.transition(t, "in_treatment")
 	require.Equal(t, http.StatusBadRequest, code, "treatment must be blocked with no mitigation")
-	require.Contains(t, body["error"], "mitigation", "the refusal must name the blocker: %v", body)
+	require.Contains(t, body["error"], "aucun plan de traitement", "the refusal must name the blocker: %v", body)
 
 	state, _, _ = h.state(t)
 	require.Equal(t, "treatment_planned", state, "a refused transition must not have moved the risk")

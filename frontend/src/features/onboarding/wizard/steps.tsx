@@ -19,6 +19,7 @@ import { i18n, type OnboardingStepKey } from '../../../services/activationServic
 import { useAdoptStarterRisks, useOnboardingSuggestions, useStarterRisks } from '../useActivation';
 import { useCatalogs, useImportCatalogAsFramework } from '../../compliance/useCompliance';
 import { COUNTRIES, guessCountry } from '../countries';
+import { SUPPORTED_CURRENCIES } from '../../financial/financialService';
 import { StarterAddError } from '../StarterAddError';
 import { StarterRiskList } from '../StarterRiskList';
 import { openStarterKeys } from '../starterSelection';
@@ -37,8 +38,6 @@ import { PlanCapNotice } from '../../billing/PlanCapNotice';
 // ---------------------------------------------------------------------------
 
 const SIZES = ['1-50', '51-200', '201-1000', '1000+'];
-
-const CURRENCIES = ['XAF', 'XOF', 'EUR', 'USD', 'NGN', 'MAD', 'TND', 'DZD', 'CAD', 'GHS', 'ZAR'];
 
 export function OrganizationStep() {
   const lang = useUIStore((s) => s.lang);
@@ -225,7 +224,7 @@ export function OrganizationStep() {
             onChange={(e) => setCurrency(e.target.value)}
           >
             <option value="">{tr('Choisir', 'Select')}</option>
-            {CURRENCIES.map((c) => (
+            {SUPPORTED_CURRENCIES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

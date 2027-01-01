@@ -101,8 +101,11 @@ func (a postureFiguresAdapter) Figures(ctx context.Context, tenantID uuid.UUID) 
 	var f score.Figures
 	if a.financial != nil {
 		if sum, err := a.financial.Execute(ctx, tenantID); err == nil && sum != nil {
-			v := sum.TotalALE.XAF
-			f.ALEXAF = &v
+			// Nothing quantified leaves a gap in the history, never a zero.
+			if sum.DataStatus == risk.FinancialDataOK {
+				v := sum.TotalALE.XAF
+				f.ALEXAF = &v
+			}
 		}
 	}
 	if w, err := timeframe.Parse("all", "", "", time.Now().UTC()); err == nil {

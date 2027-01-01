@@ -107,7 +107,10 @@
     "acceptanceReason": "Acceptance Reason",
     "duplicateRisk": "Duplicate Risk",
     "bulkActions": "Bulk Actions",
-    "selectedCount": "{count} selected",
+    "selectedCount": {
+      "one": "{count} selected",
+      "other": "{count} selected"
+    },
     "bulkDelete": "Delete",
     "bulkChangeStatus": "Change Status",
     "bulkAssignTo": "Assign To",
@@ -175,8 +178,8 @@
       "assetsHint": "The criticality of linked assets feeds the score.",
       "more": "More options",
       "mappingsFailed": {
-        "one": "Risk created, but {count} mapping could not be saved: {names}. Map it from \"Unmapped risks\".",
-        "other": "Risk created, but {count} mappings could not be saved: {names}. Map them from \"Unmapped risks\"."
+        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\".",
+        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\"."
       },
       "errors": {
         "titleShort": "The title must be at least 4 characters long.",
@@ -185,9 +188,35 @@
       },
       "assetsLabel": "Affected assets",
       "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
-      "liveScoreRetry": "Try again"
+      "liveScoreRetry": "Try again",
+      "draft": {
+        "label": "Draft",
+        "named": "Draft “{title}”",
+        "unnamed": "Untitled draft",
+        "savedAt": "from {date}.",
+        "hint": "If you type another risk without creating it, it replaces this draft.",
+        "resume": "Resume",
+        "delete": "Delete the draft",
+        "kept": "Draft kept. It will be offered at the next “New risk”.",
+        "notKept": "The browser refused to save the draft: what you typed is lost."
+      }
     },
-    "scoreName": "P×I×C score"
+    "scoreName": "P×I×C score",
+    "scoreMoved": "Score {from} → {to}",
+    "scoreMovedWhy": "Score {from} → {to}: {why}",
+    "scoreWhy": {
+      "criticalAssetLinked": "critical asset linked",
+      "assetLinked": "asset linked",
+      "assetUnlinked": "asset unlinked",
+      "probabilityUp": "probability raised",
+      "probabilityDown": "probability lowered",
+      "impactUp": "impact raised",
+      "impactDown": "impact lowered"
+    },
+    "frameworksEmpty": "No framework imported. Import one from Compliance.",
+    "frameworksError": "Could not load your frameworks.",
+    "frameworkNotImported": "{name}, not imported",
+    "createNamed": "Create the risk “{title}”"
   },
   "statuses": {
     "open": "Open",
@@ -329,7 +358,8 @@
     "riskRequired": "Choose the risk this plan treats.",
     "created": "Mitigation plan created",
     "createFailed": "The plan could not be created",
-    "risksFailed": "The risks could not be loaded."
+    "risksFailed": "The risks could not be loaded.",
+    "autoCompleted": "The scanner completed a step of a mitigation plan"
   },
   "compliance": {
     "title": "Compliance",
@@ -517,7 +547,36 @@
       "criticality": "Criticality",
       "owner": "Owner",
       "requiredAttribute": "Required field",
-      "missingAttributes": "Fill in the required fields marked below."
+      "missingAttributes": "Correct the fields marked in red.",
+      "details": "Add details (optional)",
+      "detailsHint": "A name, a type and a criticality are enough. The rest can be filled in later from the asset itself.",
+      "noAttributes": "This category declares no attribute.",
+      "generalGroup": "General",
+      "fingerprint": "Used as a fingerprint to match vulnerabilities to this asset",
+      "nameTooShort": "Give a name of at least 2 characters.",
+      "listPlaceholder": "value1, value2",
+      "invalid": {
+        "value": "Invalid value",
+        "email": "Invalid email address",
+        "url": "Invalid URL, for example https://example.com",
+        "ip": "Invalid IP address, for example 10.0.0.12",
+        "cidr": "Invalid network range, for example 10.0.0.0/24",
+        "hostname": "Invalid hostname, for example srv-app-01",
+        "date": "Invalid date",
+        "number": "Invalid number",
+        "min": "At least {min}",
+        "max": "At most {max}",
+        "between": "Between {min} and {max}"
+      },
+      "groups": {
+        "identity": "Identity",
+        "compliance": "Compliance",
+        "contract": "Contract",
+        "operations": "Operations",
+        "exposure": "Exposure",
+        "belonging": "Belongs to",
+        "security": "Security"
+      }
     },
     "criticality": {
       "LOW": "Low",
@@ -631,6 +690,7 @@
       "overdue": "past due",
       "inReview": "waiting for your validation",
       "noPlan": "no active mitigation",
+      "planActive": "mitigation plan under way",
       "expired": "expired",
       "expiring": "expiring soon",
       "unanswered": {
@@ -1453,6 +1513,7 @@
       "reductionSub": "M {currency} / yr",
       "planCost": "Plan cost",
       "planCostSub": "M {currency}, committed",
+      "planCostNone": "no cost entered",
       "appetite": "Risk appetite",
       "appetiteSub": "M {currency}, set by the board",
       "appetiteUnset": "to set in quantification",
@@ -1486,7 +1547,7 @@
       "audit": "Controls and evidence to handle",
       "exec": "Decisions and risks to follow",
       "link": "Action center",
-      "empty": "Nothing urgent. Actions show up here as soon as a deadline gets close.",
+      "empty": "No action waiting for you. A critical risk, a deadline or an approval request will show up here.",
       "overdue": {
         "one": "{count} d overdue",
         "other": "{count} d overdue"
@@ -1549,8 +1610,7 @@
         },
         "hide": "Hide the setup list",
         "progress": "Onboarding progress",
-        "now": "Do this next",
-        "tour": "Replay the product tour"
+        "now": "Do this next"
       }
     },
     "newRisk": "New risk",
@@ -1615,11 +1675,20 @@
     "subtitle": "Annualised amounts in millions of {currency} · ",
     "method": "simplified FAIR method, {iterations} draws",
     "currencyLabel": "Display currency",
+    "notQuantified": "Not quantified",
+    "exposureNotQuantified": "Not quantified",
+    "coverage": {
+      "one": "{count, number} of {total, number} risks quantified",
+      "other": "{count, number} of {total, number} risks quantified"
+    },
+    "rate": "1 {currency} = {rate} FCFA on {date}, source: {source}",
+    "rateStatic": "built-in reference table",
+    "rateOperator": "rate set by the administrator",
     "loadError": "The financial figures could not be loaded.",
     "emptyRegister": "No risk to quantify. Add risks and fill in their losses (SLE, ARO, downtime cost) to see your exposure in money.",
     "unquantified": {
-      "one": "Insufficient data: no risk in your register has its own loss figures yet, so any amount here would come from the reference model alone. Quantify at least {count} risk (single loss and yearly frequency) to see your exposure in money.",
-      "other": "Insufficient data: no risk in your register has its own loss figures yet, so any amount here would come from the reference model alone. Quantify at least {count} risks (single loss and yearly frequency) to see your exposure in money."
+      "one": "Not quantified: no risk in your register has a loss amount and an annual frequency yet, so there is no amount to show. Quantify at least {count} risk (single loss and yearly frequency) to see your exposure in money.",
+      "other": "Not quantified: no risk in your register has a loss amount and an annual frequency yet, so there is no amount to show. Quantify at least {count} risks (single loss and yearly frequency) to see your exposure in money."
     },
     "unquantifiedCta": "Open the risk register",
     "kpi": {
@@ -1691,12 +1760,12 @@
       "unitRisks": "risks",
       "src": {
         "input": "input",
-        "derived": "derived",
-        "reference": "reference"
+        "derived": "derived"
       },
       "a1": "Total exposure = one Monte Carlo run summing each risk's loss per iteration (diversification accounted for).",
       "a2": "Each risk: ALE = LEF × LM; LM follows a 3-point PERT distribution (min / most likely / max).",
-      "a3": "The \"after plan\" curve applies each risk's expected treatment effectiveness, on the same draws."
+      "a3": "The \"after plan\" curve applies each risk's expected treatment effectiveness, on the same draws.",
+      "a4": "Only risks with a loss amount and an annual frequency entered are in the total. No value is assumed for the others."
     },
     "sim": {
       "title": "Investment simulator",
@@ -1716,7 +1785,8 @@
       "currentAle": "Current ALE",
       "residualAle": "Residual ALE",
       "avoided": "Loss avoided / yr:"
-    }
+    },
+    "partial": "the others are left out, so the total is partial"
   },
   "activity": {
     "title": "Activity",
@@ -1746,7 +1816,9 @@
       "cancel": "cancelled",
       "simulate": "simulated",
       "status": "changed the status of",
-      "fallback": "acted on"
+      "fallback": "acted on",
+      "link_control": "linked",
+      "unlink_control": "unlinked"
     },
     "noun": {
       "risk": "the risk",
@@ -1787,6 +1859,14 @@
       "compliance": "a compliance item",
       "report": "a report",
       "asset": "an asset"
+    },
+    "link": {
+      "control": "the control",
+      "controlUnnamed": "a control",
+      "to": "to the risk",
+      "from": "from the risk",
+      "toUnnamed": "to a risk",
+      "fromUnnamed": "from a risk"
     }
   },
   "inventory": {
@@ -2582,6 +2662,11 @@
     "forbidden": "Your role does not allow creating risks."
   },
   "riskRegister": {
+    "smart": {
+      "unmeasured": "Not measured",
+      "unmeasuredHint": "No data: this factor's weight is spread over the others.",
+      "previous": "Before the calculation method changed, the score was {previous}."
+    },
     "fromModel": "Start from a model",
     "title": "Risk register",
     "newRisk": "New risk",
@@ -2590,8 +2675,8 @@
     "cancel": "Cancel",
     "subtitle": {
       "withAle": {
-        "one": "{count, number} active risk · {ale} M {currency} of annualised exposure",
-        "other": "{count, number} active risks · {ale} M {currency} of annualised exposure"
+        "one": "{count, number} active risk · {ale} M {currency} of annualised exposure · {coverage}",
+        "other": "{count, number} active risks · {ale} M {currency} of annualised exposure · {coverage}"
       },
       "noAle": {
         "one": "{count, number} active risk",
@@ -2669,7 +2754,7 @@
       "category": "Category",
       "source": "Source",
       "unmapped": "Controls",
-      "unmappedOption": "Not mapped to a control"
+      "unmappedOption": "Without a control"
     },
     "col": {
       "id": "ID",
@@ -2687,9 +2772,7 @@
       "tags": "Tags",
       "updated": "Updated",
       "category": "Category",
-      "aleUnit": "ALE (M {currency})",
-      "aleReference": "ref.",
-      "aleReferenceHint": "Reference value for the criticality: this risk has no quantification of its own yet (loss per event × frequency)."
+      "aleUnit": "ALE (M {currency})"
     },
     "trend": {
       "up": "Rising",
@@ -2701,7 +2784,12 @@
       "closed": "Closed",
       "none": "No review planned",
       "overdue": "Review overdue",
-      "soon": "Review due within 14 days"
+      "soon": "Review due within 14 days",
+      "set": "Review date updated",
+      "cleared": "Review date removed",
+      "clear": "Remove the date",
+      "invalid": "Pick a date from tomorrow on.",
+      "plan": "Plan"
     },
     "ale": {
       "locked": "Financial exposure is not included in your plan."
@@ -2813,7 +2901,7 @@
       "section": {
         "lifecycle": "Lifecycle",
         "miti": "Mitigations",
-        "ai": "Treatment plan",
+        "ai": "AI suggestion",
         "score": "P×I×C score working",
         "smart": "Priority (SmartScore)",
         "financial": "Financial",
@@ -2858,13 +2946,41 @@
       },
       "loadFailedTitle": "Risk unavailable",
       "loadFailedBody": "This risk could not be loaded. It may have been deleted.",
-      "financialInputUnit": "Entered in {unit} (storage unit).",
+      "financialMissing": {
+        "both": "Enter a loss amount and an annual frequency to quantify this risk.",
+        "amount": "A loss amount is missing to quantify this risk.",
+        "frequency": "The annual frequency is missing to quantify this risk."
+      },
+      "financialInvalid": "Enter positive numbers.",
+      "financialNoRate": "The exchange rate could not be loaded, so amounts cannot be entered for now.",
+      "financialPrecedence": "The loss per occurrence you enter comes first. Without it, it is built from downtime, fines, data loss and other costs. With no amount or no frequency, the risk stays not quantified.",
       "financialErrorTitle": "Figures unavailable",
       "financialErrorBody": "This risk’s financial assessment could not be loaded.",
       "financialRetry": "Retry",
       "financialBand": "Monte Carlo band (P10 · P50 · P90)",
       "financialBandLegend": "Annual loss: good year · median · bad year.",
       "financialMethodology": "Methodology",
+      "financialFields": {
+        "downtimeCost": "Downtime cost",
+        "worstAle": "Worst case ALE",
+        "averageAle": "Average ALE",
+        "residualAle": "Residual ALE",
+        "sleBasis": "SLE basis: {basis}",
+        "basisExplicit": "explicit input",
+        "basisComposed": "added up (downtime + fines + data loss + other)",
+        "losses": "Losses",
+        "sle": "Explicit SLE ({currency})",
+        "aro": "ARO (frequency / yr)",
+        "downtimeHours": "Downtime hours",
+        "hourlyCost": "Hourly cost ({currency})",
+        "dataLoss": "Data loss ({currency})",
+        "fines": "Fines ({currency})",
+        "otherCost": "Other direct cost ({currency})",
+        "remediation": "Remediation (ROSI)",
+        "remediationCost": "Remediation cost ({currency})",
+        "effectiveness": "Effectiveness",
+        "recalculate": "Recalculate exposure"
+      },
       "financialBandLocked": "Your plan quantifies this risk with a direct formula (ALE = SLE × ARO). The Monte Carlo loss band and its detailed methodology need the simulation.",
       "financialBandUnlock": "Upgrade to {plan}",
       "smartMore": "See all {count} factors",
@@ -2872,10 +2988,28 @@
       "financialEdit": "Edit the assumptions",
       "tags": "Tags",
       "modified": "Modified",
-      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again."
+      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again.",
+      "titleSet": "Title updated",
+      "scenarioSet": "Scenario updated",
+      "addScenario": "Add a scenario",
+      "personSet": "Assignment saved",
+      "personRemoved": "Assignment removed"
     },
     "owner": {
       "none": "Unassigned"
+    },
+    "cell": {
+      "status": "Status of {risk}",
+      "owner": "Owner of {risk}",
+      "review": "Next review of {risk}",
+      "edit": "Click to edit",
+      "hintLine": "Enter to save, Escape to cancel.",
+      "hintLines": "Ctrl or ⌘ + Enter to save, Escape to cancel.",
+      "notSaved": "Not saved: {field}",
+      "reviewOn": "{label}: {date}"
+    },
+    "weights": {
+      "financialHint": "Loss amount and annual frequency entered; not measured without both"
     }
   },
   "dangerZone": {
@@ -2966,6 +3100,7 @@
     "extendValidityDate": "New validity date",
     "upload": {
       "files": "Files",
+      "titleMissing": "Give the evidence a title.",
       "nothingAttached": "Add a file, a link or a description. Without one, this evidence proves nothing.",
       "controlsSelected": {
         "one": "{count} control selected",
@@ -3000,6 +3135,17 @@
     }
   },
   "boardReport": {
+    "exposure": {
+      "label": "Estimated annual exposure",
+      "none": "Not quantified",
+      "toQuantify": {
+        "one": "{count, number} risk to quantify",
+        "other": "{count, number} risks to quantify"
+      },
+      "oldMethod": "Amount withdrawn (former method)",
+      "oldMethodDetail": "The total of this report came from a fixed value per criticality and is no longer shown. An amount quoted in the text may come from those values. Generate a new report to see the exposure computed from the amounts entered.",
+      "oldMethodApproval": "This draft uses the former method and can no longer be approved. Generate a new report."
+    },
     "generate": {
       "period": "Report period",
       "placeholderFr": "Period, in French (e.g. Juillet 2026)",
@@ -3119,6 +3265,17 @@
     "ask": "If you need it, ask an administrator to change your role.",
     "back": "Go back"
   },
+  "governance": {
+    "missing": {
+      "approvalTitle": "Give the request a title.",
+      "delegate": "Choose who receives the rights.",
+      "permissions": "Choose at least one right.",
+      "endsAt": "Enter the end date.",
+      "endsAtPast": "The end date must be in the future.",
+      "workflowName": "Give the workflow a name.",
+      "steps": "Add at least one step."
+    }
+  },
   "delegation": {
     "who": "Hand over to",
     "scope": "Rights handed over",
@@ -3126,8 +3283,7 @@
     "some": "Only some rights",
     "pick": "Choose the rights to hand over",
     "unlisted": "Other right",
-    "more": "{count} rights",
-    "required": "Choose a person, at least one right and an end date."
+    "more": "{count} rights"
   },
   "telemetry": {
     "title": "Anonymous telemetry",
@@ -3410,6 +3566,57 @@
       "backToSettings": "Back to settings"
     }
   },
+  "riskClosure": {
+    "open": "Request closure",
+    "conditions": "Conditions",
+    "met": "Met",
+    "unmet": "Not met",
+    "loadFailed": "The closure status could not be loaded.",
+    "retry": "Retry",
+    "intro": "The treatment is not finished. Closing anyway (duplicate, no longer relevant) takes a reason and the agreement of the owner and the CISO. One asks, the other approves.",
+    "onlyParties": "Only the risk owner and the CISO can ask to close it.",
+    "reason": "Reason for closing",
+    "reasonHint": "Kept in the history and the audit trail.",
+    "reasonRequired": "Give the reason for closing.",
+    "reasonTooLong": "1000 characters at most.",
+    "secondApprover": "Second approver",
+    "secondApproverHint": "You are both the owner and the CISO: name the person who will give the second agreement.",
+    "secondApproverPlaceholder": "Choose a person",
+    "secondApproverRequired": "Name a second approver.",
+    "noCandidate": "Nobody else can approve. Give a member a role that can edit risks.",
+    "submit": "Request closure",
+    "requested": "Closure requested. The risk stays open until the second agreement.",
+    "pendingTitle": "Closure requested by {name} on {date}",
+    "waitingFor": "Waiting for the agreement of {names}. The risk stays open.",
+    "comment": "Comment (optional)",
+    "approve": "Approve and close",
+    "reject": "Refuse",
+    "withdraw": "Withdraw the request",
+    "approved": "Risk closed",
+    "rejected": "Closure refused",
+    "withdrawn": "Request withdrawn",
+    "failed": "This could not be saved. Try again.",
+    "closedTitle": "Closed before the treatment was finished",
+    "requestedBy": "Requested by",
+    "approvedBy": "Approved by",
+    "onDate": "{name}, on {date}",
+    "score": "Score at closure",
+    "formerMember": "Former member"
+  },
+  "mitigationCancel": {
+    "cancelled": "Cancelled",
+    "open": "Cancel the mitigation",
+    "reason": "Reason for cancelling",
+    "reasonHint": "A mitigation cancelled with a reason no longer blocks the risk.",
+    "reasonRequired": "Give the reason for cancelling.",
+    "reasonTooLong": "1000 characters at most.",
+    "confirm": "Confirm the cancellation",
+    "back": "Go back",
+    "done": "Mitigation cancelled",
+    "failed": "The cancellation failed. Try again.",
+    "noReason": "Cancelled without a reason. Give one so the risk can move to “Mitigated”.",
+    "saveReason": "Save the reason"
+  },
   "assetSchemas": {
     "saveFailed": "The schema could not be saved.",
     "saved": "Schema saved.",
@@ -3483,5 +3690,44 @@
     "consequences": "Consequences",
     "alternatives": "Other options",
     "none": "Nothing else is linked to this item."
+  },
+  "controlLink": {
+    "attach": "Link a control",
+    "close": "Close",
+    "detach": "Unlink {label}",
+    "search": "Search a control by code or name",
+    "suggested": "Close to this risk",
+    "all": "Controls",
+    "frameworks": "A whole framework, if the control is not chosen yet",
+    "wholeFramework": "Whole framework",
+    "results": {
+      "one": "{count} result",
+      "other": "{count} results"
+    },
+    "more": "{shown} of {total} shown. Narrow the search.",
+    "noResult": "No control matches \"{query}\".",
+    "already": "already linked",
+    "linked": "{label} linked",
+    "unlinked": "{label} unlinked",
+    "undo": "Undo",
+    "linkFailed": "{label} could not be linked",
+    "unlinkFailed": "{label} could not be unlinked",
+    "loadError": "Could not load the controls.",
+    "retry": "Retry",
+    "noFramework": "No framework imported yet",
+    "noFrameworkBody": "Import a framework to link this risk to one of its controls.",
+    "import": "Import a framework",
+    "importAnother": "Import another framework",
+    "optional": "Optional. You can do it later from the risk itself."
+  },
+  "withoutControl": {
+    "title": "Risks without a control",
+    "link": "Risks without a control",
+    "intro": "No compliance control covers these risks yet. The most exposed come first.",
+    "loadError": "Could not load the list.",
+    "retry": "Retry",
+    "emptyTitle": "Every open risk has a control",
+    "emptyBody": "A new risk without a control will show up here.",
+    "open": "Open {title}"
   }
 }

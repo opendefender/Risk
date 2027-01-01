@@ -78,6 +78,50 @@ Details, decided (agent, 2026-12-31):
 **Reason.** A customer reads the product in the language they already read everything in.
 The cost is known: a French customer on an English laptop opens it in English once.
 
+### D-180 — The exposure figure follows how severe the critical risks are (#1976) · decided 2026-12-31
+
+Decided (agent, 2026-12-31).
+
+**Question.** A risk went from 8.1 to 24.2 and the exposure on the dashboard stayed at
+48/100. The figure only counted risks per band, and 8.1 and 24.2 are both critical. How
+should it react?
+
+**Options.** Leave the count and explain it; average the scores of every open risk, which
+lowers the figure each time a small risk is added; keep the count and add weight for how far
+the critical risks are above the critical threshold.
+
+**Choice.** The third. The weight was `2 × critical + high`; it is now
+`2 × critical + high + 2 × severity`, where severity adds up, for each risk the count takes as
+critical (closed ones included, as before), how far its score sits between 7 (0) and 30 (1). At the threshold nothing changes.
+
+- The figure never goes down because of this change: severity only adds.
+- `Risk.Score`, its bands and SmartScore are untouched.
+- The trend shows a step on the day of the upgrade for a register with critical risks well
+  above 7. Past points are not recomputed.
+- A register already at 100 cannot go higher, so it does not move when a risk worsens.
+
+### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
+
+The rule is the owner's, 2026-12-29: no financial exposure is shown without an entered
+amount. The mechanism: Decided (agent, 2026-12-31). [ADR 0019](adr/0019-entered-amounts-only.md).
+
+**Question.** What counts as entered, what replaces the values per criticality, and what
+happens to the scores and reports already produced with them?
+
+**Options.** For the definition: any amount, or an amount and a frequency. For the
+SmartScore: a neutral 50 % for the missing factor, a silent change, or a versioned model with
+one recomputation. For old board reports: keep the FCFA total, recompute it, or show none.
+
+**Choice.** An amount and a frequency. A versioned model, recomputed once at boot, with the
+previous score kept and shown beside the new one. No total on old reports, with the mention
+"Montant retiré (ancienne méthode)"; their approved text is not touched, and a draft of the
+former method can no longer be approved.
+
+**Reason.** An amount without a frequency needs an assumed frequency. A neutral 50 % is still a
+figure nobody entered. Scores move with no change in the risk, so the reader has to be told.
+Recomputing an approved report would put a figure nobody approved in a signed document. Its
+headline total does disappear, since nobody had entered it; the stored value is kept.
+
 ### D-177 — Lowering an incident's severity takes a reason and a second person, and never lifts the post-mortem (#1964) · decided 2026-12-31
 **Decided (agent, 2026-12-31)** — from the owner's fix for UX audit BUG-004: record the highest severity
 reached, hold the obligation to it, and ask a reason and a second person for a downgrade.
@@ -98,6 +142,36 @@ A new right would leave existing organisations with nobody able to approve.
 
 **Consequence** — An organisation with one member cannot lower a severity. It can still close the incident,
 with the post-mortem when it applies.
+
+### D-176 — Closing an untreated risk: a dedicated request, not a Governance workflow (#1965) · decided 2026-12-31
+Decided (agent, 2026-12-31). The rule itself is the owner's, of 2026-12-29: an untreated risk closes only with
+a reason and the agreement of its owner and of the CISO, two different people.
+
+**Question** — Where does the second agreement live, and what counts as treated?
+
+**Options** — (A) reuse the Governance approval engine, as residual acceptance does. (B) a request of its own,
+`risk_closure_requests`, decided on the risk.
+
+**Choice** — B. **Reason** — a tenant configures its Governance workflows, so A would let a one-step workflow
+undo the two-person rule. B also closes the risk in the same transaction as the approval.
+
+**Interpretations recorded with it**
+- The CISO is any active member with the business role `rssi`. With several, any of them who is not the
+  requester may approve. Both people must be able to edit risks.
+- A mitigation is finished when all its sub-actions are done or, without any, when its status is `DONE`.
+- A risk whose residual was accepted while a mitigation is still open also needs both agreements.
+- A risk whose mitigations were all cancelled is not treated: at least one must be finished. It closes with
+  the two agreements.
+- A mitigation cancelled before this rule, without a reason, must be given one before its risk is treated.
+- This holds at closing time too: a mitigated risk left with no finished mitigation needs both agreements.
+- An automation rule may mark a risk mitigated when it has no mitigation at all: the rule acts on a confirmed
+  remediation. It may not while one is open, or when all were cancelled. Closing it still follows the rule above.
+- A change of owner voids a pending request, whoever made it.
+- A closed risk is reopened before its status changes, and a draft enters the register first, by edit or in bulk.
+
+**Known limit** — a treated risk closes directly, by one person, as the owner decided. Nothing asks for a second
+person when a mitigation is marked done. Whether "done" should need somebody other than its author is a separate
+question, left to the owner.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

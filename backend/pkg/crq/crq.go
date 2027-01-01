@@ -13,56 +13,28 @@
 //
 // where SLE is the Single Loss Expectancy (the cost of one occurrence, in XAF)
 // and ARO is the Annualized Rate of Occurrence (expected events per year, e.g.
-// 0.5 = once every two years). When a risk has no explicit SLE/ARO, a
-// transparent reference ALE per criticality band is used so every risk still
-// carries an order-of-magnitude figure. This is deliberately simple and
-// explainable — not an actuarial certainty.
+// 0.5 = once every two years). Both come from the organisation. A risk missing
+// either one has NO annual loss: the engine never fills the gap with a value of
+// its own (ADR 0019). This is deliberately simple and explainable — not an
+// actuarial certainty.
 package crq
 
-import (
-	"math"
-	"strings"
-)
+import "math"
 
 // DefaultXAFPerUSD is the fallback XAF→USD rate (≈ 1 USD). Configurable via the
 // XAF_USD_RATE env var in the composition root.
 const DefaultXAFPerUSD = 600.0
 
-// Basis records how an ALE was derived, so the UI can be honest about it.
+// Basis records how a figure was derived, so the UI can be honest about it.
 type Basis string
 
 const (
-	BasisExplicit  Basis = "explicit"  // from the risk's own SLE × ARO
-	BasisReference Basis = "reference" // from the per-criticality reference model
+	BasisExplicit Basis = "explicit" // from the risk's own loss figures × ARO
+	// BasisNone means the organisation has not entered what the figure needs: a
+	// loss amount for an SLE, a loss amount and a frequency for an ALE. The
+	// amount beside it is not a figure and must not be displayed.
+	BasisNone Basis = "none"
 )
-
-// Reference holds the fallback annual-loss value (XAF) per criticality band. The
-// defaults match board.ExposureModel so per-risk and board figures agree.
-type Reference struct {
-	Critical, High, Medium, Low float64
-}
-
-// DefaultReference returns the built-in reference ALE values (XAF).
-func DefaultReference() Reference {
-	return Reference{Critical: 50_000_000, High: 15_000_000, Medium: 3_000_000, Low: 500_000}
-}
-
-// For returns the reference ALE (XAF) for a criticality string. It accepts both
-// vocabularies in use (lower/upper case).
-func (r Reference) For(criticality string) float64 {
-	switch strings.ToLower(strings.TrimSpace(criticality)) {
-	case "critical":
-		return r.Critical
-	case "high":
-		return r.High
-	case "medium":
-		return r.Medium
-	case "low":
-		return r.Low
-	default:
-		return r.Medium
-	}
-}
 
 // Money is an amount expressed in both currencies.
 type Money struct {
@@ -75,33 +47,30 @@ type Quantification struct {
 	SLEXAF *float64 `json:"sle_xaf,omitempty"` // single loss expectancy (XAF), if provided
 	ARO    *float64 `json:"aro,omitempty"`     // annualized rate of occurrence, if provided
 	ALE    Money    `json:"ale"`               // annual loss expectancy, XAF + USD
-	Basis  Basis    `json:"basis"`             // explicit | reference
+	Basis  Basis    `json:"basis"`             // explicit | none
 }
 
-// Quantifier computes ALE and currency conversion with a fixed rate + reference.
+// Quantifier computes ALE and currency conversion with a fixed rate.
 type Quantifier struct {
 	XAFPerUSD float64
-	Reference Reference
 }
 
-// NewQuantifier builds a Quantifier, falling back to sane defaults.
-func NewQuantifier(xafPerUSD float64, ref Reference) *Quantifier {
+// NewQuantifier builds a Quantifier; a rate that is not positive falls back to
+// DefaultXAFPerUSD.
+func NewQuantifier(xafPerUSD float64) *Quantifier {
 	if xafPerUSD <= 0 {
 		xafPerUSD = DefaultXAFPerUSD
 	}
-	if ref == (Reference{}) {
-		ref = DefaultReference()
-	}
-	return &Quantifier{XAFPerUSD: xafPerUSD, Reference: ref}
+	return &Quantifier{XAFPerUSD: xafPerUSD}
 }
 
 // ALEXAF computes the annual loss expectancy in XAF: SLE × ARO when both are
-// present, otherwise the reference value for the criticality band.
-func (q *Quantifier) ALEXAF(sleXAF, aro *float64, criticality string) (float64, Basis) {
+// present, otherwise nothing (BasisNone).
+func (q *Quantifier) ALEXAF(sleXAF, aro *float64) (float64, Basis) {
 	if sleXAF != nil && aro != nil && *sleXAF > 0 && *aro > 0 {
 		return round2(*sleXAF * *aro), BasisExplicit
 	}
-	return round2(q.Reference.For(criticality)), BasisReference
+	return 0, BasisNone
 }
 
 // ToUSD converts an XAF amount to USD at the configured rate.
@@ -115,8 +84,8 @@ func (q *Quantifier) Money(xaf float64) Money {
 }
 
 // Quantify returns the full monetary view for a risk.
-func (q *Quantifier) Quantify(sleXAF, aro *float64, criticality string) Quantification {
-	aleXAF, basis := q.ALEXAF(sleXAF, aro, criticality)
+func (q *Quantifier) Quantify(sleXAF, aro *float64) Quantification {
+	aleXAF, basis := q.ALEXAF(sleXAF, aro)
 	return Quantification{
 		SLEXAF: sleXAF,
 		ARO:    aro,

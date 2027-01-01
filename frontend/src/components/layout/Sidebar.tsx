@@ -159,8 +159,6 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
         to={item.href ?? item.path}
         data-testid={`nav-${item.key}`}
         data-nav-entry=""
-        // Anchor for the product tour's third coach mark (features/onboarding/ProductTour).
-        data-tour={`nav-${item.key}`}
         // The visual highlight told sighted users which page they were on; this
         // is the same fact, for everyone else.
         aria-current={active ? 'page' : undefined}
@@ -298,7 +296,6 @@ export const Sidebar = ({ mobileOpen = false, onMobileClose }: SidebarProps) => 
                 <div className="px-2.5 pb-1">
                   <button
                     type="button"
-                    data-tour="new-risk"
                     data-testid="sidebar-new-risk"
                     onClick={() => {
                       window.dispatchEvent(new CustomEvent('openrisk:new-risk'));

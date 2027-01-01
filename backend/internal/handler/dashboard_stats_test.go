@@ -38,6 +38,7 @@ func newStatsDB(t *testing.T) *gorm.DB {
 			impact REAL DEFAULT 0,
 			status TEXT,
 			slexaf REAL,
+			aro REAL,
 			data_loss_cost_xaf REAL,
 			fines_xaf REAL,
 			other_direct_cost_xaf REAL,
@@ -48,7 +49,7 @@ func newStatsDB(t *testing.T) *gorm.DB {
 			deleted_at DATETIME
 		);`).Error)
 	require.NoError(t, db.Exec(`
-		CREATE TABLE mitigations (
+		CREATE TABLE mitigations (cancel_reason TEXT, 
 			id TEXT PRIMARY KEY,
 			tenant_id TEXT,
 			risk_id TEXT,
