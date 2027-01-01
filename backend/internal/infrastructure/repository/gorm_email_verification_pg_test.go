@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -302,4 +303,164 @@ func TestEmailVerification_WithdrawLeavesOwnerRequests_Postgres(t *testing.T) {
 	var s string
 	require.NoError(t, db.Raw(`SELECT status FROM org_deletion_requests WHERE organization_id = ?`, org.ID).Scan(&s).Error)
 	assert.Equal(t, string(domain.DeletionPending), s)
+	assert.Empty(t, purgeTrail(t, db, org.ID))
+}
+
+// purgeTrail returns the entries about deletion requests in an organisation's
+// trail, oldest first.
+func purgeTrail(t *testing.T, db *gorm.DB, org uuid.UUID) []domain.AuditEvent {
+	t.Helper()
+	events, err := NewGormAuditChainRepository(db).ListAll(context.Background(), org, domain.AuditEventFilter{EntityType: "org_deletion_request"})
+	require.NoError(t, err)
+	return events
+}
+
+// assertSystemEntry checks what every entry of #2018 must hold, and must not.
+func assertSystemEntry(t *testing.T, db *gorm.DB, e domain.AuditEvent, user *domain.User, org *domain.Organization) {
+	t.Helper()
+	assert.Equal(t, org.ID, e.TenantID)
+	assert.Nil(t, e.ActorID, "the system acted, not the user")
+	assert.Equal(t, domain.AuditActorJob, e.ActorType)
+	assert.Equal(t, domain.AuditJobUnconfirmedAccounts, e.ActorLabel)
+	assert.True(t, e.VerifyHash(), "the stored entry still matches its seal")
+	var n int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM org_deletion_requests WHERE id = ? AND organization_id = ?`, e.EntityID, org.ID).Scan(&n).Error)
+	assert.EqualValues(t, 1, n, "the entry names the deletion request")
+	raw, err := json.Marshal(e)
+	require.NoError(t, err)
+	for _, personal := range []string{"@", user.Username, user.FullName, org.Name} {
+		assert.NotContains(t, string(raw), personal)
+	}
+}
+
+// #2018 — the request row can be modified and names the user as requester: the
+// append-only trail is what says the system scheduled the deletion and withdrew it.
+func TestEmailVerification_PurgesAreAudited_Postgres(t *testing.T) {
+	db, repo := verificationDB(t)
+	ctx := context.Background()
+	const day = 24 * time.Hour
+	before, at := time.Now().Add(-23*day), time.Now().Add(domain.UnconfirmedAccountNotice)
+	warned := func() error { return nil }
+	schedule := func(t *testing.T) (*domain.User, *domain.Organization) {
+		t.Helper()
+		user, org := signUp(t, db, 40*day)
+		ok, err := repo.SchedulePurge(ctx, domain.UnconfirmedAccount{UserID: user.ID, OrganizationID: org.ID}, before, at, warned)
+		require.NoError(t, err)
+		require.True(t, ok)
+		return user, org
+	}
+
+	t.Run("scheduled once", func(t *testing.T) {
+		user, org := schedule(t)
+		ok, err := repo.SchedulePurge(ctx, domain.UnconfirmedAccount{UserID: user.ID, OrganizationID: org.ID}, before, at, warned)
+		require.NoError(t, err)
+		require.False(t, ok)
+		_, err = repo.WithdrawPurges(ctx, false, time.Now())
+		require.NoError(t, err)
+
+		trail := purgeTrail(t, db, org.ID)
+		require.Len(t, trail, 1, "a call that changes nothing adds no entry")
+		assertSystemEntry(t, db, trail[0], user, org)
+		assert.Equal(t, domain.AuditActionCreate, trail[0].Action)
+		assert.Equal(t, domain.OrgDeletionReasonEmailUnconfirmed, trail[0].After["reason"])
+		assert.Equal(t, at.UTC().Format(time.RFC3339), trail[0].After["scheduled_purge_at"])
+	})
+
+	withdrawals := []struct {
+		name  string
+		cause domain.UnconfirmedPurgeWithdrawal
+		// withdraw returns the handle that sees the result.
+		withdraw func(t *testing.T, user *domain.User) *gorm.DB
+	}{
+		{"used since", domain.PurgeWithdrawnAccountActive, func(t *testing.T, user *domain.User) *gorm.DB {
+			require.NoError(t, db.Exec(`UPDATE users SET unconfirmed_seen_at = ? WHERE id = ?`, time.Now().Add(time.Second), user.ID).Error)
+			n, err := repo.WithdrawPurges(ctx, false, time.Now())
+			require.NoError(t, err)
+			assert.Positive(t, n)
+			return db
+		}},
+		{"link opened", domain.PurgeWithdrawnEmailConfirmed, func(t *testing.T, user *domain.User) *gorm.DB {
+			link, _ := reserve(t, repo, user.ID, time.Hour)
+			u, err := repo.Confirm(ctx, link, nil)
+			require.NoError(t, err)
+			require.NotNil(t, u)
+			return db
+		}},
+		{"password reset", domain.PurgeWithdrawnEmailConfirmed, func(t *testing.T, user *domain.User) *gorm.DB {
+			require.NoError(t, repo.ConfirmByMailbox(ctx, user.ID))
+			return db
+		}},
+		{"address changed", domain.PurgeWithdrawnEmailConfirmed, func(t *testing.T, user *domain.User) *gorm.DB {
+			token := domain.EmailChangeToken{ID: uuid.New(), UserID: user.ID, NewEmail: "new-" + user.Email,
+				TokenHash: strings.ReplaceAll(uuid.NewString()+uuid.NewString(), "-", ""), ExpiresAt: time.Now().Add(time.Hour)}
+			require.NoError(t, db.Create(&token).Error)
+			t.Cleanup(func() { db.Exec(`DELETE FROM email_change_tokens WHERE user_id = ?`, user.ID) })
+			outcome, _, err := NewGormEmailChangeRepository(db).Apply(ctx, domain.EmailChangeApplication{
+				TokenID: token.ID, UserID: user.ID, NewEmail: token.NewEmail})
+			require.NoError(t, err)
+			require.Equal(t, domain.EmailChangeApplied, outcome)
+			return db
+		}},
+		{"sweep turned off", domain.PurgeWithdrawnSweepDisabled, func(t *testing.T, _ *domain.User) *gorm.DB {
+			// It withdraws every scheduled deletion of the database, which other
+			// packages' tests share: rolled back.
+			tx := db.Begin()
+			require.NoError(t, tx.Error)
+			t.Cleanup(func() { tx.Rollback() })
+			_, err := NewGormEmailVerificationRepository(tx).WithdrawPurges(ctx, true, time.Now())
+			require.NoError(t, err)
+			return tx
+		}},
+	}
+	for _, tc := range withdrawals {
+		t.Run("withdrawn: "+tc.name, func(t *testing.T) {
+			user, org := schedule(t)
+			bystander, bystanderOrg := signUp(t, db, 40*day)
+			seen := tc.withdraw(t, user)
+			_, err := NewGormEmailVerificationRepository(seen).WithdrawPurges(ctx, false, time.Now())
+			require.NoError(t, err)
+
+			trail := purgeTrail(t, seen, org.ID)
+			require.Len(t, trail, 2, "one entry scheduled, one withdrawn")
+			assertSystemEntry(t, seen, trail[1], user, org)
+			assert.Equal(t, domain.AuditActionUpdate, trail[1].Action)
+			assert.Equal(t, string(tc.cause), trail[1].After["withdrawal_cause"])
+			assert.Equal(t, trail[0].EntityID, trail[1].EntityID)
+			assert.Equal(t, trail[0].Hash, trail[1].PrevHash, "chained to the entry before it")
+			assert.Empty(t, purgeTrail(t, seen, bystanderOrg.ID), "nothing in the trail of %s", bystander.ID)
+		})
+	}
+
+	t.Run("notice not sent, no entry", func(t *testing.T) {
+		user, org := signUp(t, db, 40*day)
+		_, err := repo.SchedulePurge(ctx, domain.UnconfirmedAccount{UserID: user.ID, OrganizationID: org.ID}, before, at,
+			func() error { return errors.New("smtp down") })
+		require.Error(t, err)
+		assert.Empty(t, purgeTrail(t, db, org.ID))
+	})
+
+	t.Run("entry refused, nothing written", func(t *testing.T) {
+		broken := &GormEmailVerificationRepository{db: db, audit: failingAudit{}}
+		pending := func(org uuid.UUID) (n int64) {
+			require.NoError(t, db.Raw(`SELECT count(*) FROM org_deletion_requests WHERE organization_id = ? AND status = 'pending'`, org).Scan(&n).Error)
+			return n
+		}
+
+		user, org := signUp(t, db, 40*day)
+		ok, err := broken.SchedulePurge(ctx, domain.UnconfirmedAccount{UserID: user.ID, OrganizationID: org.ID}, before, at,
+			func() error { t.Error("no notice without a record"); return nil })
+		require.Error(t, err)
+		assert.False(t, ok)
+		assert.Zero(t, pending(org.ID))
+
+		user, org = schedule(t)
+		n, err := broken.WithdrawPurges(ctx, true, time.Now())
+		require.Error(t, err)
+		assert.Zero(t, n)
+		require.Error(t, broken.ConfirmByMailbox(ctx, user.ID))
+		assert.EqualValues(t, 1, pending(org.ID))
+		confirmed, err := repo.EmailConfirmed(ctx, user.ID)
+		require.NoError(t, err)
+		assert.False(t, confirmed)
+	})
 }

@@ -25,11 +25,14 @@ import (
 // to one user) on the public confirmation.
 type GormEmailChangeRepository struct {
 	db *gorm.DB
+	// audit records the withdrawal of a scheduled deletion, when the new address
+	// is the account's first proved one (#2018).
+	audit auditTxAppender
 }
 
 // NewGormEmailChangeRepository builds the repository.
 func NewGormEmailChangeRepository(db *gorm.DB) *GormEmailChangeRepository {
-	return &GormEmailChangeRepository{db: db}
+	return &GormEmailChangeRepository{db: db, audit: NewGormAuditChainRepository(db)}
 }
 
 // Reserve records a request against the user's hourly budget, atomically.
@@ -177,7 +180,7 @@ func (r *GormEmailChangeRepository) apply(ctx context.Context, in domain.EmailCh
 		}
 		// The link was opened from the new mailbox: that address is proved, whether
 		// or not the sign-up one ever was (#1869).
-		if err := confirmUserEmail(tx, in.UserID, now); err != nil {
+		if err := confirmUserEmail(ctx, tx, r.audit, in.UserID, now); err != nil {
 			return err
 		}
 		// Reset links issued to the old address must not outlive it: whoever still

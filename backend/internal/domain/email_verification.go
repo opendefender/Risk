@@ -33,7 +33,65 @@ const (
 	// OrgDeletionReasonEmailUnconfirmed marks the deletion requests the
 	// unconfirmed-account sweep makes. Only those are withdrawn by it.
 	OrgDeletionReasonEmailUnconfirmed = "email_never_confirmed"
+
+	// AuditJobUnconfirmedAccounts is the ActorLabel of the entries about those
+	// deletions: the system decided them, not the user their request names (#2018).
+	AuditJobUnconfirmedAccounts = "unconfirmed-accounts"
 )
+
+// UnconfirmedPurgeWithdrawal is why such a deletion was called off.
+type UnconfirmedPurgeWithdrawal string
+
+const (
+	// PurgeWithdrawnAccountActive: confirmed, used or joined since the notice.
+	PurgeWithdrawnAccountActive UnconfirmedPurgeWithdrawal = "account_active"
+	// PurgeWithdrawnEmailConfirmed: the address has just been proved.
+	PurgeWithdrawnEmailConfirmed UnconfirmedPurgeWithdrawal = "email_confirmed"
+	// PurgeWithdrawnSweepDisabled: the operator turned the sweep off.
+	PurgeWithdrawnSweepDisabled UnconfirmedPurgeWithdrawal = "sweep_disabled"
+)
+
+// UnconfirmedPurgeScheduledEvent is the audit entry of a deletion the system
+// scheduled. It holds ids and dates only, never the address or a name: the trail
+// outlives the account.
+func UnconfirmedPurgeScheduledEvent(orgID, requestID uuid.UUID, at time.Time) *AuditEvent {
+	ev := unconfirmedPurgeEvent(orgID, requestID, AuditActionCreate,
+		"organization deletion scheduled by the system: sign-up address never confirmed, account unused")
+	ev.After = JSONMap{
+		"status":             string(DeletionPending),
+		"reason":             OrgDeletionReasonEmailUnconfirmed,
+		"scheduled_purge_at": at.UTC().Format(time.RFC3339),
+	}
+	return ev
+}
+
+// UnconfirmedPurgeWithdrawnEvent is the audit entry of its withdrawal.
+func UnconfirmedPurgeWithdrawnEvent(orgID, requestID uuid.UUID, cause UnconfirmedPurgeWithdrawal) *AuditEvent {
+	ev := unconfirmedPurgeEvent(orgID, requestID, AuditActionUpdate,
+		"organization deletion withdrawn by the system: "+string(cause))
+	ev.Before = JSONMap{"status": string(DeletionPending)}
+	ev.After = JSONMap{
+		"status":           string(DeletionCanceled),
+		"reason":           OrgDeletionReasonEmailUnconfirmed,
+		"withdrawal_cause": string(cause),
+	}
+	ev.ChangedFields = StringList{"status"}
+	return ev
+}
+
+func unconfirmedPurgeEvent(orgID, requestID uuid.UUID, action AuditAction, summary string) *AuditEvent {
+	return &AuditEvent{
+		ID:         uuid.New(),
+		TenantID:   orgID,
+		ActorType:  AuditActorJob,
+		ActorLabel: AuditJobUnconfirmedAccounts,
+		Action:     action,
+		EntityType: "org_deletion_request",
+		EntityID:   requestID.String(),
+		Summary:    summary,
+		Source:     AuditSourceExplicit,
+	}
+}
 
 // EmailVerificationToken is one confirmation link sent to the address an account
 // registered with (#1869).

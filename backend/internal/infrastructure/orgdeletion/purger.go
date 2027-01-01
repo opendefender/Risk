@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/auth"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
 	"gorm.io/gorm"
 )
@@ -376,8 +377,14 @@ func (p *TablePurger) lockout(ctx context.Context, req domain.OrgDeletionRequest
 			}
 			if back {
 				withdrawn = true
-				return tx.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ? WHERE id = ? AND organization_id = ?`,
-					domain.DeletionCanceled, at, req.ID, org).Error
+				if err := tx.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ? WHERE id = ? AND organization_id = ?`,
+					domain.DeletionCanceled, at, req.ID, org).Error; err != nil {
+					return err
+				}
+				// The system scheduled it and the system calls it off: on the record,
+				// in the same commit (#2018).
+				return repository.NewGormAuditChainRepository(p.db).AppendTx(ctx, tx,
+					domain.UnconfirmedPurgeWithdrawnEvent(org, req.ID, domain.PurgeWithdrawnAccountActive))
 			}
 		}
 		// The first lockout's time is kept: the settle delay counts from it.

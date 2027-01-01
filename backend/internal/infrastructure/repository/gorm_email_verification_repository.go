@@ -8,6 +8,8 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,11 +28,14 @@ import (
 // hash (256 bits, stored hashed, bound to one user).
 type GormEmailVerificationRepository struct {
 	db *gorm.DB
+	// audit chains the deletions the sweep schedules and withdraws, on the
+	// transaction that writes them (#2018).
+	audit auditTxAppender
 }
 
 // NewGormEmailVerificationRepository builds the repository.
 func NewGormEmailVerificationRepository(db *gorm.DB) *GormEmailVerificationRepository {
-	return &GormEmailVerificationRepository{db: db}
+	return &GormEmailVerificationRepository{db: db, audit: NewGormAuditChainRepository(db)}
 }
 
 // Reserve stores a new link for an account that still has to confirm.
@@ -127,7 +132,7 @@ func (r *GormEmailVerificationRepository) Confirm(ctx context.Context, tokenHash
 		if claim.RowsAffected != 1 {
 			return nil
 		}
-		if err := confirmUserEmail(tx, user.ID, now); err != nil {
+		if err := confirmUserEmail(ctx, tx, r.audit, user.ID, now); err != nil {
 			return err
 		}
 		if audit != nil {
@@ -151,7 +156,7 @@ func (r *GormEmailVerificationRepository) Confirm(ctx context.Context, tokenHash
 // mailbox some other way: a completed password reset.
 func (r *GormEmailVerificationRepository) ConfirmByMailbox(ctx context.Context, userID uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return confirmUserEmail(tx, userID, time.Now())
+		return confirmUserEmail(ctx, tx, r.audit, userID, time.Now())
 	})
 }
 
@@ -221,8 +226,9 @@ func (r *GormEmailVerificationRepository) ListAbandoned(ctx context.Context, bef
 // a sign-in since the listing counts, and two replicas sweeping together
 // schedule, and warn, once.
 //
-// notify warns the owner. It runs last before the commit, under that lock, and
-// its failure leaves nothing recorded.
+// The audit entry names the system, not the user the request carries. notify
+// warns the owner. It runs last before the commit, under that lock, and its
+// failure leaves nothing recorded, the audit entry included.
 func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a domain.UnconfirmedAccount, before, at time.Time, notify func() error) (bool, error) {
 	scheduled := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -238,8 +244,9 @@ func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a d
 		if err := db.Raw(`SELECT count(*)`+abandonedFrom+` AND u.id = @user AND o.id = @org`, args).Scan(&n).Error; err != nil || n == 0 {
 			return err
 		}
+		requestID := uuid.New()
 		if err := tx.Create(&domain.OrgDeletionRequest{
-			ID:               uuid.New(),
+			ID:               requestID,
 			OrganizationID:   a.OrganizationID,
 			RequestedBy:      a.UserID,
 			Status:           domain.DeletionPending,
@@ -247,6 +254,9 @@ func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a d
 			ScheduledPurgeAt: at,
 		}).Error; err != nil {
 			return err
+		}
+		if err := r.audit.AppendTx(ctx, tx, domain.UnconfirmedPurgeScheduledEvent(a.OrganizationID, requestID, at)); err != nil {
+			return fmt.Errorf("audit: %w", err)
 		}
 		if err := notify(); err != nil {
 			return err
@@ -259,13 +269,15 @@ func (r *GormEmailVerificationRepository) SchedulePurge(ctx context.Context, a d
 
 // WithdrawPurges cancels the deletions the sweep scheduled for accounts that
 // were confirmed or used since, or every one of them when all is set. A purge
-// that already locked its organisation out is past recall.
+// that already locked its organisation out is past recall. Each withdrawal and
+// its audit entry commit together.
 func (r *GormEmailVerificationRepository) WithdrawPurges(ctx context.Context, all bool, now time.Time) (int64, error) {
-	db := tenantguard.CrossTenant(r.db.WithContext(ctx), "unconfirmed-account sweep across tenants; touches only the requests it made")
+	cause := domain.PurgeWithdrawnSweepDisabled
 	sql := `UPDATE org_deletion_requests SET status = ?, canceled_at = ?
 		WHERE status = ? AND reason = ? AND locked_at IS NULL`
 	args := []any{domain.DeletionCanceled, now, domain.DeletionPending, domain.OrgDeletionReasonEmailUnconfirmed}
 	if !all {
+		cause = domain.PurgeWithdrawnAccountActive
 		sql += ` AND (
 			EXISTS (SELECT 1 FROM users u WHERE u.id = org_deletion_requests.requested_by
 				AND (u.email_unconfirmed_since IS NULL OR u.last_login >= org_deletion_requests.created_at
@@ -275,15 +287,43 @@ func (r *GormEmailVerificationRepository) WithdrawPurges(ctx context.Context, al
 			OR EXISTS (SELECT 1 FROM organization_members m WHERE m.organization_id = org_deletion_requests.organization_id
 				AND m.user_id <> org_deletion_requests.requested_by))`
 	}
-	res := db.Exec(sql, args...)
-	return res.RowsAffected, res.Error
+	var n int64
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var err error
+		n, err = withdrawUnconfirmedPurges(ctx, tx, r.audit, cause, "unconfirmed-account sweep across tenants; touches only the requests it made", sql, args...)
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+// withdrawUnconfirmedPurges runs an UPDATE that cancels requests the sweep made, and writes one
+// audit entry per request in its own organisation's trail, inside tx.
+func withdrawUnconfirmedPurges(ctx context.Context, tx *gorm.DB, audit auditTxAppender, cause domain.UnconfirmedPurgeWithdrawal, why, sql string, args ...any) (int64, error) {
+	var rows []struct{ ID, OrganizationID uuid.UUID }
+	if err := tenantguard.CrossTenant(tx, why).Raw(sql+` RETURNING id, organization_id`, args...).Scan(&rows).Error; err != nil {
+		return 0, err
+	}
+	// Each append holds its organisation's chain until the commit: always in the
+	// same order, so two of these never wait on each other.
+	sort.Slice(rows, func(i, j int) bool {
+		return rows[i].OrganizationID.String() < rows[j].OrganizationID.String()
+	})
+	for _, row := range rows {
+		if err := audit.AppendTx(ctx, tx, domain.UnconfirmedPurgeWithdrawnEvent(row.OrganizationID, row.ID, cause)); err != nil {
+			return 0, fmt.Errorf("audit: %w", err)
+		}
+	}
+	return int64(len(rows)), nil
 }
 
 // confirmUserEmail records, inside tx, that the account's address is proved. It
 // is a no-op on an account with nothing to confirm. The links still out are
 // spent, and a deletion scheduled because nobody confirmed is withdrawn in the
 // same commit; the purge reads the request again, locked, before it starts.
-func confirmUserEmail(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
+func confirmUserEmail(ctx context.Context, tx *gorm.DB, audit auditTxAppender, userID uuid.UUID, now time.Time) error {
 	// Raw SQL: the column is create-only in the model, so that saving a user read
 	// a moment earlier cannot put an old value back.
 	// tenant: an account is global; the update is pinned to it by id.
@@ -295,10 +335,12 @@ func confirmUserEmail(tx *gorm.DB, userID uuid.UUID, now time.Time) error {
 	if err := spendVerificationTokens(tx, userID, now); err != nil {
 		return err
 	}
-	db := tenantguard.CrossTenant(tx, "withdraws the deletion the unconfirmed-account sweep requested for this user, by id")
-	return db.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
+	_, err := withdrawUnconfirmedPurges(ctx, tx, audit, domain.PurgeWithdrawnEmailConfirmed,
+		"withdraws the deletion the unconfirmed-account sweep requested for this user, by id",
+		`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
 		WHERE requested_by = ? AND status = ? AND reason = ? AND locked_at IS NULL`,
-		domain.DeletionCanceled, now, userID, domain.DeletionPending, domain.OrgDeletionReasonEmailUnconfirmed).Error
+		domain.DeletionCanceled, now, userID, domain.DeletionPending, domain.OrgDeletionReasonEmailUnconfirmed)
+	return err
 }
 
 func spendVerificationTokens(tx *gorm.DB, userID uuid.UUID, now time.Time) error {

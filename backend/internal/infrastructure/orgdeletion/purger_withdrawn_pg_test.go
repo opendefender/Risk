@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 )
 
 // #1869 — the due list is read before the purge starts. A request withdrawn in
@@ -69,6 +70,21 @@ func TestPurgeTenant_LeavesAWithdrawnRequestAlone_Postgres(t *testing.T) {
 			assert.Equal(t, tc.want, row.Status)
 			assert.Equal(t, !tc.purged, row.OrgActive)
 			assert.Equal(t, !tc.purged, row.Mem)
+
+			// #2018: the purge itself withdraws a deletion the system scheduled, and
+			// says so in the organisation's trail. Nothing else here adds an entry.
+			trail, err := repository.NewGormAuditChainRepository(db).ListAll(ctx, org, domain.AuditEventFilter{EntityType: "org_deletion_request"})
+			require.NoError(t, err)
+			if tc.reason != domain.OrgDeletionReasonEmailUnconfirmed || tc.purged {
+				assert.Empty(t, trail)
+				return
+			}
+			require.Len(t, trail, 1)
+			assert.Nil(t, trail[0].ActorID)
+			assert.Equal(t, domain.AuditJobUnconfirmedAccounts, trail[0].ActorLabel)
+			assert.Equal(t, req.ID.String(), trail[0].EntityID)
+			assert.Equal(t, string(domain.PurgeWithdrawnAccountActive), trail[0].After["withdrawal_cause"])
+			assert.True(t, trail[0].VerifyHash())
 		})
 	}
 }
