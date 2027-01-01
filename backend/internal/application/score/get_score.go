@@ -73,11 +73,10 @@ type (
 	IncidentPressureReader interface {
 		OpenIncidentCounts(ctx context.Context, tenantID uuid.UUID) (OpenIncidents, error)
 	}
-	// MitigationReader lists the mitigation plans of one risk, for the residual
-	// score. Signature mirrors GormMitigationRepository exactly (string tenant,
-	// no context) — this port exists to consume that repository, not to redesign it.
-	MitigationReader interface {
-		ListByRiskID(tenantID string, riskID uuid.UUID) ([]domain.Mitigation, error)
+	// PlanCounter counts the finished and total mitigation plans of each risk of
+	// a tenant, or of the given risks only. A risk with no plan is absent.
+	PlanCounter interface {
+		CountPlansByRisk(ctx context.Context, tenantID uuid.UUID, riskIDs ...uuid.UUID) (map[uuid.UUID]scoring.PlanCounts, error)
 	}
 )
 
@@ -97,7 +96,7 @@ type UseCase struct {
 	vulnStats  VulnStatsReader
 	vulns      VulnListReader
 	incidents  IncidentPressureReader
-	mitigation MitigationReader
+	plans      PlanCounter
 	now        func() time.Time
 }
 
@@ -114,7 +113,7 @@ func (uc *UseCase) WithCompliance(s ComplianceCounter) *UseCase     { uc.complia
 func (uc *UseCase) WithVulnStats(s VulnStatsReader) *UseCase        { uc.vulnStats = s; return uc }
 func (uc *UseCase) WithVulns(s VulnListReader) *UseCase             { uc.vulns = s; return uc }
 func (uc *UseCase) WithIncidents(s IncidentPressureReader) *UseCase { uc.incidents = s; return uc }
-func (uc *UseCase) WithMitigations(s MitigationReader) *UseCase     { uc.mitigation = s; return uc }
+func (uc *UseCase) WithPlans(s PlanCounter) *UseCase                { uc.plans = s; return uc }
 
 // Execute computes the score for one scope.
 //
@@ -189,32 +188,33 @@ func (uc *UseCase) tenantScore(ctx context.Context, tenantID uuid.UUID) (*scorin
 		}
 	}
 
-	// Tenant-level mitigation credit: the average declared effectiveness across
-	// the register. Averaging (rather than taking the best) is deliberate — one
-	// well-treated risk does not mitigate the organisation.
-	in.MitigationEffectiveness = uc.averageEffectiveness(ctx, tenantID)
+	in.Credit = uc.tenantCredit(ctx, tenantID)
 
 	result := scoring.ComputeTenant(in, uc.now())
 	return &result, nil
 }
 
-// averageEffectiveness returns the mean declared mitigation effectiveness across
-// the tenant's risks, or 0 when unknown.
-func (uc *UseCase) averageEffectiveness(ctx context.Context, tenantID uuid.UUID) float64 {
-	if uc.risks == nil {
-		return 0
+// tenantCredit is the mean mitigation credit over the register, or nil when the
+// risks or their plans could not be read: then nothing is credited and nothing
+// is counted.
+func (uc *UseCase) tenantCredit(ctx context.Context, tenantID uuid.UUID) *scoring.Credit {
+	if uc.risks == nil || uc.plans == nil {
+		return nil
 	}
 	risks, err := uc.risks.ListRisksForFinancial(ctx, tenantID)
-	if err != nil || len(risks) == 0 {
-		return 0
+	if err != nil {
+		return nil
 	}
-	var sum float64
+	plans, err := uc.plans.CountPlansByRisk(ctx, tenantID)
+	if err != nil {
+		return nil
+	}
+	credits := make([]scoring.Credit, 0, len(risks))
 	for i := range risks {
-		if e := risks[i].MitigationEffectiveness; e != nil {
-			sum += *e
-		}
+		credits = append(credits, scoring.CreditFor(risks[i].MitigationEffectiveness, plans[risks[i].ID]))
 	}
-	return sum / float64(len(risks))
+	mean := scoring.MeanCredit(credits)
+	return &mean
 }
 
 // ---------------------------------------------------------------------------
@@ -250,53 +250,24 @@ func (uc *UseCase) riskScore(ctx context.Context, tenantID, riskID uuid.UUID) (*
 		}
 	}
 
-	in.MitigationEffectiveness = uc.riskEffectiveness(ctx, tenantID, r)
+	in.Credit = uc.riskCredit(ctx, tenantID, r)
 
 	result := scoring.ComputeRisk(in, uc.now())
 	return &result, nil
 }
 
-// riskEffectiveness resolves the mitigation credit for one risk.
-//
-// Two sources, in order of authority:
-//  1. the explicitly declared MitigationEffectiveness (the CRQ field an analyst
-//     sets deliberately) — a stated figure beats an inferred one;
-//  2. otherwise, the mean completion of the risk's mitigation plans, so a risk
-//     whose treatment is half done gets half the credit.
-func (uc *UseCase) riskEffectiveness(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) float64 {
-	if r.MitigationEffectiveness != nil {
-		return *r.MitigationEffectiveness
+// riskCredit is the mitigation credit of one risk, or nil when its plans could
+// not be read.
+func (uc *UseCase) riskCredit(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) *scoring.Credit {
+	if uc.plans == nil {
+		return nil
 	}
-	if uc.mitigation == nil {
-		return 0
+	plans, err := uc.plans.CountPlansByRisk(ctx, tenantID, r.ID)
+	if err != nil {
+		return nil
 	}
-	plans, err := uc.mitigation.ListByRiskID(tenantID.String(), r.ID)
-	if err != nil || len(plans) == 0 {
-		return 0
-	}
-
-	var sum float64
-	var counted int
-	for _, p := range plans {
-		if p.Status == domain.MitigationCancelled {
-			// A cancelled plan mitigates nothing; counting it would let someone
-			// lower a residual score by planning and abandoning work.
-			continue
-		}
-		sum += float64(p.Progress) / 100
-		counted++
-	}
-	if counted == 0 {
-		return 0
-	}
-	// Capped: a treatment plan reduces exposure, it does not eliminate the risk.
-	// 0.9 leaves the residual score honestly non-zero however complete the plan.
-	const maxCredit = 0.9
-	avg := sum / float64(counted)
-	if avg > maxCredit {
-		avg = maxCredit
-	}
-	return avg
+	c := scoring.CreditFor(r.MitigationEffectiveness, plans[r.ID])
+	return &c
 }
 
 // ---------------------------------------------------------------------------

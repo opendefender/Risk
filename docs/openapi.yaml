@@ -2502,6 +2502,56 @@ paths:
         '402':
           description: The plan's cap on risks is reached (limit_reached, D-078)
 
+  /score:
+    get:
+      tags:
+        - Risks
+      summary: The exposure score of the organisation, a risk or an asset
+      description: >-
+        The 0-100 score every screen shows (100 is worst), with its breakdown.
+        The value is the residual score. Only finished mitigations lower it; the
+        reduction expected from the others is returned apart, in mitigation.
+      operationId: getScore
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [tenant, risk, asset]
+        - name: id
+          in: query
+          description: Required for the risk and asset scopes
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExposureScore'
+        '400':
+          description: Unknown scope, or a missing or malformed id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such risk or asset in this organisation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /score/preview:
     post:
       tags:
@@ -8586,6 +8636,55 @@ components:
         measured:
           type: boolean
           description: False when there is no data for the factor. Its weight is then 0 and the others add up to 1.
+    ExposureScore:
+      type: object
+      description: >
+        Numbers and bands are null when measured is false: there is nothing to
+        score yet.
+      required: [scope, measured, value, band, inherent, residual, mitigation_effectiveness, computed_at, formula_version, inputs, breakdown]
+      properties:
+        scope: { type: string, enum: [tenant, risk, asset] }
+        measured: { type: boolean }
+        reason_i18n_key: { type: string }
+        value: { type: [number, 'null'], description: "The displayed score, equal to residual" }
+        band: { type: [string, 'null'], enum: [low, medium, high, critical, null] }
+        band_label_i18n_key: { type: [string, 'null'] }
+        inherent: { type: [number, 'null'], description: Before any mitigation }
+        inherent_band: { type: [string, 'null'], enum: [low, medium, high, critical, null] }
+        residual: { type: [number, 'null'], description: After finished mitigations }
+        residual_band: { type: [string, 'null'], enum: [low, medium, high, critical, null] }
+        mitigation_effectiveness: { type: number, description: "Reduction achieved by finished mitigations, 0 to 1" }
+        mitigation: { $ref: '#/components/schemas/ScoreMitigation' }
+        computed_at: { type: string, format: date-time }
+        formula_version: { type: string, example: '2.4' }
+        inputs: { type: object, additionalProperties: true }
+        breakdown:
+          type: array
+          items:
+            type: object
+            required: [factor, weight, raw, contribution, label_i18n_key, available]
+            properties:
+              factor: { type: string }
+              weight: { type: number }
+              raw: { type: number }
+              contribution: { type: number }
+              label_i18n_key: { type: string }
+              available: { type: boolean }
+    ScoreMitigation:
+      type: object
+      description: >
+        What finished mitigations achieved, apart from what all of them are
+        expected to. Absent when they could not be read, and for an asset.
+      required: [finished_plans, total_plans, planned_effectiveness, planned_residual, planned_residual_band, undeclared_risks, assumed_effectiveness, unplanned_risks]
+      properties:
+        finished_plans: { type: integer }
+        total_plans: { type: integer, description: Cancelled mitigations are left out }
+        planned_effectiveness: { type: number, description: "Expected reduction, 0 to 1. Never applied to value" }
+        planned_residual: { type: number, description: The score once every expected reduction is achieved }
+        planned_residual_band: { type: string, enum: [low, medium, high, critical] }
+        undeclared_risks: { type: integer, description: Risks with a mitigation and no declared effectiveness }
+        assumed_effectiveness: { type: number, description: The effectiveness used for those risks }
+        unplanned_risks: { type: integer, description: Risks that declare a reduction and have no mitigation }
     SmartRiskScore:
       type: object
       description: The multifactor smart risk score plus its radar-ready breakdown.

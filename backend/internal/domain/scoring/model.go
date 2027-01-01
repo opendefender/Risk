@@ -108,14 +108,18 @@ type Result struct {
 	BandLabelI18nKey string  `json:"band_label_i18n_key"`
 
 	// Inherent is the exposure before any mitigation credit; Residual is what
-	// remains once applied mitigations are taken into account. Auditors ask for
+	// remains once finished mitigations are taken into account. Auditors ask for
 	// both, and a product that shows only one is answering half the question.
 	Inherent     float64 `json:"inherent"`
 	InherentBand Band    `json:"inherent_band"`
 	Residual     float64 `json:"residual"`
 	ResidualBand Band    `json:"residual_band"`
-	// MitigationEffectiveness ∈ [0,1] is the reduction applied to get Residual.
+	// MitigationEffectiveness ∈ [0,1] is the reduction applied to get Residual:
+	// what finished plans achieved, never what is only expected (ADR 0020).
 	MitigationEffectiveness float64 `json:"mitigation_effectiveness"`
+	// Mitigation sets the achieved reduction beside the expected one. Nil when
+	// the plans could not be read, and for scopes that carry no plan.
+	Mitigation *Mitigation `json:"mitigation,omitempty"`
 
 	ComputedAt     time.Time `json:"computed_at"`
 	FormulaVersion string    `json:"formula_version"`

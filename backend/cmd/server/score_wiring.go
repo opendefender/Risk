@@ -69,7 +69,7 @@ func newScoreHandler(
 	riskRepo *repository.GormRiskRepository,
 	assetRepo *repository.GormAssetRepository,
 	vulnRepo *repository.GormVulnerabilityRepository,
-	mitigationRepo repository.MitigationRepository,
+	planCounts *repository.GormPlanCountRepository,
 	gapUC *compliance.GetGapAnalysisUseCase,
 	incidentSvc *service.IncidentService,
 	snapshots *repository.GormScoreSnapshotRepository,
@@ -81,7 +81,7 @@ func newScoreHandler(
 		WithAssets(assetRepo).
 		WithVulnStats(vulnRepo).
 		WithVulns(vulnRepo).
-		WithMitigations(mitigationRepo).
+		WithPlans(planCounts).
 		WithCompliance(complianceCoverageAdapter{gaps: gapUC}).
 		WithIncidents(incidentPressureAdapter{svc: incidentSvc})
 	history := score.NewHistory(uc, snapshots)

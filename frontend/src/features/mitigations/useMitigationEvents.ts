@@ -46,6 +46,7 @@ export function useMitigationEvents(onAutoCompleted?: (evt: MitigationAutoComple
       if (event.type !== 'mitigation.auto_completed') return;
 
       qc.invalidateQueries({ queryKey: ['mitigations'] });
+      qc.invalidateQueries({ queryKey: ['score'] });
       toast.success(t('mitigations.autoCompleted'));
 
       if (onAutoCompleted) {

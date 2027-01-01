@@ -874,6 +874,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The exposure score of the organisation, a risk or an asset
+         * @description The 0-100 score every screen shows (100 is worst), with its breakdown. The value is the residual score. Only finished mitigations lower it; the reduction expected from the others is returned apart, in mitigation.
+         */
+        get: operations["getScore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/score/preview": {
         parameters: {
             query?: never;
@@ -3845,6 +3865,62 @@ export interface components {
             detail: string;
             /** @description False when there is no data for the factor. Its weight is then 0 and the others add up to 1. */
             measured: boolean;
+        };
+        /** @description Numbers and bands are null when measured is false: there is nothing to score yet. */
+        ExposureScore: {
+            /** @enum {string} */
+            scope: "tenant" | "risk" | "asset";
+            measured: boolean;
+            reason_i18n_key?: string;
+            /** @description The displayed score, equal to residual */
+            value: number | null;
+            /** @enum {string|null} */
+            band: "low" | "medium" | "high" | "critical" | null;
+            band_label_i18n_key?: string | null;
+            /** @description Before any mitigation */
+            inherent: number | null;
+            /** @enum {string|null} */
+            inherent_band?: "low" | "medium" | "high" | "critical" | null;
+            /** @description After finished mitigations */
+            residual: number | null;
+            /** @enum {string|null} */
+            residual_band?: "low" | "medium" | "high" | "critical" | null;
+            /** @description Reduction achieved by finished mitigations, 0 to 1 */
+            mitigation_effectiveness: number;
+            mitigation?: components["schemas"]["ScoreMitigation"];
+            /** Format: date-time */
+            computed_at: string;
+            /** @example 2.4 */
+            formula_version: string;
+            inputs: {
+                [key: string]: unknown;
+            };
+            breakdown: {
+                factor: string;
+                weight: number;
+                raw: number;
+                contribution: number;
+                label_i18n_key: string;
+                available: boolean;
+            }[];
+        };
+        /** @description What finished mitigations achieved, apart from what all of them are expected to. Absent when they could not be read, and for an asset. */
+        ScoreMitigation: {
+            finished_plans: number;
+            /** @description Cancelled mitigations are left out */
+            total_plans: number;
+            /** @description Expected reduction, 0 to 1. Never applied to value */
+            planned_effectiveness: number;
+            /** @description The score once every expected reduction is achieved */
+            planned_residual: number;
+            /** @enum {string} */
+            planned_residual_band: "low" | "medium" | "high" | "critical";
+            /** @description Risks with a mitigation and no declared effectiveness */
+            undeclared_risks: number;
+            /** @description The effectiveness used for those risks */
+            assumed_effectiveness: number;
+            /** @description Risks that declare a reduction and have no mitigation */
+            unplanned_risks: number;
         };
         /** @description The multifactor smart risk score plus its radar-ready breakdown. */
         SmartRiskScore: {
@@ -9092,6 +9168,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getScore: {
+        parameters: {
+            query?: {
+                scope?: "tenant" | "risk" | "asset";
+                /** @description Required for the risk and asset scopes */
+                id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The score */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureScore"];
+                };
+            };
+            /** @description Unknown scope, or a missing or malformed id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such risk or asset in this organisation */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

@@ -42,6 +42,38 @@
       "empty": "Aucune option",
       "noMatch": "Aucun résultat"
     },
+    "scoreMitigation": {
+      "title": "Effet des plans de traitement",
+      "noPlan": "Aucun plan de traitement : rien n'est retiré du score.",
+      "noneFinished": {
+        "one": "Le plan de traitement n'est pas terminé : rien n'est retiré du score.",
+        "other": "Aucun des {count} plans de traitement n'est terminé : rien n'est retiré du score."
+      },
+      "someFinished": {
+        "one": "{count} plan de traitement terminé sur {total}.",
+        "other": "{count} plans de traitement terminés sur {total}."
+      },
+      "allFinished": {
+        "one": "Le plan de traitement est terminé.",
+        "other": "Les {count} plans de traitement sont terminés."
+      },
+      "unknown": "L'avancement des plans de traitement n'a pas pu être lu : aucune réduction n'est comptée.",
+      "achieved": "Réduction obtenue",
+      "achievedHint": "Plans terminés seulement",
+      "planned": "Réduction prévue",
+      "plannedHint": "Quand tous les plans seront terminés",
+      "unplannedHint": {
+        "one": "Compte {count} risque qui déclare une réduction sans avoir de plan",
+        "other": "Compte {count} risques qui déclarent une réduction sans avoir de plan"
+      },
+      "points": "{points} pts",
+      "scoreAt": "score à {score}",
+      "assumed": {
+        "one": "{count} risque a un plan sans efficacité déclarée : elle est estimée à {percent}.",
+        "other": "{count} risques ont un plan sans efficacité déclarée : elle est estimée à {percent}."
+      },
+      "residualHint": "Après les plans terminés"
+    },
     "orgExposure": {
       "name": "Exposition de l'organisation",
       "incidentLine": {

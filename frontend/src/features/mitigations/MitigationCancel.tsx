@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { useI18n } from '../../hooks/useI18n';
+import { useInvalidateScores } from '../../hooks/useScore';
 import { apiErrorMessage } from '../../lib/apiError';
 import { mitigationService } from '../../services/mitigationService';
 import { Button, Field, Textarea } from '../../shared/ds';
@@ -77,12 +78,14 @@ function ReasonForm({
     resolver: zodResolver(schema),
     defaultValues: { reason: '' },
   });
+  const invalidateScores = useInvalidateScores();
   const cancel = useMutation({
     retry: false,
     mutationFn: (reason: string) => mitigationService.cancel(miti.id, reason, locale),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['mitigations'] });
       void qc.invalidateQueries({ queryKey: ['risks'] });
+      invalidateScores();
       toast.success(t('mitigationCancel.done'));
     },
     onError: (err) => toast.error(apiErrorMessage(err) || t('mitigationCancel.failed')),

@@ -34,6 +34,7 @@ import {
 import { critColor } from '../../shared/riskColors';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useI18n } from '../../hooks/useI18n';
+import { useInvalidateScores } from '../../hooks/useScore';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { mitigationService, type BoardStatus } from '../../services/mitigationService';
@@ -280,10 +281,12 @@ function InlineMitiStatus({
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const invalidateScores = useInvalidateScores();
   const setStatus = useMutation({
     mutationFn: (col: Column) => mitigationService.setStatus(c.id, COL_TO_STATUS[col]),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['mitigations'] });
+      invalidateScores();
       toast.success(tr('Statut mis à jour', 'Status updated'));
     },
     onError: () =>

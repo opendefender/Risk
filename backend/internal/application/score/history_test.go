@@ -267,10 +267,10 @@ func TestScoreHistory_OldFormulaVersionReadUnchanged(t *testing.T) {
 	assert.Equal(t, HistoryPoint{
 		Month: "2026-11", Day: old, Value: 12.4, Band: "low", FormulaVersion: "2.2",
 	}, out.Points[0], "an old point is returned exactly as stored")
-	assert.Equal(t, "2.3", scoring.FormulaVersion)
+	assert.Equal(t, "2.4", scoring.FormulaVersion)
 	assert.Equal(t, scoring.FormulaVersion, out.Points[1].FormulaVersion, "today's point carries the new version")
 
 	today, _ := time.Parse("2006-01-02", "2026-12-16")
-	assert.Equal(t, "2.3", store.rows[store.key(tenant, today)].FormulaVersion)
+	assert.Equal(t, "2.4", store.rows[store.key(tenant, today)].FormulaVersion)
 	assert.Equal(t, "2.2", store.rows[store.key(tenant, old)].FormulaVersion, "the old snapshot is not rewritten")
 }

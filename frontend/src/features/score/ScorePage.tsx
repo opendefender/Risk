@@ -15,6 +15,7 @@ import { useI18n } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
 import { useScore, useScoreModel } from '../../hooks/useScore';
 import { ScoreGauge } from '../../shared/ScoreGauge';
+import { MitigationEffect } from '../../shared/MitigationEffect';
 import { ScoreExplainer } from '../../shared/ScoreExplainer';
 import { bandColor, bandLabel, unmeasuredReason } from '../../services/scoreService';
 import { ErrorState, PageFrame, PageHeader, SkeletonRows } from '../../shared/ui';
@@ -97,25 +98,17 @@ export function ScorePage() {
               />
               <Metric
                 label={tr('Risque résiduel', 'Residual risk')}
-                hint={tr('Une fois les plans de traitement appliqués', 'After applied mitigations')}
+                hint={t('common.scoreMitigation.residualHint')}
                 value={score.residual}
                 band={score.residual_band}
                 lang={lang}
               />
               <div className="or-card p-4 sm:col-span-2">
-                <div className="text-[12px] text-ink-muted">
+                <MitigationEffect score={score} />
+                <div className="text-[11.5px] text-ink-muted mt-3 leading-snug">
                   {tr(
-                    'Réduction obtenue par les plans de traitement',
-                    'Reduction achieved by mitigations',
-                  )}
-                </div>
-                <div className="tabular-nums text-[20px] font-medium text-ink mt-0.5">
-                  {Math.round(score.mitigation_effectiveness * 100)}%
-                </div>
-                <div className="text-[11.5px] text-ink-muted mt-1 leading-snug">
-                  {tr(
-                    'Le score inhérent mesure le risque avant traitement : il ne change pas quand un plan avance. Le score résiduel mesure ce qui reste après traitement.',
-                    'The inherent score measures the risk before treatment, so it does not change as a plan advances. The residual score measures what is left after treatment.',
+                    'Le score inhérent mesure le risque avant traitement : il ne change pas quand un plan avance. Le score résiduel baisse quand un plan est terminé.',
+                    'The inherent score measures the risk before treatment, so it does not change as a plan advances. The residual score goes down when a mitigation is finished.',
                   )}
                 </div>
               </div>

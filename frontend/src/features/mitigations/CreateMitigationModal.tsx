@@ -17,6 +17,7 @@ import { mitigationService } from '../../services/mitigationService';
 import type { CreateMitigationInput, Mitigation } from '../../types/mitigation';
 import { Button, Field, Input, Modal } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
+import { useInvalidateScores } from '../../hooks/useScore';
 
 const createMitigationSchema = z.object({
   // The message is a catalogue key, translated where the error is shown.
@@ -64,6 +65,7 @@ export const CreateMitigationModal = ({
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const invalidateScores = useInvalidateScores();
 
   const handleClose = () => {
     reset();
@@ -104,6 +106,7 @@ export const CreateMitigationModal = ({
         void queryClient.invalidateQueries({ queryKey: ['risks'] });
       }
       void queryClient.invalidateQueries({ queryKey: ['mitigations'] });
+      invalidateScores();
       onCreated?.(created);
       handleClose();
       if (!riskId && created.id) navigate(`/risks/mitigations/${created.id}`);

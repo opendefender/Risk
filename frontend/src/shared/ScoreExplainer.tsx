@@ -14,8 +14,8 @@
 //   • the assumptions (the inputs the calculation used), the computation time and
 //     the formula version are all shown, because a score whose provenance is
 //     unstated is a score you cannot argue with;
-//   • inherent and residual are both shown, so "we treated it" is visible as a
-//     delta rather than as an unexplained drop.
+//   • inherent and residual are both shown, and what finished mitigations removed
+//     is kept apart from what is only expected (<MitigationEffect>).
 
 import { Modal } from './ds';
 import { localeTag } from '../i18n/locales';
@@ -36,6 +36,7 @@ import {
   type ScoreFactor,
 } from '../services/scoreService';
 import { useI18n } from '../hooks/useI18n';
+import { MitigationEffect } from './MitigationEffect';
 
 /** The "?" affordance placed next to a score. */
 export function ScoreExplainerButton({
@@ -82,14 +83,13 @@ export function ScoreExplainer({
   onClose?: () => void;
   inline?: boolean;
 }) {
-  const { fmt: nf } = useI18n();
+  const { t, fmt: nf } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
 
   const available = score.breakdown.filter((f) => f.available);
   const missing = score.breakdown.filter((f) => !f.available);
   const maxContribution = Math.max(1, ...available.map((f) => f.contribution));
-  const treated = score.inherent - score.residual;
 
   const title = tr('Comment ce score est calculé', 'How this score is computed');
   const subtitle = tr(
@@ -117,7 +117,7 @@ export function ScoreExplainer({
         />
         <ScoreCard
           label={tr('Risque résiduel', 'Residual risk')}
-          hint={tr('Une fois les plans de traitement appliqués', 'After applied mitigations')}
+          hint={t('common.scoreMitigation.residualHint')}
           value={score.residual}
           band={score.residual_band}
           lang={lang}
@@ -125,19 +125,9 @@ export function ScoreExplainer({
         />
       </div>
 
-      {treated > 0.05 && (
-        <div
-          className="rounded-[10px] p-2.5 mb-4 text-[12.5px] text-ink-soft"
-          style={{ background: 'var(--bg-hover)' }}
-        >
-          {tr('Les plans de traitement appliqués retirent ', 'Applied mitigations remove ')}
-          <span className="tabular-nums font-medium text-ink">{nf.fixed(treated, 1)}</span>
-          {tr(' points, soit ', ' points, i.e. ')}
-          <span className="tabular-nums font-medium text-ink">
-            {Math.round(score.mitigation_effectiveness * 100)}%
-          </span>
-          {tr(" de l'exposition.", ' of the exposure.')}
-        </div>
+      {/* The score page shows this block itself, above the explanation. */}
+      {!inline && (
+        <MitigationEffect score={score} className="rounded-[10px] p-3 mb-4 bg-[var(--bg-hover)]" />
       )}
 
       {/* Contributions */}

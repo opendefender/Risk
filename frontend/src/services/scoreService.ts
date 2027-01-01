@@ -40,6 +40,22 @@ export interface ScoreFactor {
   available: boolean;
 }
 
+/** What the mitigations achieved, apart from what they are expected to achieve. */
+export interface ScoreMitigation {
+  finished_plans: number;
+  /** Cancelled plans are left out. */
+  total_plans: number;
+  planned_effectiveness: number;
+  /** The score once every expected reduction is achieved. Never the displayed value. */
+  planned_residual: number;
+  planned_residual_band: ScoreBand;
+  /** Risks with a plan and no declared effectiveness, counted at the assumed one. */
+  undeclared_risks: number;
+  assumed_effectiveness: number;
+  /** Risks that declare a reduction and have no plan to achieve it. */
+  unplanned_risks: number;
+}
+
 export interface Score {
   scope: ScoreScope;
   measured: true;
@@ -51,10 +67,13 @@ export interface Score {
   /** Exposure before mitigation credit. Does not move as treatment advances. */
   inherent: number;
   inherent_band: ScoreBand;
-  /** What remains after applied mitigations. */
+  /** What remains after finished mitigations. */
   residual: number;
   residual_band: ScoreBand;
+  /** The reduction finished mitigations achieved, in [0,1]. */
   mitigation_effectiveness: number;
+  /** Absent when the plans could not be read: unknown, not "no plan". */
+  mitigation?: ScoreMitigation;
 
   computed_at: string;
   formula_version: string;

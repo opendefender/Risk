@@ -42,6 +42,38 @@
       "empty": "No option",
       "noMatch": "No match"
     },
+    "scoreMitigation": {
+      "title": "Effect of mitigations",
+      "noPlan": "No mitigation yet: nothing is taken off the score.",
+      "noneFinished": {
+        "one": "The mitigation is not finished: nothing is taken off the score.",
+        "other": "None of the {count} mitigations is finished: nothing is taken off the score."
+      },
+      "someFinished": {
+        "one": "{count} mitigation finished out of {total}.",
+        "other": "{count} mitigations finished out of {total}."
+      },
+      "allFinished": {
+        "one": "The mitigation is finished.",
+        "other": "All {count} mitigations are finished."
+      },
+      "unknown": "The progress of the mitigations could not be read, so no reduction is counted.",
+      "achieved": "Achieved reduction",
+      "achievedHint": "Finished mitigations only",
+      "planned": "Expected reduction",
+      "plannedHint": "Once every mitigation is finished",
+      "unplannedHint": {
+        "one": "Includes {count} risk that declares a reduction with no mitigation",
+        "other": "Includes {count} risks that declare a reduction with no mitigation"
+      },
+      "points": "{points} pts",
+      "scoreAt": "score at {score}",
+      "assumed": {
+        "one": "{count} risk has a mitigation with no declared effectiveness: it is estimated at {percent}.",
+        "other": "{count} risks have a mitigation with no declared effectiveness: it is estimated at {percent}."
+      },
+      "residualHint": "After finished mitigations"
+    },
     "orgExposure": {
       "name": "Organisation exposure",
       "incidentLine": {
