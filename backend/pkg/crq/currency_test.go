@@ -6,10 +6,12 @@
 package crq
 
 import (
+	"encoding/json"
 	"math"
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"testing"
 )
 
@@ -24,8 +26,8 @@ func TestConvert_Currencies(t *testing.T) {
 		{CurrencyXOF, xaf}, // same CFA parity
 		{CurrencyEUR, 1_000_000.0},
 		{CurrencyUSD, round2(xaf / DefaultXAFPerUSD)},
-		{CurrencyNGN, round2(xaf / 0.40)},
-		{CurrencyZAR, round2(xaf / 33.0)},
+		{CurrencyNGN, round2(xaf / 0.442526)},
+		{CurrencyZAR, round2(xaf / 34.5043)},
 	}
 	for _, c := range cases {
 		got := rt.Convert(xaf, c.cur)
@@ -80,11 +82,11 @@ func TestRateFor(t *testing.T) {
 
 func TestAmount_AllThreeCurrencies(t *testing.T) {
 	p := NewPresenter(CurrencyUSD, DefaultRateTable(), DefaultXAFPerUSD)
-	a := p.Amount(1_200_000)
-	if a.XAF != 1_200_000 {
+	a := p.Amount(1_238_006)
+	if a.XAF != 1_238_006 {
 		t.Fatalf("XAF preserved: %.2f", a.XAF)
 	}
-	if a.USD != 2000 { // 1.2M / 600
+	if a.USD != 2000 { // 1 238 006 / 619.003
 		t.Fatalf("USD: got %.2f want 2000", a.USD)
 	}
 	if a.Value != 2000 || a.Currency != CurrencyUSD {
@@ -145,17 +147,42 @@ func TestSupportedCurrencies_AllHaveARate(t *testing.T) {
 	}
 }
 
-// The rates of #1821 come from InforEuro, August 2026: units per euro, crossed
-// with the fixed CFA parity.
+// Each rate is the fixed CFA parity over the InforEuro rate of the month the table
+// is dated, to six significant digits. The extract is the Commission's own file.
 func TestDefaultRates_InforEuro(t *testing.T) {
+	raw, err := os.ReadFile("testdata/inforeuro-2027-01.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var extract struct {
+		Month       string               `json:"month"`
+		UnitsPerEUR map[Currency]float64 `json:"units_per_eur"`
+	}
+	if err := json.Unmarshal(raw, &extract); err != nil {
+		t.Fatal(err)
+	}
 	rt := DefaultRateTable()
-	for c, perEuro := range map[Currency]float64{CurrencyCAD: 1.6119, CurrencyTND: 3.3885, CurrencyDZD: 152.518} {
-		if want := 655.957 / perEuro; math.Abs(rt.RateFor(c)-want) > 0.0005 {
-			t.Errorf("%s: got %v, want %.3f", c, rt.RateFor(c), want)
+	for _, c := range SupportedCurrencies {
+		perEuro := extract.UnitsPerEUR[c]
+		if perEuro <= 0 {
+			t.Errorf("%s is not in the extract", c)
+			continue
 		}
-		if asOf, source := rt.Origin(c); asOf.Format("2006-01-02") != "2026-08-01" || source != SourceStatic {
+		got := strconv.FormatFloat(rt.RateFor(c), 'g', -1, 64)
+		if want := strconv.FormatFloat(655.957/perEuro, 'g', 6, 64); got != want {
+			t.Errorf("%s: got %s, want %s", c, got, want)
+		}
+		if asOf, source := rt.Origin(c); asOf.Format("2006-01") != extract.Month || source != SourceStatic {
 			t.Errorf("%s cited as %s, %s", c, asOf, source)
 		}
+	}
+}
+
+// The USD figure beside every amount and a dollar organisation read the same rate.
+func TestAmount_USDBesideMatchesTheTable(t *testing.T) {
+	a := NewPresenter(CurrencyUSD, DefaultRateTable(), 0).Amount(61_900_300)
+	if a.USD != 100_000 || a.Value != a.USD {
+		t.Fatalf("USD beside %v, in the organisation's currency %v, want 100000", a.USD, a.Value)
 	}
 }
 

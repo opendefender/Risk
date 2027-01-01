@@ -45,6 +45,13 @@ func TestExposure_Quantified(t *testing.T) {
 		}
 	}
 
+	// The rate is printed as used: cut to three decimals, a reader of a naira
+	// report would not find the amount again.
+	e.Currency, e.FXRateXAF = CurrencyNGN, 0.442526
+	if m := e.Method(false); !strings.Contains(m, "1 NGN = 0,442526 FCFA") {
+		t.Errorf("rate not printed in full: %q", m)
+	}
+
 	e.QuantifiedRisks, e.TotalRisks, e.Currency = 1, 1, CurrencyXAF
 	if got := e.Coverage(false); got != "1 risque sur 1 chiffré" {
 		t.Fatalf("coverage = %q", got)
