@@ -6,6 +6,8 @@
 // shapes mirror backend/internal/domain/incident.go (uint ids, tenant_id string).
 
 import { api } from '../../lib/api';
+import { buildCsv, downloadCsv } from '../../shared/datatable/exportCsv';
+import type { Column } from '../../shared/datatable/types';
 
 export type IncidentStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
 export type IncidentSeverity = 'critical' | 'high' | 'medium' | 'low';
@@ -368,37 +370,30 @@ export const incidentService = {
 
 // exportIncidentsCsv fetches the (filtered) incident register and triggers a
 // browser CSV download. Built client-side — there is no server CSV endpoint —
-// mirroring the risk-register export UX on the Reports screen.
+// with the shared exporter, which quotes cells and neutralises formulas.
 export async function exportIncidentsCsv(params: IncidentListParams = {}): Promise<number> {
   const { incidents } = await incidentService.list({ ...params, limit: 1000 });
   const rows = incidents ?? [];
-  const cols: [string, (i: Incident) => string | number | null | undefined][] = [
-    ['id', (i) => i.id],
-    ['title', (i) => i.title],
-    ['type', (i) => i.incident_type],
-    ['severity', (i) => i.severity],
-    ['status', (i) => i.status],
-    ['source', (i) => i.source],
-    ['reported_by', (i) => i.reported_by],
-    ['reported_by_name', (i) => i.reported_by_name],
-    ['assigned_to', (i) => i.assigned_to],
-    ['resolution', (i) => i.resolution],
-    ['created_at', (i) => i.created_at],
-    ['resolved_at', (i) => i.resolved_at],
-  ];
-  const esc = (v: unknown) => {
-    const s = v == null ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const header = cols.map((c) => c[0]).join(',');
-  const body = rows.map((r) => cols.map((c) => esc(c[1](r))).join(',')).join('\n');
-  const csv = `${header}\n${body}`;
-
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `incidents-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const column = (key: string, exportValue: Column<Incident>['exportValue']): Column<Incident> => ({
+    key,
+    header: key,
+    render: () => null,
+    exportValue,
+  });
+  const csv = buildCsv(rows, [
+    column('id', (i) => i.id),
+    column('title', (i) => i.title),
+    column('type', (i) => i.incident_type),
+    column('severity', (i) => i.severity),
+    column('status', (i) => i.status),
+    column('source', (i) => i.source),
+    column('reported_by', (i) => i.reported_by),
+    column('reported_by_name', (i) => i.reported_by_name),
+    column('assigned_to', (i) => i.assigned_to),
+    column('resolution', (i) => i.resolution),
+    column('created_at', (i) => i.created_at),
+    column('resolved_at', (i) => i.resolved_at),
+  ]);
+  downloadCsv(`incidents-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   return rows.length;
 }

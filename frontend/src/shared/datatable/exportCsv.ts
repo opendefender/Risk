@@ -7,14 +7,28 @@
 
 import type { Column } from './types';
 
-function escapeCell(value: unknown): string {
+// Spreadsheet formula injection: a cell starting with = + - @ is executed by
+// Excel/Sheets on open, and a GRC export lands in an analyst's spreadsheet. An
+// apostrophe in front makes the cell text.
+//
+// The start of our cell is not the only start of a cell. We separate with commas,
+// but Excel splits on ";" in a French locale, and there a quote in the middle of a
+// line protects nothing: what follows a ";", a tab or a line break (bare CR
+// included) inside our cell can open a cell of its own. Quotes in between do not
+// count, the reader drops them.
+const CELL_START = /^(?=[\t\r]|"*[=+\-@])/;
+const INNER_CELL_START = /([;\t\r\n])(?="*[=+\-@])/g;
+
+const NEGATIVE_NUMBER = /^-\d+(?:[.,]\d+)?$/;
+
+function escapeCell(value: unknown, columnIndex: number): string {
   if (value == null) return '';
   const s = String(value);
-  // Spreadsheet formula injection: a cell starting with = + - @ is executed by
-  // Excel/Sheets on open. A GRC export lands in an analyst's spreadsheet, so
-  // neutralise it rather than ship a CSV-injection vector.
-  const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\n;]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded;
+  // A plain negative number stays a number, except in the first column: split on
+  // ";", the line `-5,2+cmd|…` is a single cell, and a formula.
+  if (columnIndex > 0 && NEGATIVE_NUMBER.test(s)) return s.includes(',') ? `"${s}"` : s;
+  const guarded = s.replace(INNER_CELL_START, "$1'").replace(CELL_START, "'");
+  return /[",\r\n;]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded;
 }
 
 function headerText<T>(col: Column<T>): string {
@@ -34,8 +48,10 @@ function cellText<T>(col: Column<T>, row: T): string {
 /** Builds the CSV text for the given rows and (visible, ordered) columns. */
 export function buildCsv<T>(rows: T[], columns: Column<T>[]): string {
   const exportable = columns.filter((c) => c.exportValue || c.sortValue);
-  const header = exportable.map((c) => escapeCell(headerText(c))).join(',');
-  const body = rows.map((row) => exportable.map((c) => escapeCell(cellText(c, row))).join(','));
+  const header = exportable.map((c, i) => escapeCell(headerText(c), i)).join(',');
+  const body = rows.map((row) =>
+    exportable.map((c, i) => escapeCell(cellText(c, row), i)).join(','),
+  );
   return [header, ...body].join('\n');
 }
 
