@@ -7,16 +7,26 @@ package orgdeletion
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 )
+
+var errAuditDown = errors.New("audit down")
+
+type failingAudit struct{}
+
+func (failingAudit) AppendTx(context.Context, *gorm.DB, *domain.AuditEvent) error {
+	return errAuditDown
+}
 
 // #1869 — the due list is read before the purge starts. A request withdrawn in
 // between, or an account that came back, must leave the organisation untouched.
@@ -53,6 +63,18 @@ func TestPurgeTenant_LeavesAWithdrawnRequestAlone_Postgres(t *testing.T) {
 				db.Exec(`DELETE FROM users WHERE id = ?`, id)
 			})
 			require.NoError(t, db.Exec(tc.change, id).Error)
+
+			if tc.want == domain.DeletionCanceled && tc.reason == domain.OrgDeletionReasonEmailUnconfirmed {
+				// The entry is refused: not withdrawn, and above all not erased.
+				broken := NewTablePurger(db, nil, t.TempDir())
+				broken.audit = failingAudit{}
+				_, err := broken.PurgeTenant(ctx, req, time.Now())
+				require.ErrorIs(t, err, errAuditDown)
+				var pending int64
+				require.NoError(t, db.Raw(`SELECT count(*) FROM org_deletion_requests d JOIN organizations o ON o.id = d.organization_id
+					WHERE d.id = ? AND d.status = 'pending' AND d.locked_at IS NULL AND o.is_active`, req.ID).Scan(&pending).Error)
+				require.EqualValues(t, 1, pending)
+			}
 
 			_, err := NewTablePurger(db, nil, t.TempDir()).PurgeTenant(ctx, req, time.Now())
 			if tc.purged {

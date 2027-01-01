@@ -121,6 +121,7 @@ const ENTITY_LABEL: Record<string, Pair> = {
   mitigation: ['Plan de traitement', 'Mitigation'],
   notice_email_policy: ["E-mails d'information", 'Notice emails'],
   organization: ['Organisation', 'Organisation'],
+  org_deletion_request: ["Suppression de l'organisation", 'Organisation deletion'],
   organization_member: ['Membre', 'Member'],
   password_reset_token: ['Réinitialisation du mot de passe', 'Password reset'],
   pat: ['Jeton API', 'API token'],
@@ -317,6 +318,23 @@ const CODE: Record<string, Pair> = {
   'organization.logo_uploaded': ['Organisation : logo ajouté', 'Organisation logo added'],
   'organization.logo_replaced': ['Organisation : logo remplacé', 'Organisation logo replaced'],
   'organization.logo_removed': ['Organisation : logo retiré', 'Organisation logo removed'],
+  'organization deletion scheduled by the system: sign-up address never confirmed, account unused':
+    [
+      "Suppression de l'organisation planifiée par le système : adresse jamais confirmée, compte inutilisé",
+      'Organisation deletion scheduled by the system: address never confirmed, account unused',
+    ],
+  'organization deletion withdrawn by the system: account_active': [
+    "Suppression de l'organisation annulée par le système : compte de nouveau actif",
+    'Organisation deletion withdrawn by the system: account active again',
+  ],
+  'organization deletion withdrawn by the system: email_confirmed': [
+    "Suppression de l'organisation annulée par le système : adresse confirmée",
+    'Organisation deletion withdrawn by the system: address confirmed',
+  ],
+  'organization deletion withdrawn by the system: sweep_disabled': [
+    "Suppression de l'organisation annulée par le système : nettoyage des comptes désactivé",
+    'Organisation deletion withdrawn by the system: account clean-up turned off',
+  ],
   'user.profile_updated': ['Profil modifié', 'Profile updated'],
   'user.avatar_updated': ['Photo de profil modifiée', 'Profile picture updated'],
   'user.avatar_removed': ['Photo de profil retirée', 'Profile picture removed'],

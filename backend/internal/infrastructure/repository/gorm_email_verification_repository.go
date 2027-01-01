@@ -290,7 +290,8 @@ func (r *GormEmailVerificationRepository) WithdrawPurges(ctx context.Context, al
 	var n int64
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var err error
-		n, err = withdrawUnconfirmedPurges(ctx, tx, r.audit, cause, "unconfirmed-account sweep across tenants; touches only the requests it made", sql, args...)
+		db := tenantguard.CrossTenant(tx, "unconfirmed-account sweep across tenants; touches only the requests it made")
+		n, err = withdrawUnconfirmedPurges(ctx, db, r.audit, cause, sql, args...)
 		return err
 	})
 	if err != nil {
@@ -300,10 +301,12 @@ func (r *GormEmailVerificationRepository) WithdrawPurges(ctx context.Context, al
 }
 
 // withdrawUnconfirmedPurges runs an UPDATE that cancels requests the sweep made, and writes one
-// audit entry per request in its own organisation's trail, inside tx.
-func withdrawUnconfirmedPurges(ctx context.Context, tx *gorm.DB, audit auditTxAppender, cause domain.UnconfirmedPurgeWithdrawal, why, sql string, args ...any) (int64, error) {
+// audit entry per request in its own organisation's trail. tx is the caller's
+// transaction marked cross-tenant for that UPDATE; the entries do not inherit
+// the mark, AppendTx runs them on ctx.
+func withdrawUnconfirmedPurges(ctx context.Context, tx *gorm.DB, audit auditTxAppender, cause domain.UnconfirmedPurgeWithdrawal, sql string, args ...any) (int64, error) {
 	var rows []struct{ ID, OrganizationID uuid.UUID }
-	if err := tenantguard.CrossTenant(tx, why).Raw(sql+` RETURNING id, organization_id`, args...).Scan(&rows).Error; err != nil {
+	if err := tx.Raw(sql+` RETURNING id, organization_id`, args...).Scan(&rows).Error; err != nil {
 		return 0, err
 	}
 	// Each append holds its organisation's chain until the commit: always in the
@@ -335,8 +338,8 @@ func confirmUserEmail(ctx context.Context, tx *gorm.DB, audit auditTxAppender, u
 	if err := spendVerificationTokens(tx, userID, now); err != nil {
 		return err
 	}
-	_, err := withdrawUnconfirmedPurges(ctx, tx, audit, domain.PurgeWithdrawnEmailConfirmed,
-		"withdraws the deletion the unconfirmed-account sweep requested for this user, by id",
+	db := tenantguard.CrossTenant(tx, "withdraws the deletion the unconfirmed-account sweep requested for this user, by id")
+	_, err := withdrawUnconfirmedPurges(ctx, db, audit, domain.PurgeWithdrawnEmailConfirmed,
 		`UPDATE org_deletion_requests SET status = ?, canceled_at = ?
 		WHERE requested_by = ? AND status = ? AND reason = ? AND locked_at IS NULL`,
 		domain.DeletionCanceled, now, userID, domain.DeletionPending, domain.OrgDeletionReasonEmailUnconfirmed)

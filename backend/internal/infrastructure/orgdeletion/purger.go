@@ -55,9 +55,16 @@ type TablePurger struct {
 	files     FileStore
 	exportDir string
 	billing   SubscriptionCanceller
+	audit     auditTxAppender
 
 	// beforeCommit lets a test fail the erasure after every delete ran.
 	beforeCommit func(tx *gorm.DB) error
+}
+
+// auditTxAppender writes a trail entry on the caller's transaction. Satisfied by
+// repository.GormAuditChainRepository.
+type auditTxAppender interface {
+	AppendTx(ctx context.Context, tx *gorm.DB, e *domain.AuditEvent) error
 }
 
 // FileStore deletes stored files by key. Satisfied by pkg/storage.Storage.
@@ -83,7 +90,7 @@ func NewTablePurger(db *gorm.DB, files FileStore, exportDir string) *TablePurger
 	if exportDir == "" {
 		exportDir = "uploads/exports" // orgexport.New's default
 	}
-	return &TablePurger{db: db, files: files, exportDir: exportDir}
+	return &TablePurger{db: db, files: files, exportDir: exportDir, audit: repository.NewGormAuditChainRepository(db)}
 }
 
 // RetainedTables carry a tenant column and are kept on purpose, with the reason.
@@ -383,7 +390,7 @@ func (p *TablePurger) lockout(ctx context.Context, req domain.OrgDeletionRequest
 				}
 				// The system scheduled it and the system calls it off: on the record,
 				// in the same commit (#2018).
-				return repository.NewGormAuditChainRepository(p.db).AppendTx(ctx, tx,
+				return p.audit.AppendTx(ctx, tx,
 					domain.UnconfirmedPurgeWithdrawnEvent(org, req.ID, domain.PurgeWithdrawnAccountActive))
 			}
 		}
