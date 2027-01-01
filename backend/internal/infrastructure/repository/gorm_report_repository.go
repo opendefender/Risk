@@ -91,6 +91,19 @@ func (r *GormReportRepository) GetByID(ctx context.Context, tenantID, id uuid.UU
 	return &rep, nil
 }
 
+// TypeOf reads one column, scoped by id AND tenant.
+func (r *GormReportRepository) TypeOf(ctx context.Context, tenantID, id uuid.UUID) (domain.ReportType, error) {
+	var rep domain.Report
+	err := r.db.WithContext(ctx).
+		Select("type").
+		Where("id = ? AND tenant_id = ?", id, tenantID).
+		Take(&rep).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", domain.NewNotFoundError("report", id)
+	}
+	return rep.Type, err
+}
+
 // List returns a filtered page plus the total.
 //
 // The artifact column is excluded from the SELECT: a listing of twenty reports

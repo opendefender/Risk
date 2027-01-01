@@ -64,6 +64,22 @@ func TestReportRepo_TenantIsolation(t *testing.T) {
 	assert.Zero(t, total)
 }
 
+func TestReportRepo_TypeOf(t *testing.T) {
+	repo := setupReportRepo(t)
+	ctx := context.Background()
+	tenant := uuid.New()
+	rep := seedReport(t, repo, tenant, domain.ReportRunSucceeded)
+
+	got, err := repo.TypeOf(ctx, tenant, rep.ID)
+	require.NoError(t, err)
+	assert.Equal(t, rep.Type, got)
+
+	_, err = repo.TypeOf(ctx, uuid.New(), rep.ID)
+	assert.ErrorIs(t, err, domain.ErrNotFound, "another tenant's report reads as unknown")
+	_, err = repo.TypeOf(ctx, tenant, uuid.New())
+	assert.ErrorIs(t, err, domain.ErrNotFound)
+}
+
 // The claim must be exclusive. Two workers taking the same row would render one
 // request twice, producing two artifacts and two hashes for one report.
 func TestReportRepo_ClaimQueued_IsExclusive(t *testing.T) {

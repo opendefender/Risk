@@ -126,6 +126,7 @@ describe('permissionFor', () => {
   it('names the permission a route needs', () => {
     expect(permissionFor('/compliance/audits/a1')).toBe('compliance:audits:read');
     expect(permissionFor('/risks')).toBe('risks:read');
+    expect(permissionFor('/incidents/sources')).toBe('incidents:read');
   });
 
   it('is undefined for unguarded routes', () => {

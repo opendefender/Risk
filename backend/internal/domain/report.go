@@ -369,6 +369,9 @@ type ReportRepository interface {
 	Create(ctx context.Context, r *Report) error
 	Update(ctx context.Context, r *Report) error
 	GetByID(ctx context.Context, tenantID, id uuid.UUID) (*Report, error)
+	// TypeOf returns only the type, so an access decision does not load the
+	// document.
+	TypeOf(ctx context.Context, tenantID, id uuid.UUID) (ReportType, error)
 	List(ctx context.Context, tenantID uuid.UUID, f ReportFilter) ([]Report, int64, error)
 	Delete(ctx context.Context, tenantID, id uuid.UUID) error
 

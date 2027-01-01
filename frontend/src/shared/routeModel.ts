@@ -149,6 +149,12 @@ export const ROUTES: RouteNode[] = [
   /* ---------------- Incidents ---------------- */
   { path: '/incidents', labelKey: 'n_incidents', perm: 'incidents:read' },
   {
+    path: '/incidents/sources',
+    label: { fr: 'Origine des incidents', en: 'Incident sources' },
+    parent: '/incidents',
+    perm: 'incidents:read',
+  },
+  {
     path: '/incidents/:id/war-room',
     label: { fr: 'Cellule de crise', en: 'War room' },
     parent: '/incidents',
