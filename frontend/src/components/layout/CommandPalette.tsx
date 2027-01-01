@@ -274,6 +274,7 @@ export const CommandPalette = () => {
     return found;
   }, [
     L,
+    t,
     query,
     results,
     searching,

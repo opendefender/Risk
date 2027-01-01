@@ -4,14 +4,14 @@
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
 /** @vitest-environment jsdom */
+import type { RiskPayload } from '../../../hooks/useRiskStore';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { useRef } from 'react';
 import { useDismissableLayer } from '../../../shared/ds';
 
-const onSave = vi.fn(
-  (_patch: Record<string, unknown>, _before: Record<string, unknown>): Promise<boolean> =>
-    Promise.resolve(true),
+const onSave = vi.fn<(patch: RiskPayload, before: RiskPayload) => Promise<boolean>>(() =>
+  Promise.resolve(true),
 );
 const fetchAssetsMock = vi.fn(() => Promise.resolve());
 
