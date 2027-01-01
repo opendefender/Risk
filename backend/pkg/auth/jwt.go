@@ -254,8 +254,8 @@ func ValidateAccessToken(
 	return claims, nil
 }
 
-// ValidateToken validates any OpenRisk RS256 token — signature, expiry, JTI
-// blacklist — WITHOUT asserting its type. The caller MUST check claims.Type.
+// ValidateToken validates any OpenRisk RS256 token — signature, expiry, token
+// and session blacklist — WITHOUT asserting its type. The caller MUST check claims.Type.
 //
 // Only for the endpoints that exist to accept a typed token
 // (MFATokenMiddleware, MFAEnrollmentMiddleware) and for logout, which revokes
@@ -290,16 +290,9 @@ func ValidateToken(
 		return nil, ErrTokenInvalid
 	}
 
-	// Check JTI blacklist (Redis)
-	if jtiBlacklistChecker != nil && claims.JTI != "" {
-		isBlacklisted, err := jtiBlacklistChecker(claims.JTI)
-		if err != nil {
-			// Log error but don't fail — fail-open for availability
-			return claims, nil
-		}
-		if isBlacklisted {
-			return nil, ErrTokenRevoked
-		}
+	// Check the blacklist (Redis) for this token and for its session (#2025).
+	if TokenRevoked(jtiBlacklistChecker, claims.JTI, claims.SID) {
+		return nil, ErrTokenRevoked
 	}
 
 	return claims, nil

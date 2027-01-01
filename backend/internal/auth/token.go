@@ -22,6 +22,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
@@ -165,6 +166,7 @@ type TokenManager struct {
 	rsaKeys     *authpkg.RSAKeys
 	resolver    SessionResolver
 	orgResolver OrgSessionResolver
+	ended       *EndedSessions
 
 	successorKeyOnce sync.Once
 	successorKey     []byte
@@ -184,6 +186,12 @@ func (tm *TokenManager) SetSessionResolver(r SessionResolver) {
 // session on its own org) and by organization switching.
 func (tm *TokenManager) SetOrgSessionResolver(r OrgSessionResolver) {
 	tm.orgResolver = r
+}
+
+// SetEndedSessions makes every revocation also refuse the access tokens of the
+// sessions it ends. Without it they stay valid until they expire (#2025).
+func (tm *TokenManager) SetEndedSessions(e *EndedSessions) {
+	tm.ended = e
 }
 
 // GenerateTokenPair generates a new access (RS256, 15 min) + refresh (30 day)
@@ -588,13 +596,23 @@ const maxRevocationSweeps = 5
 //
 // A pass that removes nothing costs one indexed DELETE, on revocation only. The
 // refresh path takes no lock and runs no extra query.
+//
+// Each pass also ends the access tokens of the sessions it deleted (#2025). The
+// ids come from the DELETE itself, so a session opened while it runs is covered.
 func (tm *TokenManager) sweepRefreshTokens(ctx context.Context, query string, args ...interface{}) error {
 	for i := 0; i < maxRevocationSweeps; i++ {
 		sweep := tenantguard.CrossTenant(tm.db.WithContext(ctx), "revocation covers a user's or family's tokens in every organisation")
-		res := sweep.Where(query, args...).Delete(&RefreshToken{})
+		var gone []RefreshToken
+		res := sweep.Clauses(clause.Returning{Columns: []clause.Column{{Name: "family_id"}}}).
+			Where(query, args...).Delete(&gone)
 		if res.Error != nil {
 			return res.Error
 		}
+		families := make([]uuid.UUID, 0, len(gone))
+		for _, t := range gone {
+			families = append(families, t.FamilyID)
+		}
+		tm.ended.End(ctx, families...)
 		if res.RowsAffected == 0 {
 			return nil
 		}
@@ -626,7 +644,8 @@ func (tm *TokenManager) RevokeRefreshToken(ctx context.Context, refreshTokenValu
 	return nil
 }
 
-// RevokeAllUserTokens revokes all refresh tokens for a user
+// RevokeAllUserTokens ends every session of a user: the refresh tokens, and the
+// access tokens already handed out (see SetEndedSessions).
 //
 // It also ends every trusted-device cookie the user holds (D-064, #879), by
 // stamping devices_revoked_at. Not in one transaction with the sweep, on

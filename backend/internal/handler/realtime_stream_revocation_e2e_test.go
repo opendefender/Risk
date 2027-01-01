@@ -270,3 +270,23 @@ func TestRealtimeStream_HelloDocumentsTheRevocationBound(t *testing.T) {
 	require.Contains(t, hello.Data, "revocation_check_seconds")
 	assert.EqualValues(t, sseRevocationInterval.Seconds(), hello.Data["revocation_check_seconds"])
 }
+
+// #2025 — a password reset made on another device knows this stream's session,
+// never its token id. Revoking the session alone must close the stream.
+func TestRealtimeStream_SessionRevokedElsewhereIsTornDown(t *testing.T) {
+	spy := installRevocationSpy(t)
+	env := newStreamTestEnv(t, apprealtime.HubOptions{})
+	sid := uuid.New().String()
+	headers := revocationHeaders(uuid.New(), "token-"+uuid.New().String())
+	headers["X-Test-SID"] = sid
+
+	cl, status := env.openStream(t, headers, "")
+	require.Equal(t, 200, status)
+	cl.awaitHello(t)
+
+	spy.revoke("session:" + sid)
+
+	terminal, seen := waitForClose(t, cl, 3*time.Second)
+	require.True(t, seen, "the client must be told why the stream ended")
+	assert.Equal(t, "session_revoked", terminal.Data["reason"])
+}

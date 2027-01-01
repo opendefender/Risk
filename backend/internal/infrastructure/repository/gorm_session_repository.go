@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
@@ -43,7 +44,21 @@ func (sessionRow) TableName() string { return "refresh_tokens" }
 // model here: session IDs are UUIDs handed to the browser, and without it a
 // caller could revoke a stranger's session by presenting its ID.
 type GormSessionRepository struct {
-	db *gorm.DB
+	db    *gorm.DB
+	ended SessionEnder
+}
+
+// SessionEnder refuses the access tokens of revoked sessions. Satisfied by
+// *internal/auth.EndedSessions, which this package cannot import (see sessionRow).
+type SessionEnder interface {
+	End(ctx context.Context, sessions ...uuid.UUID)
+}
+
+// WithSessionEnder makes signing a device out take effect on its next request
+// instead of when its access token expires (#2025).
+func (r *GormSessionRepository) WithSessionEnder(e SessionEnder) *GormSessionRepository {
+	r.ended = e
+	return r
 }
 
 // NewGormSessionRepository builds the repository.
@@ -92,15 +107,31 @@ func (r *GormSessionRepository) ListByUser(ctx context.Context, userID uuid.UUID
 	return records, nil
 }
 
-// Revoke deletes one session belonging to the user, reporting whether it existed.
+// Revoke ends one session belonging to the user, reporting whether it existed.
+//
+// It ends the whole family, not the listed row alone: the device may have
+// refreshed since the list was loaded, and its new row would keep it signed in.
 func (r *GormSessionRepository) Revoke(ctx context.Context, userID, sessionID uuid.UUID) (bool, error) {
-	res := tenantguard.CrossTenant(r.db.WithContext(ctx), "a user's own sessions span every organisation they belong to").
-		Where("id = ? AND user_id = ?", sessionID, userID).
-		Delete(&sessionRow{})
-	if res.Error != nil {
-		return false, res.Error
+	family, err := r.familyOf(ctx, "id = ? AND user_id = ?", sessionID, userID)
+	if err != nil || family == uuid.Nil {
+		return false, err
 	}
-	return res.RowsAffected > 0, nil
+	if _, err := r.sweep(ctx, uuid.Nil, "user_id = ? AND family_id = ?", userID, family); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// familyOf returns the family of the row matching the condition, uuid.Nil when
+// there is none. cond carries the user_id scope; see the callers.
+func (r *GormSessionRepository) familyOf(ctx context.Context, cond string, args ...interface{}) (uuid.UUID, error) {
+	var rows []sessionRow
+	err := tenantguard.CrossTenant(r.db.WithContext(ctx), "a user's own sessions span every organisation they belong to").
+		Select("family_id").Where(cond, args...).Limit(1).Find(&rows).Error
+	if err != nil || len(rows) == 0 {
+		return uuid.Nil, err
+	}
+	return rows[0].FamilyID, nil
 }
 
 // RevokeAllExcept signs out every device but the one holding keepHash.
@@ -118,10 +149,15 @@ func (r *GormSessionRepository) RevokeAllExcept(ctx context.Context, userID uuid
 	if keepHash == "" {
 		// Account-wide on purpose, no tenant_id: signing out other devices ends the
 		// user's sessions in every org, as RevokeAllUserTokens does (D-047).
-		return r.sweep(ctx, "user_id = ?", userID)
+		return r.sweep(ctx, uuid.Nil, "user_id = ?", userID)
+	}
+	// The caller's spent rows are swept below, but its session goes on.
+	keep, err := r.familyOf(ctx, "user_id = ? AND token_hash = ?", userID, keepHash)
+	if err != nil {
+		return 0, err
 	}
 	// Account-wide on purpose, no tenant_id: as above.
-	return r.sweep(ctx, "user_id = ? AND token_hash <> ?", userID, keepHash)
+	return r.sweep(ctx, keep, "user_id = ? AND token_hash <> ?", userID, keepHash)
 }
 
 // RevokeAllExceptFamily signs out every device but the session the caller's
@@ -135,7 +171,7 @@ func (r *GormSessionRepository) RevokeAllExceptFamily(ctx context.Context, userI
 		return 0, err
 	}
 	// Account-wide on purpose, no tenant_id: see RevokeAllExcept.
-	return r.sweep(ctx, "user_id = ? AND family_id <> ?", userID, keepFamily)
+	return r.sweep(ctx, keepFamily, "user_id = ? AND family_id <> ?", userID, keepFamily)
 }
 
 // HasLiveSession reports whether the user holds a live, unexpired token in the
@@ -175,25 +211,50 @@ func (r *GormSessionRepository) untrustDevices(ctx context.Context, userID uuid.
 // It returns the number of live sessions removed. Spent (rotated) rows go too,
 // but they are not devices, and counting them would tell the user more
 // devices were signed out than they ever saw in the list.
-func (r *GormSessionRepository) sweep(ctx context.Context, cond string, args ...interface{}) (int64, error) {
+//
+// The access tokens of every deleted session are ended too, except those of
+// keep, the caller's own session.
+func (r *GormSessionRepository) sweep(ctx context.Context, keep uuid.UUID, cond string, args ...interface{}) (int64, error) {
 	var live int64
 	for i := 0; i < maxRevocationSweeps; i++ {
+		var activeRows, spentRows []sessionRow
 		// cond carries the user_id scope; see the callers.
-		active := tenantguard.CrossTenant(r.db.WithContext(ctx), "a user's own sessions span every organisation they belong to").Where(cond, args...).Where("rotated_at IS NULL").Delete(&sessionRow{})
+		active := tenantguard.CrossTenant(r.db.WithContext(ctx), "a user's own sessions span every organisation they belong to").
+			Clauses(returningFamily).Where(cond, args...).Where("rotated_at IS NULL").Delete(&activeRows)
 		if active.Error != nil {
 			return live, active.Error
 		}
+		r.end(ctx, keep, activeRows)
 		// cond carries the user_id scope; see the callers.
-		spent := tenantguard.CrossTenant(r.db.WithContext(ctx), "a user's own sessions span every organisation they belong to").Where(cond, args...).Where("rotated_at IS NOT NULL").Delete(&sessionRow{})
+		spent := tenantguard.CrossTenant(r.db.WithContext(ctx), "a user's own sessions span every organisation they belong to").
+			Clauses(returningFamily).Where(cond, args...).Where("rotated_at IS NOT NULL").Delete(&spentRows)
 		if spent.Error != nil {
 			return live, spent.Error
 		}
+		r.end(ctx, keep, spentRows)
 		live += active.RowsAffected
 		if active.RowsAffected+spent.RowsAffected == 0 {
 			break
 		}
 	}
 	return live, nil
+}
+
+// returningFamily makes a DELETE report the sessions it removed.
+var returningFamily = clause.Returning{Columns: []clause.Column{{Name: "family_id"}}}
+
+// end cuts the access tokens of the deleted rows' sessions, keep excepted.
+func (r *GormSessionRepository) end(ctx context.Context, keep uuid.UUID, rows []sessionRow) {
+	if r.ended == nil {
+		return
+	}
+	families := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		if row.FamilyID != keep {
+			families = append(families, row.FamilyID)
+		}
+	}
+	r.ended.End(ctx, families...)
 }
 
 // maxRevocationSweeps mirrors the bound in internal/auth, which this package

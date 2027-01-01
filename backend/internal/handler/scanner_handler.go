@@ -363,7 +363,7 @@ func (h *ScannerHandler) streamChannel(c *fiber.Ctx, channel string, opts channe
 	// and the Fiber context is recycled by then. Empty for a caller that carries
 	// no session jti — an agent's scoped token — which sseSessionRevoked treats
 	// as "nothing to revoke" rather than as a reason to refuse (#345).
-	jti := streamJTI(c)
+	session := streamSession(c)
 	extendDeadline := sseWriteDeadline(c)
 	keepaliveEvery := sseKeepaliveOr(h.keepalive)
 	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
@@ -414,7 +414,7 @@ func (h *ScannerHandler) streamChannel(c *fiber.Ctx, channel string, opts channe
 			case <-ticker.C:
 				// Re-authorize on the tick, bounding revocation to one interval
 				// instead of the life of the connection (#345).
-				if sseSessionRevoked(jti) || (opts.stillAuthorized != nil && !opts.stillAuthorized()) {
+				if sseSessionRevoked(session) || (opts.stillAuthorized != nil && !opts.stillAuthorized()) {
 					extendDeadline()
 					fmt.Fprint(w, "event: stream.revoked\ndata: {\"reason\":\"session_revoked\"}\n\n")
 					_ = w.Flush()
