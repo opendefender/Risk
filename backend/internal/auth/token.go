@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -227,6 +228,7 @@ func (tm *TokenManager) generatePair(ctx context.Context, userID, tenantID uuid.
 		tm.db.WithContext(ctx).Delete(refreshToken)
 		return nil, fmt.Errorf("failed to generate access token: %w", err)
 	}
+	tm.recordUnconfirmedUse(ctx, userID)
 
 	return authpkg.NewTokenPair(accessToken, refreshTokenValue, int64(AccessTokenTTL.Seconds())), nil
 }
@@ -515,7 +517,21 @@ func (tm *TokenManager) issueSuccessor(ctx context.Context, prev RefreshToken, s
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate access token: %w", err)
 	}
+	tm.recordUnconfirmedUse(ctx, prev.UserID)
 	return authpkg.NewTokenPair(accessToken, secret, int64(AccessTokenTTL.Seconds())), nil
+}
+
+// recordUnconfirmedUse notes that an account still waiting for its address to be
+// confirmed is in use, so the sweep does not erase it (#1869). Every session is
+// opened or renewed through here, whatever the sign-in method. A confirmed
+// account is not written to. A failure is logged and does not refuse the
+// session: the refresh token just stored also counts as use.
+func (tm *TokenManager) recordUnconfirmedUse(ctx context.Context, userID uuid.UUID) {
+	// tenant: an account is global; the row is addressed by id.
+	if err := tm.db.WithContext(ctx).Exec(`UPDATE users SET unconfirmed_seen_at = ?
+		WHERE id = ? AND email_unconfirmed_since IS NOT NULL`, time.Now(), userID).Error; err != nil {
+		log.Printf("unconfirmed account use not recorded for user %s: %v", userID, err)
+	}
 }
 
 // rotatedWithinGrace reports whether a spent token is being presented inside the

@@ -168,6 +168,7 @@ export interface AuthCopy {
   signInLink: string;
   registerNameRequired: string;
   registerEmailExists: string;
+  registerEmailInvalid: string;
   registerConflictSignIn: string;
   registerConflictReset: string;
   registerFailed: string;
@@ -307,6 +308,7 @@ const fr: AuthCopy = {
   signInLink: 'Se connecter',
   registerNameRequired: 'Indiquez votre nom.',
   registerEmailExists: 'Un compte existe déjà avec cette adresse e-mail.',
+  registerEmailInvalid: 'Saisissez une adresse e-mail complète, par exemple prenom@entreprise.com.',
   registerConflictSignIn: 'Se connecter avec cette adresse',
   registerConflictReset: 'Mot de passe oublié ?',
   registerFailed: 'La création du compte a échoué. Réessayez dans un instant.',
@@ -338,7 +340,7 @@ const fr: AuthCopy = {
   resetMismatch: 'Les deux mots de passe ne correspondent pas.',
   resetMissingToken: 'Lien incomplet. Ouvrez-le directement depuis votre e-mail.',
 
-  strengthLabel: 'Robustesse',
+  strengthLabel: 'Robustesse :',
   strength0: 'Très faible',
   strength1: 'Faible',
   strength2: 'Moyenne',
@@ -460,6 +462,7 @@ const en: AuthCopy = {
   signInLink: 'Sign in',
   registerNameRequired: 'Please enter your name.',
   registerEmailExists: 'An account already exists with this email address.',
+  registerEmailInvalid: 'Enter a full email address, for example name@company.com.',
   registerConflictSignIn: 'Sign in with this address',
   registerConflictReset: 'Forgot password?',
   registerFailed: "We couldn't create your account. Please try again shortly.",
@@ -491,7 +494,7 @@ const en: AuthCopy = {
   resetMismatch: 'The two passwords don’t match.',
   resetMissingToken: 'Incomplete link. Open it directly from your email.',
 
-  strengthLabel: 'Strength',
+  strengthLabel: 'Strength:',
   strength0: 'Very weak',
   strength1: 'Weak',
   strength2: 'Fair',

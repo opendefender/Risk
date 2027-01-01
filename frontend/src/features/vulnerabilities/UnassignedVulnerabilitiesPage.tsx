@@ -10,7 +10,7 @@ import { PageFrame, PageHeader, Btn, EmptyState, SkeletonRows } from '../../shar
 import { useToast } from '../../hooks/useToast';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useI18n } from '../../hooks/useI18n';
-import { assetCriticalityLabel } from '../../shared/labels';
+import { assetCriticalityLabel, severityLabel } from '../../shared/labels';
 import { apiErrorMessage } from '../../lib/apiError';
 import { useAssets } from '../assets/useAssets';
 import { vulnerabilityService, type Vulnerability } from './vulnerabilityService';
@@ -31,6 +31,7 @@ import { SEVERITY_META } from './vulnMeta';
  * it.
  */
 export default function UnassignedVulnerabilitiesPage() {
+  const { t } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
   const canWrite = useAuthStore((s) => s.hasPermission('vulnerabilities:update'));
@@ -57,29 +58,23 @@ export default function UnassignedVulnerabilitiesPage() {
   const attribute = async (v: Vulnerability, assetId: string | null) => {
     try {
       await resolve.mutateAsync({ id: v.id, assetId });
-      toast.success(
-        assetId
-          ? 'Vulnérabilité rattachée. La priorité a été recalculée avec la criticité de cet actif.'
-          : 'Vulnérabilité détachée : elle ne concerne aucun actif inventorié.',
-      );
+      toast.success(assetId ? t('unassignedVulns.attached') : t('unassignedVulns.detached'));
       setExpanded(null);
     } catch (err) {
-      toast.error(apiErrorMessage(err) || 'Votre choix n’a pas pu être enregistré. Réessayez.');
+      toast.error(apiErrorMessage(err) || t('unassignedVulns.failed'));
     }
   };
 
   return (
     <PageFrame>
       <PageHeader
-        title="Vulnérabilités non rattachées"
-        count={data ? `${data.total} à traiter` : null}
-        actions={<Btn label="Actualiser" onClick={() => void refetch()} />}
+        title={t('unassignedVulns.title')}
+        count={data ? t('unassignedVulns.count', { count: data.total }) : null}
+        actions={<Btn label={t('unassignedVulns.refresh')} onClick={() => void refetch()} />}
       />
 
       <p className="mb-4 text-[13px]" style={{ color: 'var(--fg-muted)' }}>
-        Ces vulnérabilités n'ont pas pu être attribuées à un actif avec assez de certitude. Tant que
-        ce n'est pas fait, leur priorité ne tient pas compte de la criticité de l'actif et peut donc
-        être fausse. Votre décision ici est conservée : le prochain scan ne l'écrasera pas.
+        {t('unassignedVulns.intro')}
       </p>
 
       {isLoading ? (
@@ -87,22 +82,22 @@ export default function UnassignedVulnerabilitiesPage() {
       ) : isError ? (
         <div className="or-card p-6 text-center">
           <p className="text-sm" style={{ color: 'var(--fg-secondary)' }}>
-            La liste n'a pas pu être chargée.
+            {t('unassignedVulns.loadFailed')}
           </p>
-          <Btn label="Réessayer" onClick={() => void refetch()} />
+          <Btn label={t('unassignedVulns.retry')} onClick={() => void refetch()} />
         </div>
       ) : items.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
-          title="Tout est rattaché"
-          description="Chaque vulnérabilité connue est attribuée à un actif de votre inventaire."
+          title={t('unassignedVulns.empty')}
+          description={t('unassignedVulns.emptyBody')}
         />
       ) : (
         <div className="space-y-6">
           <Section
-            title="Rattachement ambigu"
+            title={t('unassignedVulns.ambiguous')}
             icon={Users}
-            hint="Plusieurs actifs correspondent aussi bien l'un que l'autre. C'est presque toujours un doublon ou une fiche obsolète dans l'inventaire."
+            hint={t('unassignedVulns.ambiguousHint')}
             items={ambiguous}
             expanded={expanded}
             setExpanded={setExpanded}
@@ -112,9 +107,9 @@ export default function UnassignedVulnerabilitiesPage() {
             onAttribute={attribute}
           />
           <Section
-            title="Aucune correspondance"
+            title={t('unassignedVulns.none')}
             icon={ShieldQuestion}
-            hint="Aucun actif ne correspond aux informations remontées par le scanner. Soit l'actif n'est pas dans l'inventaire, soit sa fiche n'indique ni son nom d'hôte, ni son adresse IP, ni son identifiant cloud."
+            hint={t('unassignedVulns.noneHint')}
             items={unmatched}
             expanded={expanded}
             setExpanded={setExpanded}
@@ -186,6 +181,11 @@ function Section({
   );
 }
 
+/** How an asset was matched, in words: the server sends the signal names. */
+function methodLabels(t: ReturnType<typeof useI18n>['t'], methods: string[]): string {
+  return methods.map((m) => t(`unassignedVulns.method.${m.trim()}`, m.trim())).join(', ');
+}
+
 function VulnRow({
   vuln,
   open,
@@ -224,10 +224,10 @@ function VulnRow({
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
       >
         <span
-          className="rounded px-1.5 py-0.5 text-[11px] font-medium capitalize"
+          className="rounded px-1.5 py-0.5 text-[11px] font-medium"
           style={{ background: sev, color: 'var(--fg-inverse)' }}
         >
-          {vuln.severity}
+          {severityLabel(t, vuln.severity)}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13.5px]" style={{ color: 'var(--fg-primary)' }}>
@@ -237,9 +237,9 @@ function VulnRow({
           <span className="mono block text-[11px]" style={{ color: 'var(--fg-muted)' }}>
             {vuln.source}
             {vuln.match_confidence > 0
-              ? ` · meilleure correspondance ${Math.round(vuln.match_confidence * 100)} %`
-              : ' · aucune correspondance'}
-            {vuln.match_method ? ` (${vuln.match_method})` : ''}
+              ? ` · ${t('unassignedVulns.best', { pct: Math.round(vuln.match_confidence * 100) })}`
+              : ` · ${t('unassignedVulns.noMatch')}`}
+            {vuln.match_method ? ` (${methodLabels(t, vuln.match_method.split(','))})` : ''}
           </span>
         </span>
         <span className="mono text-[12px]" style={{ color: 'var(--fg-muted)' }}>
@@ -254,7 +254,7 @@ function VulnRow({
           ) : (candidates?.length ?? 0) > 0 ? (
             <>
               <p className="mb-2 text-[12px]" style={{ color: 'var(--fg-muted)' }}>
-                Actifs candidats, du plus au moins probable :
+                {t('unassignedVulns.candidates')}
               </p>
               <div className="space-y-1.5">
                 {candidates?.map((c) => (
@@ -271,14 +271,14 @@ function VulnRow({
                         </span>
                       </div>
                       <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                        {c.reason}
+                        {c.methods?.length ? methodLabels(t, c.methods) : c.reason}
                       </div>
                     </div>
                     <span
                       className="mono shrink-0 text-[12px] font-medium"
                       style={{ color: 'var(--fg-secondary)' }}
                     >
-                      {Math.round(c.confidence * 100)} %
+                      {t('unassignedVulns.pct', { pct: Math.round(c.confidence * 100) })}
                     </span>
                     {canWrite && (
                       <button
@@ -288,7 +288,7 @@ function VulnRow({
                         className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium disabled:opacity-40"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
                       >
-                        Rattacher
+                        {t('unassignedVulns.attach')}
                       </button>
                     )}
                   </div>
@@ -301,7 +301,7 @@ function VulnRow({
               style={{ color: 'var(--fg-muted)' }}
             >
               <HelpCircle size={13} />
-              Aucun actif candidat. Choisissez-en un manuellement, ou détachez la vulnérabilité.
+              {t('unassignedVulns.noCandidate')}
             </p>
           )}
 
@@ -317,7 +317,7 @@ function VulnRow({
                   color: 'var(--fg-primary)',
                 }}
               >
-                <option value="">Choisir un autre actif…</option>
+                <option value="">{t('unassignedVulns.choose')}</option>
                 {assets.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -331,7 +331,7 @@ function VulnRow({
                 className="rounded-full px-2.5 py-1.5 text-[12px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
-                Rattacher
+                {t('unassignedVulns.attach')}
               </button>
               <button
                 type="button"
@@ -339,10 +339,10 @@ function VulnRow({
                 onClick={() => onAttribute(vuln, null)}
                 className="ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
-                title="Cette vulnérabilité ne concerne aucun actif que nous possédons"
+                title={t('unassignedVulns.detachHint')}
               >
                 <Link2Off size={13} />
-                Ne concerne aucun actif
+                {t('unassignedVulns.detach')}
               </button>
             </div>
           )}

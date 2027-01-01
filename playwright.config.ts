@@ -43,6 +43,8 @@ export default defineConfig({
   ],
 
   use: {
+    // The app opens in the browser's language (#1923); these suites read French.
+    locale: 'fr-FR',
     baseURL: FRONTEND_URL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',

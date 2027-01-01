@@ -1,7 +1,8 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// /risks/unmapped — the risks nobody has tied to a compliance control yet.
+// /risks/unmapped: the risks no compliance control covers yet, reached from the
+// register (#1976).
 //
 // This screen is the counterpart of a deliberate decision: mapping is OPTIONAL
 // at creation. Forcing it there only teaches people to pick the first framework
@@ -14,21 +15,17 @@
 
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
-import { ArrowRight, BookOpen, CircleCheck, Link2, Loader2 } from 'lucide-react';
+import { ArrowRight, CircleCheck, Link2 } from 'lucide-react';
 import { PageFrame, PageHeader, Card, CritBadge, SkeletonRows, EmptyState } from '../../shared/ui';
 import type { Criticality } from '../../shared/riskColors';
 import { critColor } from '../../shared/riskColors';
-import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { ComplianceMappingField, type MappingDraft } from './ComplianceMappingField';
-import { useCreateMapping, useUnmappedRisks } from './useTaxonomy';
+import { LinkControl } from './LinkControl';
+import { useUnmappedRisks } from './useTaxonomy';
 import { useI18n } from '../../hooks/useI18n';
 
 export function UnmappedRisksPage() {
-  const { fmt: nf } = useI18n();
-  const lang = useUIStore((s) => s.lang);
-  const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t, fmt: nf } = useI18n();
   const navigate = useNavigate();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
 
@@ -40,15 +37,10 @@ export function UnmappedRisksPage() {
   return (
     <PageFrame>
       <PageHeader
-        title={tr('Risques non mappés', 'Unmapped risks')}
+        title={t('withoutControl.title')}
         count={sorted.length ? String(sorted.length) : null}
       />
-      <p className="mb-4 max-w-[72ch] text-[13px] text-ink-muted">
-        {tr(
-          'Ces risques ne sont rattachés à aucun contrôle de conformité. Ce rattachement est facultatif à la création : vous pouvez le faire ici.',
-          'These risks are not linked to any compliance control. Linking is optional when a risk is created: you can do it here.',
-        )}
-      </p>
+      <p className="mb-4 max-w-[72ch] text-[13px] text-ink-muted">{t('withoutControl.intro')}</p>
 
       {isLoading ? (
         <Card>
@@ -57,9 +49,9 @@ export function UnmappedRisksPage() {
       ) : isError ? (
         <Card>
           <div className="p-6 text-center text-[13px] text-ink-muted">
-            <p>{tr('Impossible de charger la liste.', 'Could not load the list.')}</p>
+            <p>{t('withoutControl.loadError')}</p>
             <button type="button" onClick={() => refetch()} className="mt-2 text-accent underline">
-              {tr('Réessayer', 'Retry')}
+              {t('withoutControl.retry')}
             </button>
           </div>
         </Card>
@@ -67,27 +59,18 @@ export function UnmappedRisksPage() {
         <Card>
           <EmptyState
             icon={CircleCheck}
-            title={tr('Tous les risques sont mappés', 'Every risk is mapped')}
-            description={tr(
-              'Chaque risque ouvert est rattaché à au moins un contrôle.',
-              'Every open risk is linked to at least one control.',
-            )}
+            title={t('withoutControl.emptyTitle')}
+            description={t('withoutControl.emptyBody')}
           />
         </Card>
       ) : (
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          <div className="border-b border-border px-4 py-2.5 text-[12px] text-ink-muted">
-            {tr(
-              `${sorted.length} risque(s) sans référentiel, les plus exposés d'abord.`,
-              `${sorted.length} risk(s) without a framework, most exposed first.`,
-            )}
-          </div>
           <ul className="divide-y divide-border">
             {sorted.map((r) => (
               <li key={r.id}>
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <span
-                    className="tabular-nums w-12 shrink-0 text-right text-[15px] font-medium"
+                    className="tabular-nums shrink-0 text-[15px] sm:w-12 sm:text-right font-medium"
                     style={{
                       color: critColor[(r.criticality?.toLowerCase() as Criticality) ?? 'low'],
                     }}
@@ -98,36 +81,37 @@ export function UnmappedRisksPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/risks?focus=${r.id}`)}
-                    className="min-w-0 flex-1 truncate text-left text-[13.5px] font-medium text-ink hover:text-accent-strong"
+                    className="order-last w-full text-left text-[13.5px] font-medium text-ink hover:text-accent-strong sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate"
                   >
                     {r.title}
                   </button>
                   {canUpdate ? (
                     <button
                       type="button"
+                      aria-expanded={openId === r.id}
                       onClick={() => setOpenId(openId === r.id ? null : r.id)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:border-accent"
+                      className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:border-accent"
                     >
-                      <Link2 size={13} />
-                      {openId === r.id ? tr('Fermer', 'Close') : tr('Rattacher', 'Map')}
+                      <Link2 size={13} aria-hidden="true" />
+                      {openId === r.id ? t('controlLink.close') : t('controlLink.attach')}
                     </button>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => navigate(`/risks?focus=${r.id}`)}
-                    aria-label={tr('Ouvrir le risque', 'Open the risk')}
-                    className="shrink-0 text-ink-muted hover:text-accent-strong"
+                    aria-label={t('withoutControl.open', { title: r.title })}
+                    className="-m-1.5 shrink-0 p-1.5 text-ink-muted hover:text-accent-strong"
                   >
                     <ArrowRight size={15} />
                   </button>
                 </div>
 
-                {/* Mapping happens INLINE — sending a user to another screen to
+                {/* Linking happens INLINE — sending a user to another screen to
                     fix a list they are working through is how a backlog stays a
                     backlog. */}
                 {openId === r.id ? (
                   <div className="border-t border-border bg-app px-4 py-3">
-                    <InlineMapper riskId={r.id} onDone={() => setOpenId(null)} />
+                    <LinkControl riskId={r.id} about={r.title} autoFocus />
                   </div>
                 ) : null}
               </li>
@@ -136,77 +120,6 @@ export function UnmappedRisksPage() {
         </Card>
       )}
     </PageFrame>
-  );
-}
-
-function InlineMapper({ riskId, onDone }: { riskId: string; onDone: () => void }) {
-  const lang = useUIStore((s) => s.lang);
-  const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const navigate = useNavigate();
-  const [drafts, setDrafts] = useState<MappingDraft[]>([]);
-  const create = useCreateMapping(riskId);
-
-  const save = async () => {
-    if (drafts.length === 0) return;
-    const failed: string[] = [];
-    for (const d of drafts) {
-      try {
-        await create.mutateAsync({
-          framework_id: d.framework_id,
-          control_id: d.control_id ?? null,
-        });
-      } catch {
-        failed.push(d.label);
-      }
-    }
-    if (failed.length) {
-      toast.error(
-        tr(
-          `Rattachement impossible pour : ${failed.join(', ')}`,
-          `Could not map: ${failed.join(', ')}`,
-        ),
-      );
-      return;
-    }
-    toast.success(tr('Risque rattaché', 'Risk mapped'));
-    setDrafts([]);
-    // The row leaves this list on the next fetch, which the mutation already
-    // invalidated — nothing to remove by hand.
-    onDone();
-  };
-
-  return (
-    <div className="space-y-3">
-      <ComplianceMappingField
-        value={drafts}
-        onChange={setDrafts}
-        onImportFramework={() => navigate('/compliance')}
-        disabled={create.isPending}
-      />
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={save}
-          disabled={drafts.length === 0 || create.isPending}
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium disabled:opacity-50"
-          style={{ background: 'var(--accent-solid)', color: 'var(--fg-on-solid)' }}
-        >
-          {create.isPending ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : (
-            <BookOpen size={13} />
-          )}
-          {tr('Enregistrer le rattachement', 'Save the mapping')}
-        </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="text-[12.5px] text-ink-muted hover:text-ink"
-        >
-          {tr('Annuler', 'Cancel')}
-        </button>
-      </div>
-    </div>
   );
 }
 

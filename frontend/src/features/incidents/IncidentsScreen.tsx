@@ -24,6 +24,7 @@ import {
   type Facet,
   type RowAction,
 } from '../../shared/datatable';
+import { mayExport } from '../../lib/exportGate';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { relTime } from '../risks/riskMap';
@@ -121,6 +122,7 @@ export function IncidentsScreen() {
   const remove = (inc: Incident) => softDeleteIncident(inc);
 
   const exportCsv = async () => {
+    if (!mayExport()) return;
     setExporting(true);
     try {
       const n = await exportIncidentsCsv(statusFilter ? { status: statusFilter } : {});

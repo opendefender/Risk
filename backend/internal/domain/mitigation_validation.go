@@ -123,7 +123,7 @@ func mitigationText(locale, fr, en string) string {
 func NewMitigationNeedsValidationError(locale string) *AppError {
 	return &AppError{Err: ErrValidation, Code: http.StatusBadRequest, Reason: "mitigation_needs_validation",
 		Message: mitigationText(locale,
-			"Une mitigation est terminée quand une autre personne l'a validée. Soumettez-la à validation.",
+			"Un plan de traitement est terminé quand une autre personne l'a validé. Soumettez-le à validation.",
 			"A mitigation is finished once somebody else has validated it. Submit it for validation.")}
 }
 
@@ -131,7 +131,7 @@ func NewMitigationNeedsValidationError(locale string) *AppError {
 func NewMitigationValidatedError(locale string) *AppError {
 	return &AppError{Err: ErrConflict, Code: http.StatusConflict, Reason: "mitigation_validated",
 		Message: mitigationText(locale,
-			"Cette mitigation est validée. Rouvrez-la avant de modifier son contenu ou ses étapes.",
+			"Ce plan de traitement est validé. Rouvrez-le avant de modifier son contenu ou ses étapes.",
 			"This mitigation is validated. Reopen it before changing its content or its steps.")}
 }
 
@@ -139,7 +139,7 @@ func NewMitigationValidatedError(locale string) *AppError {
 func NewMitigationChangedError(locale string) *AppError {
 	return &AppError{Err: ErrConflict, Code: http.StatusConflict, Reason: "mitigation_changed",
 		Message: mitigationText(locale,
-			"Cette mitigation a changé entre-temps. Rechargez-la et recommencez.",
+			"Ce plan de traitement a changé entre-temps. Rechargez-le et recommencez.",
 			"This mitigation changed in the meantime. Reload it and try again.")}
 }
 
@@ -149,21 +149,21 @@ func (b ValidationBlocker) Err(locale string) error {
 	switch b {
 	case ValidationNotSubmitted:
 		e.Message = mitigationText(locale,
-			"Cette mitigation n'est pas soumise à validation.",
+			"Ce plan de traitement n'est pas soumis à validation.",
 			"This mitigation has not been submitted for validation.")
 	case ValidationStepsOpen:
 		e.Message = mitigationText(locale,
-			"Des étapes de cette mitigation restent à terminer.",
+			"Des étapes de ce plan de traitement restent à terminer.",
 			"Some steps of this mitigation are still open.")
 	case ValidationAlreadyDone:
 		e.Err, e.Code = ErrConflict, http.StatusConflict
 		e.Message = mitigationText(locale,
-			"Cette mitigation est déjà validée.",
+			"Ce plan de traitement est déjà validé.",
 			"This mitigation is already validated.")
 	case ValidationIsAuthor:
 		e.Err, e.Code = ErrForbidden, http.StatusForbidden
 		e.Message = mitigationText(locale,
-			"Vous avez créé, réalisé ou soumis cette mitigation, ou vous en avez été responsable. Une autre personne doit la valider.",
+			"Vous avez créé, réalisé ou soumis ce plan de traitement, ou vous en avez été responsable. Une autre personne doit le valider.",
 			"You created, carried out or submitted this mitigation, or you have been in charge of it. Somebody else has to validate it.")
 	default:
 		return nil

@@ -145,7 +145,7 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Postgres(t *testing.T) {
 			_ = sqlDB.Close()
 		}
 	})
-	require.NoError(t, db.AutoMigrate(&domain.Mitigation{}))
+	require.NoError(t, db.AutoMigrate(&domain.Mitigation{}, &domain.MitigationSubAction{}))
 
 	repo := &GormMitigationRepository{db: db}
 	tenant := uuid.New()
@@ -175,4 +175,30 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Postgres(t *testing.T) {
 	got, err = repo.GetByID(tenant.String(), m.ID)
 	require.NoError(t, err)
 	require.NotNil(t, got.ReviewerID, "another tenant cannot clear it")
+}
+
+// #1982 — a status decided between the read and the write of a recalculation is
+// kept, and the progress is still written.
+func TestGormMitigationRepository_RecalculateKeepsAConcurrentStatus(t *testing.T) {
+	repo, db := setupMitigationTxRepo(t, false)
+	tenant := uuid.New()
+	m, _ := seedOwnedPlan(t, repo, tenant)
+	// tenant: m was just created under tenant; sub-actions carry no tenant_id.
+	require.NoError(t, db.Create(&domain.MitigationSubAction{ID: uuid.New(), MitigationID: m.ID, Title: "s", Completed: true}).Error)
+	fired := false
+	require.NoError(t, db.Callback().Query().After("gorm:query").Register("test:cancel_after_read", func(tx *gorm.DB) {
+		if fired || tx.Statement.Table != "mitigations" {
+			return
+		}
+		fired = true
+		require.NoError(t, tx.Session(&gorm.Session{NewDB: true}).
+			Exec(`UPDATE mitigations SET status = 'CANCELLED' WHERE id = ? AND tenant_id = ?`, m.ID.String(), tenant.String()).Error)
+	}))
+	_, err := repo.RecalculateProgress(tenant.String(), m.ID, uuid.New())
+	require.NoError(t, err)
+	require.True(t, fired)
+	got, err := repo.GetByID(tenant.String(), m.ID)
+	require.NoError(t, err)
+	require.Equal(t, domain.MitigationCancelled, got.Status)
+	require.Equal(t, 100, got.Progress)
 }

@@ -6,16 +6,17 @@
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useState, useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { ChevronDown } from 'lucide-react';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Field, Input, Modal } from '../../shared/ds';
+import { Button, Collapse, Field, Input, Modal } from '../../shared/ds';
 import { PersonInput } from '../../shared/people/PersonInput';
 import { useI18n } from '../../hooks/useI18n';
 import { useToast } from '../../hooks/useToast';
 import { useAssets } from './useAssets';
 import { ASSET_CRITICALITIES, ASSET_TYPES } from '../../types/asset';
 import { apiErrorMessage } from '../../lib/apiError';
-import { attributeForServerError, missingRequiredAttributes } from './createAssetErrors';
+import { hasAttributes, missingAttributeErrors, serverAttributeErrors } from './createAssetErrors';
 import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
 import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
@@ -73,6 +74,8 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
   const defs = defsFor(category);
 
   const [attributes, setAttributes] = useState<AttributeBag>({});
+  // Name, type and criticality are enough to create an asset (#1976).
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // Shown inside the dialog (#1863). A failure reported only as a toast was
   // hidden behind the dialog, so a refused creation looked like a dead button.
   const [formError, setFormError] = useState('');
@@ -83,40 +86,56 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
     setAttributeErrors({});
   };
 
+  // Filling a field clears its own mark and leaves the others.
+  const changeAttributes = (next: AttributeBag) => {
+    setAttributeErrors((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([k]) => next[k] === attributes[k])),
+    );
+    setAttributes(next);
+  };
+
+  const showAttributeErrors = (found: Record<string, string>) => {
+    setAttributeErrors(found);
+    setFormError(t('assets.form.missingAttributes'));
+    setDetailsOpen(true);
+  };
+
   const handleClose = () => {
     reset();
     setAttributes({});
+    setDetailsOpen(false);
     clearErrors();
     onClose();
   };
 
   const onSubmit = async (values: FormValues) => {
     clearErrors();
-    // Required attributes are checked here first, so the person sees which
-    // field is missing in their own language before any round trip.
-    const missing = category ? missingRequiredAttributes(defs, attributes) : [];
-    if (missing.length > 0) {
-      setAttributeErrors(
-        Object.fromEntries(missing.map((k) => [k, t('assets.form.requiredAttribute')])),
-      );
-      setFormError(t('assets.form.missingAttributes'));
-      return;
+    // Details left untouched are not sent, so nothing in them is required. Once
+    // one is filled, every missing one is marked before any round trip.
+    const detailed = category !== '' && hasAttributes(attributes);
+    if (detailed) {
+      const missing = missingAttributeErrors(defs, attributes, t);
+      if (Object.keys(missing).length > 0) {
+        showAttributeErrors(missing);
+        return;
+      }
     }
     try {
       await createAsset.mutateAsync({
         ...values,
-        ...(category ? { category, attributes } : {}),
+        // The category always goes: it is what files the asset, and what makes a
+        // supplier appear among the vendors.
+        ...(category ? { category } : {}),
+        ...(detailed ? { attributes } : {}),
       });
       toast.success(t('assets.createSuccess'));
       handleClose();
     } catch (err) {
-      // The server owns attribute validation, so its message is the specific
-      // one ("Nom d'hôte is required") — showing a generic failure instead
-      // would hide the only useful part. The dialog stays open with the input.
-      const message = apiErrorMessage(err) || t('errors.failedToCreateAsset');
-      const key = attributeForServerError(defs, message);
-      if (key) setAttributeErrors({ [key]: message });
-      setFormError(message);
+      // The server owns attribute validation and names every refused field. The
+      // dialog stays open with the input.
+      const found = serverAttributeErrors(err, defs, t);
+      if (Object.keys(found).length > 0) showAttributeErrors(found);
+      else setFormError(apiErrorMessage(err) || t('errors.failedToCreateAsset'));
     }
   };
 
@@ -149,7 +168,7 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
         ) : null}
         <Field
           label={t(isVendor ? 'vendors.nameLabel' : 'assets.form.name')}
-          message={errors.name?.message}
+          message={errors.name ? t('assets.form.nameTooShort') : undefined}
           status={errors.name?.message ? 'invalid' : 'default'}
         >
           <Input
@@ -170,7 +189,10 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
               {...register('type', {
                 // The old bag belongs to the old schema; carrying it over
                 // would submit attributes the new type never declared.
-                onChange: () => setAttributes({}),
+                onChange: () => {
+                  setAttributes({});
+                  clearErrors();
+                },
               })}
               disabled={isSubmitting}
               className={controlClasses('default', 'h-(--control-h-md) text-sm')}
@@ -204,28 +226,51 @@ export const CreateAssetModal = ({ isOpen, onClose, initialType }: CreateAssetMo
           </div>
         </div>
 
-        <Field label={t('assets.form.owner')}>
-          <PersonInput
-            value={owner}
-            onChange={(v) => setValue('owner', v, { shouldDirty: true })}
-            disabled={isSubmitting}
-          />
-        </Field>
-
-        {category && defs.length > 0 ? (
-          <div className="rounded-2xl border border-border p-4">
-            <AttributeForm
-              defs={defs}
-              values={attributes}
-              onChange={(next) => {
-                setAttributes(next);
-                setAttributeErrors({});
-              }}
-              disabled={isSubmitting}
-              errors={attributeErrors}
+        <div className="border-t border-border-subtle pt-3">
+          <button
+            type="button"
+            aria-expanded={detailsOpen}
+            aria-controls="create-asset-details"
+            onClick={() => setDetailsOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-strong hover:underline"
+          >
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className="transition-transform duration-fast"
+              style={{ transform: detailsOpen ? 'rotate(180deg)' : undefined }}
             />
+            {t('assets.form.details')}
+          </button>
+          <p className="mt-1 text-xs text-ink-muted">{t('assets.form.detailsHint')}</p>
+          <div className="-mx-1">
+            <Collapse
+              id="create-asset-details"
+              open={detailsOpen}
+              className="space-y-4 px-1 pb-1 pt-4"
+            >
+              <Field label={t('assets.form.owner')}>
+                <PersonInput
+                  value={owner}
+                  onChange={(v) => setValue('owner', v, { shouldDirty: true })}
+                  disabled={isSubmitting}
+                />
+              </Field>
+
+              {category && defs.length > 0 ? (
+                <div className="rounded-2xl border border-border p-4">
+                  <AttributeForm
+                    defs={defs}
+                    values={attributes}
+                    onChange={changeAttributes}
+                    disabled={isSubmitting}
+                    errors={attributeErrors}
+                  />
+                </div>
+              ) : null}
+            </Collapse>
           </div>
-        ) : null}
+        </div>
       </form>
     </Modal>
   );

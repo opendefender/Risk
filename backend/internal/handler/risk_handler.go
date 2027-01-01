@@ -221,7 +221,7 @@ func (h *RiskHandler) TransitionPhase(c *fiber.Ctx) error {
 		To:                  domain.RiskState(input.target()),
 		Comment:             input.comment(),
 		Actor:               actorID,
-		Locale:              c.Query("locale", "fr"),
+		Locale:              locale(c, ""),
 		AcceptanceExpiresAt: expiresAt,
 		Origin:              riskAuditOrigin(c, actorID),
 	})
@@ -308,7 +308,7 @@ func (h *RiskHandler) RenewAcceptance(c *fiber.Ctx) error {
 		To:                  domain.StateResidualAccepted,
 		Comment:             input.comment(),
 		Actor:               actorID,
-		Locale:              c.Query("locale", "fr"),
+		Locale:              locale(c, ""),
 		AcceptanceExpiresAt: expiresAt,
 		Origin:              riskAuditOrigin(c, actorID),
 	})
@@ -336,7 +336,7 @@ func (h *RiskHandler) ListTransitions(c *fiber.Ctx) error {
 	if mwCtx != nil {
 		orgID = mwCtx.OrganizationID
 	}
-	view, err := h.transitionStateUC.AvailableTransitions(c.UserContext(), orgID, riskID, c.Query("locale", "fr"))
+	view, err := h.transitionStateUC.AvailableTransitions(c.UserContext(), orgID, riskID, locale(c, ""))
 	if err != nil {
 		return writeAppError(c, err)
 	}
@@ -415,10 +415,11 @@ type CreateRiskInput struct {
 
 // UpdateRiskInput : DTO pour la mise à jour partielle
 type UpdateRiskInput struct {
-	Title       string   `json:"title" validate:"omitempty"`
-	Description string   `json:"description" validate:"omitempty"`
-	Impact      float64  `json:"impact" validate:"omitempty,min=0,max=10"`
-	Probability float64  `json:"probability" validate:"omitempty,min=0,max=1"`
+	Title string `json:"title" validate:"omitempty"`
+	// Pointers: an empty scenario and a zero are values, not "leave unchanged".
+	Description *string  `json:"description" validate:"omitempty"`
+	Impact      *float64 `json:"impact" validate:"omitempty,min=0,max=10"`
+	Probability *float64 `json:"probability" validate:"omitempty,min=0,max=1"`
 	Status      string   `json:"status" validate:"omitempty"`
 	Tags        []string `json:"tags" validate:"omitempty,dive,required"`
 	AssetIDs    []string `json:"asset_ids" validate:"omitempty,dive,uuid4"`
@@ -442,6 +443,8 @@ type UpdateRiskInput struct {
 	MitigationEffectiveness *float64 `json:"mitigation_effectiveness" validate:"omitempty,min=0,max=1"`
 	// Review cadence in days (0 disables).
 	ReviewIntervalDays *int `json:"review_interval_days" validate:"omitempty,min=0"`
+	// Next review — tri-state: absent leaves it, null clears it.
+	NextReviewAt domain.NullableTime `json:"next_review_at"`
 }
 
 // CreateRisk godoc
@@ -774,7 +777,8 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 	}
 
 	var assetIDs []uuid.UUID
-	if len(input.AssetIDs) > 0 {
+	// [] unlinks every asset; only an absent list leaves the links alone (#1976).
+	if input.AssetIDs != nil {
 		if assetIDs, err = parseAssetIDs(input.AssetIDs); err != nil {
 			return c.Status(400).JSON(fiber.Map{"error": "validation_failed", "details": err.Error()})
 		}
@@ -782,19 +786,21 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 
 	ucInput := risk.UpdateRiskInput{
 		Title:              &input.Title,
-		Description:        &input.Description,
-		Impact:             &input.Impact,
-		Probability:        &input.Probability,
+		Description:        input.Description,
+		Impact:             input.Impact,
+		Probability:        input.Probability,
 		Tags:               input.Tags,
 		Frameworks:         input.Frameworks,
 		Ownership:          input.OwnershipPatch,
 		Category:           input.Category,
 		AssetIDs:           assetIDs,
+		OnRelinked:         journalRelink(c),
 		Actor:              actorID,
-		Locale:             c.Query("locale", "fr"),
+		Locale:             locale(c, ""),
 		SLEXAF:             input.SLEXAF,
 		ARO:                input.ARO,
 		ReviewIntervalDays: input.ReviewIntervalDays,
+		NextReviewAt:       input.NextReviewAt,
 
 		DowntimeHours:           input.DowntimeHours,
 		HourlyDowntimeCostXAF:   input.HourlyDowntimeCostXAF,
@@ -807,15 +813,6 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 
 	if input.Title == "" {
 		ucInput.Title = nil
-	}
-	if input.Description == "" {
-		ucInput.Description = nil
-	}
-	if input.Impact == 0 {
-		ucInput.Impact = nil
-	}
-	if input.Probability == 0 {
-		ucInput.Probability = nil
 	}
 	if input.Status != "" {
 		s := domain.RiskStatus(input.Status)
@@ -858,6 +855,17 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 	}
 	h.quantify(&out)
 	return c.JSON(out)
+}
+
+// journalRelink puts a risk's asset links in the request's trail entry.
+func journalRelink(c *fiber.Ctx) func(*domain.Risk, []string, []string) {
+	return func(r *domain.Risk, before, after []string) {
+		if col, ok := audittrail.CollectorFromContext(c.UserContext()); ok {
+			col.Annotate(audittrail.Note{
+				EntityID: r.ID.String(), Name: r.Title, Field: "asset_ids", Before: before, After: after,
+			})
+		}
+	}
 }
 
 // parseAssetIDs parses the asset_ids of a create or update body. A malformed

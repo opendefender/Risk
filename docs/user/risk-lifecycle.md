@@ -125,7 +125,7 @@ dans la piste d'audit. Pour marquer le risque « Traité » à la main, ou le cl
 directement depuis cet état, il faut toujours au moins une mitigation validée. Une règle
 d'automatisation peut marquer « Traité » un risque sans aucune mitigation.
 
-> *La mitigation MIT-3F2A1B attend d'être validée par une autre personne que son auteur.*
+> *Le plan de traitement MIT-3F2A1B attend d'être validé par une autre personne que son auteur.*
 
 ### 3. `RESIDUAL_ACCEPTED` exige une approbation Gouvernance validée
 
@@ -158,7 +158,7 @@ La même règle s'applique à `PATCH /risks/:id` et aux actions groupées : un s
 « Traité » ou « Clôturé » y passe les mêmes contrôles. `POST /bulk-operations` refuse ces
 statuts. Une règle d'automatisation ne marque pas « Traité » un risque dont une mitigation
 est encore ouverte, ou dont toutes les mitigations ont été annulées. Un risque clos se rouvre
-avant tout changement de statut.
+avant tout changement de statut, y compris par action groupée.
 
 ### Une garde non vérifiable **bloque**
 

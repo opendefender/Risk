@@ -123,8 +123,9 @@ describe('cross-tab sync', () => {
     useUIStore.getState().setDensity('comfort');
   });
 
-  it("takes another tab's language only through setLang", async () => {
+  it("takes another tab's language only once its catalogue is there", async () => {
     const loaded = isCatalogLoaded('en');
+    localStorage.setItem('openrisk-lang', 'switch:en');
     writeFromOtherTab({ lang: 'en' });
 
     const pending = syncFromStorage();

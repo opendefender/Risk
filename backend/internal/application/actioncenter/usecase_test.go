@@ -55,9 +55,13 @@ func (s *stubRepo) OverdueMitigations(_ uuid.UUID, _ time.Time, _ int) ([]domain
 	s.mark("mitigations")
 	return s.mitigations, s.err
 }
-func (s *stubRepo) CriticalRisksWithoutActiveMitigation(_ uuid.UUID, _ float64, _ int) ([]domain.Risk, error) {
+func (s *stubRepo) OpenCriticalRisks(_ uuid.UUID, _ float64, _ int) ([]CriticalRisk, error) {
 	s.mark("risks")
-	return s.risks, s.err
+	out := make([]CriticalRisk, len(s.risks))
+	for i := range s.risks {
+		out[i] = CriticalRisk{Risk: s.risks[i]}
+	}
+	return out, s.err
 }
 func (s *stubRepo) PendingApprovals(_ uuid.UUID, _ int) ([]domain.ApprovalRequest, error) {
 	s.mark("approvals")

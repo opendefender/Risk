@@ -180,7 +180,7 @@ func TestMitigationValidation_LeavingARole_Postgres(t *testing.T) {
 	// before that is refused instead of erasing the validation. And the Action
 	// Center leaves out the plans I once worked on, before its limit.
 	old := &domain.Mitigation{ID: uuid.New(), TenantID: tenant, RiskID: uuid.New(), Title: "Stale",
-		Status: domain.MitigationDone, CreatedBy: colleague, AssignedTo: domain.UUIDArray{}}
+		Status: domain.MitigationDone, CreatedBy: colleague, ApprovedBy: &colleague, AssignedTo: domain.UUIDArray{}}
 	require.NoError(t, db.Create(old).Error)
 	stale, err := plans.GetByID(tenant.String(), old.ID)
 	require.NoError(t, err)

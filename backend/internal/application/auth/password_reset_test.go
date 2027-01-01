@@ -411,6 +411,40 @@ func TestConfirmReset_SetsPasswordAndEndsEverySession(t *testing.T) {
 	}
 }
 
+type fakeMailboxConfirmer struct {
+	confirmed []uuid.UUID
+	err       error
+}
+
+func (f *fakeMailboxConfirmer) ConfirmByMailbox(_ context.Context, id uuid.UUID) error {
+	f.confirmed = append(f.confirmed, id)
+	return f.err
+}
+
+// #1869 — the reset link could only be opened from the mailbox, so it proves the
+// address. Failing to record that does not undo the reset.
+func TestConfirmReset_ProvesTheMailbox(t *testing.T) {
+	for _, failure := range []error{nil, errors.New("db down")} {
+		user := activeUser("real@opendefender.app")
+		users, tokens := newFakeResetUsers(user), &fakeResetTokens{}
+		secret := issueToken(t, users, tokens, user.Email)
+		mailbox := &fakeMailboxConfirmer{err: failure}
+		uc := newConfirmUC(users, tokens, &fakeRevoker{}, &fakeMailer{}).WithMailboxConfirmer(mailbox)
+		if _, err := uc.Execute(context.Background(), ConfirmPasswordResetInput{Token: "wrong", NewPassword: "Ancre-Vitrail7-Cobalt"}); err == nil {
+			t.Fatal("a wrong token must be refused")
+		}
+		if len(mailbox.confirmed) != 0 {
+			t.Fatal("a refused reset proves nothing")
+		}
+		if _, err := uc.Execute(context.Background(), ConfirmPasswordResetInput{Token: secret, NewPassword: "Ancre-Vitrail7-Cobalt"}); err != nil {
+			t.Fatalf("expected the reset to succeed, got %v", err)
+		}
+		if len(mailbox.confirmed) != 1 || mailbox.confirmed[0] != user.ID {
+			t.Fatalf("expected the account confirmed, got %v", mailbox.confirmed)
+		}
+	}
+}
+
 func TestConfirmReset_TokenIsSingleUse(t *testing.T) {
 	user := activeUser("real@opendefender.app")
 	users, tokens := newFakeResetUsers(user), &fakeResetTokens{}

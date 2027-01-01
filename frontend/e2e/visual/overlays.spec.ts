@@ -67,7 +67,6 @@ const NOT_YET_REGISTERED = new Set<string>([
   'frontend/src/features/infrastructure/ScanConfigDrawer.tsx',
   'frontend/src/features/mitigations/CreateMitigationModal.tsx',
   'frontend/src/features/mitigations/MitigationsBoard.tsx',
-  'frontend/src/features/onboarding/ProductTour.tsx',
   'frontend/src/features/organization/MembersView.tsx',
   'frontend/src/features/reports/FrameworkPickerDialog.tsx',
   'frontend/src/features/reports/ReportConfigurator.tsx',

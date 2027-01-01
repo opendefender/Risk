@@ -319,6 +319,7 @@ func ReorderSubActions(c *fiber.Ctx) error {
 
 	input := mitigation.ReorderSubActionsInput{
 		TenantID:   ctx.OrganizationID,
+		PlanID:     uuid.MustParse(planID),
 		SubActions: items,
 	}
 

@@ -61,7 +61,7 @@ stored verbatim and encoded on output, losslessly. Responses are
 | user `full_name`, `bio`, `department`, `phone` | profile/member endpoints | JSON-escaped | `TestOutputEncoding_EveryFreeTextField` (entity level) |
 | mitigation `title`, `description` | mitigation endpoints | JSON-escaped | `TestOutputEncoding_EveryFreeTextField` (entity level) |
 | compliance framework / control `name`, `description` | compliance endpoints | JSON-escaped | `TestOutputEncoding_EveryFreeTextField` (entity level) |
-| user `full_name` in the welcome email | HTML email (`pkg/notify/email_service.go`) | `html/template` auto-escape; the plain-text fallback, which is also sent as the HTML body, now `html.EscapeString`s the name | `TestSendWelcomeEmail_EscapesTheFullName` |
+| user `full_name` in the welcome email | HTML email (`internal/infrastructure/authmail/verification_mailer.go`) | escaped by the shared mail layout | `TestSignupMails_EscapeAndNilSafe` |
 
 There is no comment entity in `internal/domain`.
 

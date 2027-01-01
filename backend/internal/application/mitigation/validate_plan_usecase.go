@@ -123,7 +123,7 @@ func (uc *ValidateMitigationPlanUseCase) notifyValidated(tenantID uuid.UUID, m *
 				}
 			}
 			return domain.NoticeMessage{
-				Subject: fmt.Sprintf("Mitigation validée : %s", title),
+				Subject: fmt.Sprintf("Plan de traitement validé : %s", title),
 				Lines:   []string{fmt.Sprintf("Le validateur a approuvé « %s ». Le plan est désormais terminé.", title)},
 			}
 		},
@@ -161,8 +161,8 @@ func NotifySubmitted(repo repository.MitigationRepository, notifier NoticeDelive
 				}
 			}
 			return domain.NoticeMessage{
-				Subject: fmt.Sprintf("Mitigation à valider : %s", title),
-				Lines:   []string{fmt.Sprintf("« %s » est terminée et attend votre validation.", title)},
+				Subject: fmt.Sprintf("Plan de traitement à valider : %s", title),
+				Lines:   []string{fmt.Sprintf("« %s » est terminé et attend votre validation.", title)},
 			}
 		},
 	})

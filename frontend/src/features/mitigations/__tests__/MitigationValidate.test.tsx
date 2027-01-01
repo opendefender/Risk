@@ -60,7 +60,7 @@ describe('MitigationValidate', () => {
 
   it('lets a second person validate', async () => {
     mount({ validated: false, can_validate: true });
-    await userEvent.click(screen.getByRole('button', { name: 'Valider la mitigation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Valider le plan de traitement' }));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(
         '/mitigations/m1/validate',
@@ -73,7 +73,7 @@ describe('MitigationValidate', () => {
   it('tells its author that somebody else has to, without a button', () => {
     mount({ validated: false, can_validate: false, blocker: 'is_author' });
     expect(screen.getByTestId('mitigation-waiting')).toHaveTextContent(
-      'une autre personne doit la valider',
+      'une autre personne doit le valider',
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -89,6 +89,6 @@ describe('MitigationValidate', () => {
       { validated: true, can_validate: false, blocker: 'already_validated' },
       { status: 'DONE', approved_at: '2027-01-01T10:00:00Z' },
     );
-    expect(screen.getByTestId('mitigation-validated')).toHaveTextContent('Validée le 1 janv. 2027');
+    expect(screen.getByTestId('mitigation-validated')).toHaveTextContent('Validé le 1 janv. 2027');
   });
 });

@@ -93,6 +93,8 @@ export interface ListboxProps<V extends string = string> {
   /** Above this many options the list gets a search field. Default 8. */
   searchThreshold?: number;
   size?: ListboxSize;
+  /** Reads as plain text until it is hovered, focused or open: for a table cell. */
+  quiet?: boolean;
   id?: string;
   className?: string;
   title?: string;
@@ -172,6 +174,7 @@ export function Listbox<V extends string = string>({
   emptyLabel,
   searchThreshold = SEARCH_THRESHOLD,
   size: controlSize = 'md',
+  quiet = false,
   id,
   className,
   title,
@@ -439,6 +442,8 @@ export function Listbox<V extends string = string>({
           // A button matches :read-only; it must not look like a read-only input.
           '[&:read-only:not(select)]:bg-surface-1 [&:read-only:not(select)]:text-fg-primary',
           'inline-flex items-center gap-2 text-left',
+          quiet &&
+            'group/quiet border-transparent px-2 hover:border-default [&:read-only:not(select)]:bg-transparent [&:read-only:not(select)]:hover:bg-surface-1',
           open && 'border-accent',
           className,
         )}
@@ -458,7 +463,9 @@ export function Listbox<V extends string = string>({
             size={14}
             aria-hidden="true"
             className={cn(
-              'shrink-0 text-fg-muted transition-transform duration-fast',
+              'shrink-0 text-fg-muted transition-[transform,opacity] duration-fast',
+              // Repeated on every row of a table: faint until its row is in use.
+              quiet && !open && 'opacity-50 group-hover/quiet:opacity-100',
               open && 'rotate-180',
             )}
           />

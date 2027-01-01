@@ -83,30 +83,12 @@ func (r *ActionCenterRepository) OverdueMitigations(tenantID uuid.UUID, now time
 	return rows, err
 }
 
-// CriticalRisksWithoutActiveMitigation — category 2.
-//
-// "No active mitigation" is a NOT EXISTS rather than a LEFT JOIN so a risk with
-// three finished mitigations and none open still counts as unattended, and a
-// risk with one open mitigation is excluded exactly once rather than
-// suppressing duplicate rows afterwards.
-//
-// The subquery is tenant-scoped too. It would be tempting to skip it — the
-// mitigation is joined on risk_id and the outer query already picked the
-// tenant's risks — but relying on that means a mitigation row written with a
-// mismatched tenant_id could mask one tenant's risk using another tenant's
-// data. Filtering both sides costs an index lookup and removes the question.
-func (r *ActionCenterRepository) CriticalRisksWithoutActiveMitigation(tenantID uuid.UUID, threshold float64, limit int) ([]domain.Risk, error) {
+// OpenCriticalRisks — category 2. Every open critical risk, with or without a
+// plan under way (#1976).
+func (r *ActionCenterRepository) OpenCriticalRisks(tenantID uuid.UUID, threshold float64, limit int) ([]actioncenter.CriticalRisk, error) {
 	if err := guard(tenantID); err != nil {
 		return nil, err
 	}
-	active := r.db.
-		Table("mitigations").
-		Select("1").
-		Where("mitigations.risk_id = risks.id").
-		Where("mitigations.tenant_id = ?", tenantID).
-		Where("mitigations.status NOT IN ?", []string{string(domain.MitigationDone), string(domain.MitigationCancelled)}).
-		Where("mitigations.deleted_at IS NULL")
-
 	var rows []domain.Risk
 	err := r.db.
 		Where("risks.tenant_id = ?", tenantID).
@@ -116,11 +98,35 @@ func (r *ActionCenterRepository) CriticalRisksWithoutActiveMitigation(tenantID u
 		// because this column carries two historical vocabularies ("closed" and
 		// "CLOSED") and an exact match would silently list resolved risks.
 		Where("LOWER(risks.status) NOT IN ?", []string{"mitigated", "accepted", "closed"}).
-		Where("NOT EXISTS (?)", active).
 		Order("risks.score DESC").
 		Limit(limit).
 		Find(&rows).Error
-	return rows, err
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+
+	ids := make([]uuid.UUID, len(rows))
+	for i := range rows {
+		ids[i] = rows[i].ID
+	}
+	var planned []uuid.UUID
+	err = r.db.Model(&domain.Mitigation{}).
+		Where("tenant_id = ? AND risk_id IN ?", tenantID, ids).
+		Where("status NOT IN ?", []string{string(domain.MitigationDone), string(domain.MitigationCancelled)}).
+		Distinct().
+		Pluck("risk_id", &planned).Error
+	if err != nil {
+		return nil, err
+	}
+	active := make(map[uuid.UUID]bool, len(planned))
+	for _, id := range planned {
+		active[id] = true
+	}
+	out := make([]actioncenter.CriticalRisk, len(rows))
+	for i := range rows {
+		out[i] = actioncenter.CriticalRisk{Risk: rows[i], HasActivePlan: active[rows[i].ID]}
+	}
+	return out, nil
 }
 
 // PendingApprovals — category 3. Returns the tenant's pending requests; WHICH of

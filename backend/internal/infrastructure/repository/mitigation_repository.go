@@ -189,7 +189,7 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var current domain.Mitigation
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status", "approved_by").
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status", "submitted_at").
 			Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
 			First(&current).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -200,9 +200,21 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 		// An old finished plan keeps its status when validated: a row loaded before
 		// that would erase the validation.
 		validatedMeanwhile := from == domain.MitigationDone && mitigation.Status == from &&
-			current.ApprovedBy != nil && mitigation.ApprovedBy == nil
+			current.SubmittedAt != nil && mitigation.SubmittedAt == nil
 		if current.Status != from || validatedMeanwhile {
 			return domain.NewMitigationChangedError("fr")
+		}
+
+		// Before the write, so that the audit entry holds the status and the
+		// progress the plan ends up with (#1982). Finishing the checklist is left
+		// to RecalculateProgress, which knows who did it.
+		before := mitigation.Progress
+		finished, err := deriveProgress(tx, mitigation)
+		if err != nil {
+			return err
+		}
+		if finished {
+			mitigation.Progress = before
 		}
 
 		// Who leaves a role stays a contributor; who takes one becomes one, below.
@@ -223,12 +235,15 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 			return domain.ErrNotFound
 		}
 
-		// Updates(struct) skips nil fields, so a slot or a due date the caller
-		// cleared was kept (#1104). These columns are written as they stand,
+		// Updates(struct) skips zero fields, so a slot, a due date or a text the
+		// caller cleared was kept (#1104). These columns are written as they stand,
 		// nil included; the caller loaded the row, so an untouched one is
 		// written back unchanged. The reminder stamps go with the due date:
 		// clearing or moving it resets them.
 		columns := map[string]interface{}{
+			"description":              mitigation.Description,
+			"cancel_reason":            mitigation.CancelReason,
+			"progress":                 mitigation.Progress,
 			"owner_id":                 mitigation.OwnerID,
 			"assignee_id":              mitigation.AssigneeID,
 			"reviewer_id":              mitigation.ReviewerID,
@@ -245,7 +260,11 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 			columns["approved_by"] = mitigation.ApprovedBy
 			columns["approved_at"] = mitigation.ApprovedAt
 		}
-		if err := tx.Model(&domain.Mitigation{}).
+		//
+		// By table and not by model: the statement above already gave the audit
+		// trail the whole edit, and an empty model would add a second
+		// observation with an all-zero id (#1982).
+		if err := tx.Table("mitigations").
 			Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
 			Updates(columns).Error; err != nil {
 			return fmt.Errorf("failed to update mitigation ownership: %w", err)
@@ -351,9 +370,45 @@ func (r *GormMitigationRepository) Steps(tenantID string, ids []uuid.UUID) (map[
 	return out, nil
 }
 
+// deriveProgress sets the progress of a plan, and moves a planned one to in
+// progress, from its checklist. It reports whether the checklist was just
+// finished, which submits the plan. m was read under its tenant:
+// mitigation_subactions has no tenant_id and is gated through that parent.
+func deriveProgress(db *gorm.DB, m *domain.Mitigation) (finished bool, err error) {
+	var total, completed int64
+	if err := db.Model(&domain.MitigationSubAction{}).
+		Where("mitigation_id = ? AND deleted_at IS NULL", m.ID).
+		Count(&total).Error; err != nil {
+		return false, fmt.Errorf("failed to count the steps: %w", err)
+	}
+	if total > 0 {
+		if err := db.Model(&domain.MitigationSubAction{}).
+			Where("mitigation_id = ? AND deleted_at IS NULL AND completed = ?", m.ID, true).
+			Count(&completed).Error; err != nil {
+			return false, fmt.Errorf("failed to count the finished steps: %w", err)
+		}
+	}
+	before := m.Progress
+	m.Progress = domain.ComputeMitigationProgress(m.Status, int(total), int(completed))
+
+	// The plan lands in REVIEW rather than DONE: a person other than its author
+	// signs it off, and the risk lifecycle waits for that (#2001). Only the change
+	// that finishes the checklist submits: a plan reopened with every step done
+	// stays open, and finishing it again is a new submission.
+	if total > 0 && m.Progress == 100 && before < 100 &&
+		m.Status != domain.MitigationCancelled && !m.Validated() {
+		return true, nil
+	}
+	if total > 0 && m.Progress > 0 && m.Status == domain.MitigationPlanned {
+		m.Status = domain.MitigationInProgress
+	}
+	return false, nil
+}
+
 // RecalculateProgress recomputes a plan's progress from its sub-actions and
-// persists it. This is the ONLY writer of `progress`: no endpoint accepts the
-// field, so the bar and the checklist cannot disagree.
+// persists it. Only this and Update write `progress`, both through
+// deriveProgress: no endpoint accepts the field, so the bar and the checklist
+// cannot disagree.
 //
 // Previously this returned 0 for a plan with no sub-actions regardless of its
 // status — which is exactly the reported "progression bloquée à 0 %": a plan
@@ -369,58 +424,53 @@ func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigati
 	}
 
 	var m domain.Mitigation
-	if err := r.db.
-		Where("id = ? AND tenant_id = ? AND deleted_at IS NULL", mitigationID, tenantUUID).
-		First(&m).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return 0, domain.NewNotFoundError("mitigation", mitigationID)
+	err = r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id = ? AND tenant_id = ? AND deleted_at IS NULL", mitigationID, tenantUUID).
+			First(&m).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return domain.NewNotFoundError("mitigation", mitigationID)
+			}
+			return err
 		}
-		return 0, err
-	}
 
-	var total, completed int64
-	r.db.Model(&domain.MitigationSubAction{}).
-		Where("mitigation_id = ? AND deleted_at IS NULL", mitigationID).
-		Count(&total)
-	if total > 0 {
-		r.db.Model(&domain.MitigationSubAction{}).
-			Where("mitigation_id = ? AND deleted_at IS NULL AND completed = ?", mitigationID, true).
-			Count(&completed)
-	}
+		from := m.Status
+		finished, err := deriveProgress(tx, &m)
+		if err != nil {
+			return err
+		}
+		if finished {
+			// By model: who submitted the plan belongs in the audit trail.
+			m.Submit(actor, time.Now())
+			m.UpdatedAt = time.Now()
+			if err := tx.Model(&m).
+				Where("tenant_id = ? AND status = ? AND deleted_at IS NULL", tenantUUID, from).
+				Select("status", "progress", "submitted_by", "submitted_at", "approved_by", "approved_at", "updated_at").
+				Updates(&m).Error; err != nil {
+				return fmt.Errorf("failed to submit the plan: %w", err)
+			}
+		}
 
-	progress := domain.ComputeMitigationProgress(m.Status, int(total), int(completed))
-
-	updates := map[string]interface{}{"progress": progress}
-	// Advance the status when the checklist says the work is done, so the board
-	// column and the bar agree. The plan lands in REVIEW rather than DONE: a
-	// person other than its author signs it off, and the risk lifecycle waits for
-	// that (#2001). Only the change that
-	// finishes the checklist submits: a plan reopened with every step done stays
-	// open, and finishing it again is a new submission.
-	if total > 0 && progress == 100 && m.Status != domain.MitigationCancelled &&
-		!m.Validated() && m.Progress < 100 {
-		m.Submit(actor, time.Now())
-		updates["status"] = m.Status
-		updates["submitted_by"] = m.SubmittedBy
-		updates["submitted_at"] = m.SubmittedAt
-		updates["approved_by"] = m.ApprovedBy
-		updates["approved_at"] = m.ApprovedAt
-	} else if total > 0 && progress > 0 && m.Status == domain.MitigationPlanned {
-		updates["status"] = domain.MitigationInProgress
-	}
-
-	if err := r.db.Model(&domain.Mitigation{}).
-		Where("id = ? AND tenant_id = ?", mitigationID, tenantUUID).
-		Updates(updates).Error; err != nil {
-		return 0, err
-	}
-	if _, submitted := updates["submitted_by"]; submitted {
-		if err := r.db.Transaction(func(tx *gorm.DB) error {
+		updates := map[string]interface{}{"progress": m.Progress, "updated_at": time.Now()}
+		// Only when it moves, and only from the status that was read: one decided in
+		// the meantime is kept.
+		if !finished && m.Status != from {
+			updates["status"] = gorm.Expr("CASE WHEN status = ? THEN ? ELSE status END", from, m.Status)
+		}
+		// By table and not by model: progress is derived from the edit being
+		// journaled, and an empty model reaches the trail with an all-zero id (#1982).
+		if err := tx.Table("mitigations").
+			Where("id = ? AND tenant_id = ? AND deleted_at IS NULL", mitigationID, tenantUUID).
+			Updates(updates).Error; err != nil {
+			return err
+		}
+		if finished {
 			return addContributors(tx, tenantUUID, mitigationID)
-		}); err != nil {
-			return 0, err
 		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
 	}
-
-	return progress, nil
+	return m.Progress, nil
 }

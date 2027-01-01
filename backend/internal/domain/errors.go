@@ -50,6 +50,9 @@ type FieldError struct {
 	Index   *int   `json:"index"`
 	Field   string `json:"field"`
 	Message string `json:"message"`
+	// Code is an optional stable word for the problem ("required", "invalid"),
+	// so a client can say it in the reader's language.
+	Code string `json:"code,omitempty"`
 }
 
 func (e *AppError) Error() string {

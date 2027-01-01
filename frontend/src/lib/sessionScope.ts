@@ -35,6 +35,7 @@
 
 import type { QueryClient } from '@tanstack/react-query';
 
+import { forgetProfileLang } from '../store/uiStore';
 import { realtime } from './realtime';
 
 /**
@@ -76,9 +77,9 @@ export function registerTenantStore(
 /**
  * localStorage keys scoped to one signed-in person.
  *
- * NOT listed here, deliberately: `openrisk-ui` (theme, accent, language),
- * `openrisk_tour_seen_v1` and `locale`. Those are device preferences, not tenant
- * data — wiping them would relight the product tour and flip the theme for
+ * NOT listed here, deliberately: `openrisk-ui` (theme, accent, language)
+ * and `openrisk-lang` (dropped below when it copies the person's profile). Those are
+ * device preferences, not tenant data — wiping them would flip the theme for
  * whoever signs in next, which is a worse experience with no security gain.
  */
 const USER_SCOPED_KEYS = [
@@ -106,9 +107,10 @@ const USER_SCOPED_KEYS = [
  * Prefixes whose every key is user-scoped: saved table filters and column
  * layouts, written as `openrisk.table.<tableId>.views` / `.columns`. A saved
  * view embeds tenant vocabulary in its values — framework names, owner names,
- * asset tags — so it is tenant data, not just a layout preference.
+ * asset tags — so it is tenant data, not just a layout preference. The same goes
+ * for an unfinished risk, kept as `openrisk.draft.*` (features/risks/riskDraft).
  */
-const USER_SCOPED_PREFIXES = ['openrisk.table.'];
+const USER_SCOPED_PREFIXES = ['openrisk.table.', 'openrisk.draft.'];
 
 /**
  * Drops every trace of the currently-scoped identity.
@@ -159,6 +161,8 @@ export function clearSessionScope(): void {
         localStorage.removeItem(key);
       }
     }
+
+    forgetProfileLang();
 
     // Session storage is tab-scoped, and the tab outlives the session.
     sessionStorage.clear();
