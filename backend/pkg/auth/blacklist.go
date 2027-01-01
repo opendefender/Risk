@@ -73,6 +73,41 @@ func (m *TokenBlacklistManager) IsJTIBlacklisted(ctx context.Context, jti string
 	return exists, nil
 }
 
+// sessionBlacklistID is the blacklist entry of a whole session. Token ids are
+// UUIDs, so the prefix cannot collide with one.
+func sessionBlacklistID(sessionID string) string { return "session:" + sessionID }
+
+// BlacklistSession refuses every access token minted for a session (its sid
+// claim). The ttl must cover the lifetime of an access token.
+func (m *TokenBlacklistManager) BlacklistSession(ctx context.Context, sessionID string, ttl time.Duration) error {
+	if sessionID == "" {
+		return nil
+	}
+	return m.BlacklistJTI(ctx, sessionBlacklistID(sessionID), ttl)
+}
+
+// TokenRevoked reports whether an access token was revoked, alone (its jti) or
+// with the whole session it belongs to (its sid). Requests and live streams both
+// go through it, so they cannot disagree (#2025).
+//
+// A checker error answers "not revoked": the blacklist is fail-open.
+func TokenRevoked(check func(id string) (bool, error), jti, sid string) bool {
+	if check == nil {
+		return false
+	}
+	if jti != "" {
+		if revoked, err := check(jti); err == nil && revoked {
+			return true
+		}
+	}
+	if sid != "" {
+		if revoked, err := check(sessionBlacklistID(sid)); err == nil && revoked {
+			return true
+		}
+	}
+	return false
+}
+
 // CheckJTIBlacklist is a helper function for ValidateAccessToken.
 // Returns a closure that can be passed to ValidateAccessToken.
 func (m *TokenBlacklistManager) CheckJTIBlacklist(ctx context.Context) func(jti string) (bool, error) {

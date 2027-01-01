@@ -48,6 +48,33 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-186 — A revoked session is refused by its session id, on its next request (#2025) · decided 2027-01-01
+
+Decided (agent, 2027-01-01).
+
+**Question.** Deleting a refresh token left the access token valid for up to 15 minutes, so a
+password reset did not end the other sessions when it said it did (BUG-014). How does the
+server refuse an access token whose id it does not know?
+
+**Options.** A session version on the account, compared on every request; a "not before" date
+per user; the ids of the revoked sessions in the Redis blacklist.
+
+**Choice.** The third. Every access token already carries its session id (`sid`), and the
+blacklist is already read on every request and every live stream.
+
+- A version on the account costs a database read per request, or a cache to keep correct.
+- A date has a one-second grain in the token, so the session a password change opens right
+  after the revocation would be refused too.
+- Every revocation records the id, not the reset alone. A device signed out from the list
+  leaves no row for a later reset to find.
+- So a member whose role changes or who is deactivated is signed out of that organisation at
+  once, where it used to take up to 15 minutes.
+- The check stays fail-open (#1344): if Redis is down when a session is revoked, its access
+  token lasts until it expires, and the failure is logged. In that window, on an account
+  without a second factor, the token can still open a new session by switching organisation.
+- In the browser, each tab holds its own token. A tab refused as revoked tries once more with
+  the cookie, so the other tabs follow a password change instead of going to the sign-in page.
+
 ### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
 
 The owner asked for the step and for what it holds back, 2026-12-31 (BUG-009). The rest:

@@ -238,7 +238,7 @@ func (h *RealtimeHandler) Stream(c *fiber.Ctx) error {
 	userID := userID(c)
 	// Read off the request while it still exists: the body writer below runs
 	// after this handler returns, and the Fiber context is recycled by then.
-	jti := streamJTI(c)
+	session := streamSession(c)
 	log.Printf("realtime: stream open conn=%s tenant=%s user=%s filter=%s cursor=%d",
 		connID, tenant, userID, filter.Describe(), cursor)
 
@@ -343,7 +343,7 @@ func (h *RealtimeHandler) Stream(c *fiber.Ctx) error {
 				//
 				// Checked BEFORE the keepalive write, so a revoked session is
 				// never told the stream is healthy.
-				if sseSessionRevoked(jti) {
+				if sseSessionRevoked(session) {
 					monitoring.RealtimeResyncsTotal.WithLabelValues("session_revoked").Inc()
 					log.Printf("realtime: stream revoked conn=%s tenant=%s user=%s", connID, tenant, userID)
 					st.control(sseRevoked, fiber.Map{

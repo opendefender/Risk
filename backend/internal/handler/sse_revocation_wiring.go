@@ -10,6 +10,10 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
+
+	"github.com/opendefender/openrisk/internal/middleware"
+	authpkg "github.com/opendefender/openrisk/pkg/auth"
 )
 
 // Revocation enforcement for LIVE server-sent-event streams (#345).
@@ -25,8 +29,8 @@ import (
 // exposure one keepalive interval — a bound the client is told about in the
 // stream's hello payload rather than one it has to infer.
 //
-// Only the JTI blacklist is consulted, which is a single Redis EXISTS: that is
-// the signal that means "this session was revoked", it costs nothing per tick,
+// Only the blacklist is consulted, one Redis EXISTS for the token and one for its
+// session: that is the signal that means "this session was revoked", it costs nothing per tick,
 // and it is the same check the request middleware already runs on every ordinary
 // call. Account deactivation and membership removal are a different signal on a
 // different clock; see the issue's remainders.
@@ -64,18 +68,30 @@ func currentSSERevocationChecker() SSERevocationChecker {
 	return nil
 }
 
-// streamJTI reads the token id the auth middleware stored for this request.
+// sseSession identifies what a live stream was opened with: the access token and
+// the session it belongs to. Either may be empty.
+type sseSession struct{ jti, sid string }
+
+// streamSession reads the token and session ids the auth middleware stored for
+// this request.
 //
 // It must be read BEFORE the body-stream writer starts: the writer runs after
 // the handler returns, and the Fiber context is recycled by then.
-func streamJTI(c *fiber.Ctx) string {
-	jti, _ := c.Locals("jti").(string)
-	return jti
+func streamSession(c *fiber.Ctx) sseSession {
+	var s sseSession
+	s.jti, _ = c.Locals("jti").(string)
+	if ctx := middleware.GetContext(c); ctx != nil && ctx.SessionID != uuid.Nil {
+		s.sid = ctx.SessionID.String()
+	}
+	return s
 }
 
 // sseSessionRevoked reports whether a live stream must be torn down now.
 //
-// False when no checker is wired or the stream carries no jti — a cookie session
+// It asks for the token and for its session: a password reset knows the session
+// of another device, never that device's token id (#2025).
+//
+// False when no checker is wired or the stream carries neither id — a cookie session
 // or a PAT reaches some of these endpoints without one, and refusing to serve
 // those would be a regression, not a fix.
 //
@@ -85,22 +101,8 @@ func streamJTI(c *fiber.Ctx) string {
 // while leaving every REST call authorized, which trades a availability
 // incident for a security one. The consequence — an outage suspends revocation
 // for the duration — is real and recorded on the issue rather than hidden here.
-func sseSessionRevoked(jti string) bool {
-	return sseRevokedWith(currentSSERevocationChecker(), jti)
-}
-
-// sseRevokedWith is the decision itself, for a given blacklist predicate. Its
-// only caller since the mitigation stream was removed (#527) is sseSessionRevoked;
-// it keeps the fail-open posture and the empty-jti rule in one place.
-func sseRevokedWith(check SSERevocationChecker, jti string) bool {
-	if check == nil || jti == "" {
-		return false
-	}
-	revoked, err := check(jti)
-	if err != nil {
-		return false
-	}
-	return revoked
+func sseSessionRevoked(s sseSession) bool {
+	return authpkg.TokenRevoked(currentSSERevocationChecker(), s.jti, s.sid)
 }
 
 // sseRevocationInterval is the documented upper bound on how long a revoked

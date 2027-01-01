@@ -114,9 +114,12 @@ func newStreamTestEnvWith(t *testing.T, opts apprealtime.HubOptions, srv streamS
 		if err != nil {
 			return c.Next()
 		}
+		// uuid.Nil unless a test names the session its access token belongs to.
+		sessionID, _ := uuid.Parse(c.Get("X-Test-SID"))
 		middleware.SetContext(c, &middleware.RequestContext{
 			UserID:         uuid.New(),
 			OrganizationID: tenant,
+			SessionID:      sessionID,
 		})
 		perms := allPermissions
 		if raw := c.Get("X-Test-Perms"); raw != "" {

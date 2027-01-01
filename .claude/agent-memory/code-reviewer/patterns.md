@@ -14,3 +14,4 @@ metadata:
 
 **Why:** these recurred in the #555 review.
 **How to apply:** run these greps before reading the diff line by line.
+- Server-side token revocation changes: the SPA keeps a per-tab in-memory Bearer that beats the (shared, fresher) cookie, and `lib/api.ts` treats TOKEN_REVOKED as final. Check other tabs and in-flight requests of the device that is meant to stay signed in; Go e2e tests send cookies only and miss it.

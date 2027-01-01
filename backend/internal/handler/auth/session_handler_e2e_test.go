@@ -54,6 +54,7 @@ type sessionStack struct {
 	orgID  uuid.UUID
 	// devices signs trusted-device cookies the way main.go's signer does.
 	devices *coreauth.DeviceCookieSigner
+	redis   *memoryBlacklist
 }
 
 // usersTable reads the one column the trust check needs from the minimal
@@ -112,14 +113,18 @@ func newSessionStackWithUsers(t *testing.T, users authhandler.UserByIDReader) *s
 	if users == nil {
 		users = usersTable{db}
 	}
-	sessionRepo := repository.NewGormSessionRepository(db)
+	// One blacklist, written by every revocation and read by Protected (#2025).
+	s.redis = &memoryBlacklist{keys: map[string]string{}}
+	blacklist := authpkg.NewTokenBlacklistManager(s.redis)
+	ended := coreauth.NewEndedSessions(blacklist)
+	s.tokens.SetEndedSessions(ended)
+	sessionRepo := repository.NewGormSessionRepository(db).WithSessionEnder(ended)
 	sessions := authhandler.NewSessionHandler(
 		appauth.NewListSessionsUseCase(sessionRepo),
 		appauth.NewRevokeSessionUseCase(sessionRepo),
 		appauth.NewRevokeOtherSessionsUseCase(sessionRepo),
 		nil,
 	).WithTrustedDevices(s.devices, users)
-	blacklist := authpkg.NewTokenBlacklistManager(&memoryBlacklist{keys: map[string]string{}})
 	logout := appauth.NewLogoutUseCase(s.tokens).WithAccessTokenRevocation(blacklist).WithSessionRevocation(s.tokens)
 	h := authhandler.NewHandler(nil, nil, appauth.NewRefreshTokenUseCase(s.tokens), logout, nil, nil).
 		WithAccessTokenRevocation(keys)
@@ -139,9 +144,10 @@ func newSessionStackWithUsers(t *testing.T, users authhandler.UserByIDReader) *s
 		middleware.SetContext(c, &middleware.RequestContext{UserID: s.userID, OrganizationID: s.orgID})
 		return c.Next()
 	})
-	protected := api.Use(middleware.Protected(keys, func(string) (bool, error) { return false, nil }))
+	protected := api.Use(middleware.Protected(keys, blacklist.CheckJTIBlacklist(context.Background())))
 	protected.Get("/auth/sessions", sessions.ListSessions)
 	protected.Delete("/auth/sessions/others", sessions.RevokeOtherSessions)
+	protected.Delete("/auth/sessions/:id", sessions.RevokeSession)
 	s.app = app
 	return s
 }

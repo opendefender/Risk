@@ -3,7 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { CSRF_HEADER, getAccessToken, getCsrfToken, setAccessToken } from './session';
 import { markApiFailure, markApiSuccess } from './connection';
 import { apiErrorCode } from './apiError';
@@ -103,7 +103,8 @@ const TOKEN_ERROR_CODES = new Set([
 // and the API answers UNAUTHORIZED ("Missing authorization header"), never
 // TOKEN_EXPIRED. Refreshing only on TOKEN_EXPIRED signed every user out 15
 // minutes after login while their 30-day refresh cookie was still valid.
-// A revoked or invalid token is not recoverable and still goes to /login.
+// An invalid token is not recoverable and goes to /login. So does a revoked one,
+// after one replay on the cookie (see replayOnCookie).
 const REFRESHABLE_CODES = new Set(['TOKEN_EXPIRED', 'UNAUTHORIZED']);
 
 /**
@@ -187,6 +188,54 @@ export function refreshSessionOutcome(): Promise<RefreshOutcome> {
   return refreshInFlight;
 }
 
+/** Settles when the request that is replacing this browser's session does. */
+let sessionReplacement: Promise<void> | null = null;
+
+const REPLACES_SESSION_URL = '/auth/password/change';
+
+/**
+ * Tracks a request after which the server has ended every session and given this
+ * browser a new one (a password change). Anything else sent meanwhile is refused
+ * as revoked, and waits for the new cookies instead of signing out (#2025).
+ */
+export function replacingSession<T>(request: Promise<T>): Promise<T> {
+  const settled: Promise<void> = request
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .then(() => {
+      if (sessionReplacement === settled) sessionReplacement = null;
+    });
+  sessionReplacement = settled;
+  return request;
+}
+
+/**
+ * Prepares one replay of a request refused as TOKEN_REVOKED, on the cookie alone.
+ *
+ * Each tab holds its own access token in memory, and the server reads it before
+ * the cookie. When another tab changes the password, this tab's token is revoked
+ * while the shared cookie already names the new session (#2025). On a device that
+ * was really signed out the cookie names the revoked session too, so the replay
+ * is refused and the user goes to /login.
+ *
+ * Returns false when the cookie was what the server refused: nothing is left to try.
+ */
+async function replayOnCookie(config: InternalAxiosRequestConfig): Promise<boolean> {
+  const sent = config.headers.get('Authorization');
+  let waited = false;
+  if (sessionReplacement && !String(config.url ?? '').includes(REPLACES_SESSION_URL)) {
+    await sessionReplacement;
+    waited = true;
+  }
+  if (!sent && !waited) return false;
+  // Keep a token another request has renewed in the meantime.
+  if (sent === `Bearer ${getAccessToken()}`) setAccessToken(null);
+  config.headers.delete('Authorization');
+  return true;
+}
+
 api.interceptors.response.use(
   (response) => {
     // Feeds the header's connection indicator with a real observation.
@@ -208,7 +257,8 @@ api.interceptors.response.use(
 
     const status = error.response?.status;
     const code = error.response?.data?.code;
-    const original = error.config as (typeof error.config & { _retried?: boolean }) | undefined;
+    const original = error.config as
+      (typeof error.config & { _retried?: boolean; _onCookie?: boolean }) | undefined;
 
     // A request that carries its own short-lived MFA token (the challenge, or
     // mandated enrolment) is not on the session. Its 401s mean "this sign-in
@@ -241,6 +291,11 @@ api.interceptors.response.use(
       // Refresh genuinely failed: the session is over, send them to login.
       endSession();
       return Promise.reject(error);
+    }
+
+    if (status === 401 && code === 'TOKEN_REVOKED' && original && !original._onCookie) {
+      original._onCookie = true;
+      if (await replayOnCookie(original)) return api(original);
     }
 
     // A revoked or invalid token is not refreshable, and a request that is

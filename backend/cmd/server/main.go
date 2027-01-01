@@ -701,6 +701,10 @@ func main() {
 	// same `rsaKeys` used by middleware.Protected is handed to the TokenManager, so
 	// every token is signed and validated by one implementation.
 	tokenManager := coreauth.NewTokenManager(database.DB, rsaKeys)
+	// A revoked session is refused on its next request, not when its access token
+	// expires (#2025). Same blacklist as middleware.Protected reads.
+	endedSessions := coreauth.NewEndedSessions(tokenBlacklistManager)
+	tokenManager.SetEndedSessions(endedSessions)
 
 	// Both resolvers live in session_wiring.go as named functions so they can be
 	// driven in a test without a database. They enforce ACCOUNT state as well as
@@ -834,7 +838,7 @@ func main() {
 	handlers.SetActivationRecorder(activationRecorder)
 
 	// --- Sessions -------------------------------------------------------------
-	sessionRepo := repository.NewGormSessionRepository(database.DB)
+	sessionRepo := repository.NewGormSessionRepository(database.DB).WithSessionEnder(endedSessions)
 	passwordResetRepo := repository.NewGormPasswordResetRepository(database.DB)
 	// D-074 (#879): a reset request is only read inside the hourly cap's window
 	// and its link's life. Past both, the row holds nothing but the hash of an

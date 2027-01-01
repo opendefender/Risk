@@ -8,7 +8,7 @@
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { api, refreshSessionOutcome } from '../api';
+import { api, refreshSessionOutcome, replacingSession } from '../api';
 import * as connection from '../connection';
 import { getAccessToken, setAccessToken } from '../session';
 
@@ -155,6 +155,88 @@ describe('api interceptor — an expired access cookie (issue 691)', () => {
     await expect(api.get('/stats')).rejects.toBeTruthy();
     expect(post).toHaveBeenCalledTimes(1);
     expect(calls).toBe(2); // the original and one replay, nothing more
+    expect(window.location.href).toBe('/login');
+  });
+});
+
+// #2025 — a password change ends every session and gives the browser a new one in
+// its cookies. The other tabs still hold the revoked token in memory.
+describe('api interceptor — a revoked token in memory (issue 2025)', () => {
+  type Sent = { url: string; headers: { get(name: string): unknown } };
+
+  /** Refuses the given bearer tokens, and requests on the cookie unless it is valid. */
+  function server(revoked: string[], cookie: () => boolean): (string | undefined)[] {
+    const seen: (string | undefined)[] = [];
+    api.defaults.adapter = (async (config: Sent) => {
+      const bearer = config.headers.get('Authorization') as string | undefined;
+      seen.push(bearer ?? undefined);
+      const allowed = bearer ? !revoked.includes(bearer) : cookie();
+      if (!allowed) throw expired(config, 'TOKEN_REVOKED');
+      return ok(config, { fine: true });
+    }) as never;
+    return seen;
+  }
+
+  it('replays on the cookie and keeps the tab signed in', async () => {
+    setAccessToken('old');
+    const post = vi.spyOn(axios, 'post');
+    const seen = server(['Bearer old'], () => true);
+
+    await expect(api.get('/risks')).resolves.toMatchObject({ data: { fine: true } });
+    await api.get('/assets');
+
+    expect(seen).toEqual(['Bearer old', undefined, undefined]);
+    expect(post).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('');
+  });
+
+  it('goes to /login after one replay when the device was really signed out', async () => {
+    setAccessToken('old');
+    const seen = server(['Bearer old'], () => false);
+
+    await expect(api.get('/risks')).rejects.toBeTruthy();
+
+    expect(seen).toHaveLength(2);
+    expect(window.location.href).toBe('/login');
+  });
+
+  it('keeps a token renewed while the request was in flight', async () => {
+    setAccessToken('old');
+    api.defaults.adapter = (async (config: Sent) => {
+      if (config.headers.get('Authorization') === 'Bearer old') {
+        setAccessToken('new');
+        throw expired(config, 'TOKEN_REVOKED');
+      }
+      return ok(config, {});
+    }) as never;
+
+    await api.get('/risks');
+    expect(getAccessToken()).toBe('new');
+  });
+
+  it('waits for a password change in progress before replaying', async () => {
+    let cookieIsNew = false;
+    let finish: () => void = () => undefined;
+    const change = replacingSession(new Promise<void>((resolve) => (finish = resolve)));
+    const seen = server([], () => cookieIsNew);
+
+    const poll = api.get('/notifications/unread-count');
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await Promise.resolve();
+    expect(seen).toHaveLength(1);
+
+    cookieIsNew = true;
+    finish();
+    await change;
+    await expect(poll).resolves.toMatchObject({ data: { fine: true } });
+    expect(window.location.href).toBe('');
+  });
+
+  it('does not make the password change wait for itself', async () => {
+    setAccessToken('old');
+    server(['Bearer old'], () => false);
+
+    await expect(replacingSession(api.post('/auth/password/change', {}))).rejects.toBeTruthy();
     expect(window.location.href).toBe('/login');
   });
 });

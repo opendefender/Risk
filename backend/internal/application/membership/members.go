@@ -175,10 +175,9 @@ type SetStatusInput struct {
 // SetStatus deactivates, reactivates or revokes a membership.
 //
 // Withdrawing access is not a UI state: the membership stops granting access,
-// and the member's refresh-token lineage is destroyed so no new session can be
-// minted. The access token already in their hands stays valid until it expires
-// (15 minutes) — that is the session model, and the documentation says so
-// rather than the UI implying an instant cut-off it does not deliver.
+// and the member's sessions in this organization end: no new one can be minted,
+// and the access token in their hands is refused on its next request (#2025). If
+// Redis is down at that moment, it lasts until it expires (15 minutes at most).
 func (s *Service) SetStatus(ctx context.Context, tenantID uuid.UUID, in SetStatusInput) (*MemberView, error) {
 	if tenantID == uuid.Nil {
 		return nil, domain.NewUnauthorizedError("no organization in context")
