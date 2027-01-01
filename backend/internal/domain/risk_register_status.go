@@ -40,6 +40,18 @@ var registerStored = map[RegisterStatus][]string{
 // as open, exactly as the frontend does.
 var registerOpenKnown = []string{"open", "draft"}
 
+// Known reports that a status is written exactly as one of the stored values.
+// Readers ignore case and spaces, so a writer that let another spelling through
+// would skip the rules of the status it is read as (#1965).
+func (s RiskStatus) Known() bool {
+	switch s {
+	case RiskOpen, RiskInProgress, RiskMitigated, RiskAccepted, RiskClosed,
+		StatusDraft, StatusActive, StatusMitigated, StatusAccepted:
+		return true
+	}
+	return false
+}
+
 // NormalizeStatus maps a stored status, in either vocabulary and any case, to
 // the register value. Unknown and empty values are open.
 func NormalizeStatus(raw string) RegisterStatus {

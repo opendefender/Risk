@@ -37,6 +37,24 @@ describe('risk timeline entries', () => {
     expect(entry.fields).toEqual([{ label: 'Champs', value: 'impact, probability' }]);
   });
 
+  it('names the steps of a closure instead of "Updated" (#1965)', () => {
+    const titles = toHistoryEntries(
+      [
+        ev({ kind: 'submit', summary: 'risk closure requested: Fuite S3' }),
+        ev({ summary: 'untreated risk closed from in_treatment by two people: Fuite S3' }),
+        ev({ kind: 'reject', summary: 'risk closure rejected: Fuite S3' }),
+        ev({ summary: 'risk closure request withdrawn: Fuite S3' }),
+      ],
+      fr,
+    ).map((e) => e.title);
+    expect(titles).toEqual([
+      'Clôture demandée',
+      'Clôture approuvée',
+      'Clôture refusée',
+      'Demande de clôture retirée',
+    ]);
+  });
+
   it('names the Score Engine as a job, as the score working does', () => {
     const actor = { label: 'score-engine', kind: 'job' as const };
     expect(timelineActor(actor, fr)).toBe('tâche score-engine');

@@ -111,7 +111,6 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
 
       {/* ⌘K search trigger */}
       <button
-        data-tour="search"
         onClick={() => setCmdkOpen(true)}
         className="hidden sm:flex items-center gap-2 h-[34px] w-[300px] max-w-[32vw] shrink-0 pl-2.5 pr-1.5 rounded-[10px] border border-border-default bg-surface-1 text-ink-muted text-[13px] hover:border-border-strong hover:text-ink-soft transition-colors"
       >

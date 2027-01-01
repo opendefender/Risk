@@ -3,8 +3,9 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import { ScoreRangeFields } from '../ScoreRangeFields';
-import { useEffect, useId } from 'react';
+import { ScoreLevelFields } from '../ScoreLevelFields';
+import { riskScenarioSchema, riskTitleSchema } from '../riskText';
+import { useEffect, useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,28 +20,30 @@ import { useRiskTagLabels } from '../useRiskTagLabels';
 import { scoreChangeText } from '../scoreChange';
 import { useImportedFrameworks } from '../useTaxonomy';
 
-const riskSchema = z.object({
-  title: z.string().trim().min(5).max(100),
-  description: z.string().min(10),
-  // THE SCORE ENGINE SCALES, not 1-5. Score = Probability (0.0-1.0) x Impact
-  // (0.0-10.0) x AssetCriticality. This form used to declare 1-5 for both, which
-  // broke saving in two independent ways: loading any real risk (probability
-  // 0.7) failed `min(1)` so zodResolver refused to submit and the Save button
-  // did nothing at all, and any value the 1-5 picker could produce failed the
-  // server's `max=1` on probability. CreateRiskModal always used the right
-  // scale — the two forms simply disagreed.
-  impact: z.number().min(0).max(10),
-  probability: z.number().min(0).max(1),
-  // TagInput holds the parsed array directly (#631). This used to be a
-  // comma-separated string split on submit — and before that, a z.array bound to
-  // a string input, which made zodResolver reject EVERY save. Holding one shape
-  // end to end is what stops that class of defect recurring.
-  tags: z.array(z.string()),
-  asset_ids: z.array(z.string()).optional(),
-  frameworks: z.array(z.string()).optional(),
-});
+const riskSchema = (t: (key: string) => string) =>
+  z.object({
+    // The rules of the creation form: what it accepts can be saved again here.
+    title: riskTitleSchema(t),
+    description: riskScenarioSchema(t),
+    // THE SCORE ENGINE SCALES, not 1-5. Score = Probability (0.0-1.0) x Impact
+    // (0.0-10.0) x AssetCriticality. This form used to declare 1-5 for both, which
+    // broke saving in two independent ways: loading any real risk (probability
+    // 0.7) failed `min(1)` so zodResolver refused to submit and the Save button
+    // did nothing at all, and any value the 1-5 picker could produce failed the
+    // server's `max=1` on probability. CreateRiskModal always used the right
+    // scale — the two forms simply disagreed.
+    impact: z.number().min(0).max(10),
+    probability: z.number().min(0).max(1),
+    // TagInput holds the parsed array directly (#631). This used to be a
+    // comma-separated string split on submit — and before that, a z.array bound to
+    // a string input, which made zodResolver reject EVERY save. Holding one shape
+    // end to end is what stops that class of defect recurring.
+    tags: z.array(z.string()),
+    asset_ids: z.array(z.string()).optional(),
+    frameworks: z.array(z.string()).optional(),
+  });
 
-type RiskFormData = z.infer<typeof riskSchema>;
+type RiskFormData = z.infer<ReturnType<typeof riskSchema>>;
 
 /** The fields this form reads. The register passes a full Risk; the tests pass
  * only these, which is why the prop is not the whole Risk type. */
@@ -68,6 +71,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
   const { t, locale } = useI18n();
   const imported = useImportedFrameworks();
   const tagLabels = useRiskTagLabels();
+  const schema = useMemo(() => riskSchema(t), [t]);
 
   const {
     register,
@@ -78,7 +82,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     formState: { errors, isSubmitting },
     reset,
   } = useForm<RiskFormData>({
-    resolver: zodResolver(riskSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       impact: 5,
       probability: 0.5,
@@ -214,16 +218,12 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
           )}
         </div>
 
-        <ScoreRangeFields
+        <ScoreLevelFields
           idPrefix="edit-risk"
           probability={watch('probability')}
           impact={watch('impact')}
-          probabilityProps={register('probability', { valueAsNumber: true })}
-          impactProps={register('impact', { valueAsNumber: true })}
-          probabilityLabel={t('risks.probability')}
-          impactLabel={t('risks.impact')}
-          probabilityError={errors.probability?.message}
-          impactError={errors.impact?.message}
+          onProbability={(v) => setValue('probability', v, { shouldDirty: true })}
+          onImpact={(v) => setValue('impact', v, { shouldDirty: true })}
           disabled={isLoading}
         />
 

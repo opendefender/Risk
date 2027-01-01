@@ -370,17 +370,19 @@ func deref(s *string) string {
 
 // quantify fills a risk's computed CRQ fields (ALE in XAF + USD, basis) from its
 // full monetary drivers: explicit SLE, else the SLE composed from its loss
-// components, else the reference model. It is the ALE GET /risks/:id/financial
+// components. A risk that is not quantified keeps null amounts. It is the ALE GET /risks/:id/financial
 // and GET /financial/summary give for the same risk (#1867). Safe on nil.
 func (h *RiskHandler) quantify(r *domain.Risk) {
 	if r == nil || h.crq == nil {
 		return
 	}
-	ale, basis := h.crq.AnnualLoss(financialInputsFromRisk(r), string(r.Criticality))
-	m := h.crq.Money(ale)
-	r.ALEXAF = m.XAF
-	r.ALEUSD = m.USD
+	ale, basis := h.crq.AnnualLoss(risk.FinancialInputsFor(r))
 	r.ALEBasis = string(basis)
+	if basis == crq.BasisNone {
+		return
+	}
+	m := h.crq.Money(ale)
+	r.ALEXAF, r.ALEUSD = &m.XAF, &m.USD
 }
 
 // CreateRiskInput : DTO pour séparer la logique API de la logique DB
@@ -413,10 +415,11 @@ type CreateRiskInput struct {
 
 // UpdateRiskInput : DTO pour la mise à jour partielle
 type UpdateRiskInput struct {
-	Title       string   `json:"title" validate:"omitempty"`
-	Description string   `json:"description" validate:"omitempty"`
-	Impact      float64  `json:"impact" validate:"omitempty,min=0,max=10"`
-	Probability float64  `json:"probability" validate:"omitempty,min=0,max=1"`
+	Title string `json:"title" validate:"omitempty"`
+	// Pointers: an empty scenario and a zero are values, not "leave unchanged".
+	Description *string  `json:"description" validate:"omitempty"`
+	Impact      *float64 `json:"impact" validate:"omitempty,min=0,max=10"`
+	Probability *float64 `json:"probability" validate:"omitempty,min=0,max=1"`
 	Status      string   `json:"status" validate:"omitempty"`
 	Tags        []string `json:"tags" validate:"omitempty,dive,required"`
 	AssetIDs    []string `json:"asset_ids" validate:"omitempty,dive,uuid4"`
@@ -440,6 +443,8 @@ type UpdateRiskInput struct {
 	MitigationEffectiveness *float64 `json:"mitigation_effectiveness" validate:"omitempty,min=0,max=1"`
 	// Review cadence in days (0 disables).
 	ReviewIntervalDays *int `json:"review_interval_days" validate:"omitempty,min=0"`
+	// Next review — tri-state: absent leaves it, null clears it.
+	NextReviewAt domain.NullableTime `json:"next_review_at"`
 }
 
 // CreateRisk godoc
@@ -781,9 +786,9 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 
 	ucInput := risk.UpdateRiskInput{
 		Title:              &input.Title,
-		Description:        &input.Description,
-		Impact:             &input.Impact,
-		Probability:        &input.Probability,
+		Description:        input.Description,
+		Impact:             input.Impact,
+		Probability:        input.Probability,
 		Tags:               input.Tags,
 		Frameworks:         input.Frameworks,
 		Ownership:          input.OwnershipPatch,
@@ -795,6 +800,7 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 		SLEXAF:             input.SLEXAF,
 		ARO:                input.ARO,
 		ReviewIntervalDays: input.ReviewIntervalDays,
+		NextReviewAt:       input.NextReviewAt,
 
 		DowntimeHours:           input.DowntimeHours,
 		HourlyDowntimeCostXAF:   input.HourlyDowntimeCostXAF,
@@ -807,15 +813,6 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 
 	if input.Title == "" {
 		ucInput.Title = nil
-	}
-	if input.Description == "" {
-		ucInput.Description = nil
-	}
-	if input.Impact == 0 {
-		ucInput.Impact = nil
-	}
-	if input.Probability == 0 {
-		ucInput.Probability = nil
 	}
 	if input.Status != "" {
 		s := domain.RiskStatus(input.Status)
@@ -961,6 +958,8 @@ func (h *RiskHandler) BulkAction(c *fiber.Ctx) error {
 			"message": "Missing required permission: [risks:delete]",
 		})
 	}
+
+	req.Locale = c.Query("locale", "fr")
 
 	// Identity comes from the signed session only. The tenant is what every read
 	// and write in the batch is scoped by, so a body-supplied one would be a

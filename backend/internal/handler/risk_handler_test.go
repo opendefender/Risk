@@ -146,7 +146,7 @@ func newRiskTestApp(t *testing.T, presenters *applicationrisk.FinancialPresenter
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(db, repository.NewGormAuditChainRepository(db))),
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	).WithFinancialPresenters(presenters)
 	api.Post("/risks", handler.CreateRisk)
 	api.Get("/risks/:id", handler.GetRisk)
@@ -230,6 +230,7 @@ func TestRiskFinancialAndSimulator(t *testing.T) {
 	// 1. Create a risk.
 	b, _ := json.Marshal(map[string]interface{}{
 		"title": "Ransomware", "description": "d", "impact": 8, "probability": 0.6,
+		"sle_xaf": 10_000_000, "aro": 0.5,
 	})
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/risks", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")

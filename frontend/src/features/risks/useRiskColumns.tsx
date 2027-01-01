@@ -19,8 +19,10 @@ import { formatDate } from '../../i18n/format';
 import { critColor } from '../../shared/riskColors';
 import type { Column } from '../../shared/datatable';
 import { FwBadge } from '../../shared/ui';
-import { People } from '../../shared/people/People';
-import type { Ownership } from '../../services/ownershipService';
+import { People, PeopleStack } from '../../shared/people/People';
+import { resolvePeople } from '../../shared/people/people';
+import { useNarrowViewport } from '../../shared/datatable/useNarrowViewport';
+import type { Assignee, Ownership } from '../../services/ownershipService';
 import { millions } from '../financial/money';
 import { PhasePill } from './RiskDrawerSections';
 import { formatPI, formatScoreOf30 } from './riskFormat';
@@ -29,21 +31,71 @@ import { reviewState } from './riskViews';
 import type { RegisterMoney } from './useRiskRegisterData';
 import { useUIStore } from '../../store/uiStore';
 import { TrendCell } from './TrendCell';
+import { OwnerCell, ReviewPicker, StatusCell } from './RiskCells';
+import type { RiskWriter } from './useRiskWrite';
 
 const muted = <span className="text-ink-muted text-[12px]">—</span>;
 
 export function useRiskColumns({
   money,
   now,
+  members,
+  writer,
 }: {
   money: RegisterMoney;
   now: Date;
+  members: readonly Assignee[];
+  /** null for a member who may not update risks: the cells are plain text. */
+  writer: RiskWriter | null;
 }): Column<UiRisk>[] {
   const { t, locale } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
+  // On a phone a row is one card, itself a button: nothing is edited inside it.
+  const narrow = useNarrowViewport();
+  const edit = narrow ? null : writer;
 
   return useMemo<Column<UiRisk>[]>(() => {
+    const reviewText = (r: UiRisk): ReactNode => {
+      const s = reviewState(r.nextReviewAt, r.statusValue, now);
+      switch (s.kind) {
+        case 'closed':
+          return (
+            <span className="text-[12.5px] text-ink-soft">{t('riskRegister.review.closed')}</span>
+          );
+        case 'none':
+          return muted;
+        case 'overdue':
+        case 'soon':
+        case 'later':
+        default: {
+          const date = r.nextReviewAt
+            ? formatDate(locale, r.nextReviewAt, { day: 'numeric', month: 'short' })
+            : '—';
+          const tone =
+            s.kind === 'overdue'
+              ? 'text-danger-text font-medium'
+              : s.kind === 'soon'
+                ? 'text-warning-text font-medium'
+                : 'text-ink-soft';
+          return (
+            <span
+              className={`inline-flex items-center gap-1 text-[12.5px] whitespace-nowrap ${tone}`}
+            >
+              {s.kind === 'overdue' && <AlertTriangle size={12} aria-hidden="true" />}
+              {s.kind === 'soon' && <Clock size={12} aria-hidden="true" />}
+              {date}
+              {s.kind === 'overdue' && (
+                <span className="sr-only">{t('riskRegister.review.overdue')}</span>
+              )}
+              {s.kind === 'soon' && (
+                <span className="sr-only">{t('riskRegister.review.soon')}</span>
+              )}
+            </span>
+          );
+        }
+      }
+    };
     const cols: Column<UiRisk>[] = [
       {
         key: 'title',
@@ -111,26 +163,50 @@ export function useRiskColumns({
         key: 'status',
         header: t('riskRegister.col.status'),
         sortKey: 'status',
-        width: 112,
+        width: edit ? 136 : 112,
         // Plain text, as in the mockup: an open risk reads strongest, the rest
-        // recede. No pill.
-        render: (r) => (
-          <span
-            className={`text-[13px] whitespace-nowrap ${
-              r.statusValue === 'open' ? 'text-ink font-medium' : 'text-ink-soft'
-            }`}
-          >
-            {t(`riskRegister.status.${r.statusValue}`)}
-          </span>
-        ),
+        // recede. No pill. It is edited in place (#1966).
+        render: (r) =>
+          edit ? (
+            <StatusCell r={r} writer={edit} />
+          ) : (
+            <span
+              className={`text-[13px] whitespace-nowrap ${
+                r.statusValue === 'open' ? 'text-ink font-medium' : 'text-ink-soft'
+              }`}
+            >
+              {t(`riskRegister.status.${r.statusValue}`)}
+            </span>
+          ),
       },
       {
         key: 'owner',
         header: t('riskRegister.col.owner'),
-        width: 160,
+        width: edit ? 190 : 160,
         render: (r) => {
           const o: Ownership = r.raw;
           const role = (k: string) => t(`people.role.${k}`);
+          if (edit) {
+            const others = resolvePeople(
+              members,
+              [
+                { id: o.assignee_id, email: o.assignee_email, role: role('assignee') },
+                { id: o.reviewer_id, email: o.reviewer_email, role: role('reviewer') },
+              ].filter((p) => p.id && p.id !== r.ownerId),
+            );
+            return (
+              <OwnerCell
+                r={r}
+                members={members}
+                writer={edit}
+                others={
+                  others.length > 0 && (
+                    <PeopleStack people={others} max={2} size={20} showEmail={false} />
+                  )
+                }
+              />
+            );
+          }
           return (
             <People
               className="max-w-[150px] text-[13px] text-ink-soft"
@@ -160,24 +236,17 @@ export function useRiskColumns({
               ),
               headerLabel: t('riskRegister.col.aleUnit', { currency: money.currency }),
               align: 'right' as const,
-              width: 72,
+              width: 104,
               defaultHidden: true,
               render: (r: UiRisk): ReactNode =>
-                r.ale ? (
-                  <span
-                    className="mono text-[13px] font-medium text-ink whitespace-nowrap"
-                    title={r.aleFromReference ? t('riskRegister.col.aleReferenceHint') : undefined}
-                  >
+                r.ale !== null ? (
+                  <span className="mono text-[13px] font-medium text-ink whitespace-nowrap">
                     {millions(money.toDisplay(r.ale), locale)}
-                    {/* #1863: a reference value, not this risk's own quantification. */}
-                    {r.aleFromReference ? (
-                      <span className="ml-1 text-[11px] font-normal text-ink-muted">
-                        {t('riskRegister.col.aleReference')}
-                      </span>
-                    ) : null}
                   </span>
                 ) : (
-                  muted
+                  <span className="text-[12.5px] text-ink-muted whitespace-nowrap">
+                    {t('financial.exposureNotQuantified')}
+                  </span>
                 ),
             },
           ]
@@ -194,48 +263,23 @@ export function useRiskColumns({
         key: 'review',
         header: t('riskRegister.col.review'),
         sortKey: 'next_review_at',
-        width: 92,
+        width: edit ? 112 : 92,
         render: (r) => {
-          const s = reviewState(r.nextReviewAt, r.statusValue, now);
-          switch (s.kind) {
-            case 'closed':
-              return (
-                <span className="text-[12.5px] text-ink-soft">
-                  {t('riskRegister.review.closed')}
+          const shown = reviewText(r);
+          // A closed risk has no next review to plan.
+          return edit && r.statusValue !== 'closed' ? (
+            <ReviewPicker r={r} writer={edit} now={now} testId={`cell-review-${r.id}`}>
+              {r.nextReviewAt ? (
+                shown
+              ) : (
+                <span className="text-[12.5px] text-ink-muted">
+                  {t('riskRegister.review.plan')}
                 </span>
-              );
-            case 'none':
-              return muted;
-            case 'overdue':
-            case 'soon':
-            case 'later':
-            default: {
-              const date = r.nextReviewAt
-                ? formatDate(locale, r.nextReviewAt, { day: 'numeric', month: 'short' })
-                : '—';
-              const tone =
-                s.kind === 'overdue'
-                  ? 'text-danger-text font-medium'
-                  : s.kind === 'soon'
-                    ? 'text-warning-text font-medium'
-                    : 'text-ink-soft';
-              return (
-                <span
-                  className={`inline-flex items-center gap-1 text-[12.5px] whitespace-nowrap ${tone}`}
-                >
-                  {s.kind === 'overdue' && <AlertTriangle size={12} aria-hidden="true" />}
-                  {s.kind === 'soon' && <Clock size={12} aria-hidden="true" />}
-                  {date}
-                  {s.kind === 'overdue' && (
-                    <span className="sr-only">{t('riskRegister.review.overdue')}</span>
-                  )}
-                  {s.kind === 'soon' && (
-                    <span className="sr-only">{t('riskRegister.review.soon')}</span>
-                  )}
-                </span>
-              );
-            }
-          }
+              )}
+            </ReviewPicker>
+          ) : (
+            shown
+          );
         },
       },
       // --- Kept from the previous register, hidden until asked for.
@@ -301,5 +345,5 @@ export function useRiskColumns({
       },
     ];
     return cols;
-  }, [t, locale, lang, money, now, navigate]);
+  }, [t, locale, lang, money, now, navigate, members, edit]);
 }

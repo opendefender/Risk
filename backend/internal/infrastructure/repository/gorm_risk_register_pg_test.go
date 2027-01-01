@@ -152,14 +152,11 @@ func TestRiskRegister_Postgres(t *testing.T) {
 			inputs, err := repo.ActiveExposureInputs(ctx, tenant)
 			require.NoError(t, err)
 			assert.Len(t, inputs, 5)
-			for _, in := range inputs {
-				assert.NotEmpty(t, in.Criticality, "criticality must be read for the reference ALE")
-			}
 
 			// #1867: the loss components are returned, so the register composes
 			// the SLE as GET /financial/summary does.
 			require.NoError(t, tx.Model(&domain.Risk{}).Where("id = ?", noReview.ID).
-				Update("fines_xaf", 5000).Error)
+				Updates(map[string]any{"fines_xaf": 5000, "aro": 1}).Error)
 			inputs, err = repo.ActiveExposureInputs(ctx, tenant)
 			require.NoError(t, err)
 			quantified := 0

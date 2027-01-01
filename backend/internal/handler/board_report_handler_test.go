@@ -21,6 +21,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/datatypes"
 
 	"github.com/opendefender/openrisk/internal/application/board"
 	"github.com/opendefender/openrisk/internal/domain"
@@ -50,8 +51,14 @@ func (r *boardTestRepo) GetByID(_ context.Context, id, tenant uuid.UUID) (*domai
 	cp := *b
 	return &cp, nil
 }
-func (r *boardTestRepo) List(context.Context, uuid.UUID) ([]domain.BoardReport, error) {
-	return nil, nil
+func (r *boardTestRepo) List(_ context.Context, tenant uuid.UUID) ([]domain.BoardReport, error) {
+	var out []domain.BoardReport
+	for _, b := range r.reports {
+		if b.TenantID == tenant {
+			out = append(out, *b)
+		}
+	}
+	return out, nil
 }
 func (r *boardTestRepo) Update(_ context.Context, b *domain.BoardReport) error {
 	cp := *b
@@ -88,7 +95,7 @@ func newBoardFixture(t *testing.T) *boardFixture {
 	}
 	users := boardTestUsers{f.approver: {ID: f.approver, FullName: "Awa Ndiaye", Email: "awa@example.test"}}
 	h := NewBoardReportHandler(nil,
-		board.NewGetBoardReportUseCase(f.repo), nil, nil,
+		board.NewGetBoardReportUseCase(f.repo), board.NewListBoardReportsUseCase(f.repo), nil,
 		board.NewApproveBoardReportUseCase(f.repo, users), nil, users)
 
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
@@ -110,6 +117,8 @@ func newBoardFixture(t *testing.T) *boardFixture {
 		return c.Next()
 	})
 	protected.Post("/reports/board/:reportId/approve", middleware.RequirePermission(boardApprovePerm), h.Approve)
+	protected.Get("/reports/board", middleware.RequirePermission("reports:board:read"), h.List)
+	protected.Get("/reports/board/:reportId", middleware.RequirePermission("reports:board:read"), h.Get)
 	protected.Get("/reports/board/:reportId/pdf", middleware.RequirePermission("reports:board:read"), h.DownloadPDF)
 	f.app = app
 	return f
@@ -124,7 +133,8 @@ func (f *boardFixture) seed(locale, period string, pages int) uuid.UUID {
 		Locale: locale, PeriodLabel: period, Title: "Rapport du conseil",
 		OrganizationName: "Microfinance du Littoral",
 		ExecutiveSummary: body, RiskCommentary: body,
-		CreatedAt: time.Date(2026, 12, 28, 9, 30, 0, 0, time.UTC),
+		ExposureSnapshot: datatypes.JSON(`{"quantified_risks":0,"total_risks":3}`),
+		CreatedAt:        time.Date(2026, 12, 28, 9, 30, 0, 0, time.UTC),
 	}
 	return id
 }
@@ -286,4 +296,21 @@ func TestBoardReportFilename(t *testing.T) {
 	} {
 		assert.Equal(t, tc.want, boardReportFilename(tc.locale, tc.period), "%q %q", tc.locale, tc.period)
 	}
+}
+
+// A total of the former method came from a fixed value per criticality: the API
+// must not serve it, on the list or on the report, and the row keeps it.
+func TestBoardReport_FormerTotalIsNotServed(t *testing.T) {
+	f := newBoardFixture(t)
+	id := f.seed("fr", "décembre 2026", 1)
+	f.repo.reports[id].ExposureSnapshot = nil
+	f.repo.reports[id].FinancialExposureFCFA = 103_500_000
+
+	for _, path := range []string{"/api/v1/reports/board", "/api/v1/reports/board/" + id.String()} {
+		code, raw, _ := f.status(t, "GET", path, "approver")
+		require.Equal(t, 200, code, string(raw))
+		assert.Contains(t, string(raw), id.String(), path)
+		assert.NotContains(t, string(raw), "103500000", path)
+	}
+	assert.Equal(t, int64(103_500_000), f.repo.reports[id].FinancialExposureFCFA)
 }

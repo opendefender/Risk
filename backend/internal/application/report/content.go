@@ -61,6 +61,9 @@ type Table struct {
 	// StatusColumn indexes the column whose value tints the row on paper. -1 for
 	// none.
 	StatusColumn int
+	// RowStatuses holds the status code of each row, for a StatusColumn that
+	// prints a translated label. Empty when the cell is itself the code.
+	RowStatuses []string
 }
 
 // Localise picks a string by document language.
@@ -194,6 +197,7 @@ func (c Content) RenderPDF(landscape bool) ([]byte, error) {
 			sec.Columns = s.Table.Columns
 			sec.Rows = s.Table.Rows
 			sec.StatusColumn = s.Table.StatusColumn
+			sec.RowStatuses = s.Table.RowStatuses
 		}
 		doc.Sections = append(doc.Sections, sec)
 	}

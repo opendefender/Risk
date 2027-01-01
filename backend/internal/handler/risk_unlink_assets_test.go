@@ -53,7 +53,7 @@ func TestUpdateRisk_EmptyAssetListUnlinks(t *testing.T) {
 	links := &linkRecorder{}
 	repo := repository.NewGormRiskRepository(h.db)
 	rh := NewRiskHandler(nil, nil, nil, risk.NewUpdateRiskUseCase(repo).WithAssets(links), nil, nil, nil, nil,
-		crq.NewQuantifier(0, crq.Reference{}))
+		crq.NewQuantifier(0))
 	trail := audittrail.NewCollector()
 	app := fiber.New()
 	app.Use(func(c *fiber.Ctx) error {

@@ -22,7 +22,17 @@ export function timelineActor(a: EntityActor | undefined, tr: Tr): string {
   return who;
 }
 
+/** The steps of closing an untreated risk (#1965), named rather than "Updated". */
+const CLOSURE_TITLES: [prefix: string, fr: string, en: string][] = [
+  ['risk closure requested', 'Clôture demandée', 'Closure requested'],
+  ['untreated risk closed', 'Clôture approuvée', 'Closure approved'],
+  ['risk closure rejected', 'Clôture refusée', 'Closure refused'],
+  ['risk closure request withdrawn', 'Demande de clôture retirée', 'Closure request withdrawn'],
+];
+
 function titleOf(e: TimelineEvent, tr: Tr): string {
+  const closure = CLOSURE_TITLES.find(([prefix]) => e.summary?.startsWith(prefix));
+  if (closure) return tr(closure[1], closure[2]);
   switch (e.kind) {
     case 'create':
       return tr('Risque créé', 'Risk created');

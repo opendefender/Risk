@@ -52,7 +52,7 @@ import {
   type RowAction,
 } from '../../shared/datatable';
 import { ImpactDialog } from '../../shared/ImpactDialog';
-import { useFocusParam } from '../../shared/useFocusParam';
+import { openNewRisk } from '../../shared/newRisk';
 import { bulkService } from '../../services/bulkService';
 import { BulkPreviewDialog, useGovernedBulk } from '../../shared/bulk';
 import { EditRiskModal } from './components/EditRiskModal';
@@ -63,7 +63,6 @@ import { RiskMatrixPanel } from './RiskMatrixPanel';
 import { LayoutSwitch, QuickViews, SearchBox } from './RegisterToolbar';
 import { memberName } from './riskMembers';
 import { exportRisksCsv, type RiskCsvContext } from './riskExport';
-import { resolveDrawerTarget } from './riskDrawerTarget';
 import { mapRisk, type UiRisk } from './riskMap';
 import { riskRegisterService } from './riskRegisterService';
 import {
@@ -81,6 +80,8 @@ import {
   type RiskView,
 } from './riskViews';
 import { useRiskColumns } from './useRiskColumns';
+import { useRiskPanel } from './useRiskPanel';
+import { PICKABLE_STATUSES, useRiskWrite } from './useRiskWrite';
 import {
   RISK_SUMMARY_KEY,
   useRegisterMembers,
@@ -93,13 +94,6 @@ import { critColor } from '../../shared/riskColors';
 // The legacy sections are tabs of the drawer; the CTI one is exported
 // for its own test.
 export { DrawerCTI } from './RiskDrawerSections';
-
-/**
- * Statuses a bulk edit may write. Acceptance is refused in bulk by the server
- * (a per-risk decision with its own approval), and "closed" goes through the
- * lifecycle, so neither is offered here.
- */
-const PICKABLE: readonly RiskStatusValue[] = ['open', 'in_progress', 'mitigated'];
 
 type Params = Record<string, string | number>;
 
@@ -130,7 +124,6 @@ export function RiskRegisterPage() {
   // Review dates are judged against the moment the page was opened.
   const [now] = useState(() => new Date());
 
-  const [drawerId, setDrawerId] = useState<string | null>(null);
   const [editRaw, setEditRaw] = useState<UiRisk['raw'] | null>(null);
   const [mitiRiskId, setMitiRiskId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<UiRisk | null>(null);
@@ -192,10 +185,9 @@ export function RiskRegisterPage() {
 
   /* ------------------------------------------------------- drawer / deep link */
   // /risks?focus=<id>&tab=<name> (universal search, the timeline redirect, the
-  // vulnerability page): the drawer is open while the param is there. A risk that
-  // is not on the loaded page is fetched on its own.
-  const { focusId, focusTab, clearFocus } = useFocusParam();
-  const openId = drawerId ?? focusId;
+  // vulnerability page, a row): the drawer is open while the param is there. A
+  // risk that is not on the loaded page is fetched on its own.
+  const { openId, target, open: openDrawer, setTab, close: closeDrawer } = useRiskPanel();
   const inList = openId ? ui.find((r) => r.id === openId) : undefined;
   const detail = useQuery({
     queryKey: ['risks', 'detail', openId],
@@ -208,15 +200,17 @@ export function RiskRegisterPage() {
     [detail.data, locale],
   );
   const drawerRisk = inList ?? detailRisk;
-  const initialTarget = resolveDrawerTarget(drawerId ? null : focusTab);
-  const closeDrawer = () => {
-    setDrawerId(null);
-    clearFocus();
-  };
-  const openDrawer = (id: string) => {
-    if (focusId) clearFocus();
-    setDrawerId(id);
-  };
+
+  // One field of one risk, changed from its cell or from the drawer.
+  const onRiskChanged = useCallback(
+    (ids: string[]) => {
+      // The answer of a write carries neither the trend nor the ALE.
+      for (const id of ids) void qc.invalidateQueries({ queryKey: ['risks', 'detail', id] });
+      reload();
+    },
+    [qc, reload],
+  );
+  const writer = useRiskWrite(onRiskChanged);
 
   /* ----------------------------------------------------------------- export */
   const csvCtx: RiskCsvContext = useMemo(
@@ -268,7 +262,7 @@ export function RiskRegisterPage() {
     try {
       await deleteRisk(r.id);
       toast.success(t('riskRegister.delete.done'));
-      if (drawerId === r.id) setDrawerId(null);
+      if (openId === r.id) closeDrawer();
       setToDelete(null);
       void qc.invalidateQueries({ queryKey: RISK_SUMMARY_KEY });
     } catch {
@@ -344,7 +338,7 @@ export function RiskRegisterPage() {
     [t, categories, members],
   );
 
-  const columns = useRiskColumns({ money, now });
+  const columns = useRiskColumns({ money, now, members, writer: canUpdate ? writer : null });
 
   /* ------------------------------------------------------------- row actions */
   const rowActions: RowAction<UiRisk>[] = useMemo(
@@ -391,9 +385,9 @@ export function RiskRegisterPage() {
         onSelect: (r) => setToDelete(r),
       },
     ],
-    // openDrawer / exportRows close over stable setters and the csv context.
+    // exportRows closes over the csv context.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, canUpdate, canDelete, navigate, csvCtx, focusId],
+    [t, canUpdate, canDelete, navigate, csvCtx, openDrawer],
   );
 
   /* ------------------------------------------------------------ bulk actions */
@@ -477,9 +471,9 @@ export function RiskRegisterPage() {
         // this register can do. Neither is the enforcement — the route is.
         hidden: !canUpdate || !bulk.supports('change_status'),
         selectionOnly: true,
-        choices: PICKABLE.map((s) => ({ value: s, label: t(`riskRegister.status.${s}`) })),
+        choices: PICKABLE_STATUSES.map((s) => ({ value: s, label: t(`riskRegister.status.${s}`) })),
         run: ({ ids, rows }, choice) => {
-          const status = PICKABLE.find((s) => s === choice);
+          const status = PICKABLE_STATUSES.find((s) => s === choice);
           if (!status) return;
           before.current = {
             kind: 'status',
@@ -570,9 +564,8 @@ export function RiskRegisterPage() {
   /* ------------------------------------------------------------------ header */
   const activeCount = summary.data?.active?.count;
   const ale = summary.data?.active?.ale_xaf;
-  // No active risk carries a loss figure of its own: the server withholds the
-  // reference-only sum and the subtitle says why, in the words the executive
-  // dashboard and the financial page use for the same tenant (#1849).
+  // No active risk is quantified: there is no sum, and the subtitle says why in
+  // the words the executive dashboard and the financial page use (#1849).
   const unquantified = summary.data?.active?.data_status === 'insufficient_data';
   const subtitle = summary.isError ? (
     <span data-testid="risk-subtitle">
@@ -598,6 +591,10 @@ export function RiskRegisterPage() {
             count: activeCount,
             ale: millions(money.toDisplay(ale), locale),
             currency: money.currency,
+            coverage: t('financial.coverage', {
+              count: summary.data?.active?.quantified_risks ?? 0,
+              total: activeCount,
+            }),
           })
         : unquantified
           ? t('riskRegister.subtitle.unquantified', { count: activeCount })
@@ -622,11 +619,7 @@ export function RiskRegisterPage() {
         canCreate ? (
           // Secondary: the header already carries this action as the screen's
           // one accent button.
-          <Button
-            variant="secondary"
-            icon={Plus}
-            onClick={() => window.dispatchEvent(new CustomEvent('openrisk:new-risk'))}
-          >
+          <Button variant="secondary" icon={Plus} onClick={() => openNewRisk()}>
             {t('riskRegister.newRisk')}
           </Button>
         ) : undefined
@@ -643,6 +636,14 @@ export function RiskRegisterPage() {
           </Button>
         ) : undefined
       }
+    />
+  );
+
+  const noMatch = (
+    <NoMatch
+      onReset={resetFilters}
+      search={state.q.trim()}
+      onCreate={canCreate ? () => openNewRisk(state.q) : undefined}
     />
   );
 
@@ -719,7 +720,7 @@ export function RiskRegisterPage() {
               <Button
                 variant="primary"
                 icon={Plus}
-                onClick={() => window.dispatchEvent(new CustomEvent('openrisk:new-risk'))}
+                onClick={() => openNewRisk()}
                 data-testid="risk-new"
               >
                 {t('riskRegister.newRisk')}
@@ -758,7 +759,7 @@ export function RiskRegisterPage() {
             ) : ui.length === 0 && !hasFilters && filters.view === 'all' ? (
               emptyAll
             ) : ui.length === 0 ? (
-              <NoMatch onReset={resetFilters} />
+              noMatch
             ) : (
               <RiskMatrixPanel risks={ui} onOpen={openDrawer} />
             )}
@@ -796,7 +797,7 @@ export function RiskRegisterPage() {
             cardColumns={['title', 'score', 'band', 'status', 'owner']}
             estimateRowHeight={52}
             searchClassName="max-w-[320px]"
-            noResults={<NoMatch onReset={resetFilters} />}
+            noResults={noMatch}
             toolbarExtra={quickViews}
             toolbarEnd={exportButton}
             empty={emptyAll}
@@ -834,21 +835,18 @@ export function RiskRegisterPage() {
 
       {openId && drawerRisk && (
         <RiskDrawer
-          // Keyed on the target so a deep link that names a tab lands on it rather
-          // than on whatever the previous open left behind.
-          key={`${drawerRisk.id}:${initialTarget.tab}:${initialTarget.section ?? ''}`}
+          key={drawerRisk.id}
           r={drawerRisk}
-          initialTarget={initialTarget}
+          target={target}
+          onTab={setTab}
+          writer={writer}
           members={members}
           money={money}
           onClose={closeDrawer}
           onEdit={() => setEditRaw(drawerRisk.raw)}
           onExport={() => exportRows([drawerRisk], 'risque')}
           onCreateMiti={() => setMitiRiskId(drawerRisk.id)}
-          onChanged={() => {
-            void qc.invalidateQueries({ queryKey: ['risks', 'detail', drawerRisk.id] });
-            reload();
-          }}
+          onChanged={() => onRiskChanged([drawerRisk.id])}
         />
       )}
       {openId && !drawerRisk && (
@@ -921,8 +919,20 @@ export function RiskRegisterPage() {
   );
 }
 
-/** Filters matched nothing: the design's own sentence, with the way out inline. */
-function NoMatch({ onReset }: { onReset: () => void }) {
+/**
+ * Filters matched nothing: the design's own sentence, with the way out inline. A
+ * search that found nothing is also offered as the title of a new risk (#1966).
+ */
+function NoMatch({
+  onReset,
+  search,
+  onCreate,
+}: {
+  onReset: () => void;
+  search: string;
+  /** Absent for a member who may not create risks. */
+  onCreate?: () => void;
+}) {
   const { t } = useI18n();
   return (
     <div className="px-6 py-12 text-center" data-testid="risk-nomatch">
@@ -938,6 +948,17 @@ function NoMatch({ onReset }: { onReset: () => void }) {
         </button>
         .
       </div>
+      {search && onCreate && (
+        <Button
+          variant="secondary"
+          icon={Plus}
+          className="mt-4 max-w-full"
+          onClick={onCreate}
+          data-testid="risk-nomatch-create"
+        >
+          <span className="truncate">{t('risks.createNamed', { title: search })}</span>
+        </Button>
+      )}
     </div>
   );
 }

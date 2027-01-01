@@ -15,7 +15,7 @@ var specifiedEdges = map[RiskState][]RiskState{
 	StateIdentified:       {StateAssessed, StateClosed},
 	StateAssessed:         {StateTreatmentPlanned, StateClosed},
 	StateTreatmentPlanned: {StateInTreatment, StateAssessed, StateClosed},
-	StateInTreatment:      {StateMitigated, StateResidualAccepted, StateTreatmentPlanned},
+	StateInTreatment:      {StateMitigated, StateResidualAccepted, StateTreatmentPlanned, StateClosed},
 	// #811: an expired acceptance goes back to ASSESSED for re-assessment.
 	StateResidualAccepted: {StateClosed, StateInTreatment, StateAssessed},
 	StateMitigated:        {StateClosed, StateInTreatment},
@@ -138,7 +138,7 @@ func TestGuardsFor_MatchTheSpec(t *testing.T) {
 		StateInTreatment:      {GuardActiveMitigation},
 		StateMitigated:        {GuardSubActionsComplete},
 		StateResidualAccepted: {GuardGovernanceApproval},
-		StateClosed:           nil,
+		StateClosed:           {GuardClosureAgreement},
 		StateIdentified:       nil,
 	}
 	for state, want := range cases {

@@ -196,13 +196,13 @@ func ComputeDashboardStats(ctx context.Context, db *gorm.DB, tenantID uuid.UUID,
 			COUNT(*) FILTER (WHERE score >= 4.0)                            AS high,
 			COUNT(*) FILTER (WHERE LOWER(status) = 'mitigated')             AS mitigated,
 			COUNT(*) FILTER (WHERE LOWER(status) IN ('in_progress','active')) AS in_progress,
-			COUNT(*) FILTER (WHERE
+			COUNT(*) FILTER (WHERE COALESCE(aro, 0) > 0 AND (
 				COALESCE(slexaf, 0) > 0
 				OR COALESCE(data_loss_cost_xaf, 0) > 0
 				OR COALESCE(fines_xaf, 0) > 0
 				OR COALESCE(other_direct_cost_xaf, 0) > 0
 				OR (COALESCE(downtime_hours, 0) > 0 AND COALESCE(hourly_downtime_cost_xaf, 0) > 0)
-			)                                                               AS quantified,
+			))                                                              AS quantified,
 			-- Severity bands MUST match the Score Engine (score = P x I x AC),
 			-- the same thresholds the register's criticality column is derived
 			-- from: >=7 critical, >=4 high, >=2 medium, <2 low. The previous

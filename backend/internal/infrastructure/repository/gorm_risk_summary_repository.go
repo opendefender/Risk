@@ -37,10 +37,10 @@ func involvedCondition(u uuid.UUID) (string, []any) {
 }
 
 // applyRiskSearch narrows a risk query by the register's search box. Full-text
-// search (tsvector on name+description) OR'd with a prefix-ish ILIKE. The
-// tsvector alone is lexeme-exact: typing "log" matched nothing while
-// "Log4Shell" sat in the register, which made the search box look broken. The
-// ILIKE arm only ever ADDS rows, so full-text ranking behaviour for real words
+// search (tsvector on name+description) OR'd with a substring match that ignores
+// case and accents. The tsvector alone is lexeme-exact: typing "log" matched
+// nothing while "Log4Shell" sat in the register, which made the search box look
+// broken. The substring arm only ever ADDS rows, so full-text ranking behaviour for real words
 // is unchanged. Both arms are bound parameters.
 func applyRiskSearch(db *gorm.DB, search, language string) *gorm.DB {
 	if search == "" {
@@ -49,10 +49,10 @@ func applyRiskSearch(db *gorm.DB, search, language string) *gorm.DB {
 	if language == "" {
 		language = "french"
 	}
-	like := "%" + search + "%"
+	cond, args := likeAnyFolded(db, search, "name", "title", "COALESCE(description, '')")
 	return db.Where(
-		"(to_tsvector(?, name || ' ' || COALESCE(description, '')) @@ plainto_tsquery(?, ?) OR name ILIKE ? OR title ILIKE ? OR COALESCE(description, '') ILIKE ?)",
-		language, language, search, like, like, like,
+		"(to_tsvector(?, name || ' ' || COALESCE(description, '')) @@ plainto_tsquery(?, ?) OR "+cond+")",
+		append([]any{language, language, search}, args...)...,
 	)
 }
 
@@ -231,8 +231,8 @@ func (r *GormRiskRepository) CountActive(ctx context.Context, tenantID uuid.UUID
 	return n, nil
 }
 
-// ActiveExposureInputs returns the ALE inputs (SLE, ARO, criticality and the
-// SLE's loss components) of every not-closed risk. The sum is taken by the
+// ActiveExposureInputs returns the ALE inputs (SLE, ARO and the SLE's
+// loss components) of every not-closed risk. The sum is taken by the
 // caller with the same quantifier function the list uses per row and the
 // financial summary uses per risk (crq.Quantifier.AnnualLoss, #1867).
 func (r *GormRiskRepository) ActiveExposureInputs(ctx context.Context, tenantID uuid.UUID) ([]domain.RiskExposureInput, error) {
@@ -241,9 +241,9 @@ func (r *GormRiskRepository) ActiveExposureInputs(ctx context.Context, tenantID 
 	}
 	var risks []domain.Risk
 	if err := r.activeRisks(ctx, tenantID).
-		// The loss components are read so Quantified is Risk.HasLossFigures
+		// The loss components are read so Quantified is Risk.IsQuantified
 		// itself, not a second rule that could drift from it (#1849).
-		Select("SLEXAF", "ARO", "Criticality", "FinesXAF", "DataLossCostXAF",
+		Select("SLEXAF", "ARO", "FinesXAF", "DataLossCostXAF",
 			"OtherDirectCostXAF", "DowntimeHours", "HourlyDowntimeCostXAF").
 		Find(&risks).Error; err != nil {
 		return nil, fmt.Errorf("read active risk exposure: %w", err)
@@ -253,13 +253,12 @@ func (r *GormRiskRepository) ActiveExposureInputs(ctx context.Context, tenantID 
 		out[i] = domain.RiskExposureInput{
 			SLEXAF:                risks[i].SLEXAF,
 			ARO:                   risks[i].ARO,
-			Criticality:           risks[i].Criticality,
 			FinesXAF:              risks[i].FinesXAF,
 			DataLossCostXAF:       risks[i].DataLossCostXAF,
 			OtherDirectCostXAF:    risks[i].OtherDirectCostXAF,
 			DowntimeHours:         risks[i].DowntimeHours,
 			HourlyDowntimeCostXAF: risks[i].HourlyDowntimeCostXAF,
-			Quantified:            risks[i].HasLossFigures(),
+			Quantified:            risks[i].IsQuantified(),
 		}
 	}
 	return out, nil

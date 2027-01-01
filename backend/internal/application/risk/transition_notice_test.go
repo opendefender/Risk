@@ -53,12 +53,12 @@ func TestTransitionNotice_Success(t *testing.T) {
 }
 
 func TestTransitionNotice_EndStateIsRiskResolved(t *testing.T) {
-	repo, tenant, id := newFixture(domain.StateAssessed)
+	repo, tenant, id := newFixture(domain.StateMitigated)
 	owner := uuid.New()
 	repo.risk.OwnerID = &owner
 	notices := &recordedNotices{}
 
-	if _, err := newLifecycleUC(repo).WithNotices(notices).
+	if _, err := newLifecycleUC(repo).WithNotices(notices).WithMitigations(&fakeInspector{plans: []MitigationSnapshot{donePlan()}}).
 		Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateClosed, Actor: uuid.New()}); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestUpdateStatusNotice_Success(t *testing.T) {
 	notices := &recordedNotices{}
 	status := domain.RiskMitigated
 
-	if _, err := NewUpdateRiskUseCase(repo).WithNotices(notices).
+	if _, err := NewUpdateRiskUseCase(repo).WithStatusGate(openGate{}).WithNotices(notices).
 		Execute(context.Background(), tenant, id, UpdateRiskInput{Status: &status, Actor: uuid.New()}); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestUpdateStatusNotice_Success(t *testing.T) {
 	// Saving other fields without touching the status is not a state change.
 	notices.got = nil
 	title := "Renamed"
-	if _, err := NewUpdateRiskUseCase(repo).WithNotices(notices).
+	if _, err := NewUpdateRiskUseCase(repo).WithStatusGate(openGate{}).WithNotices(notices).
 		Execute(context.Background(), tenant, id, UpdateRiskInput{Title: &title, Actor: uuid.New()}); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestUpdateStatusNotice_NotFound(t *testing.T) {
 	notices := &recordedNotices{}
 	status := domain.RiskMitigated
 
-	if _, err := NewUpdateRiskUseCase(repo).WithNotices(notices).
+	if _, err := NewUpdateRiskUseCase(repo).WithStatusGate(openGate{}).WithNotices(notices).
 		Execute(context.Background(), uuid.New(), id, UpdateRiskInput{Status: &status, Actor: uuid.New()}); err == nil {
 		t.Fatal("another tenant's risk must not be updatable")
 	}
@@ -159,7 +159,7 @@ func TestUpdateStatusNotice_Unauthorized(t *testing.T) {
 	notices := &recordedNotices{}
 	status := domain.RiskMitigated
 
-	if _, err := NewUpdateRiskUseCase(repo).WithNotices(notices).
+	if _, err := NewUpdateRiskUseCase(repo).WithStatusGate(openGate{}).WithNotices(notices).
 		Execute(context.Background(), tenant, id, UpdateRiskInput{Status: &status, Actor: owner}); err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func TestUpdateStatusNotice_OpenToInProgressIsMailed(t *testing.T) {
 	notices := &recordedNotices{}
 	status := domain.RiskInProgress
 
-	if _, err := NewUpdateRiskUseCase(repo).WithNotices(notices).
+	if _, err := NewUpdateRiskUseCase(repo).WithStatusGate(openGate{}).WithNotices(notices).
 		Execute(context.Background(), tenant, id, UpdateRiskInput{Status: &status, Actor: uuid.New()}); err != nil {
 		t.Fatal(err)
 	}
@@ -241,4 +241,15 @@ func TestUpdateStatusNotice_OpenToInProgressIsMailed(t *testing.T) {
 	if strings.Contains(fr, "Évalué") {
 		t.Fatalf("the notice must not claim a lifecycle move that did not happen: %q", fr)
 	}
+}
+
+// openGate lets every status through, for the tests that are not about it.
+type openGate struct{}
+
+func (openGate) CheckStatusWrite(context.Context, uuid.UUID, *domain.Risk, domain.RiskState, string) error {
+	return nil
+}
+
+func (openGate) CheckBulkStatus(context.Context, uuid.UUID, []uuid.UUID, domain.RiskStatus, string) error {
+	return nil
 }

@@ -105,7 +105,7 @@ func newTransferFixture(t *testing.T) *transferFixture {
 		model     interface{}
 	}{
 		{`CREATE TABLE risks (id TEXT PRIMARY KEY)`, "risks", &domain.Risk{}},
-		{`CREATE TABLE mitigations (id TEXT PRIMARY KEY)`, "mitigations", &domain.Mitigation{}},
+		{`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY)`, "mitigations", &domain.Mitigation{}},
 		{`CREATE TABLE incidents (id INTEGER PRIMARY KEY AUTOINCREMENT)`, "incidents", &domain.Incident{}},
 	} {
 		if err := db.Exec(tbl.ddl).Error; err != nil {

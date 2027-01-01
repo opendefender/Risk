@@ -33,6 +33,7 @@ import {
 } from '../../shared/datatable';
 import { critColor } from '../../shared/riskColors';
 import { useUIStrings } from '../../shared/uiStrings';
+import { useI18n } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { mitigationService, type BoardStatus } from '../../services/mitigationService';
@@ -212,6 +213,7 @@ export function MitigationsBoard() {
 }
 
 function KanbanCard({ c, onOpen }: { c: UiMiti; onOpen: () => void }) {
+  const { t } = useI18n();
   const [hover, setHover] = useState(false);
   return (
     <div
@@ -230,6 +232,11 @@ function KanbanCard({ c, onOpen }: { c: UiMiti; onOpen: () => void }) {
       <div className="flex items-center gap-2 mb-[11px]">
         <span className="w-1.5 h-1.5 rounded-full" style={{ background: critColor[c.crit] }} />
         <span className="mono text-[11px] text-ink-muted">{c.risk}</span>
+        {c.cancelled && (
+          <span className="ml-auto text-[11px] font-medium text-ink-soft">
+            {t('mitigationCancel.cancelled')}
+          </span>
+        )}
       </div>
       <div
         className="h-1 rounded overflow-hidden mb-[11px]"
@@ -268,6 +275,7 @@ function InlineMitiStatus({
   statusLabel: Record<Column, string>;
   statusColor: Record<Column, string>;
 }) {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const qc = useQueryClient();
@@ -301,7 +309,7 @@ function InlineMitiStatus({
         title={tr('Changer le statut', 'Change status')}
         className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 -mx-1 hover:bg-hover transition-colors"
       >
-        {pill(c.column)}
+        {c.cancelled ? t('mitigationCancel.cancelled') : pill(c.column)}
         {setStatus.isPending ? (
           <Loader2 size={12} className="animate-spin text-ink-muted" />
         ) : (
@@ -355,6 +363,7 @@ function TableView({
   statusColor: Record<Column, string>;
   onOpen: (m: UiMiti) => void;
 }) {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const table = useTableState({ defaultSort: { key: 'due', dir: 'asc' }, defaultPageSize: 50 });
@@ -439,7 +448,7 @@ function TableView({
         key: 'status',
         header: lang === 'fr' ? 'Statut' : 'Status',
         sortValue: (m) => m.column,
-        exportValue: (m) => statusLabel[m.column],
+        exportValue: (m) => (m.cancelled ? t('mitigationCancel.cancelled') : statusLabel[m.column]),
         render: (m) => (
           <InlineMitiStatus c={m} statusLabel={statusLabel} statusColor={statusColor} />
         ),
@@ -490,7 +499,7 @@ function TableView({
         ),
       },
     ],
-    [lang, statusLabel, statusColor],
+    [lang, t, statusLabel, statusColor],
   );
 
   const rowActions: RowAction<UiMiti>[] = useMemo(
