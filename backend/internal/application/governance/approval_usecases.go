@@ -211,6 +211,12 @@ type SubmitApprovalInput struct {
 	Title       string
 	Description string
 	Payload     domain.JSONMap
+
+	// steps replaces the workflow's when the caller has already worked out who
+	// signs (RequestAcceptanceUseCase). Never read from a request body.
+	steps []domain.WorkflowStep
+	// journal is added to the trail entry of the submission.
+	journal domain.JSONMap
 }
 
 type SubmitApprovalRequestUseCase struct {
@@ -219,6 +225,14 @@ type SubmitApprovalRequestUseCase struct {
 	recorder  *AuditRecorder
 	notifier  ApprovalNotifier
 	entities  EntityOwnership
+	parties   AcceptanceParties
+}
+
+// WithAcceptanceParties resolves the "owner of this risk" step of an acceptance
+// workflow. Without it, a request that needs one is refused.
+func (uc *SubmitApprovalRequestUseCase) WithAcceptanceParties(p AcceptanceParties) *SubmitApprovalRequestUseCase {
+	uc.parties = p
+	return uc
 }
 
 // WithEntities lets Execute prove that a risk_acceptance or compliance_control
@@ -267,6 +281,17 @@ func (uc *SubmitApprovalRequestUseCase) Execute(ctx context.Context, tenantID, r
 	if len(wf.Steps) == 0 {
 		return nil, domain.NewValidationError("workflow has no steps")
 	}
+	steps := []domain.WorkflowStep(wf.Steps)
+	switch {
+	case in.steps != nil:
+		steps = in.steps
+	case domain.HasRiskOwnerStep(steps):
+		plan, err := planAcceptance(ctx, uc.parties, tenantID, requesterID, entityType, in.EntityID, steps)
+		if err != nil {
+			return nil, err
+		}
+		steps = plan.Steps
+	}
 
 	req := &domain.ApprovalRequest{
 		TenantID:     tenantID,
@@ -282,7 +307,7 @@ func (uc *SubmitApprovalRequestUseCase) Execute(ctx context.Context, tenantID, r
 		Payload:      in.Payload,
 		Status:       domain.ApprovalPending,
 		CurrentStep:  0,
-		Steps:        wf.Steps, // snapshot — later workflow edits don't rewrite this request
+		Steps:        steps, // snapshot — later workflow edits don't rewrite this request
 		Decisions:    domain.ApprovalDecisionList{},
 		RequestedBy:  requesterID,
 	}
@@ -302,6 +327,10 @@ func (uc *SubmitApprovalRequestUseCase) Execute(ctx context.Context, tenantID, r
 	}
 	if uc.recorder != nil {
 		actor := requesterID
+		after := domain.JSONMap{"entity_type": entityType, "entity_id": req.EntityID, "action": req.Action}
+		for k, v := range in.journal {
+			after[k] = v
+		}
 		uc.recorder.Record(ctx, domain.AuditEvent{
 			TenantID:   tenantID,
 			ActorID:    &actor,
@@ -309,7 +338,7 @@ func (uc *SubmitApprovalRequestUseCase) Execute(ctx context.Context, tenantID, r
 			EntityType: "approval_request",
 			EntityID:   req.ID.String(),
 			Summary:    "submitted " + entityType + " for approval: " + req.Title,
-			After:      domain.JSONMap{"entity_type": entityType, "entity_id": req.EntityID, "action": req.Action},
+			After:      after,
 		})
 	}
 	return req, nil

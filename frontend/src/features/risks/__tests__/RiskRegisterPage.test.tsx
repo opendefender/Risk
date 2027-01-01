@@ -1019,6 +1019,86 @@ describe('the drawer', () => {
     );
   });
 
+  // #1985: the approval is what is missing, so the button asks for it.
+  const needsApproval = {
+    to: 'residual_accepted',
+    label: 'Accepter',
+    allowed: false,
+    reason: 'Approbation requise.',
+    guard: 'governance_approval',
+    is_forward: true,
+  };
+
+  it('opens the acceptance form when an approval is what is missing (#1985)', async () => {
+    transitions = { ...(transitions as object), current: 'in_treatment', options: [needsApproval] };
+    get.mockImplementation((url: string) =>
+      url === '/risks/r1/acceptance'
+        ? Promise.resolve({
+            data: {
+              state: 'in_treatment',
+              max_months: 12,
+              default_months: 12,
+              circuit: [[{ user_id: 'u2', name: 'Karim' }]],
+              candidates: [{ user_id: 'u2', name: 'Karim' }],
+            },
+          })
+        : route(url),
+    );
+    const drawer = await openDrawer();
+    const accept = within(drawer).getByTestId('risk-accept');
+    await waitFor(() => expect(accept).toBeEnabled());
+    await userEvent.click(accept);
+    const dialog = await screen.findByRole('dialog', { name: 'Accepter le risque' });
+    expect(await within(dialog).findByRole('textbox', { name: /Motif/ })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('leads to the lifecycle section from a request already sent (#1985)', async () => {
+    transitions = { ...(transitions as object), current: 'in_treatment', options: [needsApproval] };
+    get.mockImplementation((url: string) =>
+      url === '/risks/r1/acceptance'
+        ? Promise.resolve({
+            data: {
+              state: 'in_treatment',
+              max_months: 12,
+              default_months: 12,
+              circuit: [],
+              candidates: [],
+              pending: {
+                id: 'q1',
+                requested_by: { user_id: 'u1', name: 'Awa' },
+                requested_at: '2026-12-31T10:00:00Z',
+                reason: 'Coût trop élevé',
+                waiting_for: [{ user_id: 'u2', name: 'Karim' }],
+                can_cancel: false,
+              },
+            },
+          })
+        : route(url),
+    );
+    const drawer = await openDrawer();
+    await userEvent.click(
+      await within(drawer).findByRole('button', { name: 'Voir la demande d’acceptation' }),
+    );
+    expect(await within(drawer).findByText(/En attente de l’accord de Karim/)).toBeInTheDocument();
+    expect(within(drawer).getByTestId('risk-tab-treatment')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('says at which step a risk can be accepted (#1985)', async () => {
+    transitions = { ...(transitions as object), options: [] };
+    const drawer = await openDrawer();
+    await waitFor(() =>
+      expect(within(drawer).getByTestId('risk-transition-hint')).toHaveTextContent(
+        'Un risque s’accepte à l’étape « En traitement ». Étape actuelle : Identifié.',
+      ),
+    );
+    expect(within(drawer).getByTestId('risk-accept')).toBeDisabled();
+  });
+
   it('sends the acceptance request through the lifecycle endpoint once it is allowed', async () => {
     (transitions as { options: { to: string; allowed: boolean }[] }).options[0].allowed = true;
     const drawer = await openDrawer();

@@ -52,6 +52,7 @@ func newSeedDB(t *testing.T) *gorm.DB {
 		{`CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, username TEXT UNIQUE NOT NULL)`, "users", &domain.User{}},
 		{`CREATE TABLE organizations (id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL)`, "organizations", &domain.Organization{}},
 		{`CREATE TABLE organization_members (id TEXT PRIMARY KEY)`, "organization_members", &domain.OrganizationMember{}},
+		{`CREATE TABLE approval_workflows (id TEXT PRIMARY KEY)`, "approval_workflows", &domain.ApprovalWorkflow{}},
 	} {
 		require.NoError(t, db.Exec(tbl.ddl).Error)
 		require.NoError(t, sqliteschema.Reconcile(db, tbl.name, tbl.model))

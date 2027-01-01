@@ -181,7 +181,7 @@ func TestMoneyRule_FiveScreensAgree(t *testing.T) {
 		label, absent string
 	}{
 		{"EUR", eur, "EUR", 12_195.92, "12 196 EUR", "8 000 000 FCFA"},
-		{"CAD", cad, "CAD", 19_658.63, "19 659 CAD", "8 000 000 FCFA"},
+		{"CAD", cad, "CAD", 18_663.42, "18 663 CAD", "8 000 000 FCFA"},
 		{"XAF", xaf, "XAF", 8_000_000, "8 000 000 FCFA", "EUR"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

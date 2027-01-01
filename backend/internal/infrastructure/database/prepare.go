@@ -8,8 +8,10 @@ package database
 import (
 	"fmt"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/tenantguard"
 )
 
@@ -74,7 +76,44 @@ func PrepareForAutoMigrate(db *gorm.DB) error {
 	if err := alignRiskNames(db); err != nil {
 		return fmt.Errorf("risks: %w", err)
 	}
+	if err := prepareDefaultAcceptanceWorkflow(db); err != nil {
+		return fmt.Errorf("approval_workflows: %w", err)
+	}
 	return nil
+}
+
+// prepareDefaultAcceptanceWorkflow mirrors migrations/0101_default_acceptance_workflow
+// (#1985) for installs that never run the SQL layer. A fresh database has no
+// organization yet; the ones created later get theirs at creation. Idempotent: an
+// organization that ever had a workflow for risk acceptance, deleted ones
+// included, is left alone.
+func prepareDefaultAcceptanceWorkflow(db *gorm.DB) error {
+	db = tenantguard.CrossTenant(db, "boot schema preparation maintains every tenant before any session exists")
+	if db.Dialector.Name() != "postgres" || !db.Migrator().HasTable("approval_workflows") || !db.Migrator().HasTable("organizations") {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, column := range []string{
+			"request_type VARCHAR(64)",
+			"mode VARCHAR(16) NOT NULL DEFAULT 'sequential'",
+			"expires_in_hours INTEGER NOT NULL DEFAULT 0",
+			"is_default BOOLEAN NOT NULL DEFAULT false",
+		} {
+			if err := tx.Exec(`ALTER TABLE approval_workflows ADD COLUMN IF NOT EXISTS ` + column).Error; err != nil {
+				return err
+			}
+		}
+		w := domain.DefaultAcceptanceWorkflow(uuid.Nil)
+		return tx.Exec(`INSERT INTO approval_workflows
+			(id, tenant_id, name, description, entity_type, action, request_type, mode,
+			 expires_in_hours, enabled, is_default, steps, created_by, created_at, updated_at)
+			SELECT gen_random_uuid(), o.id, ?, ?, ?, ?, ?, ?, 0, true, true, ?::jsonb, ?, now(), now()
+			  FROM organizations o
+			 WHERE NOT EXISTS (SELECT 1 FROM approval_workflows w
+			                    WHERE w.tenant_id = o.id
+			                      AND (w.is_default OR w.entity_type = ?))`,
+			w.Name, w.Description, w.EntityType, w.Action, w.RequestType, w.Mode, w.Steps, uuid.Nil, w.EntityType).Error
+	})
 }
 
 // prepareIncidentPeakSeverity mirrors migrations/0097_incident_peak_severity

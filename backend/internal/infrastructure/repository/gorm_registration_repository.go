@@ -66,6 +66,9 @@ func (r *GormRegistrationRepository) CreateAccount(
 		if err := tx.Create(member).Error; err != nil {
 			return fmt.Errorf("create membership: %w", err)
 		}
+		if err := CreateDefaultWorkflows(tx, org.ID); err != nil {
+			return err
+		}
 
 		return r.writeRBACMirror(tx, org, user)
 	})

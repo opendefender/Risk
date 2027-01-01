@@ -1270,6 +1270,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/risks/{id}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the acceptance of a risk stands
+         * @description Says whether an acceptance can be asked for now and what is missing otherwise, who would sign, who can be proposed as the last approver, and the request already waiting.
+         */
+        get: operations["getRiskAcceptance"];
+        put?: never;
+        /**
+         * Ask for a risk in treatment to be accepted
+         * @description Creates the approval request with its type, action and risk filled in. The steps come from the organization's workflow, by default the owner of the risk then the CISO. Nobody approves their own request. The last approval moves the risk to residual_accepted for the requested duration.
+         */
+        post: operations["requestRiskAcceptance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/risks/{id}/closure": {
         parameters: {
             query?: never;
@@ -3706,6 +3730,32 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             name: string;
+        };
+        RiskAcceptance: {
+            /**
+             * @description Absent when a request can be made.
+             * @enum {string}
+             */
+            blocker?: "not_in_treatment" | "no_workflow" | "no_owner" | "owner_inactive" | "no_approver";
+            state: string;
+            max_months: number;
+            default_months: number;
+            /** @description Who signs, step after step. */
+            circuit: components["schemas"]["RiskClosurePerson"][][];
+            /** @description Who can be proposed for the last step. */
+            candidates: components["schemas"]["RiskClosurePerson"][];
+            pending?: {
+                /** Format: uuid */
+                id: string;
+                requested_by: components["schemas"]["RiskClosurePerson"];
+                /** Format: date-time */
+                requested_at: string;
+                reason: string;
+                months?: number;
+                compensating_measures?: string;
+                waiting_for: components["schemas"]["RiskClosurePerson"][];
+                can_cancel: boolean;
+            };
         };
         RiskClosure: {
             /** @description The risk can only close through a request. */
@@ -10235,6 +10285,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getRiskAcceptance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The acceptance as the caller sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAcceptance"];
+                };
+            };
+            /** @description Risk not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestRiskAcceptance: {
+        parameters: {
+            query?: {
+                /** @description Language of the title and of the refusals (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    /** @description Counted from the approval, at most max_months. */
+                    months: number;
+                    compensating_measures?: string;
+                    /**
+                     * Format: uuid
+                     * @description One of candidates. The last step then waits for this person.
+                     */
+                    proposed_approver_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The request was created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        status: string;
+                    };
+                };
+            };
+            /** @description Missing field, duration above the maximum, or nobody to approve (the message says who to name) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Risk not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A request is already waiting (code acceptance_pending) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

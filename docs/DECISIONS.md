@@ -48,6 +48,50 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-183 — Accepting a risk is asked for on its sheet, and its owner then the CISO approve (#1985) · decided 2027-01-01
+**Decided (agent, 2027-01-01)** — from the fix written for UX audit BUG-010: four fields, a default
+workflow "owner, then CISO", a mandatory duration.
+
+**Question** — What that text left open: what happens when one of the two asks, or when they are the
+same person; who signs without a CISO; what existing organizations get; what the last approval does.
+
+**Options** — (a) a requester who is the owner or the CISO still needs both other signatures, or asking
+counts as their agreement; (b) without a CISO, refuse, or let an administrator sign; (c) add the
+workflow to every organization, or only where none ever existed; (d) the last approval moves the
+risk, or somebody moves it afterwards.
+
+**Choice** — Asking counts as agreement, and at least one other person always approves. Without a CISO
+an administrator signs. An existing organization gets the workflow once, unless it ever had one for
+risk acceptance, even deleted. The default workflow does not count towards the plan's workflow limit.
+The last approval moves the risk; if the risk changed step meanwhile the approval is kept and nothing
+is forced.
+
+**Reason** — A small organization often has one CISO who also owns risks, and a strict two-signature
+rule would leave them stuck, which is the bug reported. Two people still agree on every acceptance.
+
+**Consequence** — A CISO named by business role can now sign any step that asks for `rssi`; before,
+only the technical role was read.
+### D-182 — One dated source for every exchange rate: InforEuro, January 2027 (#2000) · decided 2027-01-01
+**Decided (agent, 2027-01-01)** — replacing the approximate rates was requested; this records which source and
+month, and the effect on existing organisations.
+
+**Question** — USD, NGN, MAD, GHS and ZAR converted at rounded rates with no source (600, 0.40, 60, 40, 33),
+next to CAD, TND and DZD from InforEuro, August 2026. Which rates, and may displayed amounts move?
+
+**Options** — (a) keep the approximations and say so; (b) InforEuro August 2026 for the five, so CAD, TND and
+DZD stay put; (c) InforEuro January 2027, the latest month published, for the whole table; (d) a live feed.
+
+**Choice** — (c). Each rate is 655.957 divided by the InforEuro rate, to six significant digits, and is printed
+in full where it is cited. `DefaultXAFPerUSD` follows (619.003); `XAF_USD_RATE` still replaces it.
+
+**Reason** — A loss shown to a board has to be traceable, and the cedi was off by about a quarter. Amounts move
+once either way, so they should move to the current month, not to one five months old. A feed is a larger change.
+
+**Consequence** — Amounts displayed move once: USD -3.1 %, NGN -9.6 %, MAD +0.1 %, GHS -23.7 %, ZAR -4.4 %, and
+CAD -5.1 %, TND -1.5 %, DZD -1.9 %, which no release carried yet. Where `XAF_USD_RATE` is set, dollar amounts
+follow it and not the table. Stored amounts, in XAF, and board reports
+already generated do not change. An amount typed in one of these currencies before the change reads back at the
+new rate. The table stays static: someone has to move it to a later month.
 ### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
 
 The owner asked for the step and for what it holds back, 2026-12-31 (BUG-009). The rest:

@@ -11,3 +11,5 @@ LOW, fixed in the same PR: `pkg/ai/amount_guard.go` knew ISO codes but missed "5
 
 **Why:** the guard has its own currency list, separate from `crq.SupportedCurrencies`, and no test compares them.
 **How to apply:** when a currency is added, check the guard for local abbreviations and adjective forms, not only the ISO code. Verify the gap still exists before citing it.
+
+#2000 (5571c58f, 2027-01-01) PASS: whole rate table from InforEuro January 2027, guard learned "DH"/"Dhs". A wrong guard hit only falls back to the template (fail-safe), so over-matching ("DH 2048") is not a security defect; a miss is. The guard regex is RE2 but slow (about 6 us per byte), fine only while model output is token-capped.

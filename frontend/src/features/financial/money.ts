@@ -45,7 +45,7 @@ export function rateLine(
 ): string {
   return t('financial.rate', {
     currency: fx.currency,
-    rate: formatNumber(locale, fx.rate_xaf, { maximumFractionDigits: 3 }),
+    rate: formatNumber(locale, fx.rate_xaf, { maximumFractionDigits: 6 }),
     date: fx.as_of ? formatDate(locale, fx.as_of) : '—',
     source: sourceLabel(t, fx.source),
   });

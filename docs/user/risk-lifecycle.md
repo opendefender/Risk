@@ -110,6 +110,24 @@ Accepter un risque résiduel est une décision, pas une liste déroulante. Il fa
 Une demande encore en attente n'est pas une approbation — le message la nomme pour
 qu'on sache laquelle relancer.
 
+La demande part de la fiche du risque, avec **Accepter le risque** : motif, durée,
+mesures compensatoires et approbateur proposé. Le reste est rempli par le serveur.
+
+- **Qui approuve.** Chaque organisation est créée avec un circuit : le responsable du
+  risque, puis le RSSI. Il se modifie ou se supprime dans Gouvernance. Une organisation
+  qui avait déjà un circuit pour l'acceptation garde le sien.
+- **Toujours une deuxième personne.** Personne n'approuve sa propre demande. Si le
+  responsable ou le RSSI fait la demande, elle vaut son accord et l'autre approuve. Sans
+  RSSI, un administrateur signe à sa place. Si personne d'autre ne peut approuver, la
+  demande est refusée et le message dit qui nommer.
+- **La durée est obligatoire**, plafonnée par l'organisation, et commence à l'approbation.
+- **Le dernier accord fait avancer le risque** vers `RESIDUAL_ACCEPTED`. Si le risque a
+  changé d'étape entre-temps, l'accord est conservé et le risque ne bouge pas.
+- Une seule demande à la fois par risque. Celui qui l'a faite peut la retirer.
+
+À l'approche de l'échéance, le responsable est prévenu. À l'échéance, le risque est
+rouvert pour réévaluation.
+
 > *La demande d'approbation `a1b2c3d4` est encore en attente. Le risque résiduel ne peut être accepté qu'une fois validé par la Gouvernance.*
 
 ### 4. `CLOSED` exige un traitement terminé, ou un motif et deux accords
@@ -163,6 +181,15 @@ Réponses :
 | `404` | Risque inconnu **ou appartenant à un autre tenant** |
 | `409` | Le risque a changé pendant le traitement (`code: risk_changed`) : rechargez-le et recommencez |
 | `500` | Le changement n'a pas pu être enregistré : **rien n'a été modifié** |
+
+### Accepter un risque
+
+- `GET /api/v1/risks/:id/acceptance` : ce qui manque pour demander, qui signerait, qui
+  peut être proposé, la demande en attente.
+- `POST /api/v1/risks/:id/acceptance` : `{ "reason": "…", "months": 6,
+  "compensating_measures": "…", "proposed_approver_id": "…" }`. `201` renvoie la demande ;
+  `400` si un champ ou un approbateur manque, `409` (`acceptance_pending`) si une demande
+  attend déjà.
 
 ### Clôturer un risque non traité
 
@@ -257,6 +284,7 @@ une régression, pas un retour arrière.
 | Application des gardes, API des transitions | `backend/internal/application/risk/transition_state.go` |
 | Adaptateurs des gardes (mitigations, approbations) | `backend/cmd/server/lifecycle_wiring.go` |
 | Routes | `POST /risks/:id/transition`, `GET /risks/:id/transitions` (`cmd/server/main.go`) |
+| Demande d'acceptation | `backend/internal/domain/risk_acceptance_request.go`, `backend/internal/application/governance/request_acceptance.go`, `frontend/src/features/risks/AcceptRisk.tsx` |
 | Clôture à deux accords | `backend/internal/application/risk/{closure_guard,request_closure,decide_closure,closure_view}.go`, `frontend/src/features/risks/ClosurePanel.tsx` |
 | Tests du graphe (produit croisé complet) | `backend/internal/domain/risk_state_test.go` |
 | Tests des gardes | `backend/internal/application/risk/transition_state_test.go` |

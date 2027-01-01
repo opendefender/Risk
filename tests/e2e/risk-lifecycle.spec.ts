@@ -179,9 +179,9 @@ test.describe('Risk lifecycle', () => {
           title: 'Acceptation du risque résiduel (E2E)',
         },
       });
-      // A tenant with no risk_acceptance workflow configured cannot submit; the
-      // rest of the step only makes sense when one exists.
-      test.skip(!submitted.ok(), 'no risk_acceptance approval workflow configured on this tenant');
+      // The owner of the risk and the CISO sign (#1985). A tenant with nobody
+      // but the requester to sign cannot submit.
+      test.skip(!submitted.ok(), 'nobody but the requester can approve on this tenant');
       const request = await submitted.json();
 
       const pending = await transition(api, ctx.riskId, 'residual_accepted');

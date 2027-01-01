@@ -13,7 +13,7 @@
 // listboxes, title, scenario and next review where they are read. Each change
 // offers "Undo" (useRiskWrite). The three figures are labelled for what they are — inherent score,
 // inherent ALE, residual score — in the one display format of the register.
-// "Demander l'acceptation" and "Clore le risque" go through the lifecycle
+// "Accepter le risque" and "Clore le risque" go through the lifecycle
 // transitions endpoint, so they are enabled only when the server offers them.
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -38,6 +38,8 @@ import { bandTextColor } from '../../services/scoreService';
 import type { Assignee } from '../../services/ownershipService';
 import { millions } from '../financial/money';
 import { TabLabel } from './RegisterToolbar';
+import { AcceptRiskDialog } from './AcceptRisk';
+import { useRiskAcceptance } from './useAcceptance';
 import { InlineText } from './InlineText';
 import { OwnerPicker, ReviewPicker, StatusPicker } from './RiskCells';
 import { ScoreLevelFields } from './ScoreLevelFields';
@@ -74,7 +76,8 @@ interface RiskDrawerProps {
   r: UiRisk;
   /** The tab and section shown; they live in the address (useRiskPanel). */
   target: DrawerTarget;
-  onTab: (tab: DrawerTab) => void;
+  /** A tab, or the lifecycle section of Treatment. */
+  onTab: (tab: DrawerTab | 'lifecycle') => void;
   /** Changes one field, with "Undo". */
   writer: RiskWriter;
   members: readonly Assignee[];
@@ -103,6 +106,7 @@ export function RiskDrawer({
   const { t, locale } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
   const { tab } = target;
+  const [accepting, setAccepting] = useState(false);
   const [revealClosure, setRevealClosure] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   // Escape closes, focus moves in on open and back to the row on close, and Tab
@@ -311,6 +315,7 @@ export function RiskDrawer({
                     onOpenMitigations={goToMitigations}
                     onChanged={onChanged}
                     revealClosure={revealClosure}
+                    onRequestAcceptance={() => setAccepting(true)}
                   />,
                 )}
                 {section('miti', <Mitigations r={r} onCreateMiti={onCreateMiti} />)}
@@ -349,6 +354,18 @@ export function RiskDrawer({
             onTab('treatment');
             setRevealClosure((n) => n + 1);
           }}
+          onAccept={() => setAccepting(true)}
+          onSeeAcceptance={() => {
+            if (tab === 'treatment')
+              setAsked({ id: drawerSectionId(r.id, 'lifecycle'), at: target });
+            else onTab('lifecycle');
+          }}
+        />
+        <AcceptRiskDialog
+          riskId={r.id}
+          riskName={r.name}
+          open={accepting}
+          onClose={() => setAccepting(false)}
         />
       </div>
     </div>,
@@ -363,11 +380,15 @@ function Footer({
   onChanged,
   onClose,
   onOpenLifecycle,
+  onAccept,
+  onSeeAcceptance,
 }: {
   r: UiRisk;
   onChanged: () => void;
   onClose: () => void;
   onOpenLifecycle: () => void;
+  onAccept: () => void;
+  onSeeAcceptance: () => void;
 }) {
   const { t } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
@@ -378,6 +399,11 @@ function Footer({
   const option = (to: RiskState) => transitions.data?.options.find((o) => o.to === to);
   const accept = option('residual_accepted');
   const close = option('closed');
+
+  // Accepting takes an approval: the button asks for it, or shows the request.
+  const needsApproval = accept?.allowed === false && accept.guard === 'governance_approval';
+  const acceptance = useRiskAcceptance(r.id, canUpdate && needsApproval);
+  const requested = needsApproval && Boolean(acceptance.data?.pending);
 
   if (!canUpdate) return null;
 
@@ -403,7 +429,14 @@ function Footer({
     return o.allowed ? undefined : o.reason || t('riskRegister.drawer.transitionBlocked');
   };
 
-  const acceptReason = reasonOf(accept);
+  const current = transitions.data;
+  const acceptReason = needsApproval
+    ? undefined
+    : current && !accept
+      ? current.current === 'residual_accepted'
+        ? t('riskAcceptance.already')
+        : t('riskAcceptance.onlyInTreatment', { state: current.current_label })
+      : reasonOf(accept);
   const closeReason = reasonOf(close);
   const busy = pending !== null;
   // Closing takes a reason and two people: the lifecycle section holds the request.
@@ -414,14 +447,18 @@ function Footer({
       <span title={acceptReason}>
         <Button
           variant="secondary"
-          disabled={!accept?.allowed || busy}
+          disabled={!(accept?.allowed || needsApproval) || busy}
           loading={pending === 'residual_accepted'}
           onClick={() =>
-            void run('residual_accepted', 'riskRegister.drawer.acceptRequested', false)
+            requested
+              ? onSeeAcceptance()
+              : needsApproval
+                ? onAccept()
+                : void run('residual_accepted', 'riskAcceptance.accepted', false)
           }
           data-testid="risk-accept"
         >
-          {t('riskRegister.drawer.accept')}
+          {t(requested ? 'riskAcceptance.viewRequest' : 'riskAcceptance.request')}
         </Button>
       </span>
       {transitions.isError && (
@@ -455,7 +492,7 @@ function Footer({
           data-testid="risk-transition-hint"
         >
           {acceptReason && closeReason && acceptReason !== closeReason
-            ? `${t('riskRegister.drawer.accept')}${t('common.colon')} ${acceptReason} · ${t('riskRegister.drawer.closeRisk')}${t('common.colon')} ${closeReason}`
+            ? `${t('riskAcceptance.request')}${t('common.colon')} ${acceptReason} · ${t('riskRegister.drawer.closeRisk')}${t('common.colon')} ${closeReason}`
             : (acceptReason ?? closeReason)}
         </p>
       )}

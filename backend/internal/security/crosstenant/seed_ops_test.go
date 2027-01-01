@@ -153,6 +153,16 @@ func opsSeeders() map[Kind]seeder {
 			p.learn(view.Request.ID)
 			return with(r, KindClosureRequest, view.Request.ID)
 		},
+		KindTreatedRisk: func(h *harness, p *principal) map[Kind]string {
+			if h.approverFor(p) == nil {
+				return nil
+			}
+			risk := h.riskInTreatment(p, KindTreatedRisk)
+			if risk == "" {
+				return nil
+			}
+			return map[Kind]string{KindTreatedRisk: risk, KindRisk: risk}
+		},
 		KindAcceptedRisk: func(h *harness, p *principal) map[Kind]string {
 			return h.acceptedRisk(p)
 		},
@@ -248,6 +258,60 @@ func (h *harness) closableRisk(p *principal) map[Kind]string {
 	return map[Kind]string{KindClosableRisk: id, KindRisk: id}
 }
 
+// adminAccepts has an administrator sign p's risk acceptances. Every
+// organization is created with a workflow for them (#1985), owner then CISO,
+// which the seeds replace: their risks have no owner.
+func (h *harness) adminAccepts(p *principal, kind Kind) {
+	_, body := h.do(p, "GET", "/api/v1/governance/workflows", "")
+	var existing []struct {
+		ID          string `json:"id"`
+		RequestType string `json:"request_type"`
+	}
+	_ = json.Unmarshal([]byte(body), &existing)
+	for _, w := range existing {
+		if w.RequestType != "risk_acceptance" {
+			continue
+		}
+		if st, b := h.do(p, "PUT", "/api/v1/governance/workflows/"+w.ID, jb(map[string]any{
+			"name": h.canary(p, kind), "request_type": "risk_acceptance",
+			"steps": []map[string]any{{"approver_role": "admin"}},
+		})); st != 200 {
+			h.t.Logf("seed: risk acceptance workflow as %s answered %d %.200s", p.name, st, b)
+		}
+		return
+	}
+	h.t.Logf("seed: %s has no risk acceptance workflow", p.name)
+}
+
+// riskInTreatment walks a new risk to in_treatment, in a tenant where an
+// administrator signs acceptances. Empty when a step was refused.
+func (h *harness) riskInTreatment(p *principal, kind Kind) string {
+	fail := func(step string, status int, body string) string {
+		h.t.Logf("seed: risk in treatment, %s as %s answered %d %.200s", step, p.name, status, body)
+		return ""
+	}
+	h.adminAccepts(p, kind)
+	r := h.seedFresh(p, KindRisk)
+	if r == nil {
+		return ""
+	}
+	risk := r[KindRisk]
+	for _, to := range []string{"identified", "assessed", "treatment_planned"} {
+		if st, b := h.do(p, "POST", "/api/v1/risks/"+risk+"/transition", jb(map[string]any{"to": to})); st != 200 {
+			return fail("transition to "+to, st, b)
+		}
+	}
+	if st, b := h.do(p, "POST", "/api/v1/risks/"+risk+"/mitigations", jb(map[string]any{
+		"title": h.canary(p, kind), "description": "x", "status": "PLANNED",
+	})); st != 201 {
+		return fail("create mitigation", st, b)
+	}
+	if st, b := h.do(p, "POST", "/api/v1/risks/"+risk+"/transition", `{"to":"in_treatment"}`); st != 200 {
+		return fail("transition to in_treatment", st, b)
+	}
+	return risk
+}
+
 // acceptedRisk walks a risk through the production lifecycle to residual_accepted
 // and leaves a second, approved and unspent governance request behind it, which
 // is what POST /risks/:id/acceptance/renew needs.
@@ -260,29 +324,9 @@ func (h *harness) acceptedRisk(p *principal) map[Kind]string {
 		h.t.Logf("seed: accepted risk, %s as %s answered %d %.200s", step, p.name, status, body)
 		return nil
 	}
-	// One workflow per request type and tenant: the first call creates it, later
-	// ones answer 409 and the existing one is used.
-	h.do(p, "POST", "/api/v1/governance/workflows", jb(map[string]any{
-		"name": h.canary(p, KindAcceptedRisk), "request_type": "risk_acceptance",
-		"steps": []map[string]any{{"approver_role": "admin"}},
-	}))
-	r := h.seedFresh(p, KindRisk)
-	if r == nil {
+	risk := h.riskInTreatment(p, KindAcceptedRisk)
+	if risk == "" {
 		return nil
-	}
-	risk := r[KindRisk]
-	for _, to := range []string{"identified", "assessed", "treatment_planned"} {
-		if st, b := h.do(p, "POST", "/api/v1/risks/"+risk+"/transition", jb(map[string]any{"to": to})); st != 200 {
-			return fail("transition to "+to, st, b)
-		}
-	}
-	if st, b := h.do(p, "POST", "/api/v1/risks/"+risk+"/mitigations", jb(map[string]any{
-		"title": h.canary(p, KindAcceptedRisk), "description": "x", "status": "PLANNED",
-	})); st != 201 {
-		return fail("create mitigation", st, b)
-	}
-	if st, b := h.do(p, "POST", "/api/v1/risks/"+risk+"/transition", `{"to":"in_treatment"}`); st != 200 {
-		return fail("transition to in_treatment", st, b)
 	}
 	approve := func() bool {
 		st, b := h.do(p, "POST", "/api/v1/governance/approvals", jb(map[string]any{

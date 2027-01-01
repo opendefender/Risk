@@ -354,3 +354,21 @@ func TestAcceptancePolicy_Unauthorized(t *testing.T) {
 }
 
 func ptrTime(t time.Time) *time.Time { return &t }
+
+// #1985: without an end date, the acceptance lasts what was approved, never
+// more than the organization allows, whatever the request carries.
+func TestAcceptResidual_LastsWhatWasApproved(t *testing.T) {
+	for approved, want := range map[int]int{3: 3, 999: 6} {
+		repo, tenant, id := newFixture(domain.StateInTreatment)
+		ap, _ := approvalAt(acceptNow.Add(-time.Hour))
+		ap.Months = approved
+		uc := acceptUC(repo, &approvalsSince{approvals: []domain.AcceptanceApproval{ap}}, fixedPolicy{months: 6})
+		res, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateResidualAccepted, Actor: uuid.New()})
+		if err != nil {
+			t.Fatalf("accept: %v", err)
+		}
+		if got := res.Risk.AcceptanceExpiresAt; got == nil || !got.Equal(acceptNow.AddDate(0, want, 0)) {
+			t.Fatalf("approved for %d months: expiry = %v, want %d months", approved, got, want)
+		}
+	}
+}

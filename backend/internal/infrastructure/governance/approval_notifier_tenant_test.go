@@ -41,7 +41,7 @@ func TestNotifyPending_OnlyTenantMembers(t *testing.T) {
 	db, err := testdb.Open(t, sqlite.Open("file::memory:"), &gorm.Config{})
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(`CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT, deleted_at DATETIME)`).Error)
-	require.NoError(t, db.Exec(`CREATE TABLE organization_members (id TEXT PRIMARY KEY, organization_id TEXT, user_id TEXT, role TEXT, is_active BOOLEAN)`).Error)
+	require.NoError(t, db.Exec(`CREATE TABLE organization_members (id TEXT PRIMARY KEY, organization_id TEXT, user_id TEXT, role TEXT, business_role TEXT, is_active BOOLEAN)`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE delegations (id TEXT PRIMARY KEY, tenant_id TEXT, delegator_id TEXT, delegate_id TEXT, status TEXT, starts_at DATETIME, ends_at DATETIME, deleted_at DATETIME)`).Error)
 
 	tenant, other := uuid.New(), uuid.New()
@@ -77,6 +77,12 @@ func TestNotifyPending_OnlyTenantMembers(t *testing.T) {
 	n.NotifyPending(context.Background(), tenant, req, []string{"user"}, nil)
 	require.Equal(t, []string{"member@a.test"}, mail.to)
 	require.Equal(t, []uuid.UUID{member}, inApp.users)
+
+	// A step asking for the CISO reaches the member who holds that business role (#1985).
+	require.NoError(t, db.Exec(`UPDATE organization_members SET business_role = 'rssi'`).Error)
+	mail.to, inApp.users = nil, nil
+	n.NotifyPending(context.Background(), tenant, req, []string{"rssi"}, nil)
+	require.Equal(t, []string{"member@a.test"}, mail.to)
 
 	// No database: nobody is notified, rather than unverified ids.
 	mail.to, inApp.users = nil, nil

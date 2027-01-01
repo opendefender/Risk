@@ -3525,6 +3525,117 @@ paths:
         '404':
           description: Risk not found
 
+  /risks/{id}/acceptance:
+    get:
+      tags:
+        - Risks
+      summary: Where the acceptance of a risk stands
+      description: >
+        Says whether an acceptance can be asked for now and what is missing
+        otherwise, who would sign, who can be proposed as the last approver, and
+        the request already waiting.
+      operationId: getRiskAcceptance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The acceptance as the caller sees it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskAcceptance'
+        '404':
+          description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Risks
+      summary: Ask for a risk in treatment to be accepted
+      description: >
+        Creates the approval request with its type, action and risk filled in.
+        The steps come from the organization's workflow, by default the owner of
+        the risk then the CISO. Nobody approves their own request. The last
+        approval moves the risk to residual_accepted for the requested duration.
+      operationId: requestRiskAcceptance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: locale
+          in: query
+          description: Language of the title and of the refusals (fr or en). Defaults to fr.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, months]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 1000
+                months:
+                  type: integer
+                  minimum: 1
+                  description: Counted from the approval, at most max_months.
+                compensating_measures:
+                  type: string
+                  maxLength: 1000
+                proposed_approver_id:
+                  type: string
+                  format: uuid
+                  description: One of candidates. The last step then waits for this person.
+      responses:
+        '201':
+          description: The request was created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+        '400':
+          description: Missing field, duration above the maximum, or nobody to approve (the message says who to name)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Risk not found in the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A request is already waiting (code acceptance_pending)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /risks/{id}/closure:
     get:
       tags:
@@ -8379,6 +8490,56 @@ components:
           format: uuid
         name:
           type: string
+    RiskAcceptance:
+      type: object
+      required: [state, max_months, default_months, circuit, candidates]
+      properties:
+        blocker:
+          type: string
+          description: Absent when a request can be made.
+          enum: [not_in_treatment, no_workflow, no_owner, owner_inactive, no_approver]
+        state:
+          type: string
+        max_months:
+          type: integer
+        default_months:
+          type: integer
+        circuit:
+          type: array
+          description: Who signs, step after step.
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RiskClosurePerson'
+        candidates:
+          description: Who can be proposed for the last step.
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskClosurePerson'
+        pending:
+          type: object
+          required: [id, requested_by, requested_at, reason, waiting_for, can_cancel]
+          properties:
+            id:
+              type: string
+              format: uuid
+            requested_by:
+              $ref: '#/components/schemas/RiskClosurePerson'
+            requested_at:
+              type: string
+              format: date-time
+            reason:
+              type: string
+            months:
+              type: integer
+            compensating_measures:
+              type: string
+            waiting_for:
+              type: array
+              items:
+                $ref: '#/components/schemas/RiskClosurePerson'
+            can_cancel:
+              type: boolean
     RiskClosure:
       type: object
       required: [required, needs_second_approver, candidates, approvers, can_request, can_decide, can_withdraw]

@@ -87,6 +87,9 @@ func CreateInitialAdmin(tx *gorm.DB, in domain.InitialAdmin) (*domain.User, *dom
 	}).Error; err != nil {
 		return nil, nil, fmt.Errorf("create membership: %w", err)
 	}
+	if err := CreateDefaultWorkflows(tx, org.ID); err != nil {
+		return nil, nil, err
+	}
 	return admin, org, nil
 }
 

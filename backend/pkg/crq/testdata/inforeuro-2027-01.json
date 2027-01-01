@@ -1,0 +1,17 @@
+{
+  "source": "https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2027&month=1",
+  "month": "2027-01",
+  "units_per_eur": {
+    "EUR": 1,
+    "CAD": 1.5303,
+    "ZAR": 19.0109,
+    "USD": 1.0597,
+    "DZD": 149.5933,
+    "GHS": 12.5121,
+    "MAD": 10.94245,
+    "NGN": 1482.3,
+    "TND": 3.33675,
+    "XOF": 655.957,
+    "XAF": 655.957
+  }
+}

@@ -341,11 +341,14 @@ type ApprovalWorkflow struct {
 	// Mode is sequential (default) or parallel.
 	Mode string `gorm:"type:varchar(16);default:'sequential'" json:"mode"`
 	// ExpiresInHours closes a request nobody decided in time. 0 = never expires.
-	ExpiresInHours int            `gorm:"default:0" json:"expires_in_hours"`
-	CreatedBy      uuid.UUID      `gorm:"type:uuid" json:"created_by"`
-	CreatedAt      time.Time      `gorm:"autoCreateTime" json:"created_at"`
-	UpdatedAt      time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
-	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
+	ExpiresInHours int `gorm:"default:0" json:"expires_in_hours"`
+	// IsDefault marks the workflow the organization was created with (#1985). It
+	// does not count against the plan's cap.
+	IsDefault bool           `gorm:"not null;default:false" json:"is_default"`
+	CreatedBy uuid.UUID      `gorm:"type:uuid" json:"created_by"`
+	CreatedAt time.Time      `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 func (ApprovalWorkflow) TableName() string { return "approval_workflows" }
@@ -478,8 +481,11 @@ type ApprovalRequest struct {
 	RequestedBy      uuid.UUID            `gorm:"type:uuid;index" json:"requested_by"`
 	RequestedByEmail string               `gorm:"-" json:"requested_by_email,omitempty"`
 	ResolvedAt       *time.Time           `json:"resolved_at,omitempty"`
-	CreatedAt        time.Time            `gorm:"autoCreateTime" json:"created_at"`
-	UpdatedAt        time.Time            `gorm:"autoUpdateTime" json:"updated_at"`
+	// RiskAccepted is set on the answer to the last approval of an acceptance:
+	// whether the risk moved to "residual risk accepted" with it (#1985).
+	RiskAccepted *bool     `gorm:"-" json:"risk_accepted,omitempty"`
+	CreatedAt    time.Time `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt    time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 }
 
 func (ApprovalRequest) TableName() string { return "approval_requests" }

@@ -100,7 +100,11 @@ export function useGovernanceMutations() {
   const decideApproval = useMutation({
     mutationFn: ({ id, input }: { id: string; input: DecideApprovalInput }) =>
       governanceService.decideApproval(id, input),
-    onSettled: invalidate,
+    onSettled: () => {
+      invalidate();
+      // The last approval of an acceptance moves the risk (#1985).
+      void qc.invalidateQueries({ queryKey: ['risks'] });
+    },
   });
   const cancelApproval = useMutation({
     mutationFn: (id: string) => governanceService.cancelApproval(id),

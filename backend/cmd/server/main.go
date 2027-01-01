@@ -1686,7 +1686,7 @@ func main() {
 		WithCategories(repository.NewGormRiskCategoryRepository(database.DB))
 	deleteRiskUseCase := risk.NewDeleteRiskUseCase(riskRepo)
 	// Cyber Risk Quantification: XAF→USD rate configurable via XAF_USD_RATE
-	// (default ≈ 600 FCFA/USD).
+	// (default: the dollar rate of the built-in table).
 	xafPerUSD := crq.DefaultXAFPerUSD
 	fxSource := workers.StaticFXSource{}
 	if v := os.Getenv("XAF_USD_RATE"); v != "" {
@@ -3959,6 +3959,20 @@ func main() {
 	approvalNotifier := govinfra.NewApprovalNotifier(database.DB, notificationUseCase, emailTransport, zeroLogger)
 	approvalRoles := govinfra.NewRoleResolver(database.DB)
 
+	acceptance := acceptanceParties{risks: riskRepo, members: membershipRepo}
+	submitApproval := governance.NewSubmitApprovalRequestUseCase(approvalRepo, approvalRepo).
+		WithEntities(approvalEntityOwnership{risks: riskRepo, controls: complianceRepo}).
+		WithAcceptanceParties(acceptance).
+		WithRecorder(governanceRecorder).
+		WithNotifier(approvalNotifier)
+
+	// #1985 — accepting a risk from its own sheet: reason, duration, measures and
+	// approver; the rest of the request is filled in by the server.
+	riskAcceptanceHandler := handlers.NewRiskAcceptanceHandler(
+		governance.NewRequestAcceptanceUseCase(submitApproval, approvalRepo, approvalRepo, acceptance, orgRepo))
+	protected.Get("/risks/:id/acceptance", middleware.RequirePermission("risks:update"), riskAcceptanceHandler.Get)
+	protected.Post("/risks/:id/acceptance", middleware.RequirePermission("risks:update"), riskAcceptanceHandler.Request)
+
 	governanceHandler := handlers.NewGovernanceHandler(handlers.GovernanceDeps{
 		ListAudit: governance.NewListAuditEventsUseCase(auditChainRepo).WithUserLookup(userRepo),
 		Recorder:  governanceRecorder,
@@ -3979,14 +3993,13 @@ func main() {
 		UpdateWorkflow: governance.NewUpdateWorkflowUseCase(approvalRepo).WithMembers(ownershipMembers),
 		DeleteWorkflow: governance.NewDeleteWorkflowUseCase(approvalRepo),
 
-		SubmitApproval: governance.NewSubmitApprovalRequestUseCase(approvalRepo, approvalRepo).
-			WithEntities(approvalEntityOwnership{risks: riskRepo, controls: complianceRepo}).
-			WithRecorder(governanceRecorder).
-			WithNotifier(approvalNotifier),
+		SubmitApproval: submitApproval,
 		DecideApproval: governance.NewDecideApprovalUseCase(approvalRepo).
 			WithRecorder(governanceRecorder).
 			WithNotifier(approvalNotifier).
-			WithDelegations(delegationRepo, approvalRoles),
+			WithDelegations(delegationRepo, approvalRoles).
+			// #1985 — the last approval of an acceptance moves the risk.
+			WithAcceptance(acceptanceApplier{transitions: transitionStateUseCase}),
 		ApprovalDetail: governance.NewGetApprovalDetailUseCase(approvalRepo).
 			WithDelegations(delegationRepo, approvalRoles).
 			WithUserLookup(userRepo),

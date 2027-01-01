@@ -15,6 +15,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	appauth "github.com/opendefender/openrisk/internal/application/auth"
 	coreauth "github.com/opendefender/openrisk/internal/auth"
@@ -85,19 +86,23 @@ func ensureUserOrganization(user *domain.User) error {
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	if err := database.DB.Create(org).Error; err != nil {
-		return fmt.Errorf("failed to create organization: %w", err)
-	}
-
-	member := &domain.OrganizationMember{
-		OrganizationID: org.ID,
-		UserID:         user.ID,
-		Role:           domain.RoleRoot,
-		IsActive:       true,
-		JoinedAt:       time.Now(),
-	}
-	if err := database.DB.Create(member).Error; err != nil {
-		return fmt.Errorf("failed to create membership: %w", err)
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(org).Error; err != nil {
+			return fmt.Errorf("failed to create organization: %w", err)
+		}
+		member := &domain.OrganizationMember{
+			OrganizationID: org.ID,
+			UserID:         user.ID,
+			Role:           domain.RoleRoot,
+			IsActive:       true,
+			JoinedAt:       time.Now(),
+		}
+		if err := tx.Create(member).Error; err != nil {
+			return fmt.Errorf("failed to create membership: %w", err)
+		}
+		return repository.CreateDefaultWorkflows(tx, org.ID)
+	}); err != nil {
+		return err
 	}
 
 	user.DefaultOrgID = &org.ID

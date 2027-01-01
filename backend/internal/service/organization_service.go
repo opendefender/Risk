@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
@@ -126,7 +127,12 @@ func (s *OrganizationService) CreateOrganization(ctx context.Context, req *Creat
 	// Set default features based on tier
 	org.Features = s.getDefaultFeatures("freemium")
 
-	if err := s.db.WithContext(ctx).Create(org).Error; err != nil {
+	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(org).Error; err != nil {
+			return err
+		}
+		return repository.CreateDefaultWorkflows(tx, org.ID)
+	}); err != nil {
 		return nil, fmt.Errorf("failed to create organization: %w", err)
 	}
 

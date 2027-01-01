@@ -25,7 +25,7 @@ export function useRiskPanel(): {
   /** The tab, and maybe the section, the address names. Stable while it does not change. */
   target: DrawerTarget;
   open: (id: string) => void;
-  setTab: (tab: DrawerTab) => void;
+  setTab: (tab: DrawerTab | 'lifecycle') => void;
   close: () => void;
 } {
   const [params, setParams] = useSearchParams();
@@ -53,7 +53,7 @@ export function useRiskPanel(): {
   );
 
   const setTab = useCallback(
-    (tab: DrawerTab) =>
+    (tab: DrawerTab | 'lifecycle') =>
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);

@@ -36,6 +36,7 @@ func Open(t testing.TB, withAdmin bool) (*gorm.DB, *domain.RoleEnhanced) {
 		{"organization_members", `CREATE TABLE organization_members (id TEXT PRIMARY KEY)`, &domain.OrganizationMember{}},
 		{"organizations", `CREATE TABLE organizations (id TEXT PRIMARY KEY)`, &domain.Organization{}},
 		{"roles", `CREATE TABLE roles (id TEXT PRIMARY KEY)`, &domain.RoleEnhanced{}},
+		{"approval_workflows", `CREATE TABLE approval_workflows (id TEXT PRIMARY KEY)`, &domain.ApprovalWorkflow{}},
 		{"tenants", `CREATE TABLE tenants (id TEXT PRIMARY KEY)`, &domain.Tenant{}},
 		{"user_tenants", `CREATE TABLE user_tenants (user_id TEXT, tenant_id TEXT, PRIMARY KEY (user_id, tenant_id))`, &domain.UserTenant{}},
 	} {

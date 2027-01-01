@@ -28,6 +28,8 @@ import { toast } from 'sonner';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useI18n } from '../../hooks/useI18n';
+import { AcceptancePending } from './AcceptRisk';
+import { useRiskAcceptance } from './useAcceptance';
 import { ClosurePanel } from './ClosurePanel';
 import {
   useRiskTransitions,
@@ -49,8 +51,8 @@ interface Props {
   riskId: string;
   /** Opens the mitigation plan — the way out of both treatment guards. */
   onOpenMitigations?: () => void;
-  /** Opens Governance — the way out of the residual-acceptance guard. */
-  onOpenGovernance?: () => void;
+  /** Asks for the risk to be accepted — the way out of the acceptance guard. */
+  onRequestAcceptance?: () => void;
   /** The risk moved: the register around the drawer reloads. */
   onChanged?: () => void;
   /** Raised each time the reader asks to close: brings the request into view. */
@@ -60,7 +62,7 @@ interface Props {
 export function LifecycleStepper({
   riskId,
   onOpenMitigations,
-  onOpenGovernance,
+  onRequestAcceptance,
   onChanged,
   revealClosure,
 }: Props) {
@@ -70,6 +72,9 @@ export function LifecycleStepper({
 
   const { data, isLoading, isError, refetch } = useRiskTransitions(riskId);
   const transition = useTransitionRisk(riskId);
+  const needsApproval = data?.options.some((o) => o.guard === 'governance_approval') ?? false;
+  const acceptance = useRiskAcceptance(riskId, canUpdate && needsApproval);
+  const pendingAcceptance = acceptance.data?.pending;
   const [comment, setComment] = useState('');
   const [pending, setPending] = useState<RiskState | null>(null);
 
@@ -116,7 +121,7 @@ export function LifecycleStepper({
   };
 
   const wayOut = (guard: TransitionGuard) => {
-    if (guard === 'governance_approval') return onOpenGovernance;
+    if (guard === 'governance_approval') return pendingAcceptance ? undefined : onRequestAcceptance;
     // The way out of the closure guard is the panel inside the row.
     if (guard === 'closure_agreement') return undefined;
     return onOpenMitigations;
@@ -124,7 +129,7 @@ export function LifecycleStepper({
 
   const wayOutLabel = (guard: TransitionGuard) =>
     guard === 'governance_approval'
-      ? tr('Ouvrir la Gouvernance', 'Open Governance')
+      ? tr('Demander l’acceptation', 'Ask for acceptance')
       : tr('Ouvrir le plan de traitement', 'Open the mitigation plan');
 
   const forward = data.options.filter((o) => o.is_forward);
@@ -208,6 +213,8 @@ export function LifecycleStepper({
           >
             {opt.guard === 'closure_agreement' ? (
               <ClosurePanel riskId={riskId} onChanged={onChanged} reveal={revealClosure} />
+            ) : opt.guard === 'governance_approval' && pendingAcceptance ? (
+              <AcceptancePending pending={pendingAcceptance} />
             ) : null}
           </TransitionRow>
         ))}

@@ -66,6 +66,7 @@ func TestStaticFXSource_OperatorRateSaysSo(t *testing.T) {
 	at, source := table.Origin(crq.CurrencyUSD)
 	assert.Equal(t, crq.SourceOperator, source)
 	assert.Equal(t, since, at, "not the date of the built-in table, nor of the last refresh")
+	assert.Equal(t, 560.0, table.RateFor(crq.CurrencyUSD), "the operator's rate wins over the built-in one")
 	_, source = table.Origin(crq.CurrencyEUR)
 	assert.Equal(t, crq.SourceStatic, source)
 }

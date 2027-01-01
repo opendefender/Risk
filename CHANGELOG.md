@@ -9,6 +9,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **Accept a risk from its own sheet** (#1985): reason, duration, compensating measures and
+  proposed approver, with no code or identifier to type. Every organisation now has an
+  approval workflow for it, the owner of the risk then the CISO, and the last approval moves
+  the risk. **Upgrading:** organisations that never had a workflow for risk acceptance get
+  this one; the others keep theirs.
 - **The sign-up address is confirmed** (#1869, D-181). On an install that sends mail, a new
   account receives a single-use link valid 24 hours. Until it is opened the product can be
   explored, but the server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member, mails
@@ -51,6 +56,16 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **Every exchange rate now has a date and a source** (#2000, D-182). The built-in table used
+  rounded approximations for five currencies. All its rates now come from InforEuro, the
+  European Commission's monthly rates, for January 2027, crossed with the fixed CFA parity.
+  **Upgrading:** amounts displayed in these currencies move once: US dollar -3.1 %, naira
+  -9.6 %, dirham +0.1 %, cedi -23.7 %, rand -4.4 %. So does the USD figure beside every amount.
+  If `XAF_USD_RATE` is set, it replaces the dollar rate of the table: the USD figure does not
+  move, and an organisation in dollars is converted at that rate too, where the last release
+  used 600 for its own amounts. FCFA and euro amounts do not change,
+  stored amounts do not change, and a board report already generated keeps its rate. The rate is
+  now written in full where it is cited (it was cut to three decimals).
 - Sign-up refuses an address mail cannot be sent to, such as `a@b`, with `INVALID_EMAIL` (#1869).
 - `.env.example` names the mail variables the server reads: `SMTP_USERNAME`, `SMTP_PASSWORD`,
   `EMAIL_FROM` and `APP_BASE_URL`. `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL` were

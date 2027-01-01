@@ -57,6 +57,7 @@ const ROUTE_VERB: Record<string, Pair> = {
   'transfer-owner': ['Changement de responsable', 'Owner changed'],
   transition: ["Changement d'étape", 'Stage changed'],
   validate: ['Validation', 'Validated'],
+  acceptance: ['Acceptation demandée', 'Acceptance requested'],
   actions: ["Ajout d'une action", 'Action added'],
   adopt: ['Adoption', 'Adopted'],
   assessments: ["Envoi d'une évaluation", 'Assessment sent'],
