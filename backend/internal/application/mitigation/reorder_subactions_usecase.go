@@ -30,6 +30,7 @@ type ReorderSubActionItem struct {
 
 type ReorderSubActionsInput struct {
 	TenantID   uuid.UUID
+	PlanID     uuid.UUID
 	SubActions []ReorderSubActionItem
 }
 
@@ -44,13 +45,18 @@ func (uc *ReorderSubActionsUseCase) Execute(input ReorderSubActionsInput) error 
 
 	now := time.Now()
 
-	// Every item is checked before any is written: a list holding an id of
-	// another tenant is refused whole, with no order changed (#1982).
+	// Every item is checked before any is written: a list holding a step of
+	// another tenant or of another plan is refused whole, with no order changed.
+	// The plan is the one the audit entry names (#1982).
 	subactions := make([]*domain.MitigationSubAction, 0, len(input.SubActions))
 	for _, item := range input.SubActions {
 		subaction, _, err := uc.subactionRepo.GetByIDWithMitigation(input.TenantID.String(), item.ID)
 		if err != nil {
 			return fmt.Errorf("failed to get subaction %s: %w", item.ID, err)
+		}
+
+		if subaction.MitigationID != input.PlanID {
+			return fmt.Errorf("subaction %s is not in the plan: %w", item.ID, domain.ErrNotFound)
 		}
 
 		subaction.Order = item.Order

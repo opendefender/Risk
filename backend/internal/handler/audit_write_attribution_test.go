@@ -228,6 +228,15 @@ func checkWriteTrail(t *testing.T, db *gorm.DB) {
 		r.write(http.MethodPost, "/scanner/mitigations/auto-complete", `{"sub_action_id":"`+s.ID.String()+`"}`)
 	}
 
+	// The checklist decides the status: the entry holds what was stored, not what
+	// was asked.
+	_, ev = r.write(http.MethodPatch, planPath, `{"status":"IN_PROGRESS"}`)
+	require.NoError(t, db.Where("id = ? AND tenant_id = ?", plan, r.tenant).First(&stored).Error)
+	assert.Equal(t, domain.MitigationReview, stored.Status)
+	assert.Equal(t, "REVIEW", ev.After["status"])
+	assert.EqualValues(t, 100, ev.After["progress"])
+	assert.Empty(t, ev.ChangedFields)
+
 	// 3. The review, by somebody else.
 	r.actor = uuid.New()
 	_, ev = r.write(http.MethodPatch, planPath+"/validate", `{}`)
@@ -324,6 +333,7 @@ func checkRefusedWriteTrail(t *testing.T, db *gorm.DB) {
 		{http.MethodDelete, fs, ``},
 		{http.MethodPatch, "/mitigations/" + plan.ID.String() + "/reorder-subactions",
 			`{"sub_actions":[{"id":"` + step.ID.String() + `","order":7},{"id":"` + fStep.ID.String() + `","order":8}]}`},
+		{http.MethodPatch, fp + "/reorder-subactions", `{"sub_actions":[{"id":"` + step.ID.String() + `","order":7}]}`},
 		{http.MethodPost, "/scanner/mitigations/auto-complete", `{"sub_action_id":"` + fStep.ID.String() + `"}`},
 		{http.MethodPost, "/incidents", `{"title":"x","severity":"high","risk_ids":["` + fRisk.ID.String() + `"]}`},
 		{http.MethodPut, fi, `{"title":"x"}`},

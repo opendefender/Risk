@@ -18,6 +18,7 @@ import (
 // reorderRepo holds the sub-actions of one tenant; any other id is refused.
 type reorderRepo struct {
 	repository.MitigationSubActionRepository
+	plan   uuid.UUID
 	rows   map[uuid.UUID]*domain.MitigationSubAction
 	writes int
 }
@@ -32,14 +33,15 @@ func (r *reorderRepo) GetByIDWithMitigation(_ string, id uuid.UUID) (*domain.Mit
 func (r *reorderRepo) Update(string, *domain.MitigationSubAction) error { r.writes++; return nil }
 
 func newReorderRepo() (*reorderRepo, uuid.UUID, uuid.UUID) {
-	a, b := uuid.New(), uuid.New()
-	return &reorderRepo{rows: map[uuid.UUID]*domain.MitigationSubAction{a: {ID: a}, b: {ID: b}}}, a, b
+	plan, a, b := uuid.New(), uuid.New(), uuid.New()
+	return &reorderRepo{plan: plan, rows: map[uuid.UUID]*domain.MitigationSubAction{
+		a: {ID: a, MitigationID: plan}, b: {ID: b, MitigationID: plan}}}, a, b
 }
 
 func TestReorderSubActions_Success(t *testing.T) {
 	repo, a, b := newReorderRepo()
 	require.NoError(t, NewReorderSubActionsUseCase(repo).Execute(ReorderSubActionsInput{
-		TenantID: uuid.New(), SubActions: []ReorderSubActionItem{{ID: a, Order: 2}, {ID: b, Order: 1}}}))
+		TenantID: uuid.New(), PlanID: repo.plan, SubActions: []ReorderSubActionItem{{ID: a, Order: 2}, {ID: b, Order: 1}}}))
 	require.Equal(t, 2, repo.rows[a].Order)
 	require.Equal(t, 1, repo.rows[b].Order)
 	require.Equal(t, 2, repo.writes)
@@ -49,7 +51,17 @@ func TestReorderSubActions_Success(t *testing.T) {
 func TestReorderSubActions_NotFound(t *testing.T) {
 	repo, a, _ := newReorderRepo()
 	err := NewReorderSubActionsUseCase(repo).Execute(ReorderSubActionsInput{
-		TenantID: uuid.New(), SubActions: []ReorderSubActionItem{{ID: a, Order: 2}, {ID: uuid.New(), Order: 1}}})
+		TenantID: uuid.New(), PlanID: repo.plan, SubActions: []ReorderSubActionItem{{ID: a, Order: 2}, {ID: uuid.New(), Order: 1}}})
+	require.ErrorIs(t, err, domain.ErrNotFound)
+	require.Zero(t, repo.writes)
+}
+
+// The steps of a plan cannot be reordered under the id of another one.
+func TestReorderSubActions_OtherPlan(t *testing.T) {
+	repo, a, b := newReorderRepo()
+	repo.rows[b].MitigationID = uuid.New()
+	err := NewReorderSubActionsUseCase(repo).Execute(ReorderSubActionsInput{
+		TenantID: uuid.New(), PlanID: repo.plan, SubActions: []ReorderSubActionItem{{ID: a, Order: 2}, {ID: b, Order: 1}}})
 	require.ErrorIs(t, err, domain.ErrNotFound)
 	require.Zero(t, repo.writes)
 }
