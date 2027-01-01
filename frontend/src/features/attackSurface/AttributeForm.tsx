@@ -108,7 +108,8 @@ interface FieldProps {
   error?: string;
 }
 
-const inputClass = controlClasses('default', 'min-h-(--control-h-md) text-sm');
+const inputClassFor = (invalid: boolean) =>
+  controlClasses(invalid ? 'invalid' : 'default', 'min-h-(--control-h-md) text-sm');
 
 function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
   const { t, locale: lang } = useI18n();
@@ -136,7 +137,14 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
         ) : null}
       </label>
 
-      <FieldWidget id={id} def={def} value={value} onChange={onChange} disabled={disabled} />
+      <FieldWidget
+        id={id}
+        def={def}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        error={error}
+      />
 
       {help ? (
         <p className="mt-1 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
@@ -144,7 +152,7 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
         </p>
       ) : null}
       {error ? (
-        <p className="mt-1 text-[11px]" style={{ color: 'var(--critical)' }}>
+        <p id={`${id}-error`} className="mt-1 text-xs text-danger-text">
           {error}
         </p>
       ) : null}
@@ -152,8 +160,12 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
   );
 }
 
-function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: string }) {
+function FieldWidget({ id, def, value, onChange, disabled, error }: FieldProps & { id: string }) {
   const { t, locale: lang } = useI18n();
+  const inputClass = inputClassFor(!!error);
+  const invalid = error
+    ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` }
+    : undefined;
   switch (def.type) {
     case 'boolean':
       return (
@@ -175,6 +187,7 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
       return (
         <select
           id={id}
+          {...invalid}
           className={inputClass}
           value={typeof value === 'string' ? value : ''}
           disabled={disabled}
@@ -223,6 +236,7 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
         <textarea
           id={id}
           rows={3}
+          {...invalid}
           className={inputClass}
           value={typeof value === 'string' ? value : ''}
           disabled={disabled}
@@ -237,6 +251,7 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
       return (
         <input
           id={id}
+          {...invalid}
           className={inputClass}
           value={text}
           disabled={disabled}
@@ -270,6 +285,7 @@ function FieldWidget({ id, def, value, onChange, disabled }: FieldProps & { id: 
           step={def.type === 'integer' ? 1 : undefined}
           min={def.min ?? undefined}
           max={def.max ?? undefined}
+          {...invalid}
           className={inputClass}
           value={value === undefined || value === null ? '' : String(value)}
           disabled={disabled}

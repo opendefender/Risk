@@ -84,12 +84,13 @@ vi.mock('sonner', () => ({
 
 import { CreateRiskModal } from '../CreateRiskModal';
 
-function setRange(id: string, value: string) {
-  fireEvent.change(document.getElementById(id) as HTMLInputElement, { target: { value } });
+function pick(testId: string) {
+  fireEvent.click(screen.getByTestId(testId));
 }
 
 describe('CreateRiskModal live score', () => {
   beforeEach(() => {
+    localStorage.clear();
     post.mockClear();
     assetList.current = [];
     suggestions.current = undefined;
@@ -106,15 +107,15 @@ describe('CreateRiskModal live score', () => {
     const card = screen.getByTestId('create-risk-score');
     await waitFor(() => expect(card).toHaveTextContent('2,5/30'), { timeout: 3000 });
 
-    // Continuous scales since #1868: P 0-1, I 0-10, the Score Engine's ranges.
-    setRange('create-risk-probability', '0.9');
+    // Five levels (#1966); level 5 is the middle of its range: P 0.9, I 9.
+    pick('create-risk-probability-5');
     await waitFor(() => expect(card).toHaveTextContent('4,5/30'), { timeout: 3000 });
 
-    setRange('create-risk-impact', '9');
+    pick('create-risk-impact-5');
     await waitFor(() => expect(card).toHaveTextContent('8,1/30'), { timeout: 3000 });
     expect(post).toHaveBeenLastCalledWith(
       '/score/preview',
-      expect.objectContaining({ probability: 0.9, impact: 9 }),
+      expect.objectContaining({ probability: expect.closeTo(0.9, 10), impact: 9 }),
       expect.anything(),
     );
   });
@@ -131,7 +132,7 @@ describe('CreateRiskModal live score', () => {
 
     post.mockImplementationOnce(() => Promise.reject(new Error('HTTP 500')));
     const user = userEvent.setup();
-    setRange('create-risk-probability', '0.9');
+    pick('create-risk-probability-5');
 
     expect(
       await screen.findByTestId('create-risk-score-error', {}, { timeout: 3000 }),

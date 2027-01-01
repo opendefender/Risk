@@ -8,6 +8,7 @@ package domain
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -160,6 +161,31 @@ func (n *NullableUUID) UnmarshalJSON(data []byte) error {
 
 // MarshalJSON renders the slot as the bare id (or null).
 func (n NullableUUID) MarshalJSON() ([]byte, error) { return json.Marshal(n.Value) }
+
+// NullableTime is a JSON date that is absent, null, or an RFC 3339 instant, for
+// the same reason as NullableUUID: null clears the date, absent leaves it.
+type NullableTime struct {
+	Present bool
+	Value   *time.Time
+}
+
+// UnmarshalJSON is only invoked when the key is present.
+func (n *NullableTime) UnmarshalJSON(data []byte) error {
+	n.Present = true
+	n.Value = nil
+	if s := string(data); s == "null" || s == `""` {
+		return nil
+	}
+	var at time.Time
+	if err := json.Unmarshal(data, &at); err != nil {
+		return NewValidationError("invalid date: expected RFC 3339, for example 2027-01-31T12:00:00Z")
+	}
+	n.Value = &at
+	return nil
+}
+
+// MarshalJSON renders the bare date (or null).
+func (n NullableTime) MarshalJSON() ([]byte, error) { return json.Marshal(n.Value) }
 
 // Assign builds a "set this slot to id" patch field.
 func Assign(id uuid.UUID) NullableUUID { return NullableUUID{Present: true, Value: &id} }

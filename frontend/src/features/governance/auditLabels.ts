@@ -76,7 +76,7 @@ const ROUTE_VERB: Record<string, Pair> = {
   'generate-remediations': ['Création des remédiations', 'Remediations created'],
   implementations: ["Ajout d'une mise en œuvre", 'Implementation added'],
   links: ['Changement des liens', 'Links changed'],
-  mitigations: ["Ajout d'une mitigation", 'Mitigation added'],
+  mitigations: ["Ajout d'un plan de traitement", 'Mitigation added'],
   permissions: ['Changement des droits', 'Permissions changed'],
   'post-mortem': ['Post-mortem', 'Post-mortem'],
   publish: ['Publication', 'Published'],
@@ -118,7 +118,7 @@ const ENTITY_LABEL: Record<string, Pair> = {
   incident_post_mortem: ['Post-mortem', 'Post-mortem'],
   invitation: ['Invitation', 'Invitation'],
   mfa_policy: ['Règle de double authentification', 'Two-factor policy'],
-  mitigation: ['Mitigation', 'Mitigation'],
+  mitigation: ['Plan de traitement', 'Mitigation'],
   notice_email_policy: ["E-mails d'information", 'Notice emails'],
   organization: ['Organisation', 'Organisation'],
   organization_member: ['Membre', 'Member'],
@@ -204,7 +204,10 @@ const OPERATION: Record<string, Pair> = {
   add_tag: ["Ajout groupé d'étiquettes", 'Tags added in bulk'],
   // Says nothing of a purge: with no entry old enough, none happens.
   apply: ["Durée de conservation de l'audit appliquée", 'Audit retention applied'],
-  auto_complete: ['Clôture automatique des mitigations', 'Mitigations completed automatically'],
+  auto_complete: [
+    'Clôture automatique des plans de traitement',
+    'Mitigations completed automatically',
+  ],
   bulk: ['Modification groupée', 'Bulk change'],
   bulk_operation: ['Modification groupée', 'Bulk change'],
   cancel: ['Annulation', 'Cancelled'],
@@ -304,7 +307,6 @@ function word(raw: string): string {
   const label = spaced.charAt(0).toUpperCase() + spaced.slice(1);
   return serverLabel(label, 'fr').toLowerCase();
 }
-const about = (event: string, name?: string) => (name ? `${event} : ${name}` : event);
 const on = (type?: string) => (type ? ` (${auditEntityLabel(type, 'fr')})` : '');
 
 /** Codes the server records in place of a sentence. */
@@ -373,6 +375,11 @@ const CODE: Record<string, Pair> = {
 
 /** Sentences the server writes, with their French. */
 const FRENCH: [RegExp, (...groups: string[]) => string][] = [
+  [
+    /^(.+) "(.*)", risk "(.*)"$/,
+    (verb, control, title) =>
+      `Contrôle « ${control} » ${verb === 'unlink control' ? 'détaché du' : 'rattaché au'} risque « ${title} »`,
+  ],
   [
     /^Changed (.*)'s role from (\w+) to (\w+)$/,
     (who, from, to) => `Rôle de ${who} : ${role(from)} → ${role(to)}`,
@@ -483,16 +490,6 @@ const FRENCH: [RegExp, (...groups: string[]) => string][] = [
   [
     /^residual risk acceptance renewed: (.*)$/,
     (name) => `Acceptation du risque résiduel renouvelée : ${name}`,
-  ],
-  [/^risk closure requested(?:: (.*))?$/, (name) => about('Clôture du risque demandée', name)],
-  [/^risk closure rejected(?:: (.*))?$/, (name) => about('Clôture du risque refusée', name)],
-  [
-    /^risk closure request withdrawn(?:: (.*))?$/,
-    (name) => about('Demande de clôture du risque retirée', name),
-  ],
-  [
-    /^untreated risk closed from (\w+) by two people(?:: (.*))?$/,
-    (from, name) => about(`Risque non traité clos par deux personnes, étape ${state(from)}`, name),
   ],
   [/^residual risk accepted: (.*)$/, (name) => `Risque résiduel accepté : ${name}`],
   [

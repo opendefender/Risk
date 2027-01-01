@@ -65,7 +65,8 @@
       "commandEmpty": "No results"
     },
     "openNavigation": "Open navigation",
-    "colon": ":"
+    "colon": ":",
+    "langNotSaved": "Your language could not be saved to your profile, so the previous one is back."
   },
   "risks": {
     "title": "Risk Register",
@@ -123,7 +124,10 @@
     "acceptanceReason": "Acceptance Reason",
     "duplicateRisk": "Duplicate Risk",
     "bulkActions": "Bulk Actions",
-    "selectedCount": "{count} selected",
+    "selectedCount": {
+      "one": "{count} selected",
+      "other": "{count} selected"
+    },
     "bulkDelete": "Delete",
     "bulkChangeStatus": "Change Status",
     "bulkAssignTo": "Assign To",
@@ -191,8 +195,8 @@
       "assetsHint": "The criticality of linked assets feeds the score.",
       "more": "More options",
       "mappingsFailed": {
-        "one": "Risk created, but {count} mapping could not be saved: {names}. Map it from \"Unmapped risks\".",
-        "other": "Risk created, but {count} mappings could not be saved: {names}. Map them from \"Unmapped risks\"."
+        "one": "Risk created, but {count} control could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\".",
+        "other": "Risk created, but {count} controls could not be linked: {names}. Open the risk, go to Context, then click \"Link a control\"."
       },
       "errors": {
         "titleShort": "The title must be at least 4 characters long.",
@@ -201,9 +205,35 @@
       },
       "assetsLabel": "Affected assets",
       "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
-      "liveScoreRetry": "Try again"
+      "liveScoreRetry": "Try again",
+      "draft": {
+        "label": "Draft",
+        "named": "Draft “{title}”",
+        "unnamed": "Untitled draft",
+        "savedAt": "from {date}.",
+        "hint": "If you type another risk without creating it, it replaces this draft.",
+        "resume": "Resume",
+        "delete": "Delete the draft",
+        "kept": "Draft kept. It will be offered at the next “New risk”.",
+        "notKept": "The browser refused to save the draft: what you typed is lost."
+      }
     },
-    "scoreName": "P×I×C score"
+    "scoreName": "P×I×C score",
+    "scoreMoved": "Score {from} → {to}",
+    "scoreMovedWhy": "Score {from} → {to}: {why}",
+    "scoreWhy": {
+      "criticalAssetLinked": "critical asset linked",
+      "assetLinked": "asset linked",
+      "assetUnlinked": "asset unlinked",
+      "probabilityUp": "probability raised",
+      "probabilityDown": "probability lowered",
+      "impactUp": "impact raised",
+      "impactDown": "impact lowered"
+    },
+    "frameworksEmpty": "No framework imported. Import one from Compliance.",
+    "frameworksError": "Could not load your frameworks.",
+    "frameworkNotImported": "{name}, not imported",
+    "createNamed": "Create the risk “{title}”"
   },
   "statuses": {
     "open": "Open",
@@ -347,7 +377,7 @@
     "createFailed": "The plan could not be created",
     "risksFailed": "The risks could not be loaded.",
     "titleTooShort": "The title must be at least 3 characters long.",
-    "detectedByScanner": "Mitigation detected by the scanner"
+    "autoCompleted": "The scanner completed a step of a mitigation plan"
   },
   "compliance": {
     "title": "Compliance",
@@ -535,7 +565,23 @@
       "criticality": "Criticality",
       "owner": "Owner",
       "requiredAttribute": "Required field",
-      "missingAttributes": "Fill in the required fields marked below."
+      "missingAttributes": "Correct the fields marked in red.",
+      "details": "Add details (optional)",
+      "detailsHint": "A name, a type and a criticality are enough. The rest can be filled in later from the asset itself.",
+      "nameTooShort": "Give a name of at least 2 characters.",
+      "invalid": {
+        "value": "Invalid value",
+        "email": "Invalid email address",
+        "url": "Invalid URL, for example https://example.com",
+        "ip": "Invalid IP address, for example 10.0.0.12",
+        "cidr": "Invalid network range, for example 10.0.0.0/24",
+        "hostname": "Invalid hostname, for example srv-app-01",
+        "date": "Invalid date",
+        "number": "Invalid number",
+        "min": "At least {min}",
+        "max": "At most {max}",
+        "between": "Between {min} and {max}"
+      }
     },
     "criticality": {
       "LOW": "Low",
@@ -649,6 +695,7 @@
       "overdue": "past due",
       "inReview": "waiting for your validation",
       "noPlan": "no active mitigation",
+      "planActive": "mitigation plan under way",
       "expired": "expired",
       "expiring": "expiring soon",
       "unanswered": {
@@ -1506,7 +1553,7 @@
       "audit": "Controls and evidence to handle",
       "exec": "Decisions and risks to follow",
       "link": "Action center",
-      "empty": "Nothing urgent. Actions show up here as soon as a deadline gets close.",
+      "empty": "No action waiting for you. A critical risk, a deadline or an approval request will show up here.",
       "overdue": {
         "one": "{count} d overdue",
         "other": "{count} d overdue"
@@ -1569,8 +1616,7 @@
         },
         "hide": "Hide the setup list",
         "progress": "Onboarding progress",
-        "now": "Do this next",
-        "tour": "Replay the product tour"
+        "now": "Do this next"
       }
     },
     "newRisk": "New risk",
@@ -1776,7 +1822,9 @@
       "cancel": "cancelled",
       "simulate": "simulated",
       "status": "changed the status of",
-      "fallback": "acted on"
+      "fallback": "acted on",
+      "link_control": "linked",
+      "unlink_control": "unlinked"
     },
     "noun": {
       "risk": "the risk",
@@ -1817,6 +1865,14 @@
       "compliance": "a compliance item",
       "report": "a report",
       "asset": "an asset"
+    },
+    "link": {
+      "control": "the control",
+      "controlUnnamed": "a control",
+      "to": "to the risk",
+      "from": "from the risk",
+      "toUnnamed": "to a risk",
+      "fromUnnamed": "from a risk"
     }
   },
   "inventory": {
@@ -2712,7 +2768,7 @@
       "category": "Category",
       "source": "Source",
       "unmapped": "Controls",
-      "unmappedOption": "Not mapped to a control"
+      "unmappedOption": "Without a control"
     },
     "col": {
       "id": "ID",
@@ -2742,7 +2798,12 @@
       "closed": "Closed",
       "none": "No review planned",
       "overdue": "Review overdue",
-      "soon": "Review due within 14 days"
+      "soon": "Review due within 14 days",
+      "set": "Review date updated",
+      "cleared": "Review date removed",
+      "clear": "Remove the date",
+      "invalid": "Pick a date from tomorrow on.",
+      "plan": "Plan"
     },
     "ale": {
       "locked": "Financial exposure is not included in your plan."
@@ -2854,7 +2915,7 @@
       "section": {
         "lifecycle": "Lifecycle",
         "miti": "Mitigations",
-        "ai": "Treatment plan",
+        "ai": "AI suggestion",
         "score": "P×I×C score working",
         "smart": "Priority (SmartScore)",
         "financial": "Financial",
@@ -2941,10 +3002,25 @@
       "financialEdit": "Edit the assumptions",
       "tags": "Tags",
       "modified": "Modified",
-      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again."
+      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again.",
+      "titleSet": "Title updated",
+      "scenarioSet": "Scenario updated",
+      "addScenario": "Add a scenario",
+      "personSet": "Assignment saved",
+      "personRemoved": "Assignment removed"
     },
     "owner": {
       "none": "Unassigned"
+    },
+    "cell": {
+      "status": "Status of {risk}",
+      "owner": "Owner of {risk}",
+      "review": "Next review of {risk}",
+      "edit": "Click to edit",
+      "hintLine": "Enter to save, Escape to cancel.",
+      "hintLines": "Ctrl or ⌘ + Enter to save, Escape to cancel.",
+      "notSaved": "Not saved: {field}",
+      "reviewOn": "{label}: {date}"
     },
     "weights": {
       "financialHint": "Loss amount and annual frequency entered; not measured without both"
@@ -3120,7 +3196,7 @@
       "body": "Its text and figures are deleted. This cannot be undone."
     },
     "title": "Board report",
-    "subtitle": "A monthly, non-technical summary for the board of directors: risk posture, regulatory compliance and financial exposure in the organisation's currency. It is generated as a draft, reviewed, then approved before it is shared.",
+    "subtitle": "A monthly, non-technical summary for the board of directors: risk posture, regulatory compliance and financial exposure in your organisation's currency. It is generated as a draft, reviewed, then approved before it is shared.",
     "language": "Report language",
     "provenanceTemplate": "Written from a standard template (no AI)",
     "provenanceAi": "Written by AI ({model})",
@@ -3885,5 +3961,44 @@
     "none": "Priority {score}/100. No aggravating factor.",
     "drivers": "Priority {score}/100. What weighs most: {drivers}.",
     "driver": "{factor} ({weight}% of the score)"
+  },
+  "controlLink": {
+    "attach": "Link a control",
+    "close": "Close",
+    "detach": "Unlink {label}",
+    "search": "Search a control by code or name",
+    "suggested": "Close to this risk",
+    "all": "Controls",
+    "frameworks": "A whole framework, if the control is not chosen yet",
+    "wholeFramework": "Whole framework",
+    "results": {
+      "one": "{count} result",
+      "other": "{count} results"
+    },
+    "more": "{shown} of {total} shown. Narrow the search.",
+    "noResult": "No control matches \"{query}\".",
+    "already": "already linked",
+    "linked": "{label} linked",
+    "unlinked": "{label} unlinked",
+    "undo": "Undo",
+    "linkFailed": "{label} could not be linked",
+    "unlinkFailed": "{label} could not be unlinked",
+    "loadError": "Could not load the controls.",
+    "retry": "Retry",
+    "noFramework": "No framework imported yet",
+    "noFrameworkBody": "Import a framework to link this risk to one of its controls.",
+    "import": "Import a framework",
+    "importAnother": "Import another framework",
+    "optional": "Optional. You can do it later from the risk itself."
+  },
+  "withoutControl": {
+    "title": "Risks without a control",
+    "link": "Risks without a control",
+    "intro": "No compliance control covers these risks yet. The most exposed come first.",
+    "loadError": "Could not load the list.",
+    "retry": "Retry",
+    "emptyTitle": "Every open risk has a control",
+    "emptyBody": "A new risk without a control will show up here.",
+    "open": "Open {title}"
   }
 }

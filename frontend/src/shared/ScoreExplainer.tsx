@@ -117,7 +117,7 @@ export function ScoreExplainer({
         />
         <ScoreCard
           label={tr('Risque résiduel', 'Residual risk')}
-          hint={tr('Après mitigations appliquées', 'After applied mitigations')}
+          hint={tr('Une fois les plans de traitement appliqués', 'After applied mitigations')}
           value={score.residual}
           band={score.residual_band}
           lang={lang}
@@ -130,7 +130,7 @@ export function ScoreExplainer({
           className="rounded-[10px] p-2.5 mb-4 text-[12.5px] text-ink-soft"
           style={{ background: 'var(--bg-hover)' }}
         >
-          {tr('Les mitigations appliquées retirent ', 'Applied mitigations remove ')}
+          {tr('Les plans de traitement appliqués retirent ', 'Applied mitigations remove ')}
           <span className="tabular-nums font-medium text-ink">{nf.fixed(treated, 1)}</span>
           {tr(' points, soit ', ' points, i.e. ')}
           <span className="tabular-nums font-medium text-ink">

@@ -70,7 +70,7 @@ func cancelReasonMessage(locale string) string {
 	if strings.HasPrefix(strings.ToLower(locale), "en") {
 		return "Give the reason for cancelling this mitigation."
 	}
-	return "Indiquez le motif d'annulation de cette mitigation."
+	return "Indiquez le motif d'annulation de ce plan de traitement."
 }
 
 // Execute updates a mitigation plan

@@ -10,6 +10,7 @@ metadata:
 - Comments naming a test file that does not exist (test lives elsewhere). Grep the cited path.
 - "Every write path marks X" claims: grep for other writers (boot reconcilers, workers) of the same tables.
 - Multi-row `UPDATE ... IN (...)` inside request transactions: lock-order deadlock risk on legacy write paths; flag as WARNING.
+- Form simplification that stops sending a field: check for a discriminator queried server-side (`assets.category = 'vendor'` IS the vendor register). Grep `<field> = ?` and every other opener of the shared modal (`initialType`). A test asserting the field is absent can lock the defect in.
 
 **Why:** these recurred in the #555 review.
 **How to apply:** run these greps before reading the diff line by line.

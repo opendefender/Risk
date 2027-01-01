@@ -17,9 +17,7 @@ describe('factorDetail', () => {
         .replace(/%%/g, '%'),
     );
     expect(details.length).toBeGreaterThanOrEqual(16);
-    // EPSS and ALE read the same in both languages, apart from the spacing.
-    const words = details.filter((d) => !/^ALE \d+ XAF$/.test(d));
-    expect(words.filter((d) => factorDetail(d, 'fr') === d)).toEqual([]);
+    expect(details.filter((d) => factorDetail(d, 'fr') === d)).toEqual([]);
   });
 
   it('keeps the figures', () => {

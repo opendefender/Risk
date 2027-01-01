@@ -62,7 +62,7 @@ export interface Risk {
   mitigations?: Mitigation[]; // Important pour le drawer de détails
   /**
    * Server-computed count of this risk's mitigation plans. The register and the
-   * drawer derive "Créer une mitigation" vs "Voir les mitigations (n)" from it,
+   * drawer derive "Créer un plan de traitement" vs "Voir les plans de traitement (n)" from it,
    * so the button reflects what EXISTS rather than what happened in this
    * session — the previous version reverted to "Créer" on every reload.
    */
@@ -179,7 +179,7 @@ interface RiskStore {
 
   fetchRisks: (params?: RiskFetchParams & { page?: number; limit?: number }) => Promise<void>;
   createRisk: (payload: RiskPayload) => Promise<void>;
-  updateRisk: (id: string, payload: RiskPayload) => Promise<void>;
+  updateRisk: (id: string, payload: RiskPayload) => Promise<Risk>;
   transitionPhase: (id: string, phase: RiskPhase, note?: string) => Promise<Risk>;
   deleteRisk: (id: string) => Promise<void>;
 }
@@ -278,8 +278,9 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
       const response = await ('status' in payload
         ? api.patch(`/risks/${id}`, payload, { params: { locale: useUIStore.getState().lang } })
         : api.patch(`/risks/${id}`, payload));
-      const updated = response.data;
+      const updated = response.data as Risk;
       set((state) => ({ risks: state.risks.map((r) => (r.id === id ? updated : r)) }));
+      return updated;
     } catch (err) {
       // rollback
       if (prev) set((state) => ({ risks: state.risks.map((r) => (r.id === id ? prev : r)) }));

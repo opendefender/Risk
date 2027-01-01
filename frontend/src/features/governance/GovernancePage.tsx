@@ -1262,7 +1262,7 @@ function WorkflowsView() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="text-[12.5px]" style={{ color: 'var(--fg-secondary)' }}>
           {tr(
-            'Définissez des chaînes d’approbation (ex : accepter un risque = propriétaire + CISO).',
+            'Définissez des chaînes d’approbation (ex : accepter un risque = responsable + CISO).',
             'Define approval chains (e.g. accept a risk = owner + CISO).',
           )}
         </div>
@@ -1379,7 +1379,7 @@ export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     Array<{ name: string; approver_role: string; min_approvals: number; quorum_percent?: number }>
   >([
     {
-      name: tr('Propriétaire du risque', 'Risk owner'),
+      name: tr('Responsable du risque', 'Risk owner'),
       approver_role: 'manager',
       min_approvals: 1,
     },
