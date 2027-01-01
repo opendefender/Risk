@@ -97,6 +97,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
+- Deleting an asset, alone or in a batch, recalculates the score of the risks it was linked to
+  (#2016). They kept the score computed with the deleted asset, so a high risk could stay medium,
+  and a deleted asset still counted when another asset of the risk changed. A score left wrong by
+  an earlier deletion is corrected the next time the risk is saved.
 - The compliance report no longer calls itself an official attestation (#1975). It is now a
   self-assessment report, in French and in English, and says it is based on the organization's
   own declarations and is not a certification. It also says how many of the controls declared

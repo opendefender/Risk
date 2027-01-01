@@ -24,6 +24,11 @@ const (
 	// Consumer: ScoreWorker (republish risk.updated pour tous les risques liés)
 	AssetCriticalityChanged = "asset.criticality_changed"
 
+	// Publié après la suppression d'un asset, à l'unité ou par lot (#2016).
+	// Payload: AssetDeletedEvent
+	// Consumer: ScoreWorker (republish risk.updated pour tous les risques liés)
+	AssetDeleted = "asset.deleted"
+
 	// Publié par l'ingest de vulnérabilités (webhook scanner / live-pull / CTI)
 	// quand une nouvelle vulnérabilité est enregistrée.
 	// Payload: VulnerabilityDetectedEvent
@@ -83,4 +88,11 @@ type AssetCriticalityChangedEvent struct {
 	NewCriticality string `json:"new_criticality"`
 	ChangedBy      string `json:"changed_by"` // user_id
 	ChangedAt      string `json:"changed_at"` // RFC3339
+}
+
+// AssetDeletedEvent est le payload publié sur asset.deleted.
+type AssetDeletedEvent struct {
+	AssetID   string `json:"asset_id"`
+	TenantID  string `json:"tenant_id"`
+	DeletedAt string `json:"deleted_at"` // RFC3339
 }

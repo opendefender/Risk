@@ -2259,7 +2259,11 @@ func main() {
 	updateAssetUC := assetapp.NewUpdateAssetUseCase(assetRepo).
 		WithAttributeValidator(assetAttrValidator)
 	// Deleting an asset also prunes its dependency edges (no dangling links).
-	deleteAssetUC := assetapp.NewDeleteAssetUseCase(assetRepo).WithDependencyRepository(assetDepRepo)
+	// Its linked risks are rescored by the score worker (#2016).
+	assetEvents := workers.NewAssetEventPublisher(redisClientInstance, zeroLogger)
+	deleteAssetUC := assetapp.NewDeleteAssetUseCase(assetRepo).
+		WithDependencyRepository(assetDepRepo).
+		WithDeletionNotifier(assetEvents)
 	// Resolve each history snapshot's changed_by UUID to an email so the
 	// inventory's history view shows "qui a modifié" as a human name, not a UUID.
 	listAssetSnapshotsUC := assetapp.NewListAssetSnapshotsUseCase(assetRepo).WithUserLookup(userRepo)
@@ -2479,7 +2483,7 @@ func main() {
 	// that would answer 400 — the capabilities endpoint tells the UI which
 	// actions exist so it never offers one that cannot work.
 	assetBulk := handlers.NewBulkHandler(
-		bulkapp.New(repository.NewAssetBulkStore(database.DB), auditChainRepo))
+		bulkapp.New(repository.NewAssetBulkStore(database.DB).WithDeletionNotifier(assetEvents), auditChainRepo))
 	protected.Get("/assets/bulk/capabilities", assetRead, assetBulk.Capabilities)
 	protected.Post("/assets/bulk/preview", assetRead, assetBulk.Preview)
 	protected.Post("/assets/bulk/delete", assetDelete, assetBulk.Apply(domain.BulkActionDelete))
