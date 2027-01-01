@@ -103,6 +103,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   implemented have valid evidence, and what "valid" means: accepted in the register and not
   expired, not independently checked. The report of the Reports module counted evidence on controls
   that are not implemented; it no longer does. Reports already generated are not changed.
+- The controls table of the self-assessment report prints each status in the language of the
+  document instead of a code such as `not_implemented`, in PDF, DOCX and XLSX (#1977). In the
+  one-click PDF, the status counts no longer leave the summary card from two digits up. A report
+  generated again has a different content fingerprint, because its text changed.
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
   For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT
