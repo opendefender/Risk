@@ -41,3 +41,10 @@ type AssetRepository interface {
 	// ListSnapshots retrieves the history of an asset, newest first.
 	ListSnapshots(ctx context.Context, assetID uuid.UUID, tenantID uuid.UUID) ([]AssetSnapshot, error)
 }
+
+// AssetDeletionNotifier is told which assets were just deleted, once the
+// deletion is committed, so the scores of the risks they were linked to are
+// recalculated (#2016). It does not fail the deletion, which already happened.
+type AssetDeletionNotifier interface {
+	AssetsDeleted(ctx context.Context, tenantID uuid.UUID, assetIDs []uuid.UUID)
+}

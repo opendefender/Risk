@@ -756,7 +756,9 @@ func (r *GormRiskRepository) GetRiskScore(ctx context.Context, riskID uuid.UUID,
 }
 
 // GetRisksByAssetID retrieves all risks linked to an asset, so the caller can
-// republish risk.updated for each of them when the asset's criticality changes.
+// republish risk.updated for each of them when the asset's criticality changes
+// or when the asset is deleted. A deleted asset still finds its risks here, but
+// no longer counts in their AssetCriticality.
 //
 // NOTE: this used to select "assets.criticality as asset_criticality" (a
 // string enum column like "MEDIUM") directly into RiskForScoring's
@@ -771,7 +773,7 @@ func (r *GormRiskRepository) GetRisksByAssetID(ctx context.Context, assetID uuid
 	if err := r.db.WithContext(ctx).
 		Table("risks").
 		Joins("JOIN risk_assets ON risks.id = risk_assets.risk_id").
-		Where("risks.tenant_id = ? AND risk_assets.asset_id = ?", tenantID, assetID).
+		Where("risks.tenant_id = ? AND risks.deleted_at IS NULL AND risk_assets.asset_id = ?", tenantID, assetID).
 		Distinct().
 		Pluck("risks.id", &riskIDs).Error; err != nil {
 		return nil, fmt.Errorf("failed to find risks linked to asset: %w", err)
@@ -804,7 +806,9 @@ func (r *GormRiskRepository) GetRisksByAssetID(ctx context.Context, assetID uuid
 	if err := r.db.WithContext(ctx).
 		Table("risk_assets").
 		Select("risk_assets.risk_id as risk_id, assets.criticality as criticality").
-		Joins("JOIN assets ON risk_assets.asset_id = assets.id").
+		// A deleted asset keeps its link row, and a raw join does not get GORM's
+		// soft-delete filter: both conditions match what GetByID preloads (#2016).
+		Joins("JOIN assets ON risk_assets.asset_id = assets.id AND assets.tenant_id = ? AND assets.deleted_at IS NULL", tenantID).
 		Where("risk_assets.risk_id IN ?", riskIDs).
 		Scan(&links).Error; err != nil {
 		return nil, fmt.Errorf("failed to load linked asset criticalities: %w", err)

@@ -1,2 +1,3 @@
 - [Recurring defect patterns](patterns.md) — what to grep for first in OpenRisk diffs
 - [Device preference vs profile](pattern-device-pref-vs-profile.md) — sign-out, unmounted routes, dirty forms, rollback snapshots
+- [Raw joins and pub/sub recalc](defect_raw_joins_and_pubsub.md) — soft-delete/tenant missing on raw joins; lossy score triggers
