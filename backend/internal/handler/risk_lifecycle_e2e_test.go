@@ -64,7 +64,7 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 	);`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE mitigations (
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT,
-		title TEXT, description TEXT, status TEXT, priority TEXT, cancel_reason TEXT,
+		title TEXT, description TEXT, status TEXT, priority TEXT, cancel_reason TEXT, submitted_by TEXT, submitted_at DATETIME,
 		owner_id TEXT, assignee_id TEXT, reviewer_id TEXT,
 		assigned_to TEXT, progress INTEGER DEFAULT 0,
 		reminder_d7_sent_at DATETIME, reminder_d1_sent_at DATETIME, reminder_overdue_sent_at DATETIME,
@@ -136,6 +136,8 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 	api.Post("/risks/:id/transition", riskHandler.TransitionPhase)
 	api.Get("/risks/:id/transitions", riskHandler.ListTransitions)
 	api.Post("/risks/:id/mitigations", CreateMitigation)
+	api.Patch("/mitigations/:id", UpdateMitigation)
+	api.Patch("/mitigations/:id/validate", ValidateMitigation)
 	api.Post("/mitigations/:id/sub-actions", CreateSubAction)
 	api.Post("/mitigations/:id/sub-actions/:aid/complete", CompleteSubAction)
 
@@ -161,7 +163,7 @@ func (a *e2eMitigationInspector) SnapshotForRisk(_ context.Context, tenantID, ri
 		snap := applicationrisk.MitigationSnapshot{
 			ID: m.ID, Ref: "MIT-" + m.ID.String()[:6], Title: m.Title,
 			Active: m.Status != domain.MitigationCancelled,
-			Status: m.Status, CancelReason: m.CancelReason,
+			Status: m.Status, CancelReason: m.CancelReason, Validated: m.Validated(),
 		}
 		subs, err := a.subs.List(tenantID.String(), m.ID)
 		if err != nil {
@@ -470,8 +472,35 @@ func TestRiskLifecycle_EndToEnd_WithResidualAcceptance(t *testing.T) {
 	require.NoError(t, h.db.Raw(`SELECT progress FROM mitigations WHERE id = ?`, planID).Scan(&progress).Error)
 	require.Equal(t, 100, progress, "the last completion must take the plan to 100 %")
 
+	// #2001 — the same person did everything: nothing counts until somebody
+	// else validates it, and they cannot write DONE around that.
 	code, body = h.transition(t, "mitigated")
-	require.Equal(t, http.StatusOK, code, "everything done → mitigated: %v", body)
+	require.Equal(t, http.StatusBadRequest, code, "not validated: %v", body)
+	require.Contains(t, body["error"], "validée par une autre personne")
+	code, body = h.do(t, http.MethodPatch, "/api/v1/mitigations/"+planID, map[string]interface{}{"status": "DONE"})
+	require.Equal(t, http.StatusBadRequest, code)
+	require.Equal(t, "mitigation_needs_validation", body["code"])
+	code, body = h.do(t, http.MethodPatch, "/api/v1/mitigations/"+planID+"/validate", nil)
+	require.Equal(t, http.StatusForbidden, code)
+	require.Equal(t, "mitigation_is_author", body["code"])
+
+	author := h.userID
+	h.userID = uuid.New()
+	code, body = h.do(t, http.MethodPatch, "/api/v1/mitigations/"+planID+"/validate", nil)
+	require.Equal(t, http.StatusOK, code, "a second person validates: %v", body)
+	require.Equal(t, h.userID.String(), body["approved_by"])
+	require.Equal(t, true, body["validation"].(map[string]interface{})["validated"])
+	h.userID = author
+
+	// What was validated cannot be changed or extended afterwards.
+	code, body = h.do(t, http.MethodPost, "/api/v1/mitigations/"+planID+"/sub-actions", map[string]interface{}{"title": "late"})
+	require.Equal(t, http.StatusConflict, code)
+	require.Equal(t, "mitigation_validated", body["code"])
+	code, _ = h.do(t, http.MethodPatch, "/api/v1/mitigations/"+planID, map[string]interface{}{"title": "Autre chose"})
+	require.Equal(t, http.StatusConflict, code)
+
+	code, body = h.transition(t, "mitigated")
+	require.Equal(t, http.StatusOK, code, "everything done and validated → mitigated: %v", body)
 
 	state, status, phase = h.state(t)
 	require.Equal(t, "mitigated", state)

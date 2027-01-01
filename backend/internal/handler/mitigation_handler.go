@@ -161,6 +161,7 @@ func GetMitigation(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Mitigation not found"})
 	}
+	withValidation(plan, ctx.UserID)
 
 	return c.JSON(plan)
 }
@@ -195,6 +196,19 @@ func ListMitigations(c *fiber.Ctx) error {
 	plans, err := repo.List(ctx.OrganizationID.String(), filters)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to retrieve mitigations"})
+	}
+
+	ids := make([]uuid.UUID, len(plans))
+	for i := range plans {
+		ids[i] = plans[i].ID
+	}
+	steps, err := repo.Steps(ctx.OrganizationID.String(), ids)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to retrieve mitigations"})
+	}
+	for i := range plans {
+		v := plans[i].ValidationFor(ctx.UserID, steps[plans[i].ID])
+		plans[i].Validation = &v
 	}
 
 	return c.JSON(fiber.Map{"items": plans, "total": len(plans)})
@@ -294,9 +308,10 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 	}
 
-	repo := repository.NewGormMitigationRepository(database.DB)
+	repo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	useCase := mitigation.NewUpdateMitigationPlanUseCase(repo).
-		WithOwnership(OwnershipServiceInstance())
+		WithOwnership(OwnershipServiceInstance()).
+		WithNotices(noticeDeliverer)
 
 	input := mitigation.UpdateMitigationPlanInput{
 		TenantID:     ctx.OrganizationID,
@@ -320,10 +335,14 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		if errors.Is(err, domain.ErrNotFound) {
 			return c.Status(404).JSON(fiber.Map{"error": "Mitigation not found"})
 		}
+		if ok, res := mitigationRuleError(c, err); ok {
+			return res
+		}
 		return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 	}
 
 	updated, _ := repo.GetByIDWithSubActions(ctx.OrganizationID.String(), uuid.MustParse(planID))
+	withValidation(updated, ctx.UserID)
 	return c.JSON(updated)
 }
 
@@ -387,13 +406,14 @@ func ValidateMitigation(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid plan ID"})
 	}
 
-	repo := repository.NewGormMitigationRepository(database.DB)
+	repo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	useCase := mitigation.NewValidateMitigationPlanUseCase(repo, noticeDeliverer)
 
 	input := mitigation.ValidateMitigationPlanInput{
 		TenantID:   ctx.OrganizationID,
 		PlanID:     uuid.MustParse(planID),
 		ReviewedBy: ctx.UserID,
+		Locale:     c.Query("locale", "fr"),
 	}
 
 	if err := useCase.Execute(input); err != nil {
@@ -401,7 +421,37 @@ func ValidateMitigation(c *fiber.Ctx) error {
 	}
 
 	validated, _ := repo.GetByIDWithSubActions(ctx.OrganizationID.String(), uuid.MustParse(planID))
+	withValidation(validated, ctx.UserID)
 	return c.JSON(validated)
+}
+
+// mitigationRuleError answers a refusal of the validation rule (#2001) with its
+// own status and code. The caller already reached the plan in their tenant, so a
+// 403 says nothing a prober could use.
+func mitigationRuleError(c *fiber.Ctx, err error) (bool, error) {
+	var app *domain.AppError
+	if !errors.As(err, &app) || app.Reason == "" {
+		return false, nil
+	}
+	return true, c.Status(app.Code).JSON(fiber.Map{"error": app.Message, "code": app.Reason})
+}
+
+// withValidation tells the caller whether they may validate the plan. Its steps
+// must be loaded.
+func withValidation(m *domain.Mitigation, user uuid.UUID) {
+	if m == nil {
+		return
+	}
+	var steps domain.MitigationSteps
+	for _, s := range m.SubActions {
+		if !s.Completed {
+			steps.Open++
+		} else if s.CompletedBy != nil {
+			steps.CompletedBy = append(steps.CompletedBy, *s.CompletedBy)
+		}
+	}
+	v := m.ValidationFor(user, steps)
+	m.Validation = &v
 }
 
 // mitigationError maps a use case error to the response. A plan or sub-action
@@ -410,6 +460,9 @@ func ValidateMitigation(c *fiber.Ctx) error {
 // about the row but broke the 404-for-both rule the cross-tenant suite checks,
 // and err.Error() could carry a driver or guard message.
 func mitigationError(c *fiber.Ctx, err error) error {
+	if ok, res := mitigationRuleError(c, err); ok {
+		return res
+	}
 	switch {
 	case errors.Is(err, domain.ErrNotFound), errors.Is(err, domain.ErrForbidden):
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "not found"})

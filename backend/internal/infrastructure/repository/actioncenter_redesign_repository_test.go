@@ -83,8 +83,27 @@ func TestActionCenterRepo_MitigationsInReview(t *testing.T) {
 	add(tA, "doing", domain.MitigationInProgress)
 	add(tB, "theirs", domain.MitigationReview)
 
-	rows, err := repo.MitigationsInReview(tA, 50)
+	// Somebody's own work is not theirs to validate (#2001).
+	me := uuid.New()
+	for title, set := range map[string]func(*domain.Mitigation){
+		"created":   func(m *domain.Mitigation) { m.CreatedBy = me },
+		"submitted": func(m *domain.Mitigation) { m.SubmittedBy = &me },
+		"owned":     func(m *domain.Mitigation) { m.OwnerID = &me },
+		"assigned":  func(m *domain.Mitigation) { m.AssigneeID = &me },
+		"worked on": func(m *domain.Mitigation) {
+			require.NoError(t, db.Create(&domain.MitigationSubAction{ID: uuid.New(), MitigationID: m.ID, Title: "s", Completed: true, CompletedBy: &me}).Error)
+		},
+	} {
+		m := domain.Mitigation{ID: uuid.New(), TenantID: tA, RiskID: uuid.New(), Title: title, Status: domain.MitigationReview, CreatedBy: uuid.New()}
+		set(&m)
+		require.NoError(t, db.Create(&m).Error)
+	}
+
+	rows, err := repo.MitigationsInReview(tA, me, 50)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "review me", rows[0].Title)
+	rows, err = repo.MitigationsInReview(tA, uuid.New(), 50)
+	require.NoError(t, err)
+	assert.Len(t, rows, 6, "anybody else sees them all")
 }

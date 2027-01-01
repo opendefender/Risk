@@ -12,27 +12,19 @@
 
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
-import { toast } from 'sonner';
 import { DetailPage } from '../../shared/DetailPage';
 import { Card } from '../../shared/ui';
 import { People } from '../../shared/people/People';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useUIStore } from '../../store/uiStore';
 import { critColor, softFill } from '../../shared/riskColors';
-import { mitigationService } from '../../services/mitigationService';
 import { MitigationCancel } from './MitigationCancel';
+import { MitigationValidate } from './MitigationValidate';
 import { useMitigations, type Column } from './useMitigations';
-import type { BoardStatus } from '../../services/mitigationService';
+import { useMitigationStatus } from './useMitigationStatus';
 import { useAuthStore } from '../../hooks/useAuthStore';
 
-const COL_TO_STATUS: Record<Column, BoardStatus> = {
-  todo: 'PLANNED',
-  progress: 'IN_PROGRESS',
-  review: 'REVIEW',
-  done: 'DONE',
-};
 const STATUS_TO_COL: Record<string, Column | undefined> = {
   PLANNED: 'todo',
   TODO: 'todo',
@@ -46,7 +38,6 @@ export function MitigationDetailPage() {
   const L = useUIStrings();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const qc = useQueryClient();
   // PATCH /mitigations/:id needs mitigations:update; without it the status is
   // shown, not offered (#739).
   const canUpdate = useAuthStore((s) => s.hasPermission('mitigations:update'));
@@ -54,21 +45,7 @@ export function MitigationDetailPage() {
   const { items, isLoading } = useMitigations();
   const miti = useMemo(() => items.find((m) => m.id === mitigationId), [items, mitigationId]);
 
-  const setStatus = useMutation({
-    mutationFn: (status: BoardStatus) =>
-      mitigationService.setStatus(mitigationId as string, status),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['mitigations'] });
-      toast.success(tr('Statut mis à jour', 'Status updated'));
-    },
-    onError: () =>
-      toast.error(
-        tr(
-          'Le statut n’a pas pu être mis à jour. Réessayez.',
-          'The status could not be updated. Try again.',
-        ),
-      ),
-  });
+  const setStatus = useMitigationStatus(mitigationId ?? '');
 
   const current = miti && !miti.cancelled ? (STATUS_TO_COL[miti.rawStatus] ?? miti.column) : null;
   const steps: [Column, string][] = [
@@ -118,9 +95,10 @@ export function MitigationDetailPage() {
                 return (
                   <button
                     key={col}
-                    disabled={setStatus.isPending || !canUpdate}
+                    // "Done" is reached by a validation, below, never by a click here.
+                    disabled={setStatus.isPending || !canUpdate || (col === 'done' && !active)}
                     aria-pressed={active}
-                    onClick={() => !active && setStatus.mutate(COL_TO_STATUS[col])}
+                    onClick={() => !active && setStatus.mutate(col)}
                     className="flex-1 h-9 rounded-md text-[12px] font-medium transition-colors disabled:opacity-60"
                     style={{
                       background: active ? 'var(--surface-2)' : 'transparent',
@@ -132,6 +110,7 @@ export function MitigationDetailPage() {
                 );
               })}
             </div>
+            <MitigationValidate miti={miti} canUpdate={canUpdate} />
             <MitigationCancel miti={miti} canUpdate={canUpdate} />
           </div>
 

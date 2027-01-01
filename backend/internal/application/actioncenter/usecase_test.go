@@ -84,7 +84,7 @@ func (s *stubRepo) VendorAssessmentsDueBy(_ uuid.UUID, _ time.Time, _ int) ([]Ve
 	s.mark("vendors")
 	return s.vendors, s.err
 }
-func (s *stubRepo) MitigationsInReview(_ uuid.UUID, _ int) ([]domain.Mitigation, error) {
+func (s *stubRepo) MitigationsInReview(_, _ uuid.UUID, _ int) ([]domain.Mitigation, error) {
 	s.mark("reviews")
 	return s.reviews, s.err
 }

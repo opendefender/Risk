@@ -8,10 +8,12 @@ package repository
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // MitigationRepository defines repository pattern for mitigations
@@ -31,14 +33,21 @@ type MitigationRepository interface {
 	GetByID(ctx string, id uuid.UUID) (*domain.Mitigation, error)
 	GetByIDWithSubActions(ctx string, id uuid.UUID) (*domain.Mitigation, error)
 	List(ctx string, filters map[string]interface{}) ([]domain.Mitigation, error)
-	Update(ctx string, mitigation *domain.Mitigation) error
+	// Update saves the plan if its status is still from, the one the caller
+	// loaded. Otherwise a stale write could bring back a validation that a
+	// reopening removed (#2001).
+	Update(ctx string, mitigation *domain.Mitigation, from domain.MitigationStatus) error
 	Delete(ctx string, id uuid.UUID) error
 
 	// Risk-specific queries
 	ListByRiskID(ctx string, riskID uuid.UUID) ([]domain.Mitigation, error)
 
-	// Progress calculation
-	RecalculateProgress(ctx string, mitigationID uuid.UUID) (int, error)
+	// Steps summarises the checklists of several plans, for the validation rule.
+	Steps(ctx string, ids []uuid.UUID) (map[uuid.UUID]domain.MitigationSteps, error)
+
+	// RecalculateProgress recomputes the progress. actor is who caused it: they
+	// submit the plan when the checklist is now finished.
+	RecalculateProgress(ctx string, mitigationID, actor uuid.UUID) (int, error)
 }
 
 // GormMitigationRepository implements MitigationRepository using GORM
@@ -172,13 +181,26 @@ func (r *GormMitigationRepository) List(tenantID string, filters map[string]inte
 }
 
 // Update saves changes to a mitigation
-func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mitigation) error {
+func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mitigation, from domain.MitigationStatus) error {
 	tenantUUID, err := uuid.Parse(tenantID)
 	if err != nil {
 		return fmt.Errorf("invalid tenant_id: %w", err)
 	}
 
 	return r.db.Transaction(func(tx *gorm.DB) error {
+		var current domain.Mitigation
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status").
+			Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
+			First(&current).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return domain.ErrNotFound
+			}
+			return fmt.Errorf("failed to lock mitigation: %w", err)
+		}
+		if current.Status != from {
+			return domain.NewMitigationChangedError()
+		}
+
 		// Verify ownership before updating
 		result := tx.Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
 			Updates(mitigation)
@@ -196,17 +218,26 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 		// nil included; the caller loaded the row, so an untouched one is
 		// written back unchanged. The reminder stamps go with the due date:
 		// clearing or moving it resets them.
+		columns := map[string]interface{}{
+			"owner_id":                 mitigation.OwnerID,
+			"assignee_id":              mitigation.AssigneeID,
+			"reviewer_id":              mitigation.ReviewerID,
+			"due_date":                 mitigation.DueDate,
+			"reminder_d7_sent_at":      mitigation.ReminderD7SentAt,
+			"reminder_d1_sent_at":      mitigation.ReminderD1SentAt,
+			"reminder_overdue_sent_at": mitigation.ReminderOverdueSentAt,
+		}
+		// The submission and the validation follow the status. A write that leaves
+		// it alone leaves them alone too.
+		if mitigation.Status != from || mitigation.Status == domain.MitigationDone {
+			columns["submitted_by"] = mitigation.SubmittedBy
+			columns["submitted_at"] = mitigation.SubmittedAt
+			columns["approved_by"] = mitigation.ApprovedBy
+			columns["approved_at"] = mitigation.ApprovedAt
+		}
 		if err := tx.Model(&domain.Mitigation{}).
 			Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
-			Updates(map[string]interface{}{
-				"owner_id":                 mitigation.OwnerID,
-				"assignee_id":              mitigation.AssigneeID,
-				"reviewer_id":              mitigation.ReviewerID,
-				"due_date":                 mitigation.DueDate,
-				"reminder_d7_sent_at":      mitigation.ReminderD7SentAt,
-				"reminder_d1_sent_at":      mitigation.ReminderD1SentAt,
-				"reminder_overdue_sent_at": mitigation.ReminderOverdueSentAt,
-			}).Error; err != nil {
+			Updates(columns).Error; err != nil {
 			return fmt.Errorf("failed to update mitigation ownership: %w", err)
 		}
 		return nil
@@ -239,6 +270,37 @@ func (r *GormMitigationRepository) ListByRiskID(tenantID string, riskID uuid.UUI
 	return r.List(tenantID, map[string]interface{}{"risk_id": riskID})
 }
 
+// Steps summarises the live steps of the given plans. mitigation_subactions has
+// no tenant_id: the join gates it through the parent plan.
+func (r *GormMitigationRepository) Steps(tenantID string, ids []uuid.UUID) (map[uuid.UUID]domain.MitigationSteps, error) {
+	tenantUUID, err := uuid.Parse(tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid tenant_id: %w", err)
+	}
+	out := make(map[uuid.UUID]domain.MitigationSteps, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []domain.MitigationSubAction
+	if err := r.db.Model(&domain.MitigationSubAction{}).
+		Select("id", "mitigation_id", "completed", "completed_by").
+		Where("mitigation_id IN (?)", r.db.Model(&domain.Mitigation{}).Select("id").
+			Where("tenant_id = ? AND id IN ? AND deleted_at IS NULL", tenantUUID, ids)).
+		Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("failed to read the steps: %w", err)
+	}
+	for _, row := range rows {
+		s := out[row.MitigationID]
+		if !row.Completed {
+			s.Open++
+		} else if row.CompletedBy != nil {
+			s.CompletedBy = append(s.CompletedBy, *row.CompletedBy)
+		}
+		out[row.MitigationID] = s
+	}
+	return out, nil
+}
+
 // RecalculateProgress recomputes a plan's progress from its sub-actions and
 // persists it. This is the ONLY writer of `progress`: no endpoint accepts the
 // field, so the bar and the checklist cannot disagree.
@@ -250,7 +312,7 @@ func (r *GormMitigationRepository) ListByRiskID(tenantID string, riskID uuid.UUI
 //
 // Tenant-scoped: the UPDATE carries tenant_id, so a mitigation id from another
 // organisation touches no rows.
-func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigationID uuid.UUID) (int, error) {
+func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigationID, actor uuid.UUID) (int, error) {
 	tenantUUID, err := uuid.Parse(tenantID)
 	if err != nil {
 		return 0, fmt.Errorf("invalid tenant_id: %w", err)
@@ -281,11 +343,17 @@ func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigati
 	updates := map[string]interface{}{"progress": progress}
 	// Advance the status when the checklist says the work is done, so the board
 	// column and the bar agree. The plan lands in REVIEW rather than DONE: a
-	// human still signs it off, and the risk lifecycle's MITIGATED guard reads
-	// the sub-actions directly either way.
-	if total > 0 && progress == 100 &&
-		m.Status != domain.MitigationDone && m.Status != domain.MitigationCancelled {
-		updates["status"] = domain.MitigationReview
+	// person other than its author signs it off, and the risk lifecycle waits for
+	// that (#2001). Finishing the checklist again is a new submission.
+	waiting := m.Status == domain.MitigationReview || m.Status == domain.MitigationDone
+	if total > 0 && progress == 100 && m.Status != domain.MitigationCancelled &&
+		!m.Validated() && (!waiting || m.Progress < 100) {
+		m.Submit(actor, time.Now())
+		updates["status"] = m.Status
+		updates["submitted_by"] = m.SubmittedBy
+		updates["submitted_at"] = m.SubmittedAt
+		updates["approved_by"] = m.ApprovedBy
+		updates["approved_at"] = m.ApprovedAt
 	} else if total > 0 && progress > 0 && m.Status == domain.MitigationPlanned {
 		updates["status"] = domain.MitigationInProgress
 	}

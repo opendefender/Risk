@@ -113,7 +113,7 @@ func newFixture(state domain.RiskState) (*stateRepo, uuid.UUID, uuid.UUID) {
 }
 
 func donePlan() MitigationSnapshot {
-	return MitigationSnapshot{ID: uuid.New(), Ref: "MIT-ABC123", Active: true, TotalSubActions: 3, CompletedSubActions: 3}
+	return MitigationSnapshot{ID: uuid.New(), Ref: "MIT-ABC123", Active: true, Validated: true, TotalSubActions: 3, CompletedSubActions: 3}
 }
 
 func openPlan(remaining int) MitigationSnapshot {
@@ -211,14 +211,14 @@ func TestTransition_Mitigated_RequiresEverySubActionDone(t *testing.T) {
 func TestTransition_Mitigated_PlanWithoutSubActionsCounts(t *testing.T) {
 	repo, tenant, id := newFixture(domain.StateInTreatment)
 	uc := newLifecycleUC(repo).WithMitigations(&fakeInspector{
-		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true, Status: domain.MitigationInProgress}},
+		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true, Validated: true, Status: domain.MitigationInProgress}},
 	})
 	_, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated})
 	if err == nil || !strings.Contains(err.Error(), "MIT-EMPTY") || !strings.Contains(err.Error(), "50") {
 		t.Fatalf("an unfinished plan must be refused by name and progress, got %v", err)
 	}
 	uc = newLifecycleUC(repo).WithMitigations(&fakeInspector{
-		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true, Status: domain.MitigationDone}},
+		plans: []MitigationSnapshot{{ID: uuid.New(), Ref: "MIT-EMPTY", Active: true, Validated: true, Status: domain.MitigationDone}},
 	})
 	if _, err := uc.Execute(context.Background(), tenant, id, TransitionRiskStateInput{To: domain.StateMitigated}); err != nil {
 		t.Fatalf("a plan marked done has no remaining work: %v", err)

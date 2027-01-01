@@ -45,7 +45,8 @@ func newActionCenterTestDB(t *testing.T) *gorm.DB {
 	// sqliteschema documents: several of these carry Postgres-only DDL
 	// (gen_random_uuid() defaults, jsonb columns) that GORM cannot emit here.
 	for _, ddl := range []string{
-		`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY)`,
+		`CREATE TABLE mitigations (cancel_reason TEXT, submitted_by TEXT, submitted_at DATETIME, id TEXT PRIMARY KEY)`,
+		`CREATE TABLE mitigation_subactions (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE risks (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE approval_requests (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE incidents (id INTEGER PRIMARY KEY AUTOINCREMENT)`,
@@ -69,6 +70,7 @@ func newActionCenterTestDB(t *testing.T) *gorm.DB {
 		model any
 	}{
 		{"mitigations", &domain.Mitigation{}},
+		{"mitigation_subactions", &domain.MitigationSubAction{}},
 		{"risks", &domain.Risk{}},
 		{"approval_requests", &domain.ApprovalRequest{}},
 		{"incidents", &domain.Incident{}},

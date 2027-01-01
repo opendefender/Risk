@@ -40,7 +40,7 @@ func setupBackfillRepo(t *testing.T) (*GormActivationRepository, *gorm.DB) {
 		`CREATE TABLE risks (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE compliance_frameworks (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE assets (id TEXT PRIMARY KEY)`,
-		`CREATE TABLE mitigations (cancel_reason TEXT, id TEXT PRIMARY KEY)`,
+		`CREATE TABLE mitigations (cancel_reason TEXT, submitted_by TEXT, submitted_at DATETIME, id TEXT PRIMARY KEY)`,
 		`CREATE TABLE reports (id TEXT PRIMARY KEY)`,
 		`CREATE TABLE organization_members (id TEXT PRIMARY KEY)`,
 		// domain.Risk has an AfterSave hook that appends here; carry the table

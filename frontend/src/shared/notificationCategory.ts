@@ -82,6 +82,7 @@ export function categoryForType(type: string): NotifCategory {
     case 'mitigation_deadline':
     case 'vendor_assessment_reminder':
     case 'mitigation_validated':
+    case 'mitigation_review_requested':
       return 'tasks';
     case 'risk_review':
       return 'compliance';

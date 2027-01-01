@@ -44,9 +44,12 @@ func CreateSubAction(c *fiber.Ctx) error {
 
 	// Verify mitigation exists and belongs to tenant
 	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
-	_, err := mitigationRepo.GetByID(ctx.OrganizationID.String(), uuid.MustParse(planID))
+	plan, err := mitigationRepo.GetByID(ctx.OrganizationID.String(), uuid.MustParse(planID))
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Mitigation not found"})
+	}
+	if plan.Validated() {
+		return mitigationError(c, domain.NewMitigationValidatedError(c.Query("locale", "fr")))
 	}
 
 	var dependsOn *uuid.UUID
@@ -82,7 +85,7 @@ func CreateSubAction(c *fiber.Ctx) error {
 	// Adding a step changes the denominator: a plan that read 100 % with no
 	// checklist must drop the moment one appears. Progress is recomputed on
 	// EVERY mutation of the plan or its steps, never assumed to still hold.
-	if _, err := mitigationRepo.RecalculateProgress(ctx.OrganizationID.String(), subaction.MitigationID); err != nil {
+	if _, err := mitigationRepo.RecalculateProgress(ctx.OrganizationID.String(), subaction.MitigationID, ctx.UserID); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "failed to recalculate progress"})
 	}
 
@@ -113,9 +116,12 @@ func UpdateSubAction(c *fiber.Ctx) error {
 	}
 
 	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
-	subaction, _, err := subactionRepo.GetByIDWithMitigation(ctx.OrganizationID.String(), uuid.MustParse(subactionID))
+	subaction, parent, err := subactionRepo.GetByIDWithMitigation(ctx.OrganizationID.String(), uuid.MustParse(subactionID))
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Subaction not found"})
+	}
+	if parent.Validated() {
+		return mitigationError(c, domain.NewMitigationValidatedError(c.Query("locale", "fr")))
 	}
 
 	if payload.Title != nil {
@@ -177,12 +183,13 @@ func CompleteSubAction(c *fiber.Ctx) error {
 	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
 	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
 
-	useCase := mitigation.NewCompleteSubActionUseCase(subactionRepo, mitigationRepo)
+	useCase := mitigation.NewCompleteSubActionUseCase(subactionRepo, mitigationRepo).WithNotices(noticeDeliverer)
 
 	input := mitigation.CompleteSubActionInput{
 		TenantID:    ctx.OrganizationID,
 		SubActionID: uuid.MustParse(subactionID),
 		CompletedBy: ctx.UserID,
+		Locale:      c.Query("locale", "fr"),
 	}
 
 	if err := useCase.Execute(input); err != nil {
@@ -218,6 +225,7 @@ func RevertSubAction(c *fiber.Ctx) error {
 		TenantID:    ctx.OrganizationID,
 		SubActionID: uuid.MustParse(subactionID),
 		RevertedBy:  ctx.UserID,
+		Locale:      c.Query("locale", "fr"),
 	}
 
 	if err := useCase.Execute(input); err != nil {
@@ -249,6 +257,9 @@ func DeleteSubAction(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Subaction not found"})
 	}
+	if parent.Validated() {
+		return mitigationError(c, domain.NewMitigationValidatedError(c.Query("locale", "fr")))
+	}
 	if err := subactionRepo.Delete(ctx.OrganizationID.String(), uuid.MustParse(subactionID)); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return c.Status(404).JSON(fiber.Map{"error": "Subaction not found"})
@@ -262,9 +273,10 @@ func DeleteSubAction(c *fiber.Ctx) error {
 	// Removing a step changes the denominator too — deleting the last open one
 	// legitimately completes the plan.
 	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
-	if _, err := mitigationRepo.RecalculateProgress(ctx.OrganizationID.String(), parent.ID); err != nil {
+	if _, err := mitigationRepo.RecalculateProgress(ctx.OrganizationID.String(), parent.ID, ctx.UserID); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "failed to recalculate progress"})
 	}
+	mitigation.NotifySubmitted(mitigationRepo, noticeDeliverer, ctx.OrganizationID, parent.ID, parent.SubmittedAt, ctx.UserID)
 
 	return c.SendStatus(204)
 }
@@ -361,16 +373,21 @@ func AutoCompleteMitigationSubAction(c *fiber.Ctx) error {
 	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
 	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
 
-	useCase := mitigation.NewAutoCompleteSubActionUseCase(subactionRepo, mitigationRepo)
+	useCase := mitigation.NewAutoCompleteSubActionUseCase(subactionRepo, mitigationRepo).WithNotices(noticeDeliverer)
 
 	input := mitigation.AutoCompleteSubActionInput{
 		TenantID:     tenantID,
 		SubActionID:  subactionID,
 		ScannerJobID: payload.ScannerJobID,
 		Evidence:     payload.Evidence,
+		Actor:        ctx.UserID,
+		Locale:       c.Query("locale", "fr"),
 	}
 
 	if err := useCase.Execute(input); err != nil {
+		if ok, res := mitigationRuleError(c, err); ok {
+			return res
+		}
 		return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 	}
 

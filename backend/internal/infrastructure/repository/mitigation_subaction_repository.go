@@ -170,17 +170,29 @@ func (r *GormMitigationSubActionRepository) Update(tenantID string, subaction *d
 		return fmt.Errorf("failed to verify mitigation: %w", err)
 	}
 
-	result := r.db.Model(subaction).Updates(subaction)
-
-	if result.Error != nil {
-		return fmt.Errorf("failed to update subaction: %w", result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return domain.ErrNotFound
-	}
-
-	return nil
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(subaction).Updates(subaction)
+		if result.Error != nil {
+			return fmt.Errorf("failed to update subaction: %w", result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return domain.ErrNotFound
+		}
+		// Updates(struct) skips false and nil, so a reverted step stayed
+		// completed (#2001). These are written as they stand.
+		if err := tx.Model(&domain.MitigationSubAction{}).
+			Where("id = ? AND mitigation_id = ?", subaction.ID, mitigation.ID).
+			Updates(map[string]interface{}{
+				"completed":        subaction.Completed,
+				"completed_at":     subaction.CompletedAt,
+				"completed_by":     subaction.CompletedBy,
+				"completed_source": subaction.CompletedSource,
+				"auto_detected_at": subaction.AutoDetectedAt,
+			}).Error; err != nil {
+			return fmt.Errorf("failed to update subaction completion: %w", err)
+		}
+		return nil
+	})
 }
 
 // ownsMitigation is the tenant gate of mitigation_subactions, which has no

@@ -61,8 +61,10 @@ func (f *fakeMitigationStore) GetByIDWithSubActions(string, uuid.UUID) (*domain.
 func (f *fakeMitigationStore) List(string, map[string]interface{}) ([]domain.Mitigation, error) {
 	return nil, nil
 }
-func (f *fakeMitigationStore) Update(string, *domain.Mitigation) error { return nil }
-func (f *fakeMitigationStore) Delete(string, uuid.UUID) error          { return nil }
+func (f *fakeMitigationStore) Update(string, *domain.Mitigation, domain.MitigationStatus) error {
+	return nil
+}
+func (f *fakeMitigationStore) Delete(string, uuid.UUID) error { return nil }
 func (f *fakeMitigationStore) ListByRiskID(tenantID string, riskID uuid.UUID) ([]domain.Mitigation, error) {
 	var out []domain.Mitigation
 	for _, m := range f.byID {
@@ -77,7 +79,12 @@ func (f *fakeMitigationStore) ListByRiskID(tenantID string, riskID uuid.UUID) ([
 	}
 	return out, nil
 }
-func (f *fakeMitigationStore) RecalculateProgress(string, uuid.UUID) (int, error) { return 0, nil }
+func (f *fakeMitigationStore) Steps(string, []uuid.UUID) (map[uuid.UUID]domain.MitigationSteps, error) {
+	return nil, nil
+}
+func (f *fakeMitigationStore) RecalculateProgress(string, uuid.UUID, uuid.UUID) (int, error) {
+	return 0, nil
+}
 
 func setupBulkAssignDB(t *testing.T) *gorm.DB {
 	t.Helper()

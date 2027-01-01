@@ -16,8 +16,15 @@ import (
 
 // CompleteSubActionUseCase marks a subaction as manually completed
 type CompleteSubActionUseCase struct {
+	notifier       NoticeDeliverer
 	subactionRepo  repository.MitigationSubActionRepository
 	mitigationRepo repository.MitigationRepository
+}
+
+// WithNotices tells the named validator when the checklist is finished. Nil-safe.
+func (uc *CompleteSubActionUseCase) WithNotices(n NoticeDeliverer) *CompleteSubActionUseCase {
+	uc.notifier = n
+	return uc
 }
 
 func NewCompleteSubActionUseCase(
@@ -32,6 +39,7 @@ func NewCompleteSubActionUseCase(
 
 type CompleteSubActionInput struct {
 	TenantID    uuid.UUID
+	Locale      string
 	SubActionID uuid.UUID
 	CompletedBy uuid.UUID
 }
@@ -45,6 +53,10 @@ func (uc *CompleteSubActionUseCase) Execute(input CompleteSubActionInput) error 
 	subaction, mitigation, err := uc.subactionRepo.GetByIDWithMitigation(input.TenantID.String(), input.SubActionID)
 	if err != nil {
 		return err
+	}
+
+	if mitigation.Validated() {
+		return domain.NewMitigationValidatedError(input.Locale)
 	}
 
 	// Validate dependencies before completing
@@ -69,12 +81,13 @@ func (uc *CompleteSubActionUseCase) Execute(input CompleteSubActionInput) error 
 	}
 
 	// Recalculate progress
-	progress, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID)
+	progress, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID, input.CompletedBy)
 	if err != nil {
 		return fmt.Errorf("failed to recalculate progress: %w", err)
 	}
 
 	// Emit event for progress change (handled by events publisher)
+	NotifySubmitted(uc.mitigationRepo, uc.notifier, input.TenantID, mitigation.ID, mitigation.SubmittedAt, input.CompletedBy)
 	_ = progress // Progress event published separately via Redis
 
 	return nil

@@ -21,7 +21,8 @@ import type {
 } from '../types/mitigation';
 
 /** Backend lifecycle vocabulary (domain.MitigationStatus). */
-export type BoardStatus = 'PLANNED' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+/** What a client may write. DONE is not in it: it comes from validate(). */
+export type BoardStatus = 'PLANNED' | 'IN_PROGRESS' | 'REVIEW';
 
 export const mitigationService = {
   /**
@@ -62,12 +63,25 @@ export const mitigationService = {
   },
 
   /**
-   * Move a mitigation across its lifecycle (PLANNED → IN_PROGRESS → REVIEW → DONE).
-   * Backend status vocabulary (domain.MitigationStatus), which the board maps to
-   * its four columns.
+   * Move a mitigation across its lifecycle (PLANNED → IN_PROGRESS → REVIEW).
+   * REVIEW submits it for validation.
    */
-  setStatus: async (id: string, status: BoardStatus): Promise<Mitigation> => {
-    const response = await api.patch<Mitigation>(`/mitigations/${id}`, { status });
+  setStatus: async (id: string, status: BoardStatus, locale: string): Promise<Mitigation> => {
+    const response = await api.patch<Mitigation>(
+      `/mitigations/${id}`,
+      { status },
+      { params: { locale } },
+    );
+    return response.data;
+  },
+
+  /** Validate a submitted plan. Refused to anybody who worked on it (#2001). */
+  validate: async (id: string, locale: string): Promise<Mitigation> => {
+    const response = await api.patch<Mitigation>(
+      `/mitigations/${id}/validate`,
+      {},
+      { params: { locale } },
+    );
     return response.data;
   },
 

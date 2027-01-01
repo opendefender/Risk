@@ -53,6 +53,7 @@ func (a *mitigationInspectorAdapter) SnapshotForRisk(_ context.Context, tenantID
 			Active:       m.Status != domain.MitigationCancelled,
 			Status:       m.Status,
 			CancelReason: m.CancelReason,
+			Validated:    m.Validated(),
 		}
 		subs, err := a.subActions.List(tenantID.String(), m.ID)
 		if err != nil {

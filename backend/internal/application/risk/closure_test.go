@@ -141,6 +141,7 @@ func TestClosure_HalfDoneMitigation_NeverClosesAlone(t *testing.T) {
 
 	// The mitigation is finished: no agreement needed.
 	f.plans.plans[0].Status = domain.MitigationDone
+	f.plans.plans[0].Validated = true
 	for _, to := range []domain.RiskState{domain.StateMitigated, domain.StateClosed} {
 		_, err := f.uc.Execute(ctx, f.tenant, f.risk, TransitionRiskStateInput{To: to, Actor: f.owner})
 		require.NoError(t, err, "transition to %s", to)
@@ -305,8 +306,11 @@ func TestMitigated_EveryPlanFinishedOrCancelledWithAReason(t *testing.T) {
 		ok    bool
 	}{
 		"in progress, no sub-actions":  {[]MitigationSnapshot{halfDone()}, false},
-		"done, sub-actions left":       {[]MitigationSnapshot{{Active: true, Status: domain.MitigationDone, TotalSubActions: 2, CompletedSubActions: 1}}, false},
+		"done, sub-actions left":       {[]MitigationSnapshot{{Active: true, Validated: true, Status: domain.MitigationDone, TotalSubActions: 2, CompletedSubActions: 1}}, false},
 		"finished":                     {[]MitigationSnapshot{donePlan()}, true},
+		"done, not validated":          {[]MitigationSnapshot{{Active: true, Status: domain.MitigationDone}}, false},
+		"steps done, not validated":    {[]MitigationSnapshot{{Active: true, Status: domain.MitigationReview, TotalSubActions: 2, CompletedSubActions: 2}}, false},
+		"one validated, one waiting":   {[]MitigationSnapshot{donePlan(), {Active: true, Status: domain.MitigationReview}}, false},
 		"finished + cancelled, silent": {[]MitigationSnapshot{donePlan(), cancelled}, false},
 		"finished + cancelled, reason": {[]MitigationSnapshot{donePlan(), justified}, true},
 		"only cancelled":               {[]MitigationSnapshot{justified}, false},
@@ -473,4 +477,33 @@ func TestStatusWrites_ClosedAndDraftRisksDoNotSkipSteps(t *testing.T) {
 	f = newClosureFixture(domain.StateDraft)
 	f.plans.plans = []MitigationSnapshot{donePlan()}
 	require.ErrorIs(t, patch(f, domain.RiskMitigated), domain.ErrValidation)
+}
+
+// #2001: a mitigation its author finished alone treats nothing, on any path.
+func TestUnvalidatedMitigation_ClosesNothing(t *testing.T) {
+	ctx := context.Background()
+	alone := MitigationSnapshot{ID: uuid.New(), Ref: "MIT-1", Title: "Petit correctif", Active: true, Status: domain.MitigationDone}
+	dropped := MitigationSnapshot{Ref: "MIT-2", Status: domain.MitigationCancelled, CancelReason: "x"}
+
+	f := newClosureFixture(domain.StateInTreatment)
+	f.plans.plans = []MitigationSnapshot{alone, dropped}
+	_, err := f.uc.Execute(ctx, f.tenant, f.risk, TransitionRiskStateInput{To: domain.StateMitigated, Actor: f.owner, Locale: "fr"})
+	require.ErrorIs(t, err, domain.ErrValidation)
+	require.Contains(t, err.Error(), "validée par une autre personne")
+	require.ErrorIs(t, f.uc.CheckResolved(ctx, f.tenant, f.risk), domain.ErrValidation, "automation")
+	require.ErrorIs(t, f.uc.CheckBulkStatus(ctx, f.tenant, []uuid.UUID{f.risk}, domain.RiskMitigated, "en"), domain.ErrValidation, "bulk")
+
+	// A risk already marked treated before the rule still needs it to close.
+	f = newClosureFixture(domain.StateMitigated)
+	f.plans.plans = []MitigationSnapshot{alone}
+	_, err = f.uc.Execute(ctx, f.tenant, f.risk, TransitionRiskStateInput{To: domain.StateClosed, Actor: f.owner})
+	require.ErrorIs(t, err, domain.ErrValidation)
+	f.stillOpen(t)
+	conds, err := f.uc.conditions(ctx, f.tenant, f.repo.risk, domain.StateClosed, false, "en")
+	require.NoError(t, err)
+	require.Contains(t, conds, domain.TransitionCondition{Label: "Mitigation “Petit correctif” validated by somebody other than its author"})
+
+	f.plans.plans[0].Validated = true
+	_, err = f.uc.Execute(ctx, f.tenant, f.risk, TransitionRiskStateInput{To: domain.StateClosed, Actor: f.owner})
+	require.NoError(t, err)
 }

@@ -24,6 +24,8 @@ export type NotificationType =
   | 'mfa_disabled'
   // A reviewer approved a mitigation plan you worked on (#757).
   | 'mitigation_validated'
+  // A mitigation waits for your validation (#2001).
+  | 'mitigation_review_requested'
   // A risk you own moved to another state that does not end it (#757).
   | 'risk_state_changed';
 

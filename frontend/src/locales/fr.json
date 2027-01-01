@@ -3513,6 +3513,20 @@
     "score": "Score à la clôture",
     "formerMember": "Ancien membre"
   },
+  "mitigationValidation": {
+    "submit": "Soumettre à validation",
+    "submitHint": "Travail terminé ? Une autre personne doit le valider.",
+    "validate": "Valider la mitigation",
+    "validateHint": "Vérifiez que le travail est fait, puis validez-le.",
+    "isAuthor": "En attente de validation. Vous avez créé, réalisé ou soumis cette mitigation, ou vous en êtes responsable : une autre personne doit la valider.",
+    "stepsOpen": "Des étapes restent à terminer avant la validation.",
+    "waiting": "En attente de validation par une autre personne.",
+    "validatedOn": "Validée le {date}",
+    "validatedToast": "Mitigation validée",
+    "submittedToast": "Mitigation soumise à validation",
+    "statusToast": "Statut mis à jour",
+    "failed": "Le statut n’a pas pu être mis à jour. Réessayez."
+  },
   "mitigationCancel": {
     "cancelled": "Annulée",
     "open": "Annuler la mitigation",

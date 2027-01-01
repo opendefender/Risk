@@ -3446,7 +3446,8 @@ func main() {
 	// mitigation.auto_completed for the SSE stream. Manual complete/revert stay available.
 	ctiSubActionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
 	ctiMitigationRepo := repository.NewGormMitigationRepository(database.DB)
-	autoCompleteUC := appmitigation.NewAutoCompleteSubActionUseCase(ctiSubActionRepo, ctiMitigationRepo)
+	autoCompleteUC := appmitigation.NewAutoCompleteSubActionUseCase(ctiSubActionRepo, ctiMitigationRepo).
+		WithNotices(noticeDispatcher)
 	mitigationDetector := scanmitigation.NewDetector(database.DB, autoCompleteUC, ctiSubActionRepo, redisClientInstance, zeroLogger)
 	scanPipeline = scanPipeline.WithMitigationDetector(mitigationDetector)
 

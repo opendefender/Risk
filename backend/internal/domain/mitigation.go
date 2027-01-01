@@ -90,6 +90,13 @@ type Mitigation struct {
 	ApprovedBy *uuid.UUID `gorm:"type:uuid;index" json:"approved_by"`
 	ApprovedAt *time.Time `json:"approved_at"`
 
+	// Who put the plan up for validation, and when (#2001). Nobody when a
+	// scanner finished the checklist. See mitigation_validation.go.
+	SubmittedBy *uuid.UUID `gorm:"type:uuid" json:"submitted_by,omitempty"`
+	SubmittedAt *time.Time `json:"submitted_at,omitempty"`
+	// Validation is filled for the caller of a read route, never stored.
+	Validation *MitigationValidation `gorm:"-" json:"validation,omitempty"`
+
 	// Source: manual|scanner|cti|ai (using domain.RiskSource shared enum)
 	Source         RiskSource `gorm:"type:varchar(20);default:'manual'" json:"source"`
 	AutoDetectedAt *time.Time `json:"auto_detected_at"`

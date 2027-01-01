@@ -153,7 +153,7 @@ type Repository interface {
 	// #902. Each keyed on the tenant like the six above.
 	VulnerabilitiesDueBy(tenantID uuid.UUID, by time.Time, limit int) ([]domain.Vulnerability, error)
 	VendorAssessmentsDueBy(tenantID uuid.UUID, by time.Time, limit int) ([]VendorFollowUp, error)
-	MitigationsInReview(tenantID uuid.UUID, limit int) ([]domain.Mitigation, error)
+	MitigationsInReview(tenantID, user uuid.UUID, limit int) ([]domain.Mitigation, error)
 
 	// #811. Risks whose acceptance lapsed and that still sit in ASSESSED.
 	ExpiredAcceptances(tenantID uuid.UUID, limit int) ([]domain.Risk, error)
@@ -446,7 +446,7 @@ func (uc *UseCase) gather(caller Caller, role domain.BusinessRoleKey, cats []int
 	}
 
 	if allows(cats, RankMitigationReview) {
-		rows, err := uc.repo.MitigationsInReview(caller.TenantID, perSourceFetchLimit)
+		rows, err := uc.repo.MitigationsInReview(caller.TenantID, caller.UserID, perSourceFetchLimit)
 		if err != nil {
 			return nil, err
 		}

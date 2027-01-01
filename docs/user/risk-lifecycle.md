@@ -36,7 +36,7 @@ stateDiagram-v2
     TREATMENT_PLANNED --> IN_TREATMENT : ⚠️ ≥ 1 mitigation active
     TREATMENT_PLANNED --> ASSESSED : ré-évaluer
 
-    IN_TREATMENT --> MITIGATED : ⚠️ mitigations terminées ou annulées avec motif
+    IN_TREATMENT --> MITIGATED : ⚠️ mitigations validées ou annulées avec motif
     IN_TREATMENT --> RESIDUAL_ACCEPTED : ⚠️ approbation Gouvernance validée
     IN_TREATMENT --> TREATMENT_PLANNED : replanifier
 
@@ -88,20 +88,40 @@ Sans elle, « en traitement » est une affirmation sans rien derrière. Une miti
 
 > *Ce risque n'a aucune mitigation active. Créez-en une avant de démarrer le traitement.*
 
-### 2. `MITIGATED` exige que chaque mitigation soit terminée, ou annulée avec un motif
+### 2. `MITIGATED` exige que chaque mitigation soit validée, ou annulée avec un motif
 
 **Toutes** les mitigations du risque, pas seulement une :
 
-- avec des sous-actions, une mitigation est terminée quand elles le sont toutes ;
-- sans sous-action, elle est terminée quand son statut est `DONE`. Une mitigation
-  « En cours » à 50 % bloque donc le passage ;
+- une mitigation compte comme terminée quand **une autre personne que son auteur l'a
+  validée**, toutes ses sous-actions étant faites ;
+- une mitigation « En cours », ou terminée mais pas encore validée, bloque donc le passage ;
 - une mitigation `CANCELLED` ne bloque plus si son annulation porte un motif
   (`cancel_reason`). Une annulation faite avant cette règle, sans motif, le demande.
 
-Il faut au moins une mitigation terminée : un risque dont tout a été annulé n'est
+Il faut au moins une mitigation validée : un risque dont tout a été annulé n'est
 pas traité.
 
-> *La mitigation « Chiffrer les sauvegardes » n'est pas terminée (50 %).*
+#### Valider une mitigation
+
+1. Celui qui a fait le travail soumet la mitigation à validation (statut `REVIEW`). Terminer
+   la dernière sous-action la soumet aussi.
+2. Une autre personne, qui a le droit de modifier les mitigations, la valide. Elle passe à `DONE`.
+
+Ne peuvent pas valider, administrateurs compris : la personne qui a créé la mitigation, celle
+qui l'a soumise, celles qui ont terminé une de ses sous-actions, son responsable et son exécutant.
+Si un validateur est désigné, il est prévenu ; une autre personne peut valider à sa place.
+Une organisation d'un seul membre ne peut donc pas valider une mitigation.
+
+`PATCH /mitigations/:id` refuse le statut `DONE`. Le titre, la description et les sous-actions
+d'une mitigation validée ne changent plus ; la rouvrir annule la validation.
+
+Une mitigation terminée avant cette règle garde son statut mais ne compte pas comme validée.
+Il suffit qu'une autre personne la valide, sans la rouvrir.
+
+**Ce que cette règle ne couvre pas :** une seule personne peut encore annuler une mitigation
+en donnant un motif. Le motif reste visible sur la mitigation et dans la piste d'audit.
+
+> *La mitigation MIT-3F2A1B attend d'être validée par une autre personne que son auteur.*
 
 ### 3. `RESIDUAL_ACCEPTED` exige une approbation Gouvernance validée
 
@@ -114,7 +134,7 @@ qu'on sache laquelle relancer.
 
 ### 4. `CLOSED` exige un traitement terminé, ou un motif et deux accords
 
-Un risque traité se clôture directement : `MITIGATED` avec au moins une mitigation terminée,
+Un risque traité se clôture directement : `MITIGATED` avec au moins une mitigation validée,
 ou `RESIDUAL_ACCEPTED`, et dans les deux cas sans mitigation en suspens. Tout autre risque peut être clôturé plus tôt, parce que c'est un
 doublon ou qu'il est sans objet, à ces conditions :
 
@@ -257,6 +277,7 @@ une régression, pas un retour arrière.
 | Application des gardes, API des transitions | `backend/internal/application/risk/transition_state.go` |
 | Adaptateurs des gardes (mitigations, approbations) | `backend/cmd/server/lifecycle_wiring.go` |
 | Routes | `POST /risks/:id/transition`, `GET /risks/:id/transitions` (`cmd/server/main.go`) |
+| Validation d'une mitigation | `backend/internal/domain/mitigation_validation.go`, `frontend/src/features/mitigations/MitigationValidate.tsx` |
 | Clôture à deux accords | `backend/internal/application/risk/{closure_guard,request_closure,decide_closure,closure_view}.go`, `frontend/src/features/risks/ClosurePanel.tsx` |
 | Tests du graphe (produit croisé complet) | `backend/internal/domain/risk_state_test.go` |
 | Tests des gardes | `backend/internal/application/risk/transition_state_test.go` |

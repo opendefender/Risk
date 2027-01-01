@@ -48,6 +48,31 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-182 — A mitigation is finished once somebody other than its author validates it (#2001) · decided 2027-01-01
+The rule is the owner's, 2027-01-01. It answers the question D-176 left open. How it works:
+Decided (agent, 2027-01-01).
+
+**Question** — Who counts as the author, who may validate, and what happens to the mitigations already finished?
+
+**Options** — (a) the author is the creator only, or everybody who worked on the plan; (b) only the named
+validator may validate, or anybody else with `mitigations:update`; (c) old finished mitigations count as
+validated, or wait for a validation.
+
+**Choice** — The author is whoever created the plan, submitted it, completed a step, owns it or is assigned to
+it, administrators included. Anybody else with `mitigations:update` may validate; a named validator is told. Old
+finished mitigations keep their status but do not count until validated, which takes one click and no reopening.
+Validated content is frozen; reopening drops the validation.
+
+**Reason** — If only the creator were excluded, the person who did the work could validate it. Limiting it
+to the named validator would block the plan when they are away, and the author names them anyway. Counting old
+ones as validated would vouch for a check nobody made.
+
+**Consequence** — An organisation with one member cannot validate a mitigation, so it cannot mark a risk treated.
+A risk already marked treated asks for the validation before it closes.
+
+**Known limit** — one person can still cancel a mitigation with a reason. A risk needs at least one validated
+mitigation, but nothing makes its validator look at the cancelled ones.
+
 ### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
 
 The rule is the owner's, 2026-12-29: no financial exposure is shown without an entered
@@ -119,7 +144,7 @@ undo the two-person rule. B also closes the risk in the same transaction as the 
 
 **Known limit** — a treated risk closes directly, by one person, as the owner decided. Nothing asks for a second
 person when a mitigation is marked done. Whether "done" should need somebody other than its author is a separate
-question, left to the owner.
+question, left to the owner. Answered by D-182.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

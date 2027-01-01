@@ -7,6 +7,7 @@ package mitigation
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -81,8 +82,7 @@ func TestValidatePlanNotice_NotFound(t *testing.T) {
 	}
 }
 
-// The reviewer who validated their own work is not told about it, and a
-// missing identity is refused before anything happens.
+// The assignee and a missing identity are refused before anything happens.
 func TestValidatePlanNotice_Unauthorized(t *testing.T) {
 	plan := planInReview()
 	notices := &noticeRecorder{}
@@ -91,11 +91,13 @@ func TestValidatePlanNotice_Unauthorized(t *testing.T) {
 	if err := uc.Execute(ValidateMitigationPlanInput{TenantID: plan.TenantID, PlanID: plan.ID}); err == nil {
 		t.Fatal("a validation without a reviewer must be refused")
 	}
-	if err := uc.Execute(ValidateMitigationPlanInput{TenantID: plan.TenantID, PlanID: plan.ID, ReviewedBy: *plan.AssigneeID}); err != nil {
-		t.Fatal(err)
+	// Whoever did the work cannot validate it (#2001).
+	err := uc.Execute(ValidateMitigationPlanInput{TenantID: plan.TenantID, PlanID: plan.ID, ReviewedBy: *plan.AssigneeID})
+	if !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("the assignee must be refused, got %v", err)
 	}
-	if len(notices.got) != 0 {
-		t.Fatal("nobody is told about their own approval")
+	if len(notices.got) != 0 || plan.Status != domain.MitigationReview {
+		t.Fatal("nothing changes and nobody is told")
 	}
 
 	// A nil deliverer (unwired deployment) validates without telling anyone.

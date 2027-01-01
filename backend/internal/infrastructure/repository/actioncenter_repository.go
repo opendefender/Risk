@@ -264,8 +264,9 @@ func (r *ActionCenterRepository) VendorAssessmentsDueBy(tenantID uuid.UUID, by t
 	return out, nil
 }
 
-// MitigationsInReview returns plans waiting for someone to validate them (#902).
-func (r *ActionCenterRepository) MitigationsInReview(tenantID uuid.UUID, limit int) ([]domain.Mitigation, error) {
+// MitigationsInReview returns the plans waiting for this user to validate them
+// (#902). Their own are left out: somebody else has to validate those (#2001).
+func (r *ActionCenterRepository) MitigationsInReview(tenantID, user uuid.UUID, limit int) ([]domain.Mitigation, error) {
 	if err := guard(tenantID); err != nil {
 		return nil, err
 	}
@@ -273,6 +274,12 @@ func (r *ActionCenterRepository) MitigationsInReview(tenantID uuid.UUID, limit i
 	err := r.db.
 		Where("tenant_id = ?", tenantID).
 		Where("status = ?", string(domain.MitigationReview)).
+		Where("created_by <> ?", user).
+		Where("(submitted_by IS NULL OR submitted_by <> ?)", user).
+		Where("(owner_id IS NULL OR owner_id <> ?)", user).
+		Where("(assignee_id IS NULL OR assignee_id <> ?)", user).
+		// Chained onto the tenant filter above: the steps are those of its rows.
+		Where("NOT EXISTS (SELECT 1 FROM mitigation_subactions s WHERE s.mitigation_id = mitigations.id AND s.deleted_at IS NULL AND s.completed_by = ?)", user).
 		Order("updated_at ASC").
 		Limit(limit).
 		Find(&rows).Error
