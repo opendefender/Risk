@@ -49,8 +49,13 @@ function stillSignedIn(): boolean {
 }
 
 function readList(key: string): unknown[] {
-  const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-  return Array.isArray(stored) ? stored : [];
+  const raw = localStorage.getItem(key);
+  try {
+    const stored: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return []; // not ours any more: the next write replaces it
+  }
 }
 
 const isDraft = (entry: unknown, id: string) => {

@@ -4033,6 +4033,7 @@
       "weights": "The weights are not saved. Your settings are kept and will be offered when you come back.",
       "profile": "Your profile is not saved. Your changes are kept and will be offered when you come back.",
       "organization": "The organization profile is not saved. Your changes are kept and will be offered when you come back."
-    }
+    },
+    "saveFailed": "The save failed."
   }
 }

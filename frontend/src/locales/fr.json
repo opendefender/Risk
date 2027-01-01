@@ -4033,6 +4033,7 @@
       "weights": "La pondération n’est pas enregistrée. Vos réglages sont conservés et vous seront proposés à votre retour.",
       "profile": "Votre profil n’est pas enregistré. Vos modifications sont conservées et vous seront proposées à votre retour.",
       "organization": "Le profil de l’organisation n’est pas enregistré. Vos modifications sont conservées et vous seront proposées à votre retour."
-    }
+    },
+    "saveFailed": "L’enregistrement a échoué."
   }
 }

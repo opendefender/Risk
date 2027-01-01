@@ -5,7 +5,7 @@
 // What every form that keeps a draft relies on (#2036).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { useAuthStore } from '../../../hooks/useAuthStore';
 import { clearSessionScope } from '../../../lib/sessionScope';
@@ -42,7 +42,9 @@ function Form({ name = 'f', saving = false }: { name?: string; saving?: boolean 
     keptMessage: 'kept',
     restore: (kept) => setText(kept.text),
   });
-  clear = draft.clear;
+  useEffect(() => {
+    clear = draft.clear;
+  });
   return (
     <>
       <DraftOffer draft={draft} name={draft.offered?.text ?? ''} testId="d" />
@@ -71,6 +73,13 @@ describe('useFormDraft', () => {
     fireEvent.click(screen.getByTestId('d-resume'));
     expect(input().value).toBe('half');
     expect(offer()).toBeNull();
+  });
+
+  it('is written while typing, not on leaving, over an unreadable store too', () => {
+    localStorage.setItem('openrisk.draft.f.t1.u1', '{broken');
+    render(<Form />);
+    type('half');
+    expect(localStorage.getItem('openrisk.draft.f.t1.u1')).toContain('half');
   });
 
   it('keeps nothing and says nothing for an untouched or emptied form', () => {

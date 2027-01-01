@@ -147,6 +147,7 @@ const CreateMitigationDialog = ({
       onClose();
       if (!riskId && created.id) navigate(`/risks/mitigations/${created.id}`);
     } catch (err) {
+      if (draft.failedAfterLeaving(apiErrorMessage(err))) return;
       toast.error(t('mitigations.createFailed'), {
         description: apiErrorMessage(err) || undefined,
       });
@@ -157,11 +158,12 @@ const CreateMitigationDialog = ({
     <Modal
       open={isOpen}
       onClose={handleClose}
+      dismissable={!isSubmitting}
       title={t('mitigations.createTitle')}
       closeLabel={t('common.close')}
       footer={
         <>
-          <Button variant="secondary" onClick={handleClose}>
+          <Button variant="secondary" onClick={handleClose} disabled={isSubmitting}>
             {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" form={formId} loading={isSubmitting}>

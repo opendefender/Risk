@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { SlidersHorizontal, RotateCcw, Save, ArrowLeft } from 'lucide-react';
 import { PageFrame, PageHeader, Card, Btn, SkeletonRows, ErrorState } from '../../shared/ui';
+import { apiErrorMessage } from '../../lib/apiError';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useFormDraft } from '../../shared/drafts/useFormDraft';
@@ -71,18 +72,20 @@ const DEFAULT_WEIGHTS: FactorWeightsInput = {
 };
 
 const weight = z.number().min(0).max(1);
-/** What is kept of weights that were not saved (#2036). */
+/** What is kept of weights that were not saved: the moved ones only (#2036). */
 const weightsDraftSchema = z.object({
-  weights: z.object({
-    business_criticality: weight,
-    internet_exposure: weight,
-    vulnerabilities: weight,
-    control_maturity: weight,
-    incident_history: weight,
-    exploitability: weight,
-    financial_value: weight,
-    threat_intel: weight,
-  }),
+  weights: z
+    .object({
+      business_criticality: weight,
+      internet_exposure: weight,
+      vulnerabilities: weight,
+      control_maturity: weight,
+      incident_history: weight,
+      exploitability: weight,
+      financial_value: weight,
+      threat_intel: weight,
+    })
+    .partial(),
 });
 
 export function RiskWeightsSettings() {
@@ -118,17 +121,18 @@ export function RiskWeightsSettings() {
 
   const total = useMemo(() => (w ? FACTOR_KEYS.reduce((s, k) => s + (w[k] || 0), 0) : 0), [w]);
 
-  const dirty =
-    !!w && !!data && FACTOR_KEYS.some((k) => Math.abs((w[k] || 0) - (data[k] ?? 0)) > 1e-6);
+  const moved =
+    w && data ? FACTOR_KEYS.filter((k) => Math.abs((w[k] || 0) - (data[k] ?? 0)) > 1e-6) : [];
+  const dirty = moved.length > 0;
 
   const draft = useFormDraft({
     form: 'risk-weights',
     schema: weightsDraftSchema,
-    content: { weights: w ?? DEFAULT_WEIGHTS },
+    content: { weights: w ? Object.fromEntries(moved.map((k) => [k, w[k]])) : {} },
     dirty,
     saving: update.isPending,
     keptMessage: t('drafts.kept.weights'),
-    restore: (kept) => setEdits(kept.weights),
+    restore: (kept) => setEdits({ ...(data ?? DEFAULT_WEIGHTS), ...kept.weights }),
   });
 
   if (isLoading || !w) {
@@ -175,7 +179,8 @@ export function RiskWeightsSettings() {
       // Saved: show the server's copy again, as the old effect did on refetch.
       setEdits(null);
       toast.success(tr('Pondérations enregistrées.', 'Weights saved.'));
-    } catch {
+    } catch (err) {
+      if (draft.failedAfterLeaving(apiErrorMessage(err))) return;
       toast.error(
         tr(
           'Les pondérations n’ont pas pu être enregistrées. Vos réglages restent à l’écran. Réessayez.',
@@ -289,7 +294,7 @@ export function RiskWeightsSettings() {
                     max={1}
                     step={0.01}
                     value={w[k] || 0}
-                    disabled={!isAdmin}
+                    disabled={!isAdmin || update.isPending}
                     onChange={(e) => setFactor(k, Number(e.target.value))}
                     className="flex-1 accent-(--accent) disabled:opacity-60"
                     style={{ accentColor: 'var(--accent)' }}

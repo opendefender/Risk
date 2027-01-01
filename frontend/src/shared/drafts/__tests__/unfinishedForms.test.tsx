@@ -38,7 +38,7 @@ const PROFILE = {
   effective: { locale: 'fr', timezone: 'Africa/Douala' },
   updated_at: '2026-09-17T00:00:00Z',
 };
-const server = vi.hoisted(() => ({ profile: {} as object }));
+const server = vi.hoisted(() => ({ profile: {} as object, weights: {} as object }));
 const send = vi.hoisted(() => vi.fn());
 vi.mock('../../../lib/api', () => ({
   api: {
@@ -49,9 +49,10 @@ vi.mock('../../../lib/api', () => ({
         });
       if (url === '/assets')
         return Promise.resolve({ data: [{ id: 'a1', name: 'srv-facturation', type: 'Server' }] });
-      if (url === '/risk-scoring/weights') return Promise.resolve({ data: WEIGHTS });
+      if (url === '/risk-scoring/weights') return Promise.resolve({ data: server.weights });
       if (url.startsWith('/ownership')) return Promise.resolve({ data: { users: [] } });
       if (url === '/users/me') return Promise.resolve({ data: server.profile });
+      if (url.startsWith('/organization')) return Promise.resolve({ data: org() });
       return Promise.resolve({ data: {} });
     },
     post: send,
@@ -70,6 +71,7 @@ import { CreateMitigationModal } from '../../../features/mitigations/CreateMitig
 import { RiskWeightsSettings } from '../../../features/risks/RiskWeightsSettings';
 import { ProfileTab } from '../../../features/profile/ProfileTab';
 import { OrganizationProfileForm } from '../../../features/settings/OrganizationProfileForm';
+import { useOrganization } from '../../../features/organization/useOrganization';
 import type { OrganizationView } from '../../../features/organization/organizationService';
 
 const fr = (text: string) => text;
@@ -137,6 +139,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useUIStore.setState({ lang: 'fr' });
   server.profile = PROFILE;
+  server.weights = WEIGHTS;
   send.mockResolvedValue({ data: { id: 7 } });
   const user = {
     id: 'u1',
@@ -267,6 +270,18 @@ describe('the risk weighting', () => {
     expect(screen.queryByTestId('weights-draft')).toBeNull();
   });
 
+  it('does not put back a factor somebody else changed meanwhile', async () => {
+    open(<RiskWeightsSettings />);
+    type(await slider(), '0.35');
+    server.weights = { ...WEIGHTS, threat_intel: 0.9 };
+    open(<RiskWeightsSettings />);
+    await slider();
+    resume('weights-draft');
+    const all = screen.getAllByRole<HTMLInputElement>('slider').map((s) => s.value);
+    expect(all[0]).toBe('0.35');
+    expect(all).toContain('0.9');
+  });
+
   it('says nothing when nothing was moved', async () => {
     open(<RiskWeightsSettings />);
     await slider();
@@ -325,9 +340,38 @@ describe('the organization profile', () => {
     expect(screen.getByTestId('org-profile-save')).toBeEnabled();
   });
 
+  // The page reads the cache, which the save changes before the answer and puts
+  // back after a refusal: a static prop would not show what that does to the form.
+  function FromCache() {
+    const { data } = useOrganization();
+    return data ? <OrganizationProfileForm org={data} tr={fr} /> : null;
+  }
+
+  it('says where the work is when the refusal comes after the person left', async () => {
+    let refuse: (e: Error) => void = () => undefined;
+    send.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    open(<FromCache />);
+    type(await screen.findByLabelText('Secteur'), 'Banque');
+    fireEvent.click(screen.getByTestId('org-profile-save'));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(field('industry')).toBeDisabled();
+    cleanup();
+    expect(toast.info).not.toHaveBeenCalled();
+    refuse(new Error('400'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(toast.error.mock.calls[0]?.[1]).toEqual({
+      description: expect.stringContaining('conservées') as string,
+    });
+    open(<FromCache />);
+    await screen.findByTestId('organization-draft');
+    resume('organization-draft');
+    expect(field('industry').value).toBe('Banque');
+  });
+
   it('keeps what was typed on screen after a refused save', async () => {
     send.mockRejectedValue(new Error('400'));
-    open(<OrganizationProfileForm org={org()} tr={fr} />);
+    open(<FromCache />);
+    await screen.findByTestId('org-profile-form');
     type(field('industry'), 'Banque');
     fireEvent.click(screen.getByTestId('org-profile-save'));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());

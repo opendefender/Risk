@@ -206,6 +206,7 @@ export function DeclareIncidentModal({
       onCreated?.(inc.id);
       onClose();
     } catch (e) {
+      if (draft.failedAfterLeaving(apiErrorMessage(e))) return;
       // Show the server's reason. A generic "the declaration failed" on its own tells
       // the user nothing and tells us nothing either.
       toast.error(
@@ -252,12 +253,13 @@ export function DeclareIncidentModal({
     <Modal
       open
       onClose={onClose}
+      dismissable={!saving}
       size="lg"
       title={tr('Déclarer un incident', 'Declare an incident')}
       closeLabel={tr('Fermer', 'Close')}
       footer={
         <>
-          <Btn label={tr('Annuler', 'Cancel')} onClick={onClose} />
+          <Btn label={tr('Annuler', 'Cancel')} onClick={onClose} disabled={saving} />
           <Btn
             label={saving ? tr('Déclaration…', 'Declaring…') : tr('Déclarer', 'Declare')}
             icon={Siren}
@@ -268,7 +270,7 @@ export function DeclareIncidentModal({
         </>
       }
     >
-      <div className="space-y-4">
+      <fieldset disabled={saving} className="m-0 min-w-0 space-y-4 border-0 p-0">
         <DraftOffer
           draft={draft}
           name={
@@ -562,7 +564,7 @@ export function DeclareIncidentModal({
             )}
           </div>
         </div>
-      </div>
+      </fieldset>
     </Modal>
   );
 }

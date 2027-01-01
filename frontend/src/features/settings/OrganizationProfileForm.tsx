@@ -157,6 +157,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
         toast.success(tr('Profil de l’organisation enregistré', 'Organization profile saved'));
       },
       (err: unknown) => {
+        if (draft.failedAfterLeaving(apiErrorMessage(err))) return;
         toast.error(
           apiErrorMessage(err) ||
             tr(
@@ -186,149 +187,152 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
       data-testid="org-profile-form"
       className="flex flex-col gap-4"
     >
-      <DraftOffer
-        draft={draft}
-        name={t('drafts.unsaved')}
-        disabled={update.isPending}
-        testId="organization-draft"
-      />
-      <div className="grid gap-4 items-start xl:grid-cols-2">
-        <fieldset
-          className={SECTION}
-          style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}
-        >
-          <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
-            {tr('Identité', 'Identity')}
-          </legend>
-          <Field
-            label={tr('Nom', 'Name')}
-            required
-            message={errors.name?.message}
-            status={status('name')}
-          >
-            <Input {...register('name')} autoComplete="organization" />
-          </Field>
-          <Field
-            label={tr('Secteur', 'Industry')}
-            message={errors.industry?.message}
-            status={status('industry')}
-          >
-            <Input {...register('industry')} placeholder={tr('ex. Banque', 'e.g. Banking')} />
-          </Field>
-          <Field label={tr('Taille', 'Size')}>
-            <Select {...register('size')}>
-              <option value="">{tr('Non précisée', 'Not specified')}</option>
-              {ORG_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {tr(`${s} personnes`, `${s} people`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field
-            label={tr('Site web', 'Website')}
-            message={errors.website?.message}
-            status={status('website')}
-          >
-            <Input {...register('website')} type="url" inputMode="url" placeholder="https://" />
-          </Field>
-          <Field
-            label={tr('Description', 'Description')}
-            message={errors.description?.message}
-            status={status('description')}
-            className="col-span-full"
-          >
-            <Textarea {...register('description')} rows={3} />
-          </Field>
-        </fieldset>
-        <div className="grid gap-4">
-          <fieldset
-            className={SECTION}
-            style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}
-          >
-            <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
-              {tr('Régionalisation', 'Regional settings')}
-            </legend>
-            <Field
-              label={tr('Fuseau horaire', 'Time zone')}
-              description={tr(
-                'Utilisé pour les échéances et les rapports.',
-                'Used for due dates and reports.',
-              )}
-            >
-              <Select {...register('timezone')}>
-                <option value="">{tr('Non défini', 'Not set')}</option>
-                {zoneOptions}
-              </Select>
-            </Field>
-            <Field
-              label={tr('Langue par défaut', 'Default language')}
-              description={tr(
-                'Pour les membres qui n’en ont pas choisi.',
-                'For members who have not chosen one.',
-              )}
-            >
-              <Select {...register('default_locale')}>
-                <option value="">{tr('Non définie', 'Not set')}</option>
-                {ENABLED_LOCALES.map((c) => (
-                  <option key={c} value={c}>
-                    {LOCALES[c].nativeName}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={tr('Format de date', 'Date format')}>
-              <Select {...register('date_format')}>
-                <option value="">{tr('Selon la langue', 'Follow the language')}</option>
-                {DATE_FORMATS.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </fieldset>
-
-          <fieldset
-            className={SECTION}
-            style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}
-          >
-            <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
-              {tr('Identité visuelle', 'Branding')}
-            </legend>
-            <Field
-              label={tr('Couleur d’accent', 'Accent color')}
-              description={tr(
-                'Appliquée à l’interface de tous les membres. Chacun peut la changer sur son appareil.',
-                'Applied to every member’s interface. Anyone can change it on their own device.',
-              )}
-            >
-              <Select {...register('accent')} data-testid="org-accent">
-                <option value="">{tr('Par défaut', 'Default')}</option>
-                {ACCENT_PRESETS.map((a) => (
-                  <option key={a} value={a}>
-                    {t(`accent.${a}`)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </fieldset>
-        </div>
-      </div>
-
-      <fieldset className={SECTION}>
-        <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
-          {tr('Données envoyées', 'Data sent out')}
-        </legend>
-        <Switch
-          {...register('online_vuln_lookup')}
-          data-testid="org-online-vuln-lookup"
-          label={tr('Recherche de vulnérabilités en ligne', 'Online vulnerability lookup')}
-          description={tr(
-            'Pour trouver les vulnérabilités des hôtes où l’agent OpenDefender Risk est installé, OpenDefender Risk envoie le nom, la version et l’écosystème de leurs paquets à OSV (Linux) et NVD (Windows). Jamais de nom d’hôte, d’adresse IP ni d’identifiant de votre organisation. Désactivée, les paquets restent listés mais ne sont pas vérifiés.',
-            'To find vulnerabilities on hosts running the OpenDefender Risk agent, OpenDefender Risk sends the name, version and ecosystem of their packages to OSV (Linux) and NVD (Windows). Never a hostname, an IP address or your organization’s identity. Turned off, packages stay listed but are not checked.',
-          )}
+      {/* Nothing typed during a save could be part of it. */}
+      <fieldset disabled={update.isPending} className="contents">
+        <DraftOffer
+          draft={draft}
+          name={t('drafts.unsaved')}
+          disabled={update.isPending}
+          testId="organization-draft"
         />
+        <div className="grid gap-4 items-start xl:grid-cols-2">
+          <fieldset
+            className={SECTION}
+            style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}
+          >
+            <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
+              {tr('Identité', 'Identity')}
+            </legend>
+            <Field
+              label={tr('Nom', 'Name')}
+              required
+              message={errors.name?.message}
+              status={status('name')}
+            >
+              <Input {...register('name')} autoComplete="organization" />
+            </Field>
+            <Field
+              label={tr('Secteur', 'Industry')}
+              message={errors.industry?.message}
+              status={status('industry')}
+            >
+              <Input {...register('industry')} placeholder={tr('ex. Banque', 'e.g. Banking')} />
+            </Field>
+            <Field label={tr('Taille', 'Size')}>
+              <Select {...register('size')}>
+                <option value="">{tr('Non précisée', 'Not specified')}</option>
+                {ORG_SIZES.map((s) => (
+                  <option key={s} value={s}>
+                    {tr(`${s} personnes`, `${s} people`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              label={tr('Site web', 'Website')}
+              message={errors.website?.message}
+              status={status('website')}
+            >
+              <Input {...register('website')} type="url" inputMode="url" placeholder="https://" />
+            </Field>
+            <Field
+              label={tr('Description', 'Description')}
+              message={errors.description?.message}
+              status={status('description')}
+              className="col-span-full"
+            >
+              <Textarea {...register('description')} rows={3} />
+            </Field>
+          </fieldset>
+          <div className="grid gap-4">
+            <fieldset
+              className={SECTION}
+              style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}
+            >
+              <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
+                {tr('Régionalisation', 'Regional settings')}
+              </legend>
+              <Field
+                label={tr('Fuseau horaire', 'Time zone')}
+                description={tr(
+                  'Utilisé pour les échéances et les rapports.',
+                  'Used for due dates and reports.',
+                )}
+              >
+                <Select {...register('timezone')}>
+                  <option value="">{tr('Non défini', 'Not set')}</option>
+                  {zoneOptions}
+                </Select>
+              </Field>
+              <Field
+                label={tr('Langue par défaut', 'Default language')}
+                description={tr(
+                  'Pour les membres qui n’en ont pas choisi.',
+                  'For members who have not chosen one.',
+                )}
+              >
+                <Select {...register('default_locale')}>
+                  <option value="">{tr('Non définie', 'Not set')}</option>
+                  {ENABLED_LOCALES.map((c) => (
+                    <option key={c} value={c}>
+                      {LOCALES[c].nativeName}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={tr('Format de date', 'Date format')}>
+                <Select {...register('date_format')}>
+                  <option value="">{tr('Selon la langue', 'Follow the language')}</option>
+                  {DATE_FORMATS.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </fieldset>
+
+            <fieldset
+              className={SECTION}
+              style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}
+            >
+              <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
+                {tr('Identité visuelle', 'Branding')}
+              </legend>
+              <Field
+                label={tr('Couleur d’accent', 'Accent color')}
+                description={tr(
+                  'Appliquée à l’interface de tous les membres. Chacun peut la changer sur son appareil.',
+                  'Applied to every member’s interface. Anyone can change it on their own device.',
+                )}
+              >
+                <Select {...register('accent')} data-testid="org-accent">
+                  <option value="">{tr('Par défaut', 'Default')}</option>
+                  {ACCENT_PRESETS.map((a) => (
+                    <option key={a} value={a}>
+                      {t(`accent.${a}`)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </fieldset>
+          </div>
+        </div>
+
+        <fieldset className={SECTION}>
+          <legend className="float-left w-full col-span-full text-[14px] font-medium text-ink">
+            {tr('Données envoyées', 'Data sent out')}
+          </legend>
+          <Switch
+            {...register('online_vuln_lookup')}
+            data-testid="org-online-vuln-lookup"
+            label={tr('Recherche de vulnérabilités en ligne', 'Online vulnerability lookup')}
+            description={tr(
+              'Pour trouver les vulnérabilités des hôtes où l’agent OpenDefender Risk est installé, OpenDefender Risk envoie le nom, la version et l’écosystème de leurs paquets à OSV (Linux) et NVD (Windows). Jamais de nom d’hôte, d’adresse IP ni d’identifiant de votre organisation. Désactivée, les paquets restent listés mais ne sont pas vérifiés.',
+              'To find vulnerabilities on hosts running the OpenDefender Risk agent, OpenDefender Risk sends the name, version and ecosystem of their packages to OSV (Linux) and NVD (Windows). Never a hostname, an IP address or your organization’s identity. Turned off, packages stay listed but are not checked.',
+            )}
+          />
+        </fieldset>
       </fieldset>
 
       <div className="flex justify-end gap-2">

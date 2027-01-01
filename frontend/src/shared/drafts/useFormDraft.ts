@@ -41,6 +41,7 @@ export function useFormDraft<T extends object>(options: FormDraftOptions<T>) {
 
   const latest = useRef({ ...options, id, notKept: '' });
   const settled = useRef(false);
+  const gone = useRef(false);
   useEffect(() => {
     latest.current = { ...options, id, notKept: t('drafts.notKept') };
   });
@@ -74,7 +75,13 @@ export function useFormDraft<T extends object>(options: FormDraftOptions<T>) {
     else toast.error(now.notKept);
   };
   useEffect(
-    () => () => announce(),
+    () => {
+      gone.current = false;
+      return () => {
+        gone.current = true;
+        announce();
+      };
+    },
     // Only when the form goes away; `announce` reads the latest state by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
@@ -96,6 +103,19 @@ export function useFormDraft<T extends object>(options: FormDraftOptions<T>) {
       setEarlier(earlier.slice(1));
     },
     announce,
+    /**
+     * The save was refused. True when the person had already left: they are told
+     * here where the work is, and the form must not say it is still on screen.
+     */
+    failedAfterLeaving: (reason: string): boolean => {
+      if (!gone.current) return false;
+      const now = latest.current;
+      if (key !== draftKey(now.form)) return true;
+      toast.error(reason || t('drafts.saveFailed'), {
+        description: write() ? now.keptMessage : now.notKept,
+      });
+      return true;
+    },
     /** The work is saved, even if the person left before the answer came. */
     clear: () => {
       settled.current = true;

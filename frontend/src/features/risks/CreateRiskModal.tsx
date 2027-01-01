@@ -226,6 +226,7 @@ const CreateRiskDialog = ({
       onClose();
     } catch (err) {
       console.error(err);
+      if (draft.failedAfterLeaving(apiErrorMessage(err))) return;
       toast.error(t('errors.failedToCreateRisk'), {
         description: apiErrorMessage(err) || t('errors.serverError'),
       });
