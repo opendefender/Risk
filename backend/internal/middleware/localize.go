@@ -114,11 +114,16 @@ func localizeResponse(c *fiber.Ctx) {
 		word(root, key)
 	}
 	// Per-row problems of a refused document or an import preview.
-	if rows, ok := root["errors"].([]any); ok {
-		for _, row := range rows {
+	switch errs := root["errors"].(type) {
+	case []any:
+		for _, row := range errs {
 			if m, ok := row.(map[string]any); ok {
 				word(m, "message")
 			}
+		}
+	case map[string]any: // one sentence per refused field
+		for field := range errs {
+			word(errs, field)
 		}
 	}
 	if len(k.everywhere) > 0 {

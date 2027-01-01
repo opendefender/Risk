@@ -66,6 +66,12 @@ func TestLocalize_RowsOfARefusedDocument(t *testing.T) {
 	assert.Contains(t, fr, `"field":"name"`)
 }
 
+func TestLocalize_OneSentencePerField(t *testing.T) {
+	app := localizedApp(400, fiber.Map{"error": "validation_failed", "message": "Title is required.", "errors": fiber.Map{"title": "Title is required."}})
+	_, fr := get(t, app, "/api/v1/thing", "fr")
+	assert.JSONEq(t, `{"error":"validation_failed","message":"Titre : ce champ est obligatoire.","errors":{"title":"Titre : ce champ est obligatoire."}}`, fr)
+}
+
 // A 200 is the data of the tenant: only the keys the server itself writes are
 // worded.
 func TestLocalize_SuccessLeavesDataAlone(t *testing.T) {
