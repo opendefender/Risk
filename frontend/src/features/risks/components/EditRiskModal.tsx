@@ -63,6 +63,39 @@ interface EditRiskModalProps {
 const sameItems = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
+/** What the form changes, and what it was. Only that is sent: this window may have
+ *  been open while someone else worked on the same risk, and "Undo" must not touch
+ *  their fields. */
+function changesOf(risk: EditableRisk, data: RiskFormData) {
+  const before: RiskPayload = {};
+  const patch: RiskPayload = {};
+  const changed = (key: string, was: unknown, now: unknown, same: boolean) => {
+    if (same) return;
+    before[key] = was;
+    patch[key] = now;
+  };
+  const was = {
+    title: risk.title,
+    description: risk.description ?? '',
+    tags: risk.tags ?? [],
+    asset_ids: (risk.assets ?? []).map((a) => a.id),
+    frameworks: risk.frameworks ?? [],
+  };
+  changed('title', was.title, data.title, data.title === was.title);
+  changed('description', was.description, data.description, data.description === was.description);
+  changed('probability', risk.probability, data.probability, data.probability === risk.probability);
+  changed('impact', risk.impact, data.impact, data.impact === risk.impact);
+  changed('tags', was.tags, data.tags, sameItems(data.tags, was.tags));
+  changed('asset_ids', was.asset_ids, data.asset_ids, sameItems(data.asset_ids, was.asset_ids));
+  changed(
+    'frameworks',
+    was.frameworks,
+    data.frameworks,
+    sameItems(data.frameworks, was.frameworks),
+  );
+  return { patch, before };
+}
+
 export const EditRiskModal = ({ isOpen, onClose, risk, onSave }: EditRiskModalProps) => {
   const { assets, fetchAssets } = useAssetStore();
 
@@ -78,7 +111,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSave }: EditRiskModalPr
     setValue,
     watch,
     control,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting },
     reset,
   } = useForm<RiskFormData>({
     resolver: zodResolver(schema),
@@ -145,39 +178,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSave }: EditRiskModalPr
 
   const onSubmit = async (data: RiskFormData) => {
     if (!risk) return;
-    // Only what changed is sent: this window may have been open while someone
-    // else worked on the same risk, and "Undo" must not touch their fields.
-    const before: RiskPayload = {};
-    const patch: RiskPayload = {};
-    const changed = (key: string, was: unknown, now: unknown, same: boolean) => {
-      if (same) return;
-      before[key] = was;
-      patch[key] = now;
-    };
-    const was = {
-      title: risk.title,
-      description: risk.description ?? '',
-      tags: risk.tags ?? [],
-      asset_ids: (risk.assets ?? []).map((a) => a.id),
-      frameworks: risk.frameworks ?? [],
-    };
-    changed('title', was.title, data.title, data.title === was.title);
-    changed('description', was.description, data.description, data.description === was.description);
-    changed(
-      'probability',
-      risk.probability,
-      data.probability,
-      data.probability === risk.probability,
-    );
-    changed('impact', risk.impact, data.impact, data.impact === risk.impact);
-    changed('tags', was.tags, data.tags, sameItems(data.tags, was.tags));
-    changed('asset_ids', was.asset_ids, data.asset_ids, sameItems(data.asset_ids, was.asset_ids));
-    changed(
-      'frameworks',
-      was.frameworks,
-      data.frameworks,
-      sameItems(data.frameworks, was.frameworks),
-    );
+    const { patch, before } = changesOf(risk, data);
     if (Object.keys(patch).length === 0 || (await onSave(patch, before))) onClose();
   };
 
@@ -185,7 +186,10 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSave }: EditRiskModalPr
     reset();
     onClose();
   };
-  const guard = useUnsavedChangesGuard(isOpen && isDirty, { close });
+  // Compared with the risk itself: the lists of assets and frameworks count too,
+  // and putting a value back leaves nothing to lose.
+  const unsaved = risk !== null && Object.keys(changesOf(risk, watch()).patch).length > 0;
+  const guard = useUnsavedChangesGuard(isOpen && unsaved, { close });
   const handleClose = () => {
     // The answer is on its way: it closes the window, or says why it was refused.
     if (!isSubmitting) guard.leave(close);

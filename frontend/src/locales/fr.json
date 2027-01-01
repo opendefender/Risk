@@ -72,7 +72,7 @@
       "title": "Quitter sans enregistrer ?",
       "description": "Ce que vous avez saisi ici n’est pas enregistré.",
       "keep": "Continuer la saisie",
-      "discard": "Abandonner les modifications",
+      "discard": "Abandonner la saisie",
       "saveAndLeave": "Enregistrer et quitter"
     }
   },

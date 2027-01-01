@@ -14,6 +14,7 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import type { AttributeDef } from '../../attackSurface/schemaTypes';
 import {
   hasAttributes,
+  sameAttributes,
   missingRequiredAttributes,
   serverAttributeErrors,
 } from '../createAssetErrors';
@@ -188,5 +189,13 @@ describe('asset creation dialog', () => {
     );
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByPlaceholderText('Production-DB-01')).toHaveValue('DB-01');
+  });
+});
+
+describe('sameAttributes (#833)', () => {
+  it('ignores the order of the keys and the emptied fields', () => {
+    expect(sameAttributes({ a: 'x', b: 1 }, { b: 1, a: 'x', c: '' })).toBe(true);
+    expect(sameAttributes({ a: 'x' }, { a: 'y' })).toBe(false);
+    expect(sameAttributes({ a: 'x' }, {})).toBe(false);
   });
 });

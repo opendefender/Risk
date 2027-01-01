@@ -24,7 +24,12 @@ import { AttributeForm } from '../attackSurface/AttributeForm';
 import { useAssetSchemas } from '../attackSurface/useAssetSchemas';
 import type { AssetCategory, AttributeBag } from '../attackSurface/schemaTypes';
 import { CATEGORY_FOR_TYPE } from './categoryForType';
-import { hasAttributes, missingAttributeErrors, serverAttributeErrors } from './createAssetErrors';
+import {
+  hasAttributes,
+  sameAttributes,
+  missingAttributeErrors,
+  serverAttributeErrors,
+} from './createAssetErrors';
 import { LinkedIncidents } from '../incidents/LinkedIncidents';
 import { assetTypeLabel } from '../../shared/labels';
 
@@ -121,7 +126,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
 
   const storedAttributes = (asset?.attributes as AttributeBag | undefined) ?? {};
   const guard = useUnsavedChangesGuard(
-    isOpen && (isDirty || JSON.stringify(attributes) !== JSON.stringify(storedAttributes)),
+    isOpen && (isDirty || !sameAttributes(attributes, storedAttributes)),
     { close: handleClose },
   );
   const askToClose = () => guard.leave(handleClose);

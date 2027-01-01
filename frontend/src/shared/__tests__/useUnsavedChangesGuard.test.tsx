@@ -12,7 +12,7 @@ import { NavigationGuard } from '../NavigationGuard';
 import { useUnsavedChangesGuard } from '../useUnsavedChangesGuard';
 
 const KEEP = 'Continuer la saisie';
-const DISCARD = 'Abandonner les modifications';
+const DISCARD = 'Abandonner la saisie';
 const SAVE = 'Enregistrer et quitter';
 
 /** A page form, as the questionnaire editor: one field, a link out, a save. */
@@ -88,7 +88,8 @@ describe('useUnsavedChangesGuard, on a page', () => {
     type('modifié');
     act(() => window.history.back());
     await userEvent.click(await screen.findByRole('button', { name: KEEP }));
-    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    await waitFor(() => expect(prompt()).not.toBeInTheDocument());
+    expect(window.location.pathname).toBe('/');
     expect(screen.getByLabelText('Nom')).toHaveValue('modifié');
 
     act(() => window.history.back());
@@ -133,6 +134,19 @@ describe('useUnsavedChangesGuard, on a page', () => {
     await go('Ailleurs');
     await userEvent.click(await screen.findByRole('button', { name: SAVE }));
     await waitFor(() => expect(prompt()).not.toBeInTheDocument());
+    expect(window.location.pathname).toBe('/');
+    expect(screen.getByLabelText('Nom')).toHaveValue('modifié');
+  });
+
+  it('can still be kept while the save gets no answer', async () => {
+    let answer: (saved: boolean) => void = () => {};
+    renderPage(() => new Promise((resolve) => (answer = resolve)));
+    type('modifié');
+    await go('Ailleurs');
+    await userEvent.click(await screen.findByRole('button', { name: SAVE }));
+    await userEvent.click(screen.getByRole('button', { name: KEEP }));
+    await waitFor(() => expect(prompt()).not.toBeInTheDocument());
+    await act(async () => answer(true));
     expect(window.location.pathname).toBe('/');
     expect(screen.getByLabelText('Nom')).toHaveValue('modifié');
   });

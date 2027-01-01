@@ -102,7 +102,9 @@ export function CreateAuditDialog({
     <ModalShell
       title={tr('Planifier un audit', 'Schedule an audit')}
       onClose={onClose}
-      dirty={Boolean(title || auditor || scope || start || end)}
+      dirty={Boolean(
+        title || auditor || scope || start || end || frameworkId || type !== 'internal',
+      )}
       onSubmit={submit}
       footer={(formId, close) => (
         <FooterButtons
@@ -247,7 +249,7 @@ export function CreateRemediationDialog({
     <ModalShell
       title={tr('Plan de remédiation', 'Remediation plan')}
       onClose={onClose}
-      dirty={title !== startingTitle || Boolean(description || due)}
+      dirty={title !== startingTitle || Boolean(description || due || priority !== 'medium')}
       onSubmit={submit}
       footer={(formId, close) => (
         <FooterButtons

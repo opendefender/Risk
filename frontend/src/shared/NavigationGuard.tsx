@@ -54,13 +54,20 @@ export function NavigationGuard({ children }: { children: ReactNode }) {
   }, [location]);
 
   useLayoutEffect(() => {
-    // 'undo': our own step back to the form. 'leave': the move the reader agreed to.
-    let expected: 'undo' | 'leave' | null = null;
+    // The moves we ask the browser for ourselves: back to the form, then, if the
+    // reader agrees, the one they had asked for.
+    let backOnForm: (() => void) | null = null;
+    let leaving = false;
     const onPop = (e: PopStateEvent) => {
-      const why = expected;
-      expected = null;
-      if (why === 'undo') {
+      if (backOnForm) {
         e.stopImmediatePropagation();
+        const ask = backOnForm;
+        backOnForm = null;
+        ask();
+        return;
+      }
+      if (leaving) {
+        leaving = false;
         return;
       }
       const from = here.current;
@@ -68,20 +75,18 @@ export function NavigationGuard({ children }: { children: ReactNode }) {
       const guard = armedGuard();
       // An entry the router did not write has no number: there is no way back to
       // the form from it, so it goes through.
-      if (why === 'leave' || !guard || from.index === null || to === null) return;
+      if (!guard || from.index === null || to === null) return;
       if (address() === from.address) return;
       const delta = to - from.index;
       if (delta === 0) return;
       e.stopImmediatePropagation();
-      expected = 'undo';
+      const leave = () => {
+        leaving = true;
+        window.history.go(delta);
+      };
+      // Asked only once the address is the form's again.
+      backOnForm = () => guard.ask(leave, () => {});
       window.history.go(-delta);
-      guard.ask(
-        () => {
-          expected = 'leave';
-          window.history.go(delta);
-        },
-        () => {},
-      );
     };
     // Registered before the router's own listener: effects run from the inside out.
     window.addEventListener('popstate', onPop);

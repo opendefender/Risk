@@ -98,6 +98,21 @@ describe('EditRiskModal', () => {
     expect(before).toEqual({ impact: 9 });
   });
 
+  // #833: a box ticked is work too, and unticked again it is not.
+  it('asks before a change of assets or frameworks is lost', async () => {
+    const onClose = vi.fn();
+    const risk = { ...saved, frameworks: [frameworks.names[1], frameworks.names[0]] };
+    render(<EditRiskModal onSave={onSave} isOpen onClose={onClose} risk={risk} />);
+    const box = () => screen.getByText(frameworks.names[1]);
+    fireEvent.click(box());
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer la saisie' }));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(box());
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('closes without a request when nothing changed', async () => {
     const onClose = vi.fn();
     render(<EditRiskModal onSave={onSave} isOpen onClose={onClose} risk={saved} />);

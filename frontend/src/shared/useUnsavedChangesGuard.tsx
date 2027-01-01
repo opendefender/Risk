@@ -97,16 +97,20 @@ export function useUnsavedChangesGuard(
     const exit = exits.current;
     exits.current = null;
     setOpen(false);
-    if (how === 'leave') armed.current = false;
     exit?.[how]();
   };
 
   const saveAndLeave = async () => {
+    const exit = exits.current;
     setSaving(true);
+    let saved = false;
     try {
-      settle((await onSave?.()) ? 'leave' : 'stay');
+      saved = (await onSave?.()) ?? false;
     } finally {
       setSaving(false);
+      // "Keep editing" pressed meanwhile (the network can be gone for a while):
+      // the reader stays, saved or not.
+      if (exits.current === exit) settle(saved ? 'leave' : 'stay');
     }
   };
 
@@ -120,7 +124,7 @@ export function useUnsavedChangesGuard(
     dialog: (
       <AlertDialog
         open={open}
-        busy={saving}
+        confirmLoading={saving}
         tone={onSave ? 'default' : 'destructive'}
         title={t('common.unsaved.title')}
         description={t('common.unsaved.description')}

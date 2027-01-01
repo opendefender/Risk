@@ -106,7 +106,10 @@ export function QuestionnaireTemplateEditorPage() {
   });
 
   const save = (settled?: (saved: boolean) => void) => {
-    if (!draft || readOnly) return;
+    if (!draft || readOnly) {
+      settled?.(false);
+      return;
+    }
     const found = validateTemplate(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) {

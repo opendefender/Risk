@@ -22,6 +22,14 @@ export function hasAttributes(values: AttributeBag): boolean {
   return Object.values(values).some((v) => !isBlank(v));
 }
 
+/** Whether two bags hold the same answers: the order of the keys does not count,
+ *  and an emptied field is the same as one never filled. */
+export function sameAttributes(a: AttributeBag, b: AttributeBag): boolean {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(
+    (k) => (isBlank(a[k]) && isBlank(b[k])) || JSON.stringify(a[k]) === JSON.stringify(b[k]),
+  );
+}
+
 /**
  * The keys of required attributes left empty, mirroring the server's own check
  * (domain.isBlank): a false boolean or a 0 is an answer, an empty string is not.

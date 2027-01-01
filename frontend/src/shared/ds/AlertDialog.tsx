@@ -53,6 +53,9 @@ export interface AlertDialogProps {
   tone?: 'default' | 'destructive';
   /** Action in flight: both buttons lock and the dialog refuses to dismiss. */
   busy?: boolean;
+  /** The confirm button is at work, but the reader may still say no: cancelling
+   *  stays possible, unlike `busy`. */
+  confirmLoading?: boolean;
   /** Extra detail between the description and the buttons — a list of what is
    *  affected, a warning, a checkbox. Keep it short; this is not a form. */
   children?: ReactNode;
@@ -70,6 +73,7 @@ export function AlertDialog({
   alternative,
   tone = 'default',
   busy = false,
+  confirmLoading = false,
   children,
   className,
 }: AlertDialogProps) {
@@ -100,7 +104,7 @@ export function AlertDialog({
          loose text a screen reader only meets if it goes looking. Caught by the
          test: rendered as a child it read out as an unnamed paragraph. */
       subtitle={description}
-      size="sm"
+      size={alternative ? 'md' : 'sm'}
       className={className}
       footer={
         <>
@@ -108,11 +112,15 @@ export function AlertDialog({
             {cancelLabel}
           </Button>
           {alternative && (
-            <Button variant="secondary" onClick={alternative.onClick} disabled={busy}>
+            <Button
+              variant="secondary"
+              onClick={alternative.onClick}
+              disabled={busy || confirmLoading}
+            >
               {alternative.label}
             </Button>
           )}
-          <Button variant={confirmVariant} onClick={onConfirm} loading={busy}>
+          <Button variant={confirmVariant} onClick={onConfirm} loading={busy || confirmLoading}>
             {confirmLabel}
           </Button>
         </>
