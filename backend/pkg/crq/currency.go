@@ -6,7 +6,7 @@
 // currency.go gives the CRQ engine a tenant-level display currency. Amounts are
 // always STORED in XAF (FCFA — the target market's base) and converted for
 // display at a dated reference rate. The rate table carries an AsOf date so the
-// UI can show "1 EUR = 655.96 XAF (as of 2026-08-01)" next to every figure — a
+// UI can show "1 EUR = 655.96 XAF (as of 2027-01-01)" next to every figure — a
 // converted amount without its reference date is not defensible to a CFO.
 package crq
 
@@ -130,14 +130,14 @@ func (t *RateTable) Origin(c Currency) (asOf time.Time, source string) {
 	return t.AsOf, t.Source
 }
 
-// referenceRatesAsOf is the capture date of the built-in fallback table. XAF and
-// XOF are both pegged to the euro at the fixed parity 1 EUR = 655.957 CFA; the
-// CAD, TND and DZD rates are the European Commission's InforEuro rates for August
-// 2026 (1 EUR = 1.6119 CAD = 3.3885 TND = 152.518 DZD) crossed with that parity:
-// https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2026&month=8
-// The others are rounded market approximations. A live FX job (fx worker) overwrites
-// these with dated provider rates; until then the app is honest about the date.
-var referenceRatesAsOf = time.Date(2026, time.August, 1, 0, 0, 0, 0, time.UTC)
+// referenceRatesAsOf dates the built-in table. XAF and XOF are pegged to the euro
+// at the fixed parity 1 EUR = 655.957 CFA. Every other rate is that parity divided
+// by the European Commission's InforEuro rate for the month, kept to six
+// significant digits:
+// https://ec.europa.eu/budg/inforeuro/api/public/monthly-rates?year=2027&month=1
+// To move to another month, change the date, the rates, DefaultXAFPerUSD and the
+// extract in testdata together: TestDefaultRates_InforEuro compares them.
+var referenceRatesAsOf = time.Date(2027, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 // DefaultRateTable returns the built-in reference rates (XAF per 1 unit). It is a
 // deterministic fallback used when no live FX rate is available.
@@ -151,13 +151,13 @@ func DefaultRateTable() *RateTable {
 			CurrencyXOF: 1.0,     // XAF and XOF share the fixed CFA parity
 			CurrencyEUR: 655.957, // fixed BCEAO/BEAC euro peg
 			CurrencyUSD: DefaultXAFPerUSD,
-			CurrencyNGN: 0.40,    // ~1 NGN
-			CurrencyMAD: 60.0,    // ~1 MAD
-			CurrencyTND: 193.583, // 655.957 / 3.3885
-			CurrencyDZD: 4.301,   // 655.957 / 152.518
-			CurrencyCAD: 406.946, // 655.957 / 1.6119
-			CurrencyGHS: 40.0,    // ~1 GHS
-			CurrencyZAR: 33.0,    // ~1 ZAR
+			CurrencyNGN: 0.442526, // 655.957 / 1482.3
+			CurrencyMAD: 59.9461,  // 655.957 / 10.94245
+			CurrencyTND: 196.586,  // 655.957 / 3.33675
+			CurrencyDZD: 4.38494,  // 655.957 / 149.5933
+			CurrencyCAD: 428.646,  // 655.957 / 1.5303
+			CurrencyGHS: 52.4258,  // 655.957 / 12.5121
+			CurrencyZAR: 34.5043,  // 655.957 / 19.0109
 		},
 	}
 }
