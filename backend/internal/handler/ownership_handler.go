@@ -44,7 +44,7 @@ func (h *OwnershipHandler) ListAssignable(c *fiber.Ctx) error {
 		// Deactivated accounts are never offered: assigning work to a disabled
 		// login is a silent dead end.
 		IncludeInactive: false,
-		Locale:          c.Query("locale", "fr"),
+		Locale:          locale(c, ""),
 	})
 	if err != nil {
 		return writeAppError(c, err)
@@ -60,7 +60,7 @@ func (h *OwnershipHandler) Me(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "unauthenticated"})
 	}
 	res, err := h.listAssignable.Execute(c.UserContext(), mwCtx.OrganizationID, ownership.ListAssignableInput{
-		Locale: c.Query("locale", "fr"),
+		Locale: locale(c, ""),
 	})
 	if err != nil {
 		return writeAppError(c, err)

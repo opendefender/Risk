@@ -254,6 +254,20 @@ type ConfirmPasswordResetUseCase struct {
 	// emailChanges cancels pending account email changes (#1916). Optional.
 	emailChanges PendingEmailChangeCanceller
 	links        ProviderLinkReader
+	// mailboxProof confirms the sign-up address (#1869). Optional.
+	mailboxProof MailboxConfirmer
+}
+
+// MailboxConfirmer records that the account's owner reads its mailbox.
+type MailboxConfirmer interface {
+	ConfirmByMailbox(ctx context.Context, userID uuid.UUID) error
+}
+
+// WithMailboxConfirmer makes a completed reset confirm the account's address
+// (#1869): the link that carried it could only be opened from that mailbox.
+func (uc *ConfirmPasswordResetUseCase) WithMailboxConfirmer(m MailboxConfirmer) *ConfirmPasswordResetUseCase {
+	uc.mailboxProof = m
+	return uc
 }
 
 // WithEmailChangeCanceller makes a completed reset cancel the user's pending
@@ -369,6 +383,14 @@ func (uc *ConfirmPasswordResetUseCase) Execute(ctx context.Context, input Confir
 	var cancelErr error
 	if uc.emailChanges != nil {
 		cancelErr = uc.emailChanges.SpendPendingForUser(ctx, user.ID)
+	}
+
+	// Best-effort: the address stays unconfirmed, and the user can still ask for a
+	// link, if this fails. The reset itself stands.
+	if uc.mailboxProof != nil {
+		if err := uc.mailboxProof.ConfirmByMailbox(ctx, user.ID); err != nil {
+			log.Error().Err(err).Str("user_id", user.ID.String()).Msg("password reset: sign-up address not confirmed")
+		}
 	}
 
 	// The new password is in place: whoever was hammering the old one has

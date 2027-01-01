@@ -41,6 +41,7 @@ import {
 } from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 import { FieldContext, controlClasses, useControlWiring, type FieldStatus } from './fieldContext';
 import { Shake } from './Shake';
 
@@ -97,6 +98,8 @@ export function Field({
           ? 'text-success-text'
           : 'text-fg-muted';
 
+  const labels = useDsLabels();
+
   return (
     <FieldContext.Provider value={{ id, descriptionId, messageId, status, required, disabled }}>
       <div className={cn('flex flex-col gap-1.5', className)}>
@@ -114,7 +117,7 @@ export function Field({
                 <span aria-hidden="true" className="ml-0.5 text-danger">
                   *
                 </span>
-                <span className="sr-only"> (required)</span>
+                <span className="sr-only"> {labels.required}</span>
               </>
             )}
           </label>

@@ -32,7 +32,7 @@ interface HistoryTimelineProps {
   isLoading?: boolean;
   error?: boolean;
   emptyLabel?: string;
-  errorLabel?: string;
+  errorLabel: string;
   /** Format the ISO timestamp for display; defaults to the browser locale. */
   formatDate?: (iso: string) => string;
 }
@@ -69,7 +69,7 @@ export function HistoryTimeline({
   if (error) {
     return (
       <div className="text-center py-8 text-[13px]" style={{ color: 'var(--critical)' }}>
-        {errorLabel ?? 'The history could not be loaded.'}
+        {errorLabel}
       </div>
     );
   }

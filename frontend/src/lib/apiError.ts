@@ -27,6 +27,31 @@ export function apiErrorMessage(err: unknown): string {
   return '';
 }
 
+/** One refused field of a 400: `field` is its key, `code` why, when the server says. */
+export interface ApiFieldError {
+  field: string;
+  message: string;
+  code?: string;
+}
+
+/** Every field a failed request names in `errors`, or [] when it names none. */
+export function apiFieldErrors(err: unknown): ApiFieldError[] {
+  if (!isAxiosError(err)) return [];
+  const list = (err.response?.data as { errors?: unknown } | undefined)?.errors;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((e: unknown) => {
+    const { field, message, code } = (e ?? {}) as Record<string, unknown>;
+    if (typeof field !== 'string' || field === '') return [];
+    return [
+      {
+        field,
+        message: typeof message === 'string' ? message : '',
+        code: typeof code === 'string' ? code : undefined,
+      },
+    ];
+  });
+}
+
 /** The machine `code` of a failed request whose body is JSON, or ''. */
 export function apiErrorCodeSync(err: unknown): string {
   if (!isAxiosError(err)) return '';

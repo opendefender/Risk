@@ -21,9 +21,10 @@ package crq
 
 import "math"
 
-// DefaultXAFPerUSD is the fallback XAF→USD rate (≈ 1 USD). Configurable via the
-// XAF_USD_RATE env var in the composition root.
-const DefaultXAFPerUSD = 600.0
+// DefaultXAFPerUSD is the XAF for 1 USD of the built-in table: 655.957 / 1.0597,
+// InforEuro January 2027 (see referenceRatesAsOf). The XAF_USD_RATE env var
+// replaces it in the composition root.
+const DefaultXAFPerUSD = 619.003
 
 // Basis records how a figure was derived, so the UI can be honest about it.
 type Basis string

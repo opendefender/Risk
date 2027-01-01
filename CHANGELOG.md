@@ -14,6 +14,17 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   approval workflow for it, the owner of the risk then the CISO, and the last approval moves
   the risk. **Upgrading:** organisations that never had a workflow for risk acceptance get
   this one; the others keep theirs.
+- **The sign-up address is confirmed** (#1869, D-181). On an install that sends mail, a new
+  account receives a single-use link valid 24 hours. Until it is opened the product can be
+  explored, but the server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member, mails
+  someone outside (invitation, vendor questionnaire, alert channel), exports, or creates an API
+  or scan agent token, and the export buttons that build a file in the browser are held back
+  too. A banner sends another link or leads to the address change. The
+  welcome mail is in the reader's language. An account never confirmed after 30 days,
+  and not signed in to for the last 23, is erased with its organisation and data, after a notice
+  sent 7 days before. Existing, invited and provider accounts
+  have nothing to confirm. `EMAIL_VERIFICATION=off` turns this off; without a mail server
+  nothing is asked. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#outgoing-mail-and-address-confirmation).
 - **Amounts in Tunisian dinars, Algerian dinars and Canadian dollars** (#1821). Onboarding
   already offered these three currencies, but the calculation did not know them and showed
   FCFA. **Upgrading:** an organisation that picked one of them was left in FCFA. An
@@ -45,6 +56,39 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **Every exchange rate now has a date and a source** (#2000, D-182). The built-in table used
+  rounded approximations for five currencies. All its rates now come from InforEuro, the
+  European Commission's monthly rates, for January 2027, crossed with the fixed CFA parity.
+  **Upgrading:** amounts displayed in these currencies move once: US dollar -3.1 %, naira
+  -9.6 %, dirham +0.1 %, cedi -23.7 %, rand -4.4 %. So does the USD figure beside every amount.
+  If `XAF_USD_RATE` is set, it replaces the dollar rate of the table: the USD figure does not
+  move, and an organisation in dollars is converted at that rate too, where the last release
+  used 600 for its own amounts. FCFA and euro amounts do not change,
+  stored amounts do not change, and a board report already generated keeps its rate. The rate is
+  now written in full where it is cited (it was cut to three decimals).
+- Sign-up refuses an address mail cannot be sent to, such as `a@b`, with `INVALID_EMAIL` (#1869).
+- `.env.example` names the mail variables the server reads: `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `EMAIL_FROM` and `APP_BASE_URL`. `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL` were
+  never read (#1869).
+- **The browser chooses the language and the theme** (#1923) until you pick one with the
+  switch or in your profile. The organization's language no longer changes the screen.
+  Onboarding suggests your country from the browser's time zone.
+- `PATCH /risks/{id}` with `"asset_ids": []` removes every asset from the risk. The empty
+  list used to be ignored; leave the field out to keep the links (#1976).
+- `POST /assets` accepts a `category` without `attributes`: the details can come later. A
+  bag that is sent must still satisfy the category's schema (#1976).
+- **Handling a risk without losing your place** (#1966). Closing "New risk" keeps what you
+  typed as a draft, offered at the next opening. In the register, on a wide screen, status,
+  owner and next review are changed in the cell; the title and the scenario are changed in the
+  panel. These changes offer "Undo", except a change out of accepted or closed. The open risk
+  and its tab are in the address, so reload and Back keep your place. Probability and impact
+  are five levels in every form.
+- Search in ⌘K, the risk register and the vulnerability list ignores accents. In ⌘K and the
+  risk register, a search that finds nothing offers to create the risk
+  under that title (#1966).
+- `PATCH /risks/:id` stores `0` for probability and impact and an empty description, where it
+  used to ignore them, and accepts `next_review_at`. A client that sent these values to mean
+  "unchanged" must now leave them out (#1966).
 - **Money is shown only when you entered it** (#1880, D-178). A risk has an annual loss once it
   has a loss amount and an annual frequency; the fixed values per criticality are gone from the
   register, the financial tab, the dashboards, the exports, the SmartScore and the board
@@ -96,18 +140,38 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   install needs `INITIAL_ADMIN_EMAIL` or the `/setup` page. Scripts that signed in as
   `admin@opendefender.app` on a fresh install must use their own address.
 
+### Removed
+- The three-step guided tour. Help on hover stays (#1966).
+
 ### Security
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).
 
 ### Fixed
+- **Linking a risk to a control, step by step** (#1976). Controls can be searched by code or
+  name, those close to the risk come first, and one click links them. The list of risks
+  without a control is reachable from the register, and the journal names the risk and the
+  control instead of saying that a risk was created.
+- A critical risk stays in the action center while its treatment plan is under way, and the
+  row says so (#1976).
+- The exposure figure follows how severe the critical risks are, not only how many there are.
+  Expect a step in the trend on upgrade (#1976, D-180).
+- Saving a risk says how its score moved and why. Its frameworks are those you imported (#1976).
+- Creating an asset asks for a name, a type and a criticality. When details are refused, every
+  field to correct is marked at once: the API lists them in `errors`, each with a `code` (#1976).
+- French says "plan de traitement" everywhere for what was also called mitigation or
+  atténuation (#1976).
 - The compliance report no longer calls itself an official attestation (#1975). It is now a
   self-assessment report, in French and in English, and says it is based on the organization's
   own declarations and is not a certification. It also says how many of the controls declared
   implemented have valid evidence, and what "valid" means: accepted in the register and not
   expired, not independently checked. The report of the Reports module counted evidence on controls
   that are not implemented; it no longer does. Reports already generated are not changed.
+- The controls table of the self-assessment report prints each status in the language of the
+  document instead of a code such as `not_implemented`, in PDF, DOCX and XLSX (#1977). In the
+  one-click PDF, the status counts no longer leave the summary card from two digits up. A report
+  generated again has a different content fingerprint, because its text changed.
 - Framework catalogues were checked against their public sources and ten were corrected (#1893).
   For ISO, SOC 2 and CIS only the codes and titles could be checked, and COBAC was read on a
   secondary copy. ISO 27005 follows the standard's numbering (28 rows, #1035), the SOX IT

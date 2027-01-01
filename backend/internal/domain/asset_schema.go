@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/mail"
@@ -316,6 +317,11 @@ func ValidateSchema(defs []AttributeDef) error {
 //     dropping it would lose data the user typed, and silently keeping it would
 //     make the schema a suggestion rather than a contract.
 //
+// Every problem is reported in one answer, one entry per attribute (#1976): a
+// form that learns of one missing field at a time is filled in five times. The
+// message names attributes by key, not by label: labels are in the tenant's
+// language, the message is not.
+//
 // This is the ONLY validation path. The client-side form generator renders the
 // same schema, but the server never trusts that it did.
 func ValidateAttributes(defs []AttributeDef, in map[string]any) (AssetAttributes, error) {
@@ -338,22 +344,45 @@ func ValidateAttributes(defs []AttributeDef, in map[string]any) (AssetAttributes
 	}
 
 	out := AssetAttributes{}
+	var problems []FieldError
+	report := func(d AttributeDef, code, message string) {
+		problems = append(problems, FieldError{Field: d.Key, Code: code, Message: message})
+	}
 	for _, d := range defs {
 		raw, present := in[d.Key]
 		if !present || isBlank(raw) {
 			if d.Required {
-				return nil, NewValidationError(fmt.Sprintf("%s is required", d.Label))
+				report(d, AttributeRequired, "is required")
 			}
 			continue
 		}
 		v, err := coerceAttribute(d, raw)
 		if err != nil {
-			return nil, err
+			report(d, AttributeInvalid, err.Error())
+			continue
+		}
+		// A list of blanks ("  , ") is not blank as sent, only once trimmed.
+		if d.Required && isBlank(v) {
+			report(d, AttributeRequired, "is required")
+			continue
 		}
 		out[d.Key] = v
 	}
+	if len(problems) > 0 {
+		parts := make([]string, len(problems))
+		for i, f := range problems {
+			parts[i] = f.Field + " " + f.Message
+		}
+		return nil, NewValidationErrorWithFields("invalid attributes: "+strings.Join(parts, "; "), problems)
+	}
 	return out, nil
 }
+
+// The codes of a FieldError raised by ValidateAttributes.
+const (
+	AttributeRequired = "required"
+	AttributeInvalid  = "invalid"
+)
 
 func isBlank(v any) bool {
 	switch t := v.(type) {
@@ -369,11 +398,10 @@ func isBlank(v any) bool {
 	return false
 }
 
-// coerceAttribute validates one value and returns its canonical Go form.
+// coerceAttribute validates one value and returns its canonical Go form. Its
+// error says what is wrong with the value; the caller names the attribute.
 func coerceAttribute(d AttributeDef, raw any) (any, error) {
-	fail := func(what string) error {
-		return NewValidationError(fmt.Sprintf("%s: %s", d.Label, what))
-	}
+	fail := func(what string) error { return errors.New(what) }
 
 	if d.Type.IsList() {
 		items, err := toStringSlice(raw)
@@ -397,9 +425,6 @@ func coerceAttribute(d AttributeDef, raw any) (any, error) {
 				}
 			}
 			out = append(out, it)
-		}
-		if len(out) == 0 && d.Required {
-			return nil, fail("is required")
 		}
 		return out, nil
 	}

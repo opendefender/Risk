@@ -7,6 +7,7 @@ package middleware
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
@@ -114,4 +115,26 @@ func TestAuditMutations_ImportRouteUsesParentEntityType(t *testing.T) {
 		require.Len(t, sink.got, 1, path)
 		assert.Equal(t, want, sink.got[0].EntityType, path)
 	}
+}
+
+// The id is read from the URL as typed. An uppercase one must still name the
+// record, and still receive the notes about it (#1976).
+func TestAuditMutations_UppercaseIDIsTheSameRecord(t *testing.T) {
+	sink, id := &recordingAppender{}, uuid.New()
+	app := fiber.New()
+	app.Use(func(c *fiber.Ctx) error {
+		SetContext(c, &RequestContext{UserID: uuid.New(), OrganizationID: uuid.New()})
+		return c.Next()
+	})
+	app.Use(AuditMutations(sink))
+	app.Patch("/api/v1/risks/:id", func(c *fiber.Ctx) error {
+		col, _ := audittrail.CollectorFromContext(c.UserContext())
+		col.Annotate(audittrail.Note{EntityID: id.String(), Name: "Panne", Field: "asset_ids"})
+		return c.SendStatus(fiber.StatusOK)
+	})
+	_, err := app.Test(httptest.NewRequest(fiber.MethodPatch, "/api/v1/risks/"+strings.ToUpper(id.String()), nil))
+	require.NoError(t, err)
+	require.Len(t, sink.got, 1)
+	assert.Equal(t, id.String(), sink.got[0].EntityID)
+	assert.Equal(t, domain.StringList{"asset_ids"}, sink.got[0].ChangedFields)
 }

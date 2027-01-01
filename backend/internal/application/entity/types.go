@@ -349,6 +349,13 @@ type TimelineEvent struct {
 	// part of the product the event belongs to, and the object's name.
 	Domain string `json:"domain,omitempty"`
 	Object string `json:"object,omitempty"`
+	// Related names the other record of an entry about two: the control linked
+	// to the risk (#1976).
+	Related string `json:"related,omitempty"`
+
+	// storedAction is the trail's own action when Kind says something finer, so
+	// that asking for updates still returns the control links among them.
+	storedAction string
 }
 
 // TimelinePage is one cursor-paginated slice, newest first.

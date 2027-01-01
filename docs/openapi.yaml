@@ -446,6 +446,98 @@ paths:
         '503':
           $ref: '#/components/responses/MFAStatusUnavailable'
 
+  /auth/email/verify:
+    post:
+      tags:
+        - Authentication
+      summary: Confirm a sign-up address from the emailed link
+      description: >
+        Public: the token from the link `<app>/verify-email?token=...` is the
+        credential. It is valid 24 hours, works once, and proves only the address
+        it was sent to. One 400 covers unknown, expired, used and replaced links.
+        No session is opened or ended. Rate limited per IP like the password reset.
+      operationId: verifyEmail
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                locale: { type: string, enum: [fr, en] }
+      responses:
+        '200':
+          description: Address confirmed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [confirmed] }
+        '400':
+          description: "`invalid_token`: unknown, expired, already used or replaced"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+        '429':
+          description: Per-IP limit reached; carries `Retry-After`
+
+  /auth/email/verify/resend:
+    post:
+      tags:
+        - Authentication
+      summary: Send the signed-in user a new confirmation link
+      description: >
+        Mails a new link to the account's own address and makes the earlier ones
+        unusable. At most 5 links per account per hour, the one sent at sign-up
+        included. Sends nothing when the address is already confirmed or the
+        install does not ask for confirmation.
+      operationId: resendEmailVerification
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale: { type: string, enum: [fr, en] }
+      responses:
+        '200':
+          description: Nothing to confirm; no mail sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [confirmed] }
+        '202':
+          description: Link sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [sent] }
+        '401':
+          description: No session
+        '403':
+          description: "`CSRF_FAILED` or `MFA_ENROLLMENT_REQUIRED`, from the middleware"
+        '404':
+          description: The session's user no longer exists
+        '429':
+          description: "`rate_limited`: more than 5 links in the last hour. Carries `Retry-After` (seconds) and `retry_after` in the body"
+        '503':
+          $ref: '#/components/responses/MFAStatusUnavailable'
+
   /auth/email/confirm:
     post:
       tags:
@@ -707,7 +799,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RegisterResponse'
         '400':
-          description: Malformed body, a missing field, or a password the policy refuses
+          description: Malformed body, a missing field, an address mail cannot be sent to (`INVALID_EMAIL`), or a password the policy refuses
           content:
             application/json:
               schema:
@@ -2020,6 +2112,7 @@ paths:
             Called with a personal access token; or, from the middleware, `CSRF_FAILED` (cookie
             session without a valid CSRF token) or `MFA_ENROLLMENT_REQUIRED` (the account must
             enrol an authenticator first)
+            or `EMAIL_NOT_CONFIRMED`, the sign-up address is not confirmed yet
           content:
             application/json:
               schema:
@@ -4115,7 +4208,8 @@ paths:
         '401':
           description: No tenant context
         '403':
-          description: Forbidden — requires compliance:frameworks:read
+          description: >-
+            Forbidden — requires compliance:frameworks:read, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet
         '404':
           description: Framework not found
 
@@ -4212,6 +4306,9 @@ paths:
           content:
             application/pdf:
               schema: { type: string, format: binary }
+        '403':
+          description: >-
+            Missing permission, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet
         '404':
           description: Framework not found.
           content:
@@ -6344,6 +6441,9 @@ paths:
           content:
             application/pdf:
               schema: { type: string, format: binary }
+        '403':
+          description: >-
+            Missing permission, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet
         '404':
           description: Report not found.
 
@@ -6389,7 +6489,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Asset'
         '400':
-          description: Invalid input
+          description: Invalid input. Every refused attribute is listed at once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeValidationError'
         '401':
           description: Unauthorized
         '402':
@@ -6450,7 +6554,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Asset'
         '400':
-          description: Invalid input
+          description: Invalid input. Every refused attribute is listed at once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributeValidationError'
         '404':
           description: Asset not found
 
@@ -7264,7 +7372,8 @@ paths:
         '401':
           description: Unauthorized
         '403':
-          description: The caller lacks risks:read
+          description: >-
+            The caller lacks risks:read, or `EMAIL_NOT_CONFIRMED`: the sign-up address is not confirmed yet
 
   # ==================== GAMIFICATION ====================
   /gamification/me:
@@ -8368,7 +8477,9 @@ components:
             type: string
           description: >
             Facts about the record shown beside its title, keyed by name:
-            status, severity, cve_id, asset_name, kev ("true"), sent_at.
+            status, severity, cve_id, asset_name, kev ("true"), sent_at,
+            active_plan ("true" or "false", on critical_risk: a critical risk
+            stays listed while its treatment plan is under way).
             Facts only, never a generated sentence; absent keys are unknown.
     RiskClosurePerson:
       type: object
@@ -8882,19 +8993,26 @@ components:
         description:
           type: string
         impact:
-          type: integer
-          minimum: 1
-          maximum: 5
+          type: number
+          minimum: 0
+          maximum: 10
         probability:
-          type: integer
-          minimum: 1
-          maximum: 5
+          type: number
+          minimum: 0
+          maximum: 1
+        next_review_at:
+          type: [string, 'null']
+          format: date-time
+          description: Date of the next review. null clears it, absent leaves it.
         tags:
           type: array
           items:
             type: string
         asset_ids:
           type: array
+          description: >-
+            Replaces every asset linked to the risk. Leave it out to keep the links as they
+            are; an empty list removes them all.
           items:
             type: string
             format: uuid
@@ -9353,6 +9471,26 @@ components:
           required: [controls_created]
           properties:
             controls_created: { type: integer }
+
+    AttributeValidationError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              index:
+                type: [integer, 'null']
+              field: { type: string, description: Key of the refused attribute, example: hostname }
+              message: { type: string }
+              code:
+                type: string
+                enum: [required, invalid]
+                description: Why it was refused, for a client to say it in the reader's language.
 
     FrameworkImportValidationError:
       type: object
@@ -10377,8 +10515,14 @@ components:
                 type: string
         group:
           type: string
+        group_en:
+          type: string
+          description: English name of the group. Absent when the organisation wrote the group itself.
         help:
           type: string
+        help_en:
+          type: string
+          description: English help text. Absent when the organisation wrote the help itself.
         min:
           type: number
         max:
@@ -11711,7 +11855,7 @@ components:
           format: date-time
     MeResponse:
       type: object
-      required: [user, organization_id, has_password]
+      required: [user, organization_id, has_password, email_verified]
       properties:
         user:
           $ref: '#/components/schemas/User'
@@ -11721,6 +11865,13 @@ components:
         has_password:
           type: boolean
           description: False for an identity-provider account with no local password.
+        email_verified:
+          type: boolean
+          description: >-
+            False while a self-registered account has not confirmed its address. Until then the
+            routes that add a member, mail somebody outside, export, or issue a token answer 403
+            `EMAIL_NOT_CONFIRMED` (503 `EMAIL_STATUS_UNAVAILABLE` if the state cannot be read). True when
+            there is nothing to confirm, which does not assert that a check took place.
         mfa:
           $ref: '#/components/schemas/MFAStatus'
         business_role:
@@ -11883,7 +12034,7 @@ components:
         id: { type: string }
         kind:
           type: string
-          description: The verb (create, update, delete, approve, reject, defer, submit, …).
+          description: The verb (create, update, delete, approve, reject, defer, submit, link_control, unlink_control, …).
         occurred_at: { type: string, format: date-time }
         actor:
           description: Absent for an event no person performed.
@@ -11916,6 +12067,11 @@ components:
         object:
           type: string
           description: The object's name, when known (tenant feed only).
+        related:
+          type: string
+          description: >
+            The other record of an entry about two, when known: for
+            link_control and unlink_control, the control's code and name.
     TimelinePage:
       type: object
       required: [events, sources]
@@ -12190,6 +12346,9 @@ components:
         organization:
           $ref: '#/components/schemas/Organization'
         message: { type: string }
+        email_verified:
+          type: boolean
+          description: False when a confirmation link was mailed and must be opened first (#1869).
 
     UserAccount:
       type: object

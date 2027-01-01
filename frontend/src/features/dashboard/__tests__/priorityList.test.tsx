@@ -261,4 +261,24 @@ describe('dashboard PriorityList', () => {
     );
     expect(blocking.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
+
+  // #1976: "Rien d'urgent" was shown while a critical risk was open.
+  it.each([
+    ['true', 'Risque · plan de traitement en cours'],
+    ['false', 'Risque · aucun plan de traitement en cours'],
+  ])('says whether a critical risk has a plan under way (%s)', async (active, line) => {
+    useUIStore.setState({ lang: 'fr' });
+    list.mockResolvedValue(
+      page([
+        item({
+          id: 'risk:1',
+          type: 'critical_risk',
+          title: 'Fuite',
+          meta: { active_plan: active },
+        }),
+      ]),
+    );
+    renderList();
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
 });

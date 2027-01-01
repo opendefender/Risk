@@ -8,6 +8,8 @@ import { Modal } from '../../shared/ds';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
+import { useI18n } from '../../hooks/useI18n';
+import { severityLabel } from '../../shared/labels';
 import { useUIStore } from '../../store/uiStore';
 import { Btn } from '../../shared/ui';
 import { useAutomationMutations } from './useAutomation';
@@ -59,6 +61,7 @@ export function RuleEditorModal({
   onClose: () => void;
 }) {
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { createRule, updateRule } = useAutomationMutations();
 
@@ -308,7 +311,7 @@ export function RuleEditorModal({
               >
                 {SEVERITIES.map((s) => (
                   <option key={s} value={s}>
-                    {s || tr('Toutes', 'Any')}
+                    {s ? severityLabel(t, s) : tr('Toutes', 'Any')}
                   </option>
                 ))}
               </select>
@@ -499,8 +502,8 @@ export function RuleEditorModal({
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {(['critical', 'high', 'medium', 'low'] as const).map((sev) => (
-                <label key={sev} className="text-[11.5px] text-ink-soft capitalize">
-                  {sev}
+                <label key={sev} className="text-[11.5px] text-ink-soft">
+                  {severityLabel(t, sev)}
                   <input
                     type="number"
                     min={0}
@@ -537,7 +540,7 @@ export function RuleEditorModal({
                   onChange={(e) => setSla((s) => ({ ...s, escalate_to_role: e.target.value }))}
                 >
                   <option value="admin">{tr('Managers / Admins', 'Managers / Admins')}</option>
-                  <option value="root">Root</option>
+                  <option value="root">{t('common.orgRole.root')}</option>
                 </select>
               </label>
             </div>

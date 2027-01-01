@@ -3,7 +3,7 @@
 //
 // Activity on the October 2026 redesign (#905): the organisation's journal,
 // filtered server-side to what the member may read. One sentence per entry
-// ("Fatou Ndiaye a créé la mitigation Bastion d'administration (PAM)"), grouped
+// ("Fatou Ndiaye a créé le plan de traitement Bastion d'administration (PAM)"), grouped
 // by day on a vertical rail, with the time on the right. System entries carry
 // the product's mark. Older entries load when the end of the list scrolls into
 // view, or with the button.
@@ -29,6 +29,7 @@ import { useTenantTimeline } from '../entity-drawer/useEntityDrawer';
 import {
   JOURNAL_FILTERS,
   groupByDay,
+  controlLinkPhrase,
   phraseKeys,
   relativeDay,
   type JournalFilter,
@@ -157,6 +158,7 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
   // The journal also names service tokens and jobs: only an account has a colour.
   const person = e.actor && resolvePerson(members, { id: e.actor.id, email: e.actor.email });
   const keys = phraseKeys(e);
+  const link = controlLinkPhrase(e);
   const noun = keys.noun ? t(keys.noun) : '';
   const object = e.object?.trim() || '';
   const type = e.target.type;
@@ -198,8 +200,19 @@ function JournalEntry({ e }: { e: TimelineEvent }) {
         </span>
       )}
       <span className="flex-1 min-w-0 text-[13px] leading-normal pt-[5px] text-ink-soft break-words">
-        <b className="text-ink font-medium">{who}</b> {t(keys.verb)}
-        {noun ? ` ${noun}` : ''} {objectNode}
+        <b className="text-ink font-medium">{who}</b>{' '}
+        {link ? (
+          <>
+            {t(link.verb)} {t(link.control)}{' '}
+            {e.related ? <span className="text-ink">{e.related}</span> : null} {t(link.risk)}{' '}
+            {objectNode}
+          </>
+        ) : (
+          <>
+            {t(keys.verb)}
+            {noun ? ` ${noun}` : ''} {objectNode}
+          </>
+        )}
       </span>
       <time
         dateTime={e.occurred_at}

@@ -19,7 +19,8 @@ import { Button, Field, Input, Modal } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
 
 const createMitigationSchema = z.object({
-  title: z.string().min(3, 'Le titre doit comporter au moins 3 caractères'),
+  // The message is a catalogue key, translated where the error is shown.
+  title: z.string().min(3, 'mitigations.titleTooShort'),
   description: z.string().optional(),
   due_date: z.string().optional(),
   priority: z.enum(['critical', 'high', 'medium', 'low']).optional(),
@@ -143,7 +144,7 @@ export const CreateMitigationModal = ({
         )}
         <Field
           label={t('mitigations.fieldTitle')}
-          message={errors.title?.message}
+          message={errors.title?.message && t(errors.title.message)}
           status={errors.title?.message ? 'invalid' : 'default'}
         >
           <Input {...register('title')} disabled={isSubmitting} autoFocus />

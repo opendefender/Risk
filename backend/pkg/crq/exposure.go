@@ -97,7 +97,7 @@ func (e Exposure) conversion(english bool) string {
 	if e.Currency == CurrencyXAF || e.Currency == CurrencyXOF || e.Currency == "" {
 		return ""
 	}
-	rate := strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.3f", e.FXRateXAF), "0"), ".")
+	rate := strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.6f", e.FXRateXAF), "0"), ".")
 	if english {
 		return fmt.Sprintf(" Conversion: 1 %s = %s FCFA on %s (source: %s).",
 			e.Currency, rate, e.FXAsOf.Format("2006-01-02"), SourceLabel(e.FXSource, true))

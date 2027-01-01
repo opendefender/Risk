@@ -10,9 +10,9 @@
 // permission list and the two modals that have their own tests are replaced.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useUIStore } from '../../../store/uiStore';
@@ -265,7 +265,7 @@ beforeEach(() => {
         to: 'residual_accepted',
         label: 'Accepter',
         allowed: false,
-        reason: 'Un plan de mitigation actif est requis.',
+        reason: 'Un plan de traitement actif est requis.',
         is_forward: true,
       },
       { to: 'closed', label: 'Clore', allowed: true, is_forward: true },
@@ -929,19 +929,25 @@ describe('the drawer', () => {
 
   it('shows the pressed level the stored value falls in, with the exact value', async () => {
     const drawer = await openDrawer();
-    const p = within(drawer).getByTestId('risk-pick-p');
-    expect(within(p).getByTestId('risk-pick-p-4')).toHaveAttribute('aria-pressed', 'true');
+    const p = within(drawer).getByTestId('risk-pick-probability');
+    expect(within(p).getByTestId('risk-pick-probability-4')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(p).toHaveTextContent('0,62');
-    expect(within(drawer).getByTestId('risk-pick-i-4')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(drawer).getByTestId('risk-pick-impact-4')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('writes the midpoint of the level it is given', async () => {
     const drawer = await openDrawer();
-    await userEvent.click(within(drawer).getByTestId('risk-pick-p-2'));
+    await userEvent.click(within(drawer).getByTestId('risk-pick-probability-2'));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith('/risks/r1', { probability: expect.closeTo(0.3, 10) }),
     );
-    await userEvent.click(await within(drawer).findByTestId('risk-pick-i-5'));
+    await userEvent.click(await within(drawer).findByTestId('risk-pick-impact-5'));
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/risks/r1', { impact: 9 }));
   });
 
@@ -951,7 +957,7 @@ describe('the drawer', () => {
     // Acceptance is blocked here, and the reason is on the screen, not guessed.
     expect(within(drawer).getByTestId('risk-accept')).toBeDisabled();
     expect(within(drawer).getByTestId('risk-transition-hint')).toHaveTextContent(
-      'Un plan de mitigation actif est requis.',
+      'Un plan de traitement actif est requis.',
     );
 
     await userEvent.click(within(drawer).getByTestId('risk-close'));
@@ -1002,13 +1008,14 @@ describe('the drawer', () => {
   it('shows why the server refused a status (#1965)', async () => {
     patch.mockRejectedValueOnce({
       isAxiosError: true,
-      response: { status: 400, data: { error: 'La mitigation MIT-1 n’est pas terminée.' } },
+      response: { status: 400, data: { error: 'Le plan de traitement MIT-1 n’est pas terminé.' } },
     });
     const drawer = await openDrawer();
     await userEvent.click(within(drawer).getByRole('combobox', { name: 'Statut' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('La mitigation MIT-1 n’est pas terminée.'),
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(lastToast('error').options.description).toBe(
+      'Le plan de traitement MIT-1 n’est pas terminé.',
     );
   });
 
@@ -1043,6 +1050,41 @@ describe('the drawer', () => {
     await userEvent.click(accept);
     const dialog = await screen.findByRole('dialog', { name: 'Accepter le risque' });
     expect(await within(dialog).findByRole('textbox', { name: /Motif/ })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('leads to the lifecycle section from a request already sent (#1985)', async () => {
+    transitions = { ...(transitions as object), current: 'in_treatment', options: [needsApproval] };
+    get.mockImplementation((url: string) =>
+      url === '/risks/r1/acceptance'
+        ? Promise.resolve({
+            data: {
+              state: 'in_treatment',
+              max_months: 12,
+              default_months: 12,
+              circuit: [],
+              candidates: [],
+              pending: {
+                id: 'q1',
+                requested_by: { user_id: 'u1', name: 'Awa' },
+                requested_at: '2026-12-31T10:00:00Z',
+                reason: 'Coût trop élevé',
+                waiting_for: [{ user_id: 'u2', name: 'Karim' }],
+                can_cancel: false,
+              },
+            },
+          })
+        : route(url),
+    );
+    const drawer = await openDrawer();
+    await userEvent.click(
+      await within(drawer).findByRole('button', { name: 'Voir la demande d’acceptation' }),
+    );
+    expect(await within(drawer).findByText(/En attente de l’accord de Karim/)).toBeInTheDocument();
+    expect(within(drawer).getByTestId('risk-tab-treatment')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -1180,7 +1222,7 @@ describe('the drawer', () => {
           to: 'mitigated',
           label: 'Traité',
           allowed: false,
-          reason: 'Un plan de mitigation actif est requis.',
+          reason: 'Un plan de traitement actif est requis.',
           guard: 'active_mitigation',
           is_forward: true,
         },
@@ -1189,7 +1231,7 @@ describe('the drawer', () => {
     const drawer = await openDrawer();
     await userEvent.click(within(drawer).getByTestId('risk-tab-treatment'));
     const wayOut = await within(drawer).findByRole('button', {
-      name: /Ouvrir le plan de mitigation/,
+      name: /Ouvrir le plan de traitement/,
     });
     const scrollTo = vi.fn();
     const orig = HTMLElement.prototype.scrollTo;
@@ -1375,13 +1417,16 @@ describe('round-1 review and live-pass fixes', () => {
     const score = within(row).getByText('7,2/30');
     expect(score.className).toMatch(/text-ink/);
     expect(score.getAttribute('style') ?? '').not.toMatch(/color/);
-    const open = within(row).getByText('Ouvert');
+    const open = within(row).getByTestId('cell-status-r1');
+    expect(open).toHaveTextContent('Ouvert');
     expect(open.className).toMatch(/font-medium/);
-    expect(open.className).not.toMatch(/bg-|rounded-full/);
+    expect(open.className).not.toMatch(/rounded-full/);
     const band = within(row).getByText('Critique');
     expect(band.className).not.toMatch(/rounded-full/);
     const progress = screen.getByText('Fuite de données client').closest('tr')!;
-    expect(within(progress).getByText('En cours').className).toMatch(/text-ink-soft/);
+    const other = within(progress).getByTestId('cell-status-r2');
+    expect(other).toHaveTextContent('En cours');
+    expect(other.className).toMatch(/text-ink-soft/);
   });
 
   it('writes a tab count as plain muted text, not a badge (L3)', async () => {
@@ -1484,5 +1529,359 @@ describe('round-1 review and live-pass fixes', () => {
       screen.getByTestId('risk-layout-table').compareDocumentPosition(newRisk) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+/* ------------------------------------------------------------------ #1966 */
+
+/** The address, and Back, as the browser gives them. */
+function Address() {
+  const { search, pathname } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="address">{pathname + search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        back
+      </button>
+    </>
+  );
+}
+function renderWithAddress(paths: string[]) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={paths}>
+        <Address />
+        <Routes>
+          <Route path="/elsewhere" element={<p>elsewhere</p>} />
+          <Route path="*" element={<RiskRegisterPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+type ToastOptions = { description?: string; action?: { label: string; onClick: () => void } };
+const lastToast = (kind: 'success' | 'error') => {
+  const [message, options] = toast[kind].mock.calls.at(-1) as [string, ToastOptions];
+  return { message, options };
+};
+
+describe('editing one risk in place (#1966)', () => {
+  beforeEach(() => {
+    toast.success.mockClear();
+    toast.error.mockClear();
+    patch.mockReset();
+    patch.mockImplementation((_url: string, body: Partial<Risk>) => {
+      rows = rows.map((r) => (r.id === 'r1' ? { ...r, ...body } : r));
+      return Promise.resolve({ data: rows[0] });
+    });
+  });
+
+  it('changes the status in the cell, without opening the panel, and undoes it', async () => {
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    await userEvent.click(cell);
+    await userEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        '/risks/r1',
+        { status: 'in_progress' },
+        { params: { locale: 'fr' } },
+      ),
+    );
+    expect(screen.queryByTestId('risk-drawer')).not.toBeInTheDocument();
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const { options } = lastToast('success');
+    expect(options.action?.label).toBe('Annuler');
+    act(() => options.action?.onClick());
+    await waitFor(() =>
+      expect(patch).toHaveBeenLastCalledWith(
+        '/risks/r1',
+        { status: 'open' },
+        { params: { locale: 'fr' } },
+      ),
+    );
+    // A message of its own, without a button to undo the undo.
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith('Modification annulée'));
+  });
+
+  it('works by keyboard: the row does not take the keys of the cell', async () => {
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    act(() => cell.focus());
+    await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        '/risks/r1',
+        { status: 'in_progress' },
+        { params: { locale: 'fr' } },
+      ),
+    );
+    expect(screen.queryByTestId('risk-drawer')).not.toBeInTheDocument();
+  });
+
+  it('leaves the shortcuts of the app alone: they listen on the window', async () => {
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    act(() => cell.focus());
+    const heard = vi.fn();
+    const listen = (e: KeyboardEvent) => heard(e.key);
+    window.addEventListener('keydown', listen);
+    fireEvent.keyDown(cell, { key: 'k', ctrlKey: true });
+    fireEvent.keyDown(cell, { key: 'ArrowRight' });
+    window.removeEventListener('keydown', listen);
+    expect(heard.mock.calls).toEqual([['k'], ['ArrowRight']]);
+  });
+
+  it('shows a change at once, even while an earlier one is on its way', async () => {
+    let answer: () => void = () => undefined;
+    patch.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve({ data: rows[0] }))),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByTestId('cell-status-r1'));
+    await userEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByTestId('cell-owner-r1'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Koffi Mensah' }));
+    expect(screen.getByTestId('cell-owner-r1')).toHaveTextContent('Koffi Mensah');
+    expect(patch).toHaveBeenCalledTimes(1);
+    act(() => answer());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { owner_id: 'u2' }));
+  });
+
+  it('goes back to what the server holds when two changes in a row are refused', async () => {
+    const refuse: (() => void)[] = [];
+    patch.mockImplementation(
+      () => new Promise((_, reject) => refuse.push(() => reject(new Error('offline')))),
+    );
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    await userEvent.click(cell);
+    await userEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    await userEvent.click(cell);
+    await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    act(() => refuse[0]());
+    await waitFor(() => expect(refuse).toHaveLength(2));
+    expect(cell).toHaveTextContent('Atténué');
+    act(() => refuse[1]());
+    await waitFor(() => expect(cell).toHaveTextContent('Ouvert'));
+  });
+
+  it('undoes to what the server held when only the first of two was refused', async () => {
+    patch.mockRejectedValueOnce(new Error('offline'));
+    renderPage();
+    const cell = await screen.findByTestId('cell-status-r1');
+    fireEvent.click(cell);
+    fireEvent.click(await screen.findByRole('option', { name: 'En cours' }));
+    fireEvent.click(cell);
+    fireEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() =>
+      expect(patch).toHaveBeenLastCalledWith(
+        '/risks/r1',
+        { status: 'open' },
+        { params: { locale: 'fr' } },
+      ),
+    );
+  });
+
+  it('undoes an owner changed from the ownership tab, and says why one was refused', async () => {
+    renderPage('/risks?focus=r1&tab=ownership');
+    const drawer = await screen.findByTestId('risk-drawer');
+    const pick = async (name: string) => {
+      await userEvent.click(within(drawer).getByRole('button', { name: /^Responsable/ }));
+      await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }));
+    };
+    await pick('Koffi Mensah');
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/risks/r1', { owner_id: 'u2' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { owner_id: 'u1' }));
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith('Modification annulée'));
+
+    patch.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { data: { error: 'Compte désactivé.' } },
+    });
+    await pick('Koffi Mensah');
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(lastToast('error').options.description).toBe('Compte désactivé.');
+  });
+
+  it('says so when the panel closes on a title that cannot be saved', async () => {
+    renderPage('/risks?focus=r1');
+    await userEvent.click(await screen.findByTestId('risk-title'));
+    await userEvent.clear(screen.getByTestId('risk-title-input'));
+    await userEvent.type(screen.getByTestId('risk-title-input'), 'ab');
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(lastToast('error').message).toBe('Non enregistré : Intitulé');
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('never offers accepting or closing from the cell', async () => {
+    renderPage();
+    await userEvent.click(await screen.findByTestId('cell-status-r1'));
+    expect(await screen.findByRole('option', { name: 'Accepté' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('option', { name: 'Clos' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('changes the owner in the cell and undoes it', async () => {
+    renderPage();
+    const cell = await screen.findByTestId('cell-owner-r1');
+    await waitFor(() => expect(cell).toHaveTextContent('Aïcha Diallo'));
+    await userEvent.click(cell);
+    await userEvent.click(await screen.findByRole('option', { name: 'Koffi Mensah' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/risks/r1', { owner_id: 'u2' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { owner_id: 'u1' }));
+  });
+
+  it('plans a review from the cell, refuses a past day, and undoes back to the late date', async () => {
+    const late = rows[0].next_review_at;
+    renderPage();
+    await userEvent.click(await screen.findByTestId('cell-review-r1'));
+    const day = await screen.findByTestId('review-date');
+    fireEvent.change(day, { target: { value: '2020-01-01' } });
+    await userEvent.click(screen.getByTestId('review-save'));
+    expect(screen.getByText('Choisissez une date à partir de demain.')).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+
+    fireEvent.change(day, { target: { value: '2099-03-01' } });
+    await userEvent.click(screen.getByTestId('review-save'));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/risks/r1', {
+        next_review_at: new Date(2099, 2, 1, 12).toISOString(),
+      }),
+    );
+    expect(screen.queryByTestId('risk-drawer')).not.toBeInTheDocument();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    act(() => lastToast('success').options.action?.onClick());
+    await waitFor(() =>
+      expect(patch).toHaveBeenLastCalledWith('/risks/r1', { next_review_at: late }),
+    );
+  });
+
+  it('says why the server refused, and offers no undo', async () => {
+    patch.mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { error: 'Transition interdite.' } },
+    });
+    renderPage();
+    await userEvent.click(await screen.findByTestId('cell-status-r1'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Atténué' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(lastToast('error').options.description).toBe('Transition interdite.');
+    expect(lastToast('error').options.action).toBeUndefined();
+    await waitFor(() => expect(screen.getByTestId('cell-status-r1')).toHaveTextContent('Ouvert'));
+  });
+
+  it('is plain text for a member who may not update risks', async () => {
+    perms.update = false;
+    renderPage();
+    await screen.findByText('Compromission de la messagerie');
+    expect(screen.queryByTestId('cell-status-r1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cell-owner-r1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cell-review-r1')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Compromission de la messagerie'));
+    await screen.findByTestId('risk-drawer');
+    expect(screen.queryByTestId('risk-title')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('risk-scenario')).not.toBeInTheDocument();
+  });
+
+  it('edits the title and the scenario in the panel', async () => {
+    renderPage('/risks?focus=r1');
+    await userEvent.click(await screen.findByTestId('risk-title'));
+    const field = screen.getByTestId('risk-title-input');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'abc{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('au moins 4 caractères');
+    expect(patch).not.toHaveBeenCalled();
+    await userEvent.type(field, 'def{Enter}');
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/risks/r1', { title: 'abcdef' }));
+    expect(await screen.findByTestId('risk-title')).toHaveTextContent('abcdef');
+    expect(screen.getByTestId('risk-title')).toHaveFocus();
+
+    await userEvent.click(screen.getByTestId('risk-scenario'));
+    await userEvent.clear(screen.getByTestId('risk-scenario-input'));
+    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/risks/r1', { description: '' }));
+  });
+
+  it('gives up an inline edit on Escape and keeps the panel open', async () => {
+    renderPage('/risks?focus=r1');
+    await userEvent.click(await screen.findByTestId('risk-title'));
+    await userEvent.type(screen.getByTestId('risk-title-input'), ' bis{Escape}');
+    expect(screen.queryByTestId('risk-title-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('risk-drawer')).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('saves a pending inline edit when the panel closes', async () => {
+    renderPage('/risks?focus=r1');
+    await userEvent.click(await screen.findByTestId('risk-title'));
+    await userEvent.type(screen.getByTestId('risk-title-input'), ' bis');
+    fireEvent.mouseDown(screen.getByTestId('risk-drawer').parentElement as HTMLElement);
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/risks/r1', {
+        title: 'Compromission de la messagerie bis',
+      }),
+    );
+    expect(patch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the open risk is in the address (#1966)', () => {
+  const address = () => screen.getByTestId('address').textContent;
+
+  it('opens, changes tab, and Back closes the panel on the register', async () => {
+    renderWithAddress(['/elsewhere', '/risks?q=x']);
+    await userEvent.click(await screen.findByText('Compromission de la messagerie'));
+    await screen.findByTestId('risk-drawer');
+    expect(address()).toBe('/risks?q=x&focus=r1');
+    await userEvent.click(screen.getByTestId('risk-tab-treatment'));
+    await waitFor(() => expect(address()).toBe('/risks?q=x&focus=r1&tab=treatment'));
+    await userEvent.click(screen.getByText('back'));
+    await waitFor(() => expect(screen.queryByTestId('risk-drawer')).not.toBeInTheDocument());
+    expect(address()).toBe('/risks?q=x');
+  });
+
+  it('reopens the same risk on the same tab from the address alone', async () => {
+    renderWithAddress(['/risks?focus=r1&tab=treatment']);
+    await screen.findByTestId('risk-drawer');
+    expect(screen.getByTestId('risk-tab-treatment')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('closing after a link from elsewhere stays on the register', async () => {
+    renderWithAddress(['/elsewhere', '/risks?focus=r1&tab=miti']);
+    await screen.findByTestId('risk-drawer');
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(address()).toBe('/risks'));
+  });
+});
+
+describe('a search that finds nothing (#1966)', () => {
+  it('offers to create the risk under that title, only to those who may', async () => {
+    rows = [];
+    const asked = vi.fn();
+    window.addEventListener('openrisk:new-risk', asked);
+    const { unmount } = renderPage('/risks?q=Panne%20onduleur');
+    await userEvent.click(await screen.findByTestId('risk-nomatch-create'));
+    expect((asked.mock.calls[0][0] as CustomEvent).detail).toEqual({ title: 'Panne onduleur' });
+    window.removeEventListener('openrisk:new-risk', asked);
+    unmount();
+
+    perms.create = false;
+    renderPage('/risks?q=Panne%20onduleur');
+    await screen.findByTestId('risk-nomatch');
+    expect(screen.queryByTestId('risk-nomatch-create')).not.toBeInTheDocument();
   });
 });

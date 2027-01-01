@@ -66,11 +66,13 @@ import type {
   ApprovalWorkflow,
   WorkflowStep,
 } from './governanceService';
-import { useI18n } from '../../hooks/useI18n';
+import { useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { usePermissions } from '../../hooks/usePermissions';
 import { UserPicker } from '../../shared/UserPicker';
 import { permissionLabel } from '../rbac/access';
 import { useRbacCatalog } from '../rbac/useRbac';
+import type { LocaleCode } from '../../i18n/locales';
+import { auditActionLabel, auditEntityLabel, auditSentence } from './auditLabels';
 
 type Tab = 'audit' | 'approvals' | 'delegations' | 'workflows';
 
@@ -111,49 +113,8 @@ const ACTION_COLOR: Record<AuditAction, string> = {
   transfer: 'var(--warning)',
 };
 
-const ACTION_LABEL: Record<AuditAction, [string, string]> = {
-  create: ['Création', 'Created'],
-  update: ['Modification', 'Updated'],
-  delete: ['Suppression', 'Deleted'],
-  submit: ['Soumission', 'Submitted'],
-  approve: ['Approbation', 'Approved'],
-  reject: ['Refus', 'Rejected'],
-  delegate: ['Délégation', 'Delegated'],
-  revoke: ['Révocation', 'Revoked'],
-  login: ['Connexion', 'Signed in'],
-  export: ['Export', 'Exported'],
-  transfer: ['Transfert', 'Transferred'],
-};
-
-const ENTITY_LABEL: Record<string, [string, string]> = {
-  asset: ['Actif', 'Asset'],
-  risk: ['Risque', 'Risk'],
-  risk_acceptance: ['Acceptation de risque', 'Risk acceptance'],
-  compliance_control: ['Contrôle', 'Control'],
-  delegation: ['Délégation', 'Delegation'],
-  approval_request: ['Demande d’approbation', 'Approval request'],
-  audit_events: ['Piste d’audit', 'Audit trail'],
-  evidence: ['Preuve', 'Evidence'],
-  vendor: ['Fournisseur', 'Vendor'],
-  incident: ['Incident', 'Incident'],
-  user: ['Utilisateur', 'User'],
-  role: ['Rôle', 'Role'],
-  setup: ['Installation', 'Setup'],
-  organization_member: ['Membre', 'Member'],
-  pat: ['Jeton API', 'API token'],
-  preview: ['Aperçu', 'Preview'],
-  report_job: ['Rapport', 'Report'],
-  scanner_config: ['Configuration de scan', 'Scan configuration'],
-};
-/** A code with no label is at least spaced out. */
-const entityLabel = (code: string, lang: string) =>
-  ENTITY_LABEL[code]?.[lang === 'fr' ? 0 : 1] ?? code.replace(/_/g, ' ');
-const actionLabel = (a: AuditAction, lang: string) => ACTION_LABEL[a]?.[lang === 'fr' ? 0 : 1] ?? a;
-/** The recorded sentence, or one made from its two labels. */
-const eventTitle = (e: AuditEvent, lang: string) =>
-  e.summary && !e.summary.startsWith(`${e.action} ${e.entity_type}`)
-    ? e.summary
-    : `${actionLabel(e.action, lang)} · ${entityLabel(e.entity_type, lang)}`;
+const eventTitle = (e: AuditEvent, lang: LocaleCode) =>
+  auditSentence({ summary: e.summary, action: e.action, entityType: e.entity_type }, lang);
 
 const STATUS_COLOR: Record<string, string> = {
   pending: 'var(--warning)',
@@ -164,12 +125,6 @@ const STATUS_COLOR: Record<string, string> = {
   revoked: 'var(--danger)',
   expired: 'var(--fg-secondary)',
 };
-
-function fmt(ts?: string | null): string {
-  if (!ts) return '—';
-  const d = new Date(ts);
-  return isNaN(d.getTime()) ? '—' : d.toLocaleString();
-}
 
 export function GovernancePage() {
   const lang = useUIStore((s) => s.lang);
@@ -259,6 +214,7 @@ export function GovernancePage() {
 // a drawer: <DataTable> owns the row, the drawer owns the detail. Server-side
 // paging (limit/offset), facets and search all round-trip to the API.
 function AuditView({ isAdmin }: { isAdmin: boolean }) {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const [detail, setDetail] = useState<AuditEvent | null>(null);
@@ -312,7 +268,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         single: true,
         options: AUDIT_ACTIONS.map((a) => ({
           value: a,
-          label: actionLabel(a, lang),
+          label: auditActionLabel(a, lang),
           color: ACTION_COLOR[a],
         })),
       },
@@ -320,7 +276,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         key: 'entity_type',
         label: tr('Entité', 'Entity'),
         single: true,
-        options: AUDIT_ENTITIES.map((e) => ({ value: e, label: entityLabel(e, lang) })),
+        options: AUDIT_ENTITIES.map((e) => ({ value: e, label: auditEntityLabel(e, lang) })),
       },
     ],
     [lang],
@@ -338,7 +294,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
             className="text-[11px] font-medium px-2 py-0.5 rounded-md"
             style={{ color: 'var(--fg-inverse)', background: ACTION_COLOR[e.action] }}
           >
-            {actionLabel(e.action, lang)}
+            {auditActionLabel(e.action, lang)}
           </span>
         ),
       },
@@ -357,7 +313,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         exportValue: (e) => e.entity_type,
         render: (e) => (
           <span className="text-[12px]" style={{ color: 'var(--fg-secondary)' }}>
-            {entityLabel(e.entity_type, lang)}
+            {auditEntityLabel(e.entity_type, lang)}
           </span>
         ),
       },
@@ -412,7 +368,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
         exportValue: (e) => e.created_at,
         render: (e) => (
           <span className="text-[12px] mono" style={{ color: 'var(--fg-secondary)' }}>
-            {fmt(e.created_at)}
+            {when.dateTime(e.created_at)}
           </span>
         ),
       },
@@ -482,6 +438,7 @@ function AuditView({ isAdmin }: { isAdmin: boolean }) {
 
 // Before → After, field by field.
 function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void }) {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const changed = e.changed_fields ?? [];
@@ -492,13 +449,19 @@ function AuditDetailDrawer({ e, onClose }: { e: AuditEvent; onClose: () => void 
       onClose={onClose}
       size="lg"
       title={eventTitle(e, lang)}
-      subtitle={`${entityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${fmt(e.created_at)}`}
+      subtitle={`${auditEntityLabel(e.entity_type, lang)} · ${e.actor_email || (e.actor_id ? e.actor_id.slice(0, 8) : tr('système', 'system'))} · ${when.dateTime(e.created_at)}`}
       closeLabel={tr('Fermer', 'Close')}
     >
       {e.ip_address && (
         <p className="mb-4 text-[12px] text-fg-secondary">
           IP {e.ip_address}
           {e.user_agent ? ` · ${e.user_agent}` : ''}
+        </p>
+      )}
+      {/* The stored text, with its own codes: what an auditor compares with the export. */}
+      {e.summary && (
+        <p className="mb-4 text-[12px] text-fg-secondary">
+          {tr('Entrée enregistrée :', 'Recorded entry:')} <span className="mono">{e.summary}</span>
         </p>
       )}
       <div className="text-[12.5px]">
@@ -640,6 +603,7 @@ function approverRoleSuffix(name: string, role: string | undefined, t: (key: str
 }
 
 function ApprovalCard({ req }: { req: ApprovalRequest }) {
+  const when = usePreferredDate();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { t } = useI18n();
@@ -951,7 +915,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                 ]}
                 size={18}
               />{' '}
-              · {fmt(d.decided_at)}
+              · {when.dateTime(d.decided_at)}
               {d.comment ? ` · “${d.comment}”` : ''}
             </div>
           ))}
@@ -1052,6 +1016,7 @@ export function SubmitModal({ onClose }: { onClose: () => void }) {
 // Delegations
 // ---------------------------------------------------------------------------
 function DelegationsView() {
+  const when = usePreferredDate();
   const { t, locale } = useI18n();
   const { data: catalog } = useRbacCatalog();
   /** What was lent, in the catalogue's words; a long list is counted. */
@@ -1156,7 +1121,8 @@ function DelegationsView() {
                   </span>
                 </div>
                 <div className="text-[12px] mt-0.5" style={{ color: 'var(--fg-secondary)' }}>
-                  {delegatedRights(d.permissions)} · {fmt(d.starts_at)} → {fmt(d.ends_at)}
+                  {delegatedRights(d.permissions)} · {when.dateTime(d.starts_at)} →{' '}
+                  {when.dateTime(d.ends_at)}
                   {d.reason ? ` · ${d.reason}` : ''}
                 </div>
               </div>
@@ -1347,7 +1313,7 @@ function WorkflowsView() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="text-[12.5px]" style={{ color: 'var(--fg-secondary)' }}>
           {tr(
-            'Définissez des chaînes d’approbation (ex : accepter un risque = propriétaire + CISO).',
+            'Définissez des chaînes d’approbation (ex : accepter un risque = responsable + CISO).',
             'Define approval chains (e.g. accept a risk = owner + CISO).',
           )}
         </div>
@@ -1464,7 +1430,7 @@ export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
     Array<{ name: string; approver_role: string; min_approvals: number; quorum_percent?: number }>
   >([
     {
-      name: tr('Propriétaire du risque', 'Risk owner'),
+      name: tr('Responsable du risque', 'Risk owner'),
       approver_role: 'this_risk_owner',
       min_approvals: 1,
     },

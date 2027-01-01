@@ -25,6 +25,7 @@
  */
 
 import { cn } from '../cn';
+import { useDsLabels } from '../dsLabels';
 import { chartAxis, chartGrid, seriesColor, severity, type SeverityKey } from '../chart';
 
 export interface RadarAxis {
@@ -66,6 +67,7 @@ export function RadarChart({
   formatValue = (v) => String(v),
   className,
 }: RadarChartProps) {
+  const labels = useDsLabels();
   const cx = size / 2;
   const cy = size / 2;
   /* Room for the axis labels outside the outermost ring.
@@ -166,7 +168,7 @@ export function RadarChart({
           <caption>{ariaLabel}</caption>
           <thead>
             <tr>
-              <th scope="col">Axis</th>
+              <th scope="col">{labels.axis}</th>
               {series.map((s) => (
                 <th key={s.key} scope="col">
                   {s.label}

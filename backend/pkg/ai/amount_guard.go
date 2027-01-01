@@ -11,11 +11,11 @@ import (
 )
 
 // The ways a sum is written in French and English: "103,5 M FCFA", "3 MFCFA",
-// "200 k€", "EUR 2.5M", "$2", "4,5 millions", "dix millions de francs CFA", "41 327 DT", "5,000 Canadian dollars".
+// "200 k€", "EUR 2.5M", "$2", "4,5 millions", "dix millions de francs CFA", "41 327 DT", "5 000 DH", "5,000 Canadian dollars".
 const (
 	amountNumber     = `\d[\d.,'’ ]*`
 	amountMultiplier = `(?:k|m|md|mds|mn|mrds?|b|bn|tn|mille|thousand|millions?|milliards?|billions?|trillions?)`
-	amountCode       = `(?:f ?cfa|xaf|xof|eur|usd|us ?dollars?|ngn|mad|ghs|zar|cad|chf|gbp|tnd|dzd|dt|da|kes)`
+	amountCode       = `(?:f ?cfa|xaf|xof|eur|usd|us ?dollars?|ngn|mad|ghs|zar|cad|chf|gbp|tnd|dzd|dt|da|dhs?|kes)`
 	amountName       = `(?:(?:american|canadian|tunisian|algerian|moroccan|nigerian|ghanaian|south african) )?(?:cfa|francs?|euros?|dollars?|nairas?|dirhams?|cedis?|rands?|pounds?|livres?|dinars?)`
 	amountSymbol     = `[€$£₦₵]`
 	amountOf         = `(?:de |d['’]|of |\()?`

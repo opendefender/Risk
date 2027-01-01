@@ -85,7 +85,7 @@ func (h *OwnershipTransferHandler) handle(c *fiber.Ctx, entity ownership.Transfe
 		ID:         id,
 		NewOwnerID: newOwner,
 		Actor:      userID(c),
-		Locale:     c.Query("locale", "fr"),
+		Locale:     locale(c, ""),
 	})
 	if err != nil {
 		return writeAppError(c, err)

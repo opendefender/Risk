@@ -49,7 +49,7 @@ func newDowngradeFixture(t *testing.T, severity string) *downgradeFixture {
 	db := newIncidentRiskDB(t)
 	f := &downgradeFixture{gate: &fakeGate{}, notifier: &fakeNotifier{}, tenant: uuid.NewString(), asker: uuid.New(), other: uuid.New()}
 	f.svc = NewIncidentService(db).WithPostMortemGate(f.gate).WithNotifier(f.notifier)
-	inc, err := f.svc.CreateIncident(f.tenant, domain.IncidentCreateRequest{Title: "i", Severity: severity})
+	inc, err := f.svc.CreateIncident(context.Background(), f.tenant, domain.IncidentCreateRequest{Title: "i", Severity: severity})
 	require.NoError(t, err)
 	require.Equal(t, severity, inc.PeakSeverity)
 	f.id = inc.ID
@@ -57,7 +57,7 @@ func newDowngradeFixture(t *testing.T, severity string) *downgradeFixture {
 }
 
 func (f *downgradeFixture) put(req domain.IncidentUpdateRequest) error {
-	_, err := f.svc.UpdateIncident(f.tenant, f.id, req, f.asker.String())
+	_, err := f.svc.UpdateIncident(context.Background(), f.tenant, f.id, req, f.asker.String())
 	return err
 }
 

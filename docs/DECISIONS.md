@@ -71,6 +71,114 @@ rule would leave them stuck, which is the bug reported. Two people still agree o
 
 **Consequence** — A CISO named by business role can now sign any step that asks for `rssi`; before,
 only the technical role was read.
+### D-182 — One dated source for every exchange rate: InforEuro, January 2027 (#2000) · decided 2027-01-01
+**Decided (agent, 2027-01-01)** — replacing the approximate rates was requested; this records which source and
+month, and the effect on existing organisations.
+
+**Question** — USD, NGN, MAD, GHS and ZAR converted at rounded rates with no source (600, 0.40, 60, 40, 33),
+next to CAD, TND and DZD from InforEuro, August 2026. Which rates, and may displayed amounts move?
+
+**Options** — (a) keep the approximations and say so; (b) InforEuro August 2026 for the five, so CAD, TND and
+DZD stay put; (c) InforEuro January 2027, the latest month published, for the whole table; (d) a live feed.
+
+**Choice** — (c). Each rate is 655.957 divided by the InforEuro rate, to six significant digits, and is printed
+in full where it is cited. `DefaultXAFPerUSD` follows (619.003); `XAF_USD_RATE` still replaces it.
+
+**Reason** — A loss shown to a board has to be traceable, and the cedi was off by about a quarter. Amounts move
+once either way, so they should move to the current month, not to one five months old. A feed is a larger change.
+
+**Consequence** — Amounts displayed move once: USD -3.1 %, NGN -9.6 %, MAD +0.1 %, GHS -23.7 %, ZAR -4.4 %, and
+CAD -5.1 %, TND -1.5 %, DZD -1.9 %, which no release carried yet. Where `XAF_USD_RATE` is set, dollar amounts
+follow it and not the table. Stored amounts, in XAF, and board reports
+already generated do not change. An amount typed in one of these currencies before the change reads back at the
+new rate. The table stays static: someone has to move it to a later month.
+### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
+
+The owner asked for the step and for what it holds back, 2026-12-31 (BUG-009). The rest:
+Decided (agent, 2026-12-31). This replaces part C, point 4 of D-106, which gated nothing.
+
+**Question.** Anyone could sign up as `a@b` and at once invite people in that name. What
+waits for a confirmed address, for how long, and on which installs?
+
+**Options.** Block sign-in until confirmed; show a banner only (D-106); let people explore
+and hold back what leaves the organisation.
+
+**Choice.** The third. The server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member,
+mails somebody outside, exports, or issues a token; everything else works.
+
+- "Adds a member" includes creating an account directly (`POST /users`), which would
+  otherwise be a way round. "Mails somebody outside" includes vendor questionnaires and alert
+  channels. "Token" includes the one that registers a scan agent.
+- Some CSV and image exports are built in the browser from rows already on screen. Their
+  buttons are held back too, for consistency; the account can still read those rows. Evidence
+  files the user uploaded can be downloaded.
+- The link is single use, valid 24 hours, stored as a hash. A new one cancels the earlier
+  ones, five per hour at most. It proves the address it was sent to, and no other.
+- Confirming a change of address or completing a password reset also proves the mailbox, so
+  both confirm the account.
+- It applies only when the install sends mail over SMTP. Without a mail server nobody could
+  open a link. `EMAIL_VERIFICATION=off` turns it off anywhere, and frees accounts that wait.
+- Existing accounts, invited people, the first administrator and provider accounts have
+  nothing to confirm. No backfill marks them "verified", because nobody checked.
+- An account never confirmed after 30 days, alone in its organisation, and with no session
+  opened or renewed in the last 23, is erased with its data by the existing organisation
+  deletion, after a notice 7 days before. Coming back cancels it, up to the moment the purge
+  starts. Nothing is recorded until the mail server has taken the notice. The organisation need
+  not be empty: onboarding puts risks in almost every one, so an "empty only" rule would erase
+  nothing.
+  `EMAIL_VERIFICATION_PURGE_DAYS=0` keeps them all.
+
+### D-179 — The browser chooses the language and the theme until the person does (#1923) · decided 2026-12-31
+
+Decided (owner, 2026-12-31): "the user's language and theme must be chosen by their browser".
+
+**Question.** A first visit opened in French whatever the browser said (D-038), and a
+person with no language of their own got the organization's.
+
+**Choice.** The order is: the language the person picked, on this device or in their
+profile, then the browser's, then French. The theme already followed the system and still
+does. The organization's language no longer changes the screen.
+
+Details, decided (agent, 2026-12-31):
+
+- A language counts as picked only when someone used the switch or the profile. Older
+  versions stored the organization's language in the same place as a real pick, so what
+  they stored is ignored: someone who had used the switch without saving a language in
+  their profile picks it once more.
+- A language picked with the switch is saved to the profile, like the theme, so it follows
+  the person and can be cleared there. If the profile already holds one when they sign in,
+  the profile wins over a pick made on the sign-in page.
+- Signing out puts the device back on the browser's language. Nobody inherits the one the
+  previous person used.
+  The theme stays: it belongs to the device, and a profile that names one replaces it.
+- "Follow this browser" replaces "Follow the organization" in the profile.
+- Onboarding preselects the country from the browser's time zone. No geolocation is asked,
+  the region of the language is not used, and the field stays editable.
+
+**Reason.** A customer reads the product in the language they already read everything in.
+The cost is known: a French customer on an English laptop opens it in English once.
+
+### D-180 — The exposure figure follows how severe the critical risks are (#1976) · decided 2026-12-31
+
+Decided (agent, 2026-12-31).
+
+**Question.** A risk went from 8.1 to 24.2 and the exposure on the dashboard stayed at
+48/100. The figure only counted risks per band, and 8.1 and 24.2 are both critical. How
+should it react?
+
+**Options.** Leave the count and explain it; average the scores of every open risk, which
+lowers the figure each time a small risk is added; keep the count and add weight for how far
+the critical risks are above the critical threshold.
+
+**Choice.** The third. The weight was `2 × critical + high`; it is now
+`2 × critical + high + 2 × severity`, where severity adds up, for each risk the count takes as
+critical (closed ones included, as before), how far its score sits between 7 (0) and 30 (1). At the threshold nothing changes.
+
+- The figure never goes down because of this change: severity only adds.
+- `Risk.Score`, its bands and SmartScore are untouched.
+- The trend shows a step on the day of the upgrade for a register with critical risks well
+  above 7. Past points are not recomputed.
+- A register already at 100 cannot go higher, so it does not move when a risk worsens.
 
 ### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
 
@@ -2829,7 +2937,6 @@ copyleft.
 **Cost of delay** — None. The gate is green either way; this only decides
 whether the list stays as it is.
 
-
 ### D-087 — Accept ADR 0008, the Canonical Model v1 (#541) · decided 2026-11-03
 **Decided (owner, 2026-11-03)** — option A, as recommended. ADR 0008 is accepted as written,
 with the confidence defaults of D3 (`confidence/1`), the `compliance_controls` split of D7 and
@@ -3115,7 +3222,6 @@ pricing page never sells a quota the code does not apply.
 merged before #612 and capped self-hosted installs; #1159 reverts it on master
 (SSO stays off every plan). The caps re-land after #612.
 
-
 ### D-077 — Automation notification channels on Free: keep them open while the rest of SOAR is gated? · decided 2026-10-23
 **Question** — D-075 gates automation on hosted plans, Pro and up. #783 mounts
 that gate on every `/automation/*` route except the four channel routes
@@ -3143,8 +3249,6 @@ still recorded). #783 ships that as decided; say if it should change.
 
 **Decided (owner)** — superseded by D-078: automation is on every plan, the
 channels with it. Free is capped at 2 active rules instead of locked out.
-
-
 
 ### D-076 — Compliance on hosted plans: every framework on every plan, a cap on how many are active · decided 2026-10-22
 **Decided (owner)** — Option B, amended. In the owner's words: "D-076 : option B, tous les référentiels inclus partout, Mais avec un nombre de compliance defini selon le plan".
@@ -4436,7 +4540,6 @@ operator's own key, say so and the row flips.**
 at 2 users and 50 risks. It needs its own entitlement set. Implementation is
 issue #612; #415 is unaffected, since that issue is about the hosted plan matrix
 and this decision is about self-hosting.
-
 
 <!-- Append: date · decision · rationale · issues unblocked -->
 
