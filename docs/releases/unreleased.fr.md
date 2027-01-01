@@ -15,9 +15,12 @@
   d'InforEuro, les taux mensuels de la Commission européenne, pour janvier 2027, croisés avec
   la parité fixe du franc CFA. Les montants affichés dans ces devises bougent une fois : dollar
   américain -3,1 %, naira -9,6 %, dirham +0,1 %, cedi -23,7 %, rand -4,4 %. Le montant en
-  dollars affiché à côté de chaque montant bouge aussi, sauf si `XAF_USD_RATE` est défini : ce
-  réglage reste prioritaire. Les montants en FCFA et en euros ne changent pas, les montants
-  enregistrés non plus, et un rapport du conseil déjà généré garde son taux.
+  dollars affiché à côté de chaque montant bouge aussi. Si `XAF_USD_RATE` est défini, il
+  remplace le taux du dollar de la table : ce montant en dollars ne bouge pas, et une
+  organisation en dollars est elle aussi convertie à ce taux, alors que la dernière version
+  utilisait 600 pour ses propres montants. Les montants en FCFA et en euros ne changent pas,
+  les montants enregistrés non plus, et un rapport du conseil déjà généré garde son taux. Le
+  taux est maintenant écrit en entier là où il est cité (il était coupé à trois décimales).
 - **Un montant n'apparaît que si vous l'avez saisi (#1880).** Un risque a une perte annuelle dès
   qu'il a un montant de perte et une fréquence annuelle. Les valeurs fixes par criticité
   disparaissent du registre, de l'onglet Financier, des tableaux de bord, des exports, du

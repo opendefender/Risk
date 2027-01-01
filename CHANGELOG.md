@@ -44,8 +44,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   rounded approximations for five currencies. All its rates now come from InforEuro, the
   European Commission's monthly rates, for January 2027, crossed with the fixed CFA parity.
   **Upgrading:** amounts displayed in these currencies move once: US dollar -3.1 %, naira
-  -9.6 %, dirham +0.1 %, cedi -23.7 %, rand -4.4 %. So does the USD figure beside every amount,
-  unless `XAF_USD_RATE` is set: it still comes first. FCFA and euro amounts do not change,
+  -9.6 %, dirham +0.1 %, cedi -23.7 %, rand -4.4 %. So does the USD figure beside every amount.
+  If `XAF_USD_RATE` is set, it replaces the dollar rate of the table: the USD figure does not
+  move, and an organisation in dollars is converted at that rate too, where the last release
+  used 600 for its own amounts. FCFA and euro amounts do not change,
   stored amounts do not change, and a board report already generated keeps its rate. The rate is
   now written in full where it is cited (it was cut to three decimals).
 - **Money is shown only when you entered it** (#1880, D-178). A risk has an annual loss once it

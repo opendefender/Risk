@@ -65,7 +65,8 @@ in full where it is cited. `DefaultXAFPerUSD` follows (619.003); `XAF_USD_RATE` 
 once either way, so they should move to the current month, not to one five months old. A feed is a larger change.
 
 **Consequence** — Amounts displayed move once: USD -3.1 %, NGN -9.6 %, MAD +0.1 %, GHS -23.7 %, ZAR -4.4 %, and
-CAD -5.1 %, TND -1.5 %, DZD -1.9 %, which no release carried yet. Stored amounts, in XAF, and board reports
+CAD -5.1 %, TND -1.5 %, DZD -1.9 %, which no release carried yet. Where `XAF_USD_RATE` is set, dollar amounts
+follow it and not the table. Stored amounts, in XAF, and board reports
 already generated do not change. An amount typed in one of these currencies before the change reads back at the
 new rate. The table stays static: someone has to move it to a later month.
 
