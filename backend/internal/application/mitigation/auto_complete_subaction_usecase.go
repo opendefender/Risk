@@ -16,8 +16,15 @@ import (
 
 // AutoCompleteSubActionUseCase marks a subaction as auto-completed via scanner
 type AutoCompleteSubActionUseCase struct {
+	notifier       NoticeDeliverer
 	subactionRepo  repository.MitigationSubActionRepository
 	mitigationRepo repository.MitigationRepository
+}
+
+// WithNotices tells the named validator when the checklist is finished. Nil-safe.
+func (uc *AutoCompleteSubActionUseCase) WithNotices(n NoticeDeliverer) *AutoCompleteSubActionUseCase {
+	uc.notifier = n
+	return uc
 }
 
 func NewAutoCompleteSubActionUseCase(
@@ -32,9 +39,13 @@ func NewAutoCompleteSubActionUseCase(
 
 type AutoCompleteSubActionInput struct {
 	TenantID     uuid.UUID
+	Locale       string
 	SubActionID  uuid.UUID
 	ScannerJobID string // Reference to scanner run
-	Evidence     string // JSON/URL to scanner findings
+	// Actor is who called the route, uuid.Nil for the scan pipeline itself. They
+	// submit the plan when this finishes its checklist (#2001).
+	Actor    uuid.UUID
+	Evidence string // JSON/URL to scanner findings
 }
 
 // Execute auto-completes a subaction (called by scanner webhook)
@@ -46,6 +57,13 @@ func (uc *AutoCompleteSubActionUseCase) Execute(input AutoCompleteSubActionInput
 	subaction, mitigation, err := uc.subactionRepo.GetByIDWithMitigation(input.TenantID.String(), input.SubActionID)
 	if err != nil {
 		return err
+	}
+
+	if mitigation.Validated() {
+		if input.Actor == uuid.Nil {
+			return nil // a scan has nothing to add to a validated plan
+		}
+		return domain.NewMitigationValidatedError(input.Locale)
 	}
 
 	// Validate dependencies even for scanner
@@ -62,7 +80,10 @@ func (uc *AutoCompleteSubActionUseCase) Execute(input AutoCompleteSubActionInput
 	source := domain.CompletionScanner
 	subaction.Completed = true
 	subaction.CompletedAt = &now
-	// CompletedBy = nil (auto-completion)
+	// Nobody when the scan pipeline runs it; a person calling the route did it.
+	if input.Actor != uuid.Nil {
+		subaction.CompletedBy = &input.Actor
+	}
 	subaction.CompletedSource = &source
 	subaction.AutoDetectedAt = &now
 	subaction.UpdatedAt = now
@@ -72,12 +93,13 @@ func (uc *AutoCompleteSubActionUseCase) Execute(input AutoCompleteSubActionInput
 	}
 
 	// Recalculate progress
-	progress, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID)
+	progress, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID, input.Actor)
 	if err != nil {
 		return fmt.Errorf("failed to recalculate progress: %w", err)
 	}
 
 	// Event mitigation.auto_completed published separately via Redis
+	NotifySubmitted(uc.mitigationRepo, uc.notifier, input.TenantID, mitigation.ID, mitigation.SubmittedAt, input.Actor)
 	_ = progress
 
 	return nil

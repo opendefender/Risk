@@ -54,7 +54,7 @@ func (s *acStubRepo) VulnerabilitiesDueBy(_ uuid.UUID, _ time.Time, _ int) ([]do
 func (s *acStubRepo) VendorAssessmentsDueBy(_ uuid.UUID, _ time.Time, _ int) ([]actioncenterapp.VendorFollowUp, error) {
 	return nil, nil
 }
-func (s *acStubRepo) MitigationsInReview(_ uuid.UUID, _ int) ([]domain.Mitigation, error) {
+func (s *acStubRepo) MitigationsInReview(_, _ uuid.UUID, _ int) ([]domain.Mitigation, error) {
 	return nil, nil
 }
 func (s *acStubRepo) ExpiredAcceptances(_ uuid.UUID, _ int) ([]domain.Risk, error) {

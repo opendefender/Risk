@@ -3906,11 +3906,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/Mitigation'
         '400':
-          description: Invalid input
+          description: >-
+            Invalid input, or status DONE (`mitigation_needs_validation`): a mitigation is
+            finished through `/mitigations/{mitigationId}/validate`.
         '401':
           description: Unauthorized
         '404':
           description: Mitigation not found
+        '409':
+          description: >-
+            The mitigation is validated and must be reopened before its title or description
+            changes (`mitigation_validated`), or it changed meanwhile (`mitigation_changed`).
+
+  /mitigations/{mitigationId}/validate:
+    patch:
+      tags:
+        - Mitigations
+      summary: Validate a submitted mitigation
+      description: >-
+        Requires `mitigations:update`. Somebody other than its author has to validate a
+        mitigation: whoever created it, submitted it, completed one of its steps, owned it or was
+        assigned to it, now or before, is refused, administrators included.
+      operationId: validateMitigation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: mitigationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Mitigation validated, its status is DONE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mitigation'
+        '400':
+          description: >-
+            Not submitted (`mitigation_not_submitted`), or a step is still open
+            (`mitigation_steps_open`)
+        '401':
+          description: Unauthorized
+        '403':
+          description: The caller is its author (`mitigation_is_author`), or lacks the permission
+        '404':
+          description: Mitigation not found
+        '409':
+          description: Already validated (`mitigation_already_validated`), or changed meanwhile (`mitigation_changed`)
 
   # ==================== COMPLIANCE (M1) ====================
   /compliance/catalogs:
@@ -8891,7 +8936,8 @@ components:
           type: string
         status:
           type: string
-          enum: [PLANNED, IN_PROGRESS, REVIEW, DONE, CANCELLED]
+          enum: [PLANNED, IN_PROGRESS, REVIEW, CANCELLED]
+          description: REVIEW submits the mitigation for validation. DONE cannot be written.
         cancel_reason:
           type: string
           description: Required when status is CANCELLED, ignored otherwise.
@@ -9176,6 +9222,31 @@ components:
           enum: [PLANNED, IN_PROGRESS, REVIEW, DONE, CANCELLED]
         cancel_reason:
           type: string
+        submitted_by:
+          type: string
+          format: uuid
+          description: Who submitted it for validation. Absent when a scan finished the steps.
+        submitted_at:
+          type: string
+          format: date-time
+        approved_by:
+          type: [string, 'null']
+          format: uuid
+          description: Who validated it.
+        approved_at:
+          type: [string, 'null']
+          format: date-time
+        validation:
+          type: object
+          description: The validation as the caller sees it.
+          properties:
+            validated:
+              type: boolean
+            can_validate:
+              type: boolean
+            blocker:
+              type: string
+              enum: [not_submitted, already_validated, steps_open, is_author]
         assignee:
           type: string
         progress:

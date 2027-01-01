@@ -65,6 +65,15 @@ export interface TimelineEvent {
   timestamp: string;
 }
 
+/** Why the current user cannot validate a plan (domain.ValidationBlocker). */
+export type ValidationBlocker = 'not_submitted' | 'already_validated' | 'steps_open' | 'is_author';
+
+export interface MitigationValidation {
+  validated: boolean;
+  can_validate: boolean;
+  blocker?: ValidationBlocker;
+}
+
 export interface Mitigation {
   id: string;
   risk_id: string;
@@ -73,6 +82,11 @@ export interface Mitigation {
   status: MitigationStatus;
   /** Why the plan was cancelled. */
   cancel_reason?: string;
+  /** Who validated the plan, and when. */
+  approved_by?: string | null;
+  approved_at?: string | null;
+  /** The validation as the current user sees it. Sent by the read routes. */
+  validation?: MitigationValidation;
   priority: 'low' | 'medium' | 'high' | 'critical';
   assigned_to?: string;
   assigned_to_user?: {

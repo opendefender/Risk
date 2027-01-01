@@ -7,6 +7,7 @@ package mitigation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -41,9 +42,11 @@ type ValidateMitigationPlanInput struct {
 	TenantID   uuid.UUID
 	PlanID     uuid.UUID
 	ReviewedBy uuid.UUID
+	Locale     string
 }
 
-// Execute validates (approves) a mitigation plan
+// Execute validates a plan in the name of somebody other than its author
+// (#2001). Administrators get no exemption: the point is a second person.
 func (uc *ValidateMitigationPlanUseCase) Execute(input ValidateMitigationPlanInput) error {
 	if input.TenantID == uuid.Nil || input.PlanID == uuid.Nil || input.ReviewedBy == uuid.Nil {
 		return fmt.Errorf("tenant_id, plan_id, and reviewed_by are required")
@@ -54,19 +57,32 @@ func (uc *ValidateMitigationPlanUseCase) Execute(input ValidateMitigationPlanInp
 		return err
 	}
 
-	// Can only validate plans in REVIEW status (auto-filled when progress = 100)
-	if mitigation.Status != domain.MitigationReview {
-		return fmt.Errorf("plan must be in REVIEW status, current: %s", mitigation.Status)
+	steps, err := uc.mitigationRepo.Steps(input.TenantID.String(), []uuid.UUID{mitigation.ID})
+	if err != nil {
+		return err
+	}
+	if v := mitigation.ValidationFor(input.ReviewedBy, steps[mitigation.ID]); !v.CanValidate {
+		return v.Blocker.Err(input.Locale)
 	}
 
-	now := time.Now()
+	now, from := time.Now(), mitigation.Status
+	if mitigation.SubmittedAt == nil {
+		// Finished before the rule: this validation is its first submission.
+		mitigation.SubmittedAt = &now
+	}
 	mitigation.Status = domain.MitigationDone
 	mitigation.ApprovedBy = &input.ReviewedBy
 	mitigation.ApprovedAt = &now
 	mitigation.UpdatedAt = now
 
-	if err := uc.mitigationRepo.Update(input.TenantID.String(), mitigation); err != nil {
+	if err := uc.mitigationRepo.Update(input.TenantID.String(), mitigation, from); err != nil {
+		if errors.Is(err, domain.ErrConflict) {
+			return domain.NewMitigationChangedError(input.Locale)
+		}
 		return err
+	}
+	if _, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID, input.ReviewedBy); err != nil {
+		return fmt.Errorf("failed to recalculate progress: %w", err)
 	}
 	uc.notifyValidated(input.TenantID, mitigation, input.ReviewedBy)
 	return nil
@@ -103,12 +119,50 @@ func (uc *ValidateMitigationPlanUseCase) notifyValidated(tenantID uuid.UUID, m *
 			if locale == "en" {
 				return domain.NoticeMessage{
 					Subject: fmt.Sprintf("Mitigation validated: %s", title),
-					Lines:   []string{fmt.Sprintf("The reviewer approved “%s”. The plan is now done.", title)},
+					Lines:   []string{fmt.Sprintf("“%s” was validated. The plan is now done.", title)},
 				}
 			}
 			return domain.NoticeMessage{
 				Subject: fmt.Sprintf("Plan de traitement validé : %s", title),
 				Lines:   []string{fmt.Sprintf("Le validateur a approuvé « %s ». Le plan est désormais terminé.", title)},
+			}
+		},
+	})
+}
+
+// NotifySubmitted tells the named validator that a plan waits for them, when it
+// was submitted since before. Best-effort: the submission is already saved.
+func NotifySubmitted(repo repository.MitigationRepository, notifier NoticeDeliverer, tenantID, planID uuid.UUID, before *time.Time, actor uuid.UUID) {
+	if notifier == nil {
+		return
+	}
+	m, err := repo.GetByID(tenantID.String(), planID)
+	if err != nil || m.Status != domain.MitigationReview || m.SubmittedAt == nil ||
+		(before != nil && m.SubmittedAt.Equal(*before)) {
+		return
+	}
+	if m.ReviewerID == nil || *m.ReviewerID == uuid.Nil || *m.ReviewerID == actor ||
+		m.IsAuthor(*m.ReviewerID, domain.MitigationSteps{}) {
+		return
+	}
+	id, title := m.ID, m.Title
+	_ = notifier.Deliver(context.Background(), domain.Notice{
+		TenantID:      tenantID,
+		UserID:        *m.ReviewerID,
+		Type:          domain.NotificationTypeMitigationReviewRequested,
+		ResourceID:    &id,
+		ResourceType:  "mitigation",
+		ResourceTitle: title,
+		Compose: func(locale string) domain.NoticeMessage {
+			if locale == "en" {
+				return domain.NoticeMessage{
+					Subject: fmt.Sprintf("Mitigation to validate: %s", title),
+					Lines:   []string{fmt.Sprintf("“%s” is finished and waits for your validation.", title)},
+				}
+			}
+			return domain.NoticeMessage{
+				Subject: fmt.Sprintf("Plan de traitement à valider : %s", title),
+				Lines:   []string{fmt.Sprintf("« %s » est terminé et attend votre validation.", title)},
 			}
 		},
 	})

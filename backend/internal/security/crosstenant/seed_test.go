@@ -347,15 +347,26 @@ func seederTable() map[Kind]seeder {
 			}
 			return nil
 		},
+		// Somebody else creates and submits it: nobody validates their own (#2001).
 		KindMitigationInReview: func(h *harness, p *principal) map[Kind]string {
-			m := h.seedFresh(p, KindMitigation)
-			if m == nil {
+			r, author := h.seedFresh(p, KindRisk), h.approverFor(p)
+			if r == nil || author == nil {
 				return nil
 			}
-			if st, _ := h.do(p, "PATCH", "/api/v1/mitigations/"+m[KindMitigation], `{"status":"REVIEW"}`); st != 200 {
+			c := h.canary(p, KindMitigation)
+			st, body := h.do(author, "POST", "/api/v1/risks/"+r[KindRisk]+"/mitigations", jb(map[string]any{
+				"title": c, "description": c, "status": "PLANNED",
+			}))
+			id := h.idOf(p, body)
+			if st != 201 || id == "" {
+				h.t.Logf("seed: mitigation by a second person for %s answered %d %.200s", p.name, st, body)
 				return nil
 			}
-			return with(one(KindMitigationInReview, m[KindMitigation]), KindRisk, m[KindRisk])
+			if st, body := h.do(author, "PATCH", "/api/v1/mitigations/"+id, `{"status":"REVIEW"}`); st != 200 {
+				h.t.Logf("seed: submitting the mitigation for %s answered %d %.200s", p.name, st, body)
+				return nil
+			}
+			return with(one(KindMitigationInReview, id), KindRisk, r[KindRisk])
 		},
 		KindSubActionDone: func(h *harness, p *principal) map[Kind]string {
 			s := h.seedFresh(p, KindSubAction)

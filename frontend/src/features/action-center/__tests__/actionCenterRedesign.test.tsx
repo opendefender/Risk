@@ -154,7 +154,8 @@ describe('ActionCenterPage (#902)', () => {
     renderPage();
     await waitFor(() => expect(screen.getAllByTestId('action-center-item')).toHaveLength(5));
     const row = (title: string) => screen.getByText(title).closest('li') as HTMLElement;
-    expect(within(row('Immutable backups')).queryByTestId('action-center-done')).not.toBeNull();
+    // A mitigation is validated by somebody else, never ticked off (#2001).
+    expect(within(row('Immutable backups')).queryByTestId('action-center-done')).toBeNull();
     expect(within(row('Kerberos delegation')).queryByTestId('action-center-done')).not.toBeNull();
     expect(within(row('Accept R-0115')).queryByTestId('action-center-done')).toBeNull();
     expect(within(row('Ransomware')).queryByTestId('action-center-done')).toBeNull();
@@ -164,14 +165,14 @@ describe('ActionCenterPage (#902)', () => {
     renderPage();
     await waitFor(() => expect(screen.getAllByTestId('action-center-item')).toHaveLength(5));
     vi.useFakeTimers();
-    const row = screen.getByText('Immutable backups').closest('li') as HTMLElement;
+    const row = screen.getByText('Kerberos delegation').closest('li') as HTMLElement;
     fireEvent.click(within(row).getByTestId('action-center-done'));
-    expect(screen.queryByText('Immutable backups')).toBeNull();
+    expect(screen.queryByText('Kerberos delegation')).toBeNull();
     expect(patch).not.toHaveBeenCalled();
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
-    expect(patch).toHaveBeenCalledWith(`/mitigations/${MIT}`, { status: 'DONE' });
+    expect(patch).toHaveBeenCalledWith(`/vulnerabilities/${MIT}/status`, { status: 'remediated' });
   });
 });
 

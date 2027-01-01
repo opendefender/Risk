@@ -62,7 +62,7 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Success(t *testing.T) {
 
 	m.AssigneeID = nil
 	m.AssignedTo = domain.UUIDArray{}
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	row := readOwnership(t, db, m.ID)
 	require.Nil(t, row.AssigneeID, "a cleared assignee is written")
 	require.Equal(t, "[]", row.AssignedTo, "and the legacy array with it")
@@ -70,7 +70,7 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Success(t *testing.T) {
 	require.NotNil(t, row.ReviewerID)
 
 	m.OwnerID, m.ReviewerID = nil, nil
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	row = readOwnership(t, db, m.ID)
 	require.Nil(t, row.OwnerID)
 	require.Nil(t, row.ReviewerID)
@@ -84,7 +84,7 @@ func TestGormMitigationRepository_UpdateClearsOwnership_NotFound(t *testing.T) {
 	m, bob := seedOwnedPlan(t, repo, tenant)
 
 	m.AssigneeID = nil
-	require.ErrorIs(t, repo.Update(uuid.New().String(), m), domain.ErrNotFound)
+	require.ErrorIs(t, repo.Update(uuid.New().String(), m, m.Status), domain.ErrNotFound)
 	row := readOwnership(t, db, m.ID)
 	require.NotNil(t, row.AssigneeID)
 	require.Equal(t, bob.String(), *row.AssigneeID, "another tenant cannot clear it")
@@ -94,7 +94,7 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Unauthorized(t *testing.
 	repo, _ := setupMitigationTxRepo(t, false)
 	m, _ := seedOwnedPlan(t, repo, uuid.New())
 	m.AssigneeID = nil
-	require.Error(t, repo.Update("not-a-tenant", m))
+	require.Error(t, repo.Update("not-a-tenant", m, m.Status))
 }
 
 // #1104 — a cleared due date reaches the row too.
@@ -104,13 +104,13 @@ func TestGormMitigationRepository_UpdateClearsDueDate_Success(t *testing.T) {
 	m, _ := seedOwnedPlan(t, repo, tenant)
 	due := time.Now().AddDate(0, 0, 5)
 	m.DueDate = &due
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	var n int64
 	require.NoError(t, db.Raw(`SELECT count(*) FROM mitigations WHERE id = ? AND due_date IS NOT NULL`, m.ID.String()).Scan(&n).Error)
 	require.EqualValues(t, 1, n)
 
 	m.DueDate = nil
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	require.NoError(t, db.Raw(`SELECT count(*) FROM mitigations WHERE id = ? AND due_date IS NULL`, m.ID.String()).Scan(&n).Error)
 	require.EqualValues(t, 1, n, "a cleared due date is written")
 }
@@ -153,7 +153,7 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Postgres(t *testing.T) {
 
 	m.AssigneeID, m.OwnerID = nil, nil
 	m.AssignedTo = domain.UUIDArray{}
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	got, err := repo.GetByID(tenant.String(), m.ID)
 	require.NoError(t, err)
 	require.Nil(t, got.AssigneeID)
@@ -163,15 +163,15 @@ func TestGormMitigationRepository_UpdateClearsOwnership_Postgres(t *testing.T) {
 
 	due := time.Now().AddDate(0, 1, 0)
 	m.DueDate = &due
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	m.DueDate = nil
-	require.NoError(t, repo.Update(tenant.String(), m))
+	require.NoError(t, repo.Update(tenant.String(), m, m.Status))
 	got, err = repo.GetByID(tenant.String(), m.ID)
 	require.NoError(t, err)
 	require.Nil(t, got.DueDate, "a cleared due date is written")
 
 	m.ReviewerID = nil
-	require.ErrorIs(t, repo.Update(uuid.New().String(), m), domain.ErrNotFound)
+	require.ErrorIs(t, repo.Update(uuid.New().String(), m, m.Status), domain.ErrNotFound)
 	got, err = repo.GetByID(tenant.String(), m.ID)
 	require.NoError(t, err)
 	require.NotNil(t, got.ReviewerID, "another tenant cannot clear it")
@@ -194,7 +194,7 @@ func TestGormMitigationRepository_RecalculateKeepsAConcurrentStatus(t *testing.T
 		require.NoError(t, tx.Session(&gorm.Session{NewDB: true}).
 			Exec(`UPDATE mitigations SET status = 'CANCELLED' WHERE id = ? AND tenant_id = ?`, m.ID.String(), tenant.String()).Error)
 	}))
-	_, err := repo.RecalculateProgress(tenant.String(), m.ID)
+	_, err := repo.RecalculateProgress(tenant.String(), m.ID, uuid.New())
 	require.NoError(t, err)
 	require.True(t, fired)
 	got, err := repo.GetByID(tenant.String(), m.ID)

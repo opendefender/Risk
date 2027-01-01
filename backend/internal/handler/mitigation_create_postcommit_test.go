@@ -43,7 +43,7 @@ func newCreateMitigationApp(t *testing.T, failReadBack bool) (*fiber.App, *gorm.
 	db, err := testdb.Open(t, sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
 
-	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, 
+	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, submitted_by TEXT, contributors TEXT, submitted_at DATETIME, 
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT,
 		title TEXT, description TEXT, status TEXT, priority TEXT,
 		owner_id TEXT, assignee_id TEXT, reviewer_id TEXT,

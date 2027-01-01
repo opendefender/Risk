@@ -143,7 +143,6 @@ DELETE /mitigations/:id/sub-actions/:aid
 PATCH /mitigations/:id/sub-actions/:aid
 POST /mitigations/:id/sub-actions/:aid/complete
 POST /mitigations/:id/sub-actions/:aid/revert
-PATCH /mitigations/:id/validate
 GET /notifications
 GET /notifications/email-policy
 PUT /notifications/email-policy

@@ -37,7 +37,7 @@ func newBulkAssignHandlerDB(t *testing.T) *gorm.DB {
 	db, err := testdb.Open(t, sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
 	// Only the columns the template lookup reads or filters on.
-	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, 
+	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, submitted_by TEXT, contributors TEXT, submitted_at DATETIME, 
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT, title TEXT,
 		description TEXT, priority TEXT, deleted_at DATETIME
 	);`).Error)

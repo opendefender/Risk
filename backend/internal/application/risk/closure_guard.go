@@ -61,7 +61,19 @@ func (m MitigationSnapshot) settled() bool {
 	if !m.Active {
 		return strings.TrimSpace(m.CancelReason) != ""
 	}
-	return m.progress() == 100
+	return m.finished()
+}
+
+// finished reports that the work is over and that somebody other than its
+// author validated it (#2001).
+func (m MitigationSnapshot) finished() bool {
+	return m.Active && m.progress() == 100 && m.Validated
+}
+
+// awaitsValidation reports that only the validation is missing.
+func (m MitigationSnapshot) awaitsValidation() bool {
+	return m.Active && !m.Validated && m.RemainingSubActions() == 0 &&
+		(m.Status == domain.MitigationReview || m.Status == domain.MitigationDone || m.progress() == 100)
 }
 
 // unsettledReason names the first plan in the way, or "".
@@ -79,6 +91,11 @@ func unsettledReason(plans []MitigationSnapshot, en bool) string {
 			return fmt.Sprintf(pick(en,
 				"%d sous-action(s) restante(s) sur le plan de traitement %s",
 				"%d sub-action(s) remaining on mitigation %s"), remaining, p.ref())
+		}
+		if p.awaitsValidation() {
+			return fmt.Sprintf(pick(en,
+				"Le plan de traitement %s attend d'être validé par une autre personne que son auteur.",
+				"Mitigation %s waits to be validated by somebody other than its author."), p.ref())
 		}
 		return fmt.Sprintf(pick(en,
 			"Le plan de traitement %s n'est pas terminé (%d %%).",
@@ -104,7 +121,7 @@ func treated(state domain.RiskState, plans []MitigationSnapshot) bool {
 // treats nothing.
 func anyFinished(plans []MitigationSnapshot) bool {
 	for _, p := range plans {
-		if p.Active && p.progress() == 100 {
+		if p.finished() {
 			return true
 		}
 	}
@@ -267,7 +284,9 @@ func (uc *TransitionRiskStateUseCase) conditions(ctx context.Context, tenantID u
 			name = p.Ref
 		}
 		c := domain.TransitionCondition{Met: p.settled()}
-		if p.Active {
+		if p.Active && p.awaitsValidation() {
+			c.Label = fmt.Sprintf(pick(en, "Plan de traitement « %s » validé par une autre personne que son auteur", "Mitigation “%s” validated by somebody other than its author"), name)
+		} else if p.Active {
 			c.Label = fmt.Sprintf(pick(en, "Plan de traitement « %s » terminé (%d %%)", "Mitigation “%s” finished (%d%%)"), name, p.progress())
 		} else {
 			c.Label = fmt.Sprintf(pick(en, "Plan de traitement « %s » annulé avec un motif", "Mitigation “%s” cancelled with a reason"), name)

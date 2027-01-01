@@ -7,6 +7,7 @@ package mitigation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 type UpdateMitigationPlanUseCase struct {
 	mitigationRepo repository.MitigationRepository
 	ownership      OwnershipManager
+	notifier       NoticeDeliverer
 }
 
 func NewUpdateMitigationPlanUseCase(mitigationRepo repository.MitigationRepository) *UpdateMitigationPlanUseCase {
@@ -30,6 +32,12 @@ func NewUpdateMitigationPlanUseCase(mitigationRepo repository.MitigationReposito
 // WithOwnership attaches the optional ownership manager. Nil-safe.
 func (uc *UpdateMitigationPlanUseCase) WithOwnership(m OwnershipManager) *UpdateMitigationPlanUseCase {
 	uc.ownership = m
+	return uc
+}
+
+// WithNotices tells the named validator when a plan is submitted. Nil-safe.
+func (uc *UpdateMitigationPlanUseCase) WithNotices(n NoticeDeliverer) *UpdateMitigationPlanUseCase {
+	uc.notifier = n
 	return uc
 }
 
@@ -84,6 +92,15 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 		return err
 	}
 
+	from, submittedAt := mitigation.Status, mitigation.SubmittedAt
+	statusChanges := input.Status != nil && *input.Status != from
+	// What was validated stays what was validated. A change that also reopens
+	// the plan drops the validation, so it may go through.
+	if mitigation.Validated() && !statusChanges &&
+		(changes(input.Title, mitigation.Title) || changes(input.Description, mitigation.Description)) {
+		return domain.NewMitigationValidatedError(input.Locale)
+	}
+
 	// An empty title or priority is ignored, as it always was: the repository
 	// does not write it, so the entity must not carry it to the audit trail.
 	if input.Title != nil && *input.Title != "" {
@@ -95,6 +112,16 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 	if input.Status != nil {
 		if !validMitigationStatus(*input.Status) {
 			return fmt.Errorf("invalid status: %s", *input.Status)
+		}
+		if statusChanges {
+			switch *input.Status {
+			case domain.MitigationDone:
+				return domain.NewMitigationNeedsValidationError(input.Locale)
+			case domain.MitigationReview:
+				mitigation.Submit(input.Actor, time.Now())
+			default:
+				mitigation.ClearSubmission()
+			}
 		}
 		if *input.Status == domain.MitigationCancelled {
 			reason := ""
@@ -141,7 +168,7 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 		mitigation.DueDate = input.DueDate
 	}
 
-	changes, err := applyOwnership(context.Background(), uc.ownership, input.TenantID, &mitigation.Ownership, input.Ownership, input.Actor)
+	ownerChanges, err := applyOwnership(context.Background(), uc.ownership, input.TenantID, &mitigation.Ownership, input.Ownership, input.Actor)
 	if err != nil {
 		return err
 	}
@@ -157,23 +184,29 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 
 	mitigation.UpdatedAt = time.Now()
 
-	if err := uc.mitigationRepo.Update(input.TenantID.String(), mitigation); err != nil {
+	if err := uc.mitigationRepo.Update(input.TenantID.String(), mitigation, from); err != nil {
+		if errors.Is(err, domain.ErrConflict) {
+			return domain.NewMitigationChangedError(input.Locale)
+		}
 		return err
 	}
 
 	// Recompute server-side after every mutation. The client never supplies
 	// progress, and never gets to.
-	if _, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID); err != nil {
+	if _, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID, input.Actor); err != nil {
 		return fmt.Errorf("failed to recalculate progress: %w", err)
 	}
 
-	if uc.ownership != nil && len(changes) > 0 {
-		uc.ownership.Notify(context.Background(), input.TenantID, changes, domain.OwnershipSubject{
+	if uc.ownership != nil && len(ownerChanges) > 0 {
+		uc.ownership.Notify(context.Background(), input.TenantID, ownerChanges, domain.OwnershipSubject{
 			ResourceType: "mitigation",
 			ResourceID:   mitigation.ID,
 			Title:        mitigation.Title,
 			Locale:       input.Locale,
 		})
 	}
+	NotifySubmitted(uc.mitigationRepo, uc.notifier, input.TenantID, mitigation.ID, submittedAt, input.Actor)
 	return nil
 }
+
+func changes(to *string, current string) bool { return to != nil && *to != current }

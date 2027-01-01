@@ -52,12 +52,19 @@ func (f *fakeMitigationRepo) GetByIDWithSubActions(string, uuid.UUID) (*domain.M
 func (f *fakeMitigationRepo) List(string, map[string]interface{}) ([]domain.Mitigation, error) {
 	return nil, nil
 }
-func (f *fakeMitigationRepo) Update(string, *domain.Mitigation) error { return nil }
-func (f *fakeMitigationRepo) Delete(string, uuid.UUID) error          { return nil }
+func (f *fakeMitigationRepo) Update(string, *domain.Mitigation, domain.MitigationStatus) error {
+	return nil
+}
+func (f *fakeMitigationRepo) Delete(string, uuid.UUID) error { return nil }
 func (f *fakeMitigationRepo) ListByRiskID(string, uuid.UUID) ([]domain.Mitigation, error) {
 	return nil, nil
 }
-func (f *fakeMitigationRepo) RecalculateProgress(string, uuid.UUID) (int, error) { return 0, nil }
+func (f *fakeMitigationRepo) Steps(string, []uuid.UUID) (map[uuid.UUID]domain.MitigationSteps, error) {
+	return nil, nil
+}
+func (f *fakeMitigationRepo) RecalculateProgress(string, uuid.UUID, uuid.UUID) (int, error) {
+	return 0, nil
+}
 
 func planInput(tenantID uuid.UUID) CreateMitigationPlanInput {
 	return CreateMitigationPlanInput{

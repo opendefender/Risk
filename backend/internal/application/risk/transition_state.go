@@ -28,6 +28,8 @@ type MitigationSnapshot struct {
 	Status domain.MitigationStatus
 	// CancelReason is empty on a plan cancelled before #1965.
 	CancelReason string
+	// Validated means somebody other than the author agreed it is done (#2001).
+	Validated bool
 	// SubActions counts on this plan.
 	TotalSubActions     int
 	CompletedSubActions int

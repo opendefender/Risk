@@ -7,7 +7,7 @@ import { DEFAULT_LOCALE, formatDate, type LocaleCode } from '../../i18n';
 import { useUIStore } from '../../store/uiStore';
 import { useQuery } from '@tanstack/react-query';
 import { mitigationService } from '../../services/mitigationService';
-import type { Mitigation } from '../../types/mitigation';
+import type { Mitigation, MitigationValidation } from '../../types/mitigation';
 import type { Criticality } from '../../shared/riskColors';
 import type { Ownership } from '../../services/ownershipService';
 import type { PersonRef } from '../../shared/people/people';
@@ -31,6 +31,9 @@ export interface UiMiti {
   /** Cancelled plans sit in the last column, labelled as such. */
   cancelled: boolean;
   cancelReason?: string;
+  validation?: MitigationValidation;
+  approvedBy?: string;
+  approvedISO?: string;
   description?: string;
   /** Raw ISO dates for the Gantt view (may be undefined). */
   startISO?: string;
@@ -101,6 +104,9 @@ export function mapMitigation(m: Mitigation, locale: LocaleCode = DEFAULT_LOCALE
     rawStatus: m.status,
     cancelled: m.status === 'CANCELLED',
     cancelReason: m.cancel_reason,
+    validation: m.validation,
+    approvedBy: m.approved_by ?? undefined,
+    approvedISO: m.approved_at ?? undefined,
     description: m.description,
     startISO: mm.created_at,
     dueISO: m.due_date,

@@ -3683,6 +3683,20 @@
     "score": "Score à la clôture",
     "formerMember": "Ancien membre"
   },
+  "mitigationValidation": {
+    "submit": "Soumettre à validation",
+    "submitHint": "Travail terminé ? Une autre personne doit le valider.",
+    "validate": "Valider le plan de traitement",
+    "validateHint": "Vérifiez que le travail est fait, puis validez-le.",
+    "isAuthor": "En attente de validation. Vous avez créé, réalisé ou soumis ce plan de traitement, ou vous en avez été responsable : une autre personne doit le valider.",
+    "stepsOpen": "Des étapes restent à terminer avant la validation.",
+    "waiting": "En attente de validation par une autre personne.",
+    "validatedOn": "Validé le {date}",
+    "validatedToast": "Plan de traitement validé",
+    "submittedToast": "Plan de traitement soumis à validation",
+    "statusToast": "Statut mis à jour",
+    "failed": "Le statut n’a pas pu être mis à jour. Réessayez."
+  },
   "mitigationCancel": {
     "cancelled": "Annulé",
     "open": "Annuler le plan de traitement",

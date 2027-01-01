@@ -41,11 +41,16 @@ func (a UUIDArray) Value() (driver.Value, error) {
 }
 
 func (a *UUIDArray) Scan(value interface{}) error {
-	bytes, ok := value.([]byte)
-	if !ok {
-		return gorm.ErrInvalidData
+	switch v := value.(type) {
+	case nil:
+		*a = nil
+		return nil
+	case []byte:
+		return json.Unmarshal(v, a)
+	case string:
+		return json.Unmarshal([]byte(v), a)
 	}
-	return json.Unmarshal(bytes, &a)
+	return gorm.ErrInvalidData
 }
 
 // Mitigation represents a mitigation plan for a risk
@@ -89,6 +94,17 @@ type Mitigation struct {
 	CreatedBy  uuid.UUID  `gorm:"type:uuid;not null;index" json:"created_by"`
 	ApprovedBy *uuid.UUID `gorm:"type:uuid;index" json:"approved_by"`
 	ApprovedAt *time.Time `json:"approved_at"`
+
+	// Who put the plan up for validation, and when (#2001). Nobody when a
+	// scanner finished the checklist. See mitigation_validation.go.
+	SubmittedBy *uuid.UUID `gorm:"type:uuid" json:"submitted_by,omitempty"`
+	SubmittedAt *time.Time `json:"submitted_at,omitempty"`
+	// Contributors is everybody who ever created, owned, carried out or submitted
+	// the plan. Only added to: leaving a role, a reverted or deleted step and a
+	// reopening do not make somebody a second person.
+	Contributors UUIDArray `gorm:"type:jsonb;default:'[]'::jsonb" json:"-"`
+	// Validation is filled for the caller of a read route, never stored.
+	Validation *MitigationValidation `gorm:"-" json:"validation,omitempty"`
 
 	// Source: manual|scanner|cti|ai (using domain.RiskSource shared enum)
 	Source         RiskSource `gorm:"type:varchar(20);default:'manual'" json:"source"`

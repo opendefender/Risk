@@ -1393,6 +1393,26 @@ export interface paths {
         patch: operations["updateMitigation"];
         trace?: never;
     };
+    "/mitigations/{mitigationId}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Validate a submitted mitigation
+         * @description Requires `mitigations:update`. Somebody other than its author has to validate a mitigation: whoever created it, submitted it, completed one of its steps, owned it or was assigned to it, now or before, is refused, administrators included.
+         */
+        patch: operations["validateMitigation"];
+        trace?: never;
+    };
     "/compliance/catalogs": {
         parameters: {
             query?: never;
@@ -4049,8 +4069,11 @@ export interface components {
         };
         UpdateMitigationInput: {
             title?: string;
-            /** @enum {string} */
-            status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "DONE" | "CANCELLED";
+            /**
+             * @description REVIEW submits the mitigation for validation. DONE cannot be written.
+             * @enum {string}
+             */
+            status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "CANCELLED";
             /** @description Required when status is CANCELLED, ignored otherwise. */
             cancel_reason?: string;
             assignee?: string;
@@ -4225,6 +4248,27 @@ export interface components {
             /** @enum {string} */
             status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "DONE" | "CANCELLED";
             cancel_reason?: string;
+            /**
+             * Format: uuid
+             * @description Who submitted it for validation. Absent when a scan finished the steps.
+             */
+            submitted_by?: string;
+            /** Format: date-time */
+            submitted_at?: string;
+            /**
+             * Format: uuid
+             * @description Who validated it.
+             */
+            approved_by?: string | null;
+            /** Format: date-time */
+            approved_at?: string | null;
+            /** @description The validation as the caller sees it. */
+            validation?: {
+                validated?: boolean;
+                can_validate?: boolean;
+                /** @enum {string} */
+                blocker?: "not_submitted" | "already_validated" | "steps_open" | "is_author";
+            };
             assignee?: string;
             progress?: number;
             cost?: string;
@@ -10636,7 +10680,7 @@ export interface operations {
                     "application/json": components["schemas"]["Mitigation"];
                 };
             };
-            /** @description Invalid input */
+            /** @description Invalid input, or status DONE (`mitigation_needs_validation`): a mitigation is finished through `/mitigations/{mitigationId}/validate`. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10652,6 +10696,70 @@ export interface operations {
             };
             /** @description Mitigation not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The mitigation is validated and must be reopened before its title or description changes (`mitigation_validated`), or it changed meanwhile (`mitigation_changed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    validateMitigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mitigationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mitigation validated, its status is DONE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mitigation"];
+                };
+            };
+            /** @description Not submitted (`mitigation_not_submitted`), or a step is still open (`mitigation_steps_open`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller is its author (`mitigation_is_author`), or lacks the permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mitigation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already validated (`mitigation_already_validated`), or changed meanwhile (`mitigation_changed`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

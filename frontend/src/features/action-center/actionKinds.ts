@@ -5,11 +5,11 @@
 // October 2026 redesign (#902).
 //
 // Completion is real (owner decision 2026-10-08): ticking an item does the work
-// the item asks for — the mitigation goes to Done, the finding to Remediated,
-// the incident to Resolved, the remediation plan to Completed — through the
+// the item asks for — the finding goes to Remediated, the incident to Resolved, the remediation plan to Completed — through the
 // same endpoint the record's own screen uses, so the same permission applies.
 // Types that need a judgement (approve, review a risk, renew a proof, chase a
-// vendor) have no tick.
+// vendor) have no tick. Neither has a mitigation: somebody other than its author
+// validates it, on its own page (#2001).
 
 import {
   Bug,
@@ -57,12 +57,10 @@ const KINDS: Record<ActionItemType, KindSpec> = {
   overdue_mitigation: {
     filter: 'plans',
     icon: Wrench,
-    complete: (id) => api.patch(`/mitigations/${id}`, { status: 'DONE' }),
   },
   mitigation_review: {
     filter: 'plans',
     icon: Wrench,
-    complete: (id) => api.patch(`/mitigations/${id}`, { status: 'DONE' }),
   },
   critical_risk: { filter: 'plans', icon: ShieldAlert },
   // #811 — re-assessing an expired acceptance is a judgement: no tick.

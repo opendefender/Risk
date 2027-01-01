@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 )
 
@@ -31,6 +32,7 @@ func NewRevertSubActionUseCase(
 
 type RevertSubActionInput struct {
 	TenantID    uuid.UUID
+	Locale      string
 	SubActionID uuid.UUID
 	RevertedBy  uuid.UUID
 }
@@ -44,6 +46,10 @@ func (uc *RevertSubActionUseCase) Execute(input RevertSubActionInput) error {
 	subaction, mitigation, err := uc.subactionRepo.GetByIDWithMitigation(input.TenantID.String(), input.SubActionID)
 	if err != nil {
 		return err
+	}
+
+	if mitigation.Validated() {
+		return domain.NewMitigationValidatedError(input.Locale)
 	}
 
 	// Can only revert if currently completed
@@ -64,7 +70,7 @@ func (uc *RevertSubActionUseCase) Execute(input RevertSubActionInput) error {
 	}
 
 	// Recalculate progress (will go down from 100)
-	progress, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID)
+	progress, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID, input.RevertedBy)
 	if err != nil {
 		return fmt.Errorf("failed to recalculate progress: %w", err)
 	}

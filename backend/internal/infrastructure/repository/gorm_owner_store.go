@@ -42,6 +42,8 @@ type GormOwnerStore struct {
 	model    func() interface{}
 	parseID  func(string) (interface{}, bool)
 	tenantOf func(uuid.UUID) interface{}
+	// around runs in the transaction, before and after the owner changes.
+	around func(tx *gorm.DB, tenantID uuid.UUID, key interface{}) error
 }
 
 // NewGormRiskOwnerStore serves the risks table.
@@ -61,6 +63,10 @@ func NewGormMitigationOwnerStore(db *gorm.DB) *GormOwnerStore {
 		model:    func() interface{} { return &domain.Mitigation{} },
 		parseID:  parseUUIDKey,
 		tenantOf: func(t uuid.UUID) interface{} { return t },
+		// Giving a plan away does not make its owner a second person (#2001).
+		around: func(tx *gorm.DB, tenantID uuid.UUID, key interface{}) error {
+			return addContributors(tx, tenantID, key.(uuid.UUID))
+		},
 	}
 }
 
@@ -112,7 +118,28 @@ func (s *GormOwnerStore) SetOwner(ctx context.Context, tenantID uuid.UUID, id st
 	if err != nil {
 		return domain.NewInternalError(fmt.Sprintf("resolve %s table: %v", s.resource, err))
 	}
-	q := s.db.WithContext(ctx).
+	if s.around == nil {
+		return s.writeOwner(s.db.WithContext(ctx), table, softDelete, key, tenantID, id, owner)
+	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := s.around(tx, tenantID, key); err != nil {
+			if errors.Is(err, domain.ErrNotFound) {
+				return domain.NewNotFoundError(s.resource, id)
+			}
+			return domain.NewInternalError(fmt.Sprintf("write %s owner: %v", s.resource, err))
+		}
+		if err := s.writeOwner(tx, table, softDelete, key, tenantID, id, owner); err != nil {
+			return err
+		}
+		if err := s.around(tx, tenantID, key); err != nil {
+			return domain.NewInternalError(fmt.Sprintf("write %s owner: %v", s.resource, err))
+		}
+		return nil
+	})
+}
+
+func (s *GormOwnerStore) writeOwner(db *gorm.DB, table string, softDelete bool, key interface{}, tenantID uuid.UUID, id string, owner uuid.UUID) error {
+	q := db.
 		Table(table).
 		Where("id = ? AND tenant_id = ?", key, s.tenantOf(tenantID))
 	if softDelete {

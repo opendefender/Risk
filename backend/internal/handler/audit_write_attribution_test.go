@@ -225,17 +225,26 @@ func checkWriteTrail(t *testing.T, db *gorm.DB) {
 	require.NoError(t, db.Where("mitigation_id = ?", plan).Find(&steps).Error)
 	require.Len(t, steps, 2)
 	for _, s := range steps {
-		r.write(http.MethodPost, "/scanner/mitigations/auto-complete", `{"sub_action_id":"`+s.ID.String()+`"}`)
+		_, ev = r.write(http.MethodPost, "/scanner/mitigations/auto-complete", `{"sub_action_id":"`+s.ID.String()+`"}`)
 	}
-
-	// The checklist decides the status: the entry holds what was stored, not what
-	// was asked.
-	_, ev = r.write(http.MethodPatch, planPath, `{"status":"IN_PROGRESS"}`)
-	require.NoError(t, db.Where("id = ? AND tenant_id = ?", plan, r.tenant).First(&stored).Error)
-	assert.Equal(t, domain.MitigationReview, stored.Status)
+	// Finishing the checklist submits the plan, under who finished it (#2001).
+	r.named(ev, "mitigation", plan)
 	assert.Equal(t, "REVIEW", ev.After["status"])
 	assert.EqualValues(t, 100, ev.After["progress"])
-	assert.Empty(t, ev.ChangedFields)
+	assert.Equal(t, r.actor.String(), ev.After["submitted_by"])
+
+	// Sent back, the plan stays open although every step is done: the entry holds
+	// what was stored.
+	_, ev = r.write(http.MethodPatch, planPath, `{"status":"IN_PROGRESS"}`)
+	require.NoError(t, db.Where("id = ? AND tenant_id = ?", plan, r.tenant).First(&stored).Error)
+	assert.Equal(t, domain.MitigationInProgress, stored.Status)
+	assert.Equal(t, "IN_PROGRESS", ev.After["status"])
+	assert.EqualValues(t, 100, ev.After["progress"])
+	assert.Contains(t, []string(ev.ChangedFields), "status")
+	assert.Equal(t, r.actor.String(), ev.Before["submitted_by"])
+	assert.Nil(t, ev.After["submitted_by"])
+	_, ev = r.write(http.MethodPatch, planPath, `{"status":"REVIEW"}`)
+	assert.Equal(t, r.actor.String(), ev.After["submitted_by"])
 
 	// 3. The review, by somebody else.
 	r.actor = uuid.New()

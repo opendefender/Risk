@@ -10,8 +10,6 @@ import { CreateMitigationModal } from './CreateMitigationModal';
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import {
   Check,
   ChevronDown,
@@ -36,18 +34,10 @@ import { useUIStrings } from '../../shared/uiStrings';
 import { useI18n } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { mitigationService, type BoardStatus } from '../../services/mitigationService';
 import { People } from '../../shared/people/People';
 import { useMitigations, type Column, type UiMiti } from './useMitigations';
+import { useMitigationStatus } from './useMitigationStatus';
 import { useMitigationEvents } from './useMitigationEvents';
-
-// Backend status ⇄ board column. A freshly-created plan is PLANNED (the "todo" column).
-const COL_TO_STATUS: Record<Column, BoardStatus> = {
-  todo: 'PLANNED',
-  progress: 'IN_PROGRESS',
-  review: 'REVIEW',
-  done: 'DONE',
-};
 
 type View = 'kanban' | 'table' | 'gantt';
 
@@ -278,23 +268,14 @@ function InlineMitiStatus({
   const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
-  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const setStatus = useMutation({
-    mutationFn: (col: Column) => mitigationService.setStatus(c.id, COL_TO_STATUS[col]),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['mitigations'] });
-      toast.success(tr('Statut mis à jour', 'Status updated'));
-    },
-    onError: () =>
-      toast.error(
-        tr(
-          'Le statut n’a pas pu être mis à jour. Réessayez.',
-          'The status could not be updated. Try again.',
-        ),
-      ),
-  });
-  const cols: Column[] = ['todo', 'progress', 'review', 'done'];
+  const setStatus = useMitigationStatus(c.id);
+  // "Done" is offered as a validation, to somebody who may give it (#2001).
+  const canValidate = c.validation?.can_validate === true;
+  const cols: Column[] =
+    canValidate || c.column === 'done'
+      ? ['todo', 'progress', 'review', 'done']
+      : ['todo', 'progress', 'review'];
   const pill = (col: Column) => (
     <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft">
       <span className="w-[7px] h-[7px] rounded-full" style={{ background: statusColor[col] }} />
@@ -328,11 +309,11 @@ function InlineMitiStatus({
                 key={col}
                 onClick={() => {
                   setOpen(false);
-                  if (col !== c.column) setStatus.mutate(col);
+                  if (col !== c.column || (col === 'done' && canValidate)) setStatus.mutate(col);
                 }}
                 className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[7px] hover:bg-hover transition-colors text-left"
               >
-                {pill(col)}
+                {col === 'done' && canValidate ? t('mitigationValidation.validate') : pill(col)}
                 {col === c.column && <Check size={13} className="text-accent" />}
               </button>
             ))}
