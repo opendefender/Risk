@@ -233,6 +233,7 @@ export function RiskWeightsSettings() {
           <DraftOffer
             draft={draft}
             name={t('drafts.unsaved')}
+            hint={t('drafts.unsavedHint')}
             disabled={update.isPending}
             testId="weights-draft"
           />

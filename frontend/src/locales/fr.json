@@ -4034,6 +4034,7 @@
       "profile": "Votre profil n’est pas enregistré. Vos modifications sont conservées et vous seront proposées à votre retour.",
       "organization": "Le profil de l’organisation n’est pas enregistré. Vos modifications sont conservées et vous seront proposées à votre retour."
     },
-    "saveFailed": "L’enregistrement a échoué."
+    "saveFailed": "L’enregistrement a échoué.",
+    "unsavedHint": "Cette page montre les valeurs enregistrées. Reprenez pour retrouver les vôtres."
   }
 }

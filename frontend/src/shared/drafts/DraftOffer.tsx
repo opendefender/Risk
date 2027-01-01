@@ -9,12 +9,14 @@ interface DraftOfferProps {
   draft: { offered: { savedAt: string } | null; resume: () => void; discard: () => void };
   /** What the draft is, e.g. its title. */
   name: string;
+  /** What the form shows meanwhile. */
+  hint?: string;
   disabled?: boolean;
   testId: string;
 }
 
 /** The unfinished work of last time, at the top of its form (#1966, #2036). */
-export function DraftOffer({ draft, name, disabled, testId }: DraftOfferProps) {
+export function DraftOffer({ draft, name, hint, disabled, testId }: DraftOfferProps) {
   const { t, locale } = useI18n();
   if (!draft.offered) return null;
   return (
@@ -36,7 +38,7 @@ export function DraftOffer({ draft, name, disabled, testId }: DraftOfferProps) {
             }),
           })}
         </span>
-        <span className="block text-ink-muted">{t('drafts.hint')}</span>
+        <span className="block text-ink-muted">{hint ?? t('drafts.hint')}</span>
       </p>
       <div className="flex flex-wrap gap-2">
         <Button

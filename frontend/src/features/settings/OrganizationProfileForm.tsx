@@ -192,6 +192,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
         <DraftOffer
           draft={draft}
           name={t('drafts.unsaved')}
+          hint={t('drafts.unsavedHint')}
           disabled={update.isPending}
           testId="organization-draft"
         />

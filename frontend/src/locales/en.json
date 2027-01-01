@@ -4034,6 +4034,7 @@
       "profile": "Your profile is not saved. Your changes are kept and will be offered when you come back.",
       "organization": "The organization profile is not saved. Your changes are kept and will be offered when you come back."
     },
-    "saveFailed": "The save failed."
+    "saveFailed": "The save failed.",
+    "unsavedHint": "This page shows the saved values. Resume to get yours back."
   }
 }

@@ -294,6 +294,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
             <DraftOffer
               draft={draft}
               name={t('drafts.unsaved')}
+              hint={t('drafts.unsavedHint')}
               disabled={update.isPending}
               testId="profile-draft"
             />
