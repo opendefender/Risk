@@ -3475,6 +3475,9 @@
     }
   },
   "riskAcceptance": {
+    "termsDuration": "Durée : {value}",
+    "termsMeasures": "Mesures compensatoires : {value}",
+    "workflow": "Acceptation d’un risque",
     "role": {
       "this_risk_owner": "Responsable du risque",
       "rssi": "RSSI"

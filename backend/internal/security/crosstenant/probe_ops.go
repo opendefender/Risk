@@ -39,6 +39,9 @@ const (
 	// KindAcceptedRisk is a risk in residual_accepted with an unspent governance
 	// approval behind it, so that a renewal can succeed for its owner.
 	KindAcceptedRisk Kind = "acceptedrisk"
+	// KindTreatedRisk is a risk in treatment, in a tenant with a second
+	// administrator to approve: its acceptance can be requested (#1985).
+	KindTreatedRisk Kind = "treatedrisk"
 	// KindClosableRisk is an untreated risk owned by the tenant's root, in a
 	// tenant with a CISO: its closure can be requested (#1965).
 	KindClosableRisk Kind = "closablerisk"
@@ -60,6 +63,7 @@ func init() {
 		KindControlLink:    {ReadPath: "/api/v1/evidence/{evidencelink}"},
 		KindIncidentAction: {ReadPath: "/api/v1/incidents/{incident}/actions", IntID: true},
 		KindAcceptedRisk:   {ReadPath: "/api/v1/risks/{acceptedrisk}"},
+		KindTreatedRisk:    {ReadPath: "/api/v1/risks/{treatedrisk}/acceptance"},
 		KindClosableRisk:   {ReadPath: "/api/v1/risks/{closablerisk}/closure"},
 		KindClosureRequest: {ReadPath: "/api/v1/risks/{closablerisk}/closure"},
 		KindOnboarding:     {ReadPath: "/api/v1/onboarding/state"},
@@ -82,7 +86,7 @@ var opsProbes = []Probe{
 	get("/api/v1/bulk-operations/:id", KindBulkOp),
 	post("/api/v1/risks/bulk", `{"type":"add_tags","risk_ids":["{{risk}}"],"tags":["attacker"]}`, KindRisk),
 	get("/api/v1/risks/:id/acceptance", KindRisk),
-	post("/api/v1/risks/:id/acceptance", `{"reason":"attacker","months":1}`, KindRisk),
+	post("/api/v1/risks/:id/acceptance", `{"reason":"attacker","months":1}`, KindTreatedRisk),
 	post("/api/v1/risks/:id/acceptance/renew", `{}`, KindAcceptedRisk),
 
 	allow(del("/api/v1/notifications/:notificationId", KindNotification),

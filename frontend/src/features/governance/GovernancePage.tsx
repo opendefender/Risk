@@ -622,12 +622,21 @@ function ApprovalsView() {
 const numberOf = (v: unknown) => (typeof v === 'number' ? v : undefined);
 const textOf = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
+/** Names of the workflow created with each organization, stored in French. */
+const DEFAULT_NAMES: Record<string, string> = {
+  "Acceptation d'un risque": 'riskAcceptance.workflow',
+  'Responsable du risque': 'riskAcceptance.role.this_risk_owner',
+  RSSI: 'riskAcceptance.role.rssi',
+};
+const nameOf = (name: string, t: (key: string) => string) =>
+  Object.hasOwn(DEFAULT_NAMES, name) ? t(DEFAULT_NAMES[name]) : name;
+
 /** The role after a step's name, in words, unless the name already says it. */
 function approverRoleSuffix(name: string, role: string | undefined, t: (key: string) => string) {
   if (!role) return '';
   const label =
     role === 'this_risk_owner' || role === 'rssi' ? t(`riskAcceptance.role.${role}`) : role;
-  return label === name ? '' : ` · ${label}`;
+  return label === nameOf(name, t) ? '' : ` · ${label}`;
 }
 
 function ApprovalCard({ req }: { req: ApprovalRequest }) {
@@ -754,7 +763,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             )}
           </div>
           <div className="text-[12px] mt-1" style={{ color: 'var(--fg-secondary)' }}>
-            {req.workflow_name} ·{' '}
+            {nameOf(req.workflow_name ?? '', t)} ·{' '}
             {detail?.request_type_info
               ? lang === 'fr'
                 ? detail.request_type_info.label
@@ -827,7 +836,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                   title={p.approvers && p.approvers.length > 0 ? p.approvers.join(', ') : undefined}
                 >
                   {p.satisfied && <Check size={11} className="inline mr-0.5" />}
-                  {p.name}
+                  {nameOf(p.name, t)}
                   {approverRoleSuffix(p.name, p.approver_role, t)}
                   {p.required_approvals > 1 ? ` ${p.approvals}/${p.required_approvals}` : ''}
                 </span>
@@ -1304,6 +1313,7 @@ export function CreateDelegationModal({ onClose }: { onClose: () => void }) {
 // Workflows (admin config)
 // ---------------------------------------------------------------------------
 function WorkflowsView() {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { data: workflows = [], isLoading } = useWorkflows();
@@ -1370,7 +1380,7 @@ function WorkflowsView() {
               <div className="flex items-start gap-3 flex-wrap">
                 <div className="flex-1 min-w-[240px]">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-medium">{w.name}</span>
+                    <span className="text-[14px] font-medium">{nameOf(w.name, t)}</span>
                     {!w.enabled && (
                       <span
                         className="text-[11px] px-2 py-0.5 rounded-md"
@@ -1415,7 +1425,7 @@ function WorkflowsView() {
                           className="text-[11px] px-2 py-0.5 rounded-md"
                           style={{ border: '1px solid var(--border-strong)' }}
                         >
-                          {s.name}
+                          {nameOf(s.name, t)}
                           {approverRoleSuffix(s.name, s.approver_role, t)}
                           {s.min_approvals > 1 ? ` ×${s.min_approvals}` : ''}
                         </span>

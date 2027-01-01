@@ -3475,6 +3475,9 @@
     }
   },
   "riskAcceptance": {
+    "termsDuration": "Duration: {value}",
+    "termsMeasures": "Compensating measures: {value}",
+    "workflow": "Risk acceptance",
     "role": {
       "this_risk_owner": "Risk owner",
       "rssi": "CISO"

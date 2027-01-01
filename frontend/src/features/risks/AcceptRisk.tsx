@@ -279,12 +279,14 @@ export function AcceptanceTerms({ months, measures }: { months?: number; measure
     <>
       {months ? (
         <p className="m-0">
-          {t('riskAcceptance.duration')} : {t('riskAcceptance.months', { count: months })}
+          {t('riskAcceptance.termsDuration', {
+            value: t('riskAcceptance.months', { count: months }),
+          })}
         </p>
       ) : null}
       {measures ? (
         <p className="m-0 whitespace-pre-wrap break-words">
-          {t('riskAcceptance.measures')} : {measures}
+          {t('riskAcceptance.termsMeasures', { value: measures })}
         </p>
       ) : null}
     </>
