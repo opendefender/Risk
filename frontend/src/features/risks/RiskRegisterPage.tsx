@@ -62,7 +62,6 @@ import { DrawerStatus, RiskDrawer } from './RiskDrawer';
 import { RiskMatrixPanel } from './RiskMatrixPanel';
 import { LayoutSwitch, QuickViews, SearchBox } from './RegisterToolbar';
 import { memberName } from './riskMembers';
-import { exportRisksCsv, type RiskCsvContext } from './riskExport';
 import { resolveDrawerTarget } from './riskDrawerTarget';
 import { mapRisk, type UiRisk } from './riskMap';
 import { riskRegisterService } from './riskRegisterService';
@@ -81,6 +80,7 @@ import {
   type RiskView,
 } from './riskViews';
 import { useRiskColumns } from './useRiskColumns';
+import { useRiskExport } from './useRiskExport';
 import {
   RISK_SUMMARY_KEY,
   useRegisterMembers,
@@ -216,43 +216,14 @@ export function RiskRegisterPage() {
   };
 
   /* ----------------------------------------------------------------- export */
-  const csvCtx: RiskCsvContext = useMemo(
-    () => ({ locale, money, label: (key, p) => t(key, p) }),
-    [locale, money, t],
-  );
-  // The header's "Exporter" writes the WHOLE current view, not the loaded page:
-  // the list API is read 100 rows at a time until its total, with the button
-  // busy meanwhile, and the toast states the number actually written.
-  const [exporting, setExporting] = useState(false);
-  // Leaving the page abandons an export in flight: its requests are cancelled,
-  // and a cancellation is not an error to report.
-  const exportAbort = useRef<AbortController | null>(null);
-  useEffect(() => () => exportAbort.current?.abort(), []);
+  // The header's "Exporter" writes the WHOLE current view, not the loaded page.
+  const { exporting, exportAll, exportRows: writeRows } = useRiskExport();
   const exportView = async () => {
-    if (exporting) return;
-    const controller = new AbortController();
-    exportAbort.current = controller;
-    setExporting(true);
-    try {
-      const all = await riskRegisterService.listAll(params, undefined, controller.signal);
-      if (controller.signal.aborted) return;
-      exportRows(
-        all.map((r) => mapRisk(r, locale)),
-        'risques',
-      );
-    } catch {
-      if (!controller.signal.aborted) toast.error(t('riskRegister.export.failed'));
-    } finally {
-      if (!controller.signal.aborted) setExporting(false);
-    }
+    if ((await exportAll(params, 'risques')) === 'failed')
+      toast.error(t('riskRegister.export.failed'));
   };
   const exportRows = (rows: readonly UiRisk[], filename: string) => {
-    if (rows.length === 0) {
-      toast.info(t('riskRegister.export.empty'));
-      return;
-    }
-    const n = exportRisksCsv(rows, csvCtx, filename);
-    toast.success(t('riskRegister.export.done', { count: n }));
+    writeRows(rows, filename, money);
   };
 
   /* ---------------------------------------------------------------- deletion */
@@ -388,9 +359,9 @@ export function RiskRegisterPage() {
         onSelect: (r) => setToDelete(r),
       },
     ],
-    // openDrawer / exportRows close over stable setters and the csv context.
+    // openDrawer / exportRows close over stable setters, the locale and the currency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, canUpdate, canDelete, navigate, csvCtx, focusId],
+    [t, canUpdate, canDelete, navigate, money, writeRows, focusId],
   );
 
   /* ------------------------------------------------------------ bulk actions */
@@ -522,7 +493,7 @@ export function RiskRegisterPage() {
     ],
     // undoStatus / undoOwner / exportRows only use stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, canUpdate, canDelete, members, patchRisks, csvCtx, reload, bulk],
+    [t, canUpdate, canDelete, members, patchRisks, money, writeRows, reload, bulk],
   );
 
   // Undo re-issues the change with the previous values, each with its own FRESH

@@ -23,16 +23,25 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { PageFrame, PageHeader, Card, Btn, SkeletonRows } from '../../shared/ui';
 import { EmptyState } from '../../shared/EmptyState';
+import { Button } from '../../shared/ds';
 import { useBoardReports } from './useBoardReports';
 import { useGenerateReport } from './useReportJobs';
 import { useFrameworks } from '../compliance/useCompliance';
 import { FrameworkPickerDialog } from './FrameworkPickerDialog';
 import { useUIStrings } from '../../shared/uiStrings';
+import { useI18n } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
-import { riskService } from '../../services/riskService';
+import { useRiskExport } from '../risks/useRiskExport';
 import { exportIncidentsCsv } from '../incidents/incidentService';
 
+/** What a card shows of the work its button started. */
+interface CardStatus {
+  busy: boolean;
+  error?: string;
+}
+
 export function ReportsScreen() {
+  const { t } = useI18n();
   const L = useUIStrings();
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
@@ -43,24 +52,14 @@ export function ReportsScreen() {
   const [picking, setPicking] = useState(false);
   const recent = (reports ?? []).slice(0, 5);
 
+  // A failure stays on the card until the next attempt: a toast is gone in four
+  // seconds, and the click then looks like it did nothing (#2017).
+  const { exporting, exportAll } = useRiskExport();
+  const [exportFailed, setExportFailed] = useState(false);
   const exportRegister = async () => {
-    try {
-      const blob = await riskService.exportRisks({}, 'csv');
-      const url = URL.createObjectURL(blob as Blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `risk-register-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success(tr('Registre exporté', 'Register exported'));
-    } catch {
-      toast.error(
-        tr(
-          'Le registre n’a pas pu être exporté. Réessayez.',
-          'The register could not be exported. Try again.',
-        ),
-      );
-    }
+    setExportFailed(false);
+    const outcome = await exportAll({ sort_by: 'score', sort_dir: 'desc' }, 'risques');
+    setExportFailed(outcome === 'failed');
   };
 
   const exportIncidents = async () => {
@@ -77,7 +76,7 @@ export function ReportsScreen() {
     }
   };
 
-  const tpls: [string, string, LucideIcon, () => void][] = [
+  const tpls: [string, string, LucideIcon, () => void, CardStatus?][] = [
     [
       tr('Synthèse exécutive', 'Executive summary'),
       tr(
@@ -113,7 +112,11 @@ export function ReportsScreen() {
       tr('Export du registre', 'Register export'),
       tr('Tous les risques en CSV', 'All risks as CSV'),
       ShieldAlert,
-      exportRegister,
+      () => void exportRegister(),
+      {
+        busy: exporting,
+        error: exportFailed ? t('riskRegister.export.failed') : undefined,
+      },
     ],
     [
       tr('Rapport de topologie', 'Topology report'),
@@ -130,7 +133,7 @@ export function ReportsScreen() {
         className="grid gap-4 mb-7"
         style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))' }}
       >
-        {tpls.map(([title, desc, Icon, run], i) => (
+        {tpls.map(([title, desc, Icon, run, status], i) => (
           <Card
             key={title}
             style={{
@@ -152,13 +155,20 @@ export function ReportsScreen() {
             >
               {desc}
             </div>
-            <button
+            {status?.error && (
+              <p role="alert" className="text-[12.5px] leading-relaxed text-danger-text mb-3">
+                {status.error}
+              </p>
+            )}
+            <Button
+              variant="secondary"
+              icon={FilePlus}
+              loading={status?.busy}
               onClick={run}
-              className="w-full h-9 rounded-full text-[13px] font-medium text-ink inline-flex items-center justify-center gap-1.5 hover:bg-hover transition-colors"
-              style={{ border: '1px solid var(--border-strong)' }}
+              className="w-full"
             >
-              <FilePlus size={15} /> {tr('Générer', 'Generate')}
-            </button>
+              {status?.error ? tr('Réessayer', 'Try again') : tr('Générer', 'Generate')}
+            </Button>
           </Card>
         ))}
       </div>

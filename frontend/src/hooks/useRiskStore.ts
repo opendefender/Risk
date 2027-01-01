@@ -175,7 +175,6 @@ interface RiskStore {
 
   // import / export helpers
   importRisks: (file: File) => Promise<void>;
-  exportRisks: (params?: Record<string, string | number | boolean | undefined>) => Promise<Blob>;
 
   fetchRisks: (params?: RiskFetchParams & { page?: number; limit?: number }) => Promise<void>;
   createRisk: (payload: RiskPayload) => Promise<void>;
@@ -375,7 +374,7 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
     return () => set({ risks: prev, total: prevTotal, selectedIds: prevSelection });
   },
 
-  // import/export
+  // import
   importRisks: async (file) => {
     set({ isLoading: true });
     try {
@@ -389,16 +388,6 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
       throw err;
     } finally {
       set({ isLoading: false });
-    }
-  },
-
-  exportRisks: async (params) => {
-    try {
-      const res = await api.get('/risks/export', { params, responseType: 'blob' });
-      return res.data as Blob;
-    } catch (err) {
-      console.error('exportRisks failed', err);
-      throw err;
     }
   },
 }));

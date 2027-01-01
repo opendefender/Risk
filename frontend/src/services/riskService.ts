@@ -231,14 +231,6 @@ export const riskService = {
     return response.data;
   },
 
-  exportRisks: async (params: RiskQueryParams, format: 'csv' | 'json' | 'xlsx' = 'csv') => {
-    const response = await api.get<Blob>('/risks/export', {
-      params: { ...params, format },
-      responseType: 'blob',
-    });
-    return response.data;
-  },
-
   importRisks: async (formData: FormData) => {
     const response = await api.post('/risks/import', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
