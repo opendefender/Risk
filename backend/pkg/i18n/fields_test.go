@@ -38,12 +38,9 @@ func TestFieldRules_NameTheRiskFields(t *testing.T) {
 	fields := regexp.MustCompile(`json:"([a-z_]+)" validate:"[^"]*(?:required|min|max|uuid|oneof)[^"]*"`).FindAllStringSubmatch(string(src), -1)
 	require.NotEmpty(t, fields)
 	for _, m := range fields {
-		if strings.Contains(m[0], "dive") {
-			continue // reported by position, as in tags[0]
-		}
 		label := strings.ReplaceAll(m[1], "_", " ")
 		label = strings.ToUpper(label[:1]) + label[1:]
-		_, ok := all.exact[label]
+		_, ok := all.exact[label+" is required."]
 		assert.True(t, ok, "no name for the field %q", label)
 	}
 }
@@ -57,4 +54,12 @@ func TestFieldRules_FromTheValidator(t *testing.T) {
 	assert.Equal(t, "Titre : ce champ est obligatoire.", Translate(FR, msgs["title"]))
 	assert.Equal(t, "Title is required.", Translate(EN, msgs["title"]))
 	assert.Equal(t, "Probabilité : la valeur maximale est 1.", Translate(FR, msgs["probability"]))
+}
+
+// A sentence that only ends like a rule is not taken for one.
+func TestFieldRules_LeaveOtherSentencesAlone(t *testing.T) {
+	const other = "The password must be at least 12 characters."
+	assert.False(t, Known(other))
+	assert.Equal(t, other, Translate(FR, other))
+	assert.Equal(t, "Étiquettes : ce champ est obligatoire.", Translate(FR, "Tags[0] is required."))
 }

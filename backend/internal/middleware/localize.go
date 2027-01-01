@@ -122,8 +122,10 @@ func localizeResponse(c *fiber.Ctx) {
 			}
 		}
 	case map[string]any: // one sentence per refused field
-		for field := range errs {
-			word(errs, field)
+		if res.StatusCode() >= http.StatusBadRequest {
+			for field := range errs {
+				word(errs, field)
+			}
 		}
 	}
 	if len(k.everywhere) > 0 {

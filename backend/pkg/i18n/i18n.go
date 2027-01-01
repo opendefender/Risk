@@ -81,7 +81,7 @@ var (
 )
 
 func init() {
-	all = newCatalogue(apiEntries, validationEntries, resourceEntries(), errorEntries, noticeEntries, screenEntries, planEntries, termEntries, fieldRuleEntries, fieldEntries)
+	all = newCatalogue(apiEntries, validationEntries, resourceEntries(), errorEntries, noticeEntries, screenEntries, planEntries, termEntries, fieldRuleEntries())
 	all.nested = all
 	notices = newCatalogue(noticeEntries)
 	notices.nested = newCatalogue(termEntries)
