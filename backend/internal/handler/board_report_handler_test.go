@@ -167,7 +167,8 @@ func cp1252(s string) string {
 
 var (
 	pdfPageMarker = regexp.MustCompile(`Page \d+/\d+`)
-	pdfStream     = regexp.MustCompile(`(?s)stream\r?\n(.*?)\r?\nendstream`)
+	// Only "\n" ends the data: a "\r" before it can be the stream's own last byte.
+	pdfStream = regexp.MustCompile(`(?s)stream\n(.*?)\nendstream`)
 )
 
 // boardPDFText inflates every content stream of the document, one page each,

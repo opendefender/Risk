@@ -203,8 +203,13 @@ func (uc *RequestEmailChangeUseCase) Execute(ctx context.Context, in RequestEmai
 		link := fmt.Sprintf("%s/confirm-email?token=%s", trimTrailingSlash(in.BaseURL), secret)
 		// Best-effort: the request is recorded; a mail failure is not the caller's.
 		_ = uc.mailer.SendEmailChangeLink(ctx, newEmail, user.FullName, link, locale)
-		resetURL := trimTrailingSlash(in.BaseURL) + "/forgot-password"
-		_ = uc.mailer.SendEmailChangeRequested(ctx, user.Email, user.FullName, domain.MaskEmail(newEmail), resetURL, locale)
+		// A sign-up address nobody confirmed may be a stranger's, typed by mistake:
+		// telling it about the account, with a link to take it over, is worse than
+		// silence (#1869).
+		if user.EmailUnconfirmedSince == nil {
+			resetURL := trimTrailingSlash(in.BaseURL) + "/forgot-password"
+			_ = uc.mailer.SendEmailChangeRequested(ctx, user.Email, user.FullName, domain.MaskEmail(newEmail), resetURL, locale)
+		}
 	}
 	return nil
 }
@@ -294,19 +299,21 @@ func (uc *ConfirmEmailChangeUseCase) Execute(ctx context.Context, in ConfirmEmai
 		return nil, emailTakenError()
 	}
 
+	// The old address is told only if it was ever proved to be the user's (#1869).
+	notifyOld := func() {
+		if uc.mailer != nil && user.EmailUnconfirmedSince == nil {
+			_ = uc.mailer.SendEmailChanged(ctx, oldEmail, user.FullName, domain.MaskEmail(record.NewEmail), normaliseLocale(in.Locale))
+		}
+	}
 	out := &ConfirmEmailChangeOutput{Email: record.NewEmail}
 	if uc.revoker != nil {
 		if err := uc.revoker.RevokeAllUserTokens(ctx, user.ID); err != nil {
 			out.SessionsRevoked = false
-			if uc.mailer != nil {
-				_ = uc.mailer.SendEmailChanged(ctx, oldEmail, user.FullName, domain.MaskEmail(record.NewEmail), normaliseLocale(in.Locale))
-			}
+			notifyOld()
 			return out, ErrEmailChangeSessionsNotRevoked
 		}
 		out.SessionsRevoked = true
 	}
-	if uc.mailer != nil {
-		_ = uc.mailer.SendEmailChanged(ctx, oldEmail, user.FullName, domain.MaskEmail(record.NewEmail), normaliseLocale(in.Locale))
-	}
+	notifyOld()
 	return out, nil
 }

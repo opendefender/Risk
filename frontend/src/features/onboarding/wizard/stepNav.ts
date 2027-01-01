@@ -127,7 +127,7 @@ export function useStepNav(step: OnboardingStepKey) {
 }
 
 /**
- * Read a numeric answer. Separate from `str` because a slider's value is a
+ * Read a numeric answer. Separate from `str` because a level is a
  * number and coercing through a string loses precision on the probability axis
  * (0.05 steps), which would move the highlighted matrix cell.
  *

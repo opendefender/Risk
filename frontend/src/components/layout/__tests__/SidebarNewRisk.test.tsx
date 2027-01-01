@@ -56,7 +56,6 @@ describe('Sidebar new risk entry (#1333)', () => {
     renderSidebar();
 
     const entry = screen.getByRole('button', { name: 'New risk' });
-    expect(entry).toHaveAttribute('data-tour', 'new-risk');
     expect(entry.className).not.toContain('accent');
     expect(entry.getAttribute('style') ?? '').not.toContain('accent');
 

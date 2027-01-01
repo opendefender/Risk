@@ -42,10 +42,10 @@ func TestVendorRoutes_EveryRouteCarriesItsPermissionAndTheEntitlement(t *testing
 		`protected.Put("/vendor-questionnaire-templates/:id", vendorManage, featVendor, vendorAssessmentHandler.UpdateTemplate)`,
 		`protected.Post("/vendor-questionnaire-templates/:id/archive", vendorManage, featVendor, vendorAssessmentHandler.ArchiveTemplate)`,
 		`protected.Get("/vendors/:id/assessments", vendorRead, featVendor, vendorAssessmentHandler.ListAssessments)`,
-		`protected.Post("/vendors/:id/assessments", vendorManage, featVendor, vendorAssessmentHandler.SendAssessment)`,
+		`protected.Post("/vendors/:id/assessments", vendorManage, confirmedEmail, featVendor, vendorAssessmentHandler.SendAssessment)`,
 		`protected.Get("/vendor-assessments/:id", vendorRead, featVendor, vendorAssessmentHandler.GetAssessment)`,
 		`protected.Post("/vendor-assessments/:id/revoke", vendorManage, featVendor, vendorAssessmentHandler.RevokeAssessment)`,
-		`protected.Post("/vendor-assessments/:id/resend", vendorManage, featVendor, vendorAssessmentHandler.ResendAssessment)`,
+		`protected.Post("/vendor-assessments/:id/resend", vendorManage, confirmedEmail, featVendor, vendorAssessmentHandler.ResendAssessment)`,
 	}
 	for _, line := range want {
 		require.Contains(t, src, line)

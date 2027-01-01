@@ -34,7 +34,7 @@ export function actionFacts(item: ActionItem, t: T, now = new Date()): string {
       parts.push(t('actionCenter.fact.inReview'));
       break;
     case 'critical_risk':
-      parts.push(t('actionCenter.fact.noPlan'));
+      parts.push(t(`actionCenter.fact.${meta.active_plan === 'true' ? 'planActive' : 'noPlan'}`));
       break;
     case 'expired_acceptance':
       parts.push(t('actionCenter.fact.acceptanceExpired'));

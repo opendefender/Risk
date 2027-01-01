@@ -22,6 +22,10 @@ type scoreStubRisks struct {
 	byTenant map[uuid.UUID]map[string]int
 }
 
+func (s scoreStubRisks) CriticalRiskSeverity(context.Context, uuid.UUID) (float64, error) {
+	return 0, nil
+}
+
 func (s scoreStubRisks) CountRisksByCriticality(_ context.Context, tenantID uuid.UUID) (map[string]int, error) {
 	if c, ok := s.byTenant[tenantID]; ok {
 		return c, nil

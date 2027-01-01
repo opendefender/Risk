@@ -42,6 +42,7 @@ import {
 } from 'react';
 import { type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 
 export interface CommandItem {
   /** Stable across filtering; used for the option id and as the React key. */
@@ -91,13 +92,16 @@ function matches(item: CommandItem, folded: string): boolean {
 
 export function Command({
   items,
-  placeholder = 'Type a command or search…',
-  emptyMessage = 'No results',
+  placeholder: placeholderProp,
+  emptyMessage: emptyProp,
   label,
   maxVisible = 50,
   autoFocus,
   className,
 }: CommandProps) {
+  const labels = useDsLabels();
+  const placeholder = placeholderProp ?? labels.commandPlaceholder;
+  const emptyMessage = emptyProp ?? labels.commandEmpty;
   const [query, setQuery] = useState('');
   const [requestedIndex, setActiveIndex] = useState(0);
   const listId = useId();

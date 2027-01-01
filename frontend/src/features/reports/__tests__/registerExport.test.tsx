@@ -10,6 +10,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { setExportGate } from '../../../lib/exportGate';
 import { useUIStore } from '../../../store/uiStore';
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
@@ -89,6 +90,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setExportGate(null);
   vi.restoreAllMocks();
   URL.createObjectURL = createObjectURL;
 });
@@ -206,6 +208,16 @@ describe('register export card (#2017)', () => {
     await userEvent.click(button());
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Aucun risque à exporter.'));
     expect(files).toHaveLength(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('reads nothing while exports wait for a confirmed address (#1869)', async () => {
+    const explain = vi.fn();
+    setExportGate({ blocked: () => true, explain });
+    renderScreen();
+    await userEvent.click(button());
+    expect(explain).toHaveBeenCalledTimes(1);
+    expect(pages()).toEqual([]);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -8,12 +8,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useI18n } from '../../hooks/useI18n';
+import { mayExport } from '../../lib/exportGate';
 import { exportRisksCsv, type RiskCsvContext } from './riskExport';
 import { mapRisk, type UiRisk } from './riskMap';
 import { riskRegisterService } from './riskRegisterService';
 import { loadRegisterMoney, type RegisterMoney } from './useRiskRegisterData';
 
-/** `cancelled`: the page was left, or an export was already running. */
+/** `cancelled`: the page was left, an export was already running, or exports wait
+ *  for a confirmed address (#1869; the gate has told the reader). */
 export type ExportOutcome = 'done' | 'empty' | 'failed' | 'cancelled';
 
 export function useRiskExport() {
@@ -27,6 +29,7 @@ export function useRiskExport() {
 
   const exportRows = useCallback(
     (rows: readonly UiRisk[], filename: string, money: RegisterMoney): ExportOutcome => {
+      if (!mayExport()) return 'cancelled';
       if (rows.length === 0) {
         toast.info(t('riskRegister.export.empty'));
         return 'empty';
@@ -45,7 +48,7 @@ export function useRiskExport() {
    */
   const exportAll = useCallback(
     async (params: Record<string, string | number>, filename: string): Promise<ExportOutcome> => {
-      if (inFlight.current) return 'cancelled';
+      if (inFlight.current || !mayExport()) return 'cancelled';
       const controller = new AbortController();
       inFlight.current = controller;
       setExporting(true);

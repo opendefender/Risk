@@ -36,7 +36,9 @@ import { critColor, type Criticality } from '../../shared/riskColors';
 import { BlockError, BlockSkeleton } from '../dashboard/console/Panel';
 import { useDrawerController } from '../entity-drawer/drawerState';
 import { useAssetDependencies } from '../assets/useAssetDependencies';
+import { zoneText } from './zoneText';
 import { topologyService } from './topologyService';
+import { mayExport } from '../../lib/exportGate';
 import { downloadPng, downloadSvg, exportGraph } from './topologyExport';
 import {
   EDGE_DASH,
@@ -231,6 +233,7 @@ export default function TopologyView() {
 
   // --- export ---------------------------------------------------------------
   const doExport = async (format: 'svg' | 'png') => {
+    if (!mayExport()) return;
     // Every band opened: a file must not leave out what a closed band hides.
     const layers =
       view === 'layers'
@@ -274,7 +277,7 @@ export default function TopologyView() {
     }
   };
 
-  const zones = data?.zones ?? [];
+  const zones = (data?.zones ?? []).map((z) => ({ ...z, label: zoneText(z, t) }));
   const zoneLabel = (key?: string) => zones.find((z) => z.key === key)?.label ?? key ?? '';
   const results = useMemo(() => searchNodes(nodes, query), [nodes, query]);
   const nb = selectedId ? neighbourhood(edges, selectedId) : null;

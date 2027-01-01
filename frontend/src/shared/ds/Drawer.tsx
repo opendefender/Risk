@@ -46,6 +46,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 import { useDismissableLayer } from './useDismissableLayer';
 import { useExitGhost } from './useExitGhost';
 import { useExitTimer } from './useExitTimer';
@@ -88,11 +89,12 @@ export function Drawer({
   size = 'md',
   actions,
   footer,
-  closeLabel = 'Close',
+  closeLabel,
   dismissable = true,
   className,
   children,
 }: DrawerProps) {
+  const labels = useDsLabels();
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -165,7 +167,13 @@ export function Drawer({
             )}
           </div>
           {actions}
-          <Button variant="ghost" size="sm" icon={X} aria-label={closeLabel} onClick={onClose} />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={X}
+            aria-label={closeLabel ?? labels.close}
+            onClick={onClose}
+          />
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>

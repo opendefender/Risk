@@ -30,6 +30,7 @@ import { useFrameworks } from '../compliance/useCompliance';
 import { FrameworkPickerDialog } from './FrameworkPickerDialog';
 import { useUIStrings } from '../../shared/uiStrings';
 import { useI18n } from '../../hooks/useI18n';
+import { mayExport } from '../../lib/exportGate';
 import { useUIStore } from '../../store/uiStore';
 import { useRiskExport } from '../risks/useRiskExport';
 import { exportIncidentsCsv } from '../incidents/incidentService';
@@ -63,6 +64,7 @@ export function ReportsScreen() {
   };
 
   const exportIncidents = async () => {
+    if (!mayExport()) return;
     try {
       const n = await exportIncidentsCsv();
       toast.success(tr(`${n} incident(s) exporté(s)`, `${n} incident(s) exported`));

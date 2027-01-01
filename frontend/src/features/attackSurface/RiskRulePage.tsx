@@ -10,6 +10,8 @@ import { PageFrame, PageHeader, Card, EmptyState, SkeletonRows } from '../../sha
 import { useToast } from '../../hooks/useToast';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { apiErrorMessage } from '../../lib/apiError';
+import { assetCriticalityLabel, riskLevelLabel } from '../../shared/labels';
+import { ruleReasonText } from './ruleReasons';
 import { riskRuleService, type DraftRisk, type VulnRiskRule } from './riskRuleService';
 import { useI18n } from '../../hooks/useI18n';
 
@@ -35,6 +37,7 @@ const CRITICALITIES: VulnRiskRule['min_asset_criticality'][] = [
  * would be worse than none, because it would be trusted and wrong.
  */
 export default function RiskRulePage() {
+  const { t, locale } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
   const isAdmin = useAuthStore((s) => s.hasPermission('*'));
@@ -73,9 +76,9 @@ export default function RiskRulePage() {
     mutationFn: (rule: VulnRiskRule) => riskRuleService.update(rule),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['attack-surface', 'risk-rule'] });
-      toast.success('Règle enregistrée.');
+      toast.success(t('riskRule.saved'));
     },
-    onError: (err) => toast.error(apiErrorMessage(err) || "La règle n'a pas pu être enregistrée."),
+    onError: (err) => toast.error(apiErrorMessage(err) || t('riskRule.saveFailed')),
   });
 
   const { data: drafts, isLoading: loadingDrafts } = useQuery({
@@ -98,21 +101,21 @@ export default function RiskRulePage() {
       // batch where three items failed is how a review queue stops being trusted.
       if (failed > 0) {
         toast.error(
-          `${n} risque(s) traité(s), ${failed} non traité(s) : ${Object.values(res.failed ?? {}).join(', ')}`,
+          t('riskRule.partial', {
+            done: n,
+            failed,
+            reasons: Object.values(res.failed ?? {}).join(', '),
+          }),
         );
       } else {
         toast.success(
           vars.decision === 'accept'
-            ? `${n} risque(s) ajouté(s) au registre.`
-            : `${n} proposition(s) écartée(s).`,
+            ? t('riskRule.accepted', { count: n })
+            : t('riskRule.dismissed', { count: n }),
         );
       }
     },
-    onError: (err) =>
-      toast.error(
-        apiErrorMessage(err) ||
-          'Les brouillons n’ont pas pu être traités. Votre sélection est conservée.',
-      ),
+    onError: (err) => toast.error(apiErrorMessage(err) || t('riskRule.reviewFailed')),
   });
 
   const items = drafts?.items ?? [];
@@ -124,8 +127,8 @@ export default function RiskRulePage() {
   return (
     <PageFrame>
       <PageHeader
-        title="Vulnérabilité → risque"
-        count={drafts ? `${drafts.total} brouillon(s) à valider` : null}
+        title={t('riskRule.title')}
+        count={drafts ? t('riskRule.pending', { count: drafts.total }) : null}
       />
 
       {isLoading || !draft ? (
@@ -135,12 +138,11 @@ export default function RiskRulePage() {
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <h2 className="text-[15px] font-medium" style={{ color: 'var(--fg-primary)' }}>
-                Règle de création automatique
+                {t('riskRule.heading')}
               </h2>
               <p className="mt-1 max-w-2xl text-[13px]" style={{ color: 'var(--fg-muted)' }}>
-                Quand une vulnérabilité remplit toutes ces conditions, un risque est créé en{' '}
-                <strong>brouillon</strong>. Il n'entre jamais directement dans le registre : c'est
-                vous qui décidez, plus bas.
+                {t('riskRule.introBefore')} <strong>{t('riskRule.introDraft')}</strong>.{' '}
+                {t('riskRule.introAfter')}
               </p>
             </div>
             <label
@@ -153,12 +155,12 @@ export default function RiskRulePage() {
                 disabled={!isAdmin}
                 onChange={(e) => set('enabled', e.target.checked)}
               />
-              {draft.enabled ? 'Activée' : 'Désactivée'}
+              {draft.enabled ? t('riskRule.on') : t('riskRule.off')}
             </label>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="CVSS minimum" help="0 pour ne pas filtrer sur le CVSS.">
+            <Field label={t('riskRule.minCvss')} help={t('riskRule.minCvssHelp')}>
               <input
                 type="number"
                 min={0}
@@ -176,10 +178,7 @@ export default function RiskRulePage() {
               />
             </Field>
 
-            <Field
-              label="Criticité de l'actif au minimum"
-              help="Un actif sans criticité définie ne satisfait aucun seuil."
-            >
+            <Field label={t('riskRule.minCrit')} help={t('riskRule.minCritHelp')}>
               <select
                 value={draft.min_asset_criticality}
                 disabled={!isAdmin}
@@ -198,33 +197,33 @@ export default function RiskRulePage() {
               >
                 {CRITICALITIES.map((c) => (
                   <option key={c} value={c}>
-                    {c === '' ? 'Toutes' : c}
+                    {c === '' ? t('riskRule.any') : assetCriticalityLabel(t, c)}
                   </option>
                 ))}
               </select>
             </Field>
 
             <Toggle
-              label="Uniquement les actifs exposés sur Internet"
+              label={t('riskRule.exposed')}
               checked={draft.require_internet_exposure}
               disabled={!isAdmin}
               onChange={(v) => set('require_internet_exposure', v)}
             />
             <Toggle
-              label="Uniquement les vulnérabilités au catalogue CISA KEV"
+              label={t('riskRule.kev')}
               checked={draft.require_kev}
               disabled={!isAdmin}
               onChange={(v) => set('require_kev', v)}
             />
             <Toggle
-              label="Uniquement les vulnérabilités rattachées à un actif"
-              help="Sans actif, il n'y a ni criticité métier ni responsable : personne ne pourrait agir sur le risque."
+              label={t('riskRule.asset')}
+              help={t('riskRule.assetHelp')}
               checked={draft.require_asset}
               disabled={!isAdmin}
               onChange={(v) => set('require_asset', v)}
             />
             <Toggle
-              label="Notifier les administrateurs à chaque proposition"
+              label={t('riskRule.notify')}
               checked={draft.notify_on_create}
               disabled={!isAdmin}
               onChange={(v) => set('notify_on_create', v)}
@@ -242,19 +241,17 @@ export default function RiskRulePage() {
             >
               <SlidersHorizontal size={14} />
               {previewing ? (
-                'Simulation en cours…'
+                t('riskRule.simulating')
               ) : preview ? (
                 <span>
-                  Sur {preview.evaluated} vulnérabilité(s) ouvertes,{' '}
-                  <strong style={{ color: 'var(--accent-500)' }}>{preview.would_create}</strong>{' '}
-                  produiraient un brouillon
+                  {t('riskRule.preview', { count: preview.evaluated })}{' '}
+                  <strong style={{ color: 'var(--accent-500)' }}>{preview.would_create}</strong>
                   {preview.already_linked > 0
-                    ? `, ${preview.already_linked} ont déjà un risque`
+                    ? ` · ${t('riskRule.linked', { count: preview.already_linked })}`
                     : ''}
-                  .
                 </span>
               ) : (
-                'La simulation n’a pas pu être calculée.'
+                t('riskRule.previewFailed')
               )}
             </div>
 
@@ -280,7 +277,7 @@ export default function RiskRulePage() {
               Object.keys(preview.top_rejections).length > 0 && (
                 <div className="mt-2">
                   <p className="text-[12px] font-medium" style={{ color: 'var(--fg-muted)' }}>
-                    Pourquoi rien ne se déclencherait :
+                    {t('riskRule.whyNone')}
                   </p>
                   <ul className="mt-1 space-y-0.5">
                     {Object.entries(preview.top_rejections)
@@ -292,7 +289,7 @@ export default function RiskRulePage() {
                           className="text-[12px]"
                           style={{ color: 'var(--fg-muted)' }}
                         >
-                          • {reason} ({n})
+                          • {ruleReasonText(reason, locale)} ({n})
                         </li>
                       ))}
                   </ul>
@@ -309,7 +306,7 @@ export default function RiskRulePage() {
                 style={{ background: 'var(--accent)', color: 'var(--fg-inverse)' }}
               >
                 <Save size={15} />
-                {save.isPending ? 'Enregistrement…' : 'Enregistrer la règle'}
+                {save.isPending ? t('riskRule.saving') : t('riskRule.save')}
               </button>
             </div>
           )}
@@ -320,12 +317,12 @@ export default function RiskRulePage() {
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[15px] font-medium" style={{ color: 'var(--fg-primary)' }}>
-            Brouillons proposés
+            {t('riskRule.drafts')}
           </h2>
           {canReview && selected.size > 0 && (
             <div className="flex items-center gap-2">
               <span className="text-[12px]" style={{ color: 'var(--fg-muted)' }}>
-                {selected.size} sélectionné(s)
+                {t('riskRule.selected', { count: selected.size })}
               </span>
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'accept' })}
@@ -333,7 +330,7 @@ export default function RiskRulePage() {
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium disabled:opacity-40"
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent-500)' }}
               >
-                <Check size={14} /> Ajouter au registre
+                <Check size={14} /> {t('riskRule.accept')}
               </button>
               <button
                 onClick={() => review.mutate({ ids: [...selected], decision: 'dismiss' })}
@@ -341,7 +338,7 @@ export default function RiskRulePage() {
                 className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] disabled:opacity-40"
                 style={{ borderColor: 'var(--border)', color: 'var(--critical)' }}
               >
-                <Trash2 size={14} /> Écarter
+                <Trash2 size={14} /> {t('riskRule.dismiss')}
               </button>
             </div>
           )}
@@ -352,8 +349,8 @@ export default function RiskRulePage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={FileText}
-            title="Aucun brouillon en attente"
-            description="Quand la règle se déclenchera, les risques proposés apparaîtront ici pour validation."
+            title={t('riskRule.empty')}
+            description={t('riskRule.emptyBody')}
           />
         ) : (
           <div className="space-y-2">
@@ -368,7 +365,7 @@ export default function RiskRulePage() {
                   setSelected(e.target.checked ? new Set(items.map((i) => i.id)) : new Set())
                 }
               />
-              Tout sélectionner
+              {t('riskRule.selectAll')}
             </label>
             {items.map((r) => (
               <DraftRow
@@ -401,7 +398,7 @@ function DraftRow({
   checked: boolean;
   onToggle: () => void;
 }) {
-  const { fmt: nf } = useI18n();
+  const { t, locale, fmt: nf } = useI18n();
   return (
     <div
       className="flex items-start gap-3 rounded-xl border px-3 py-2.5"
@@ -417,7 +414,7 @@ function DraftRow({
             to a queue you cannot evaluate is to ignore all of it. */}
         {risk.source_rule_reason ? (
           <div className="mt-0.5 text-[11.5px]" style={{ color: 'var(--fg-muted)' }}>
-            {risk.source_rule_reason}
+            {ruleReasonText(risk.source_rule_reason, locale)}
           </div>
         ) : null}
       </div>
@@ -426,7 +423,7 @@ function DraftRow({
           {risk.score != null ? nf.fixed(risk.score, 1) : '—'}
         </div>
         <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-          {risk.criticality ?? ''}
+          {riskLevelLabel(t, risk.criticality)}
         </div>
       </div>
       {risk.source_cve_id ? (

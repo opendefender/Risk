@@ -353,9 +353,10 @@ describe('ScoreExplainer — the law of zero lies', () => {
     expect(panel).toHaveTextContent('70,0'); // inherent
     expect(panel).toHaveTextContent('63,0'); // residual = inherent × (1 − 0.1)
     expect(panel).toHaveTextContent('v2.1'); // formula version
-    expect(panel).toHaveTextContent('tenant'); // scope
+    expect(panel).toHaveTextContent('Organisation'); // scope
     // The assumptions the calculation used are echoed back.
-    expect(panel).toHaveTextContent('critical_risks');
+    expect(panel).toHaveTextContent('Risques critiques');
+    expect(panel).not.toHaveTextContent('critical_risks');
   });
 });
 

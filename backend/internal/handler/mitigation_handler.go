@@ -91,7 +91,9 @@ func CreateMitigation(c *fiber.Ctx) error {
 	}
 
 	// Use case
-	repo := repository.NewGormMitigationRepository(database.DB)
+	// The request context carries the caller to the audit trail: without it the
+	// write is journaled twice, once unattributed (#1982).
+	repo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	subRepo := repository.NewGormMitigationSubActionRepository(database.DB)
 	useCase := mitigation.NewCreateMitigationPlanUseCase(repo, subRepo).
 		WithOwnership(OwnershipServiceInstance())
@@ -114,7 +116,7 @@ func CreateMitigation(c *fiber.Ctx) error {
 		Source:      domain.SourceManual,
 		SubActions:  subActions,
 		Ownership:   payload.OwnershipPatch,
-		Locale:      c.Query("locale", "fr"),
+		Locale:      locale(c, ""),
 	}
 
 	output, err := useCase.ExecuteContext(c.UserContext(), input)
@@ -294,7 +296,7 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 	}
 
-	repo := repository.NewGormMitigationRepository(database.DB)
+	repo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	useCase := mitigation.NewUpdateMitigationPlanUseCase(repo).
 		WithOwnership(OwnershipServiceInstance())
 
@@ -311,7 +313,7 @@ func UpdateMitigation(c *fiber.Ctx) error {
 		ClearDueDate: clearDueDate,
 		Ownership:    payload.OwnershipPatch,
 		Actor:        ctx.UserID,
-		Locale:       c.Query("locale", "fr"),
+		Locale:       locale(c, ""),
 	}
 
 	if err := useCase.Execute(input); err != nil {
@@ -387,7 +389,7 @@ func ValidateMitigation(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid plan ID"})
 	}
 
-	repo := repository.NewGormMitigationRepository(database.DB)
+	repo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	useCase := mitigation.NewValidateMitigationPlanUseCase(repo, noticeDeliverer)
 
 	input := mitigation.ValidateMitigationPlanInput{

@@ -49,6 +49,9 @@ type ResetMailerLike interface {
 	SendEmailChangeLink(ctx context.Context, to, fullName, link, locale string) error
 	SendEmailChangeRequested(ctx context.Context, to, fullName, maskedNewEmail, resetURL, locale string) error
 	SendEmailChanged(ctx context.Context, to, fullName, maskedNewEmail, locale string) error
+	SendEmailVerification(ctx context.Context, to, fullName, link, locale string) error
+	SendWelcome(ctx context.Context, to, fullName, locale string) error
+	SendUnconfirmedAccountNotice(ctx context.Context, to, fullName, signInURL string, deletionDate time.Time, locale string) error
 }
 
 // NewAsync wraps a mailer so every send returns immediately.
@@ -88,6 +91,31 @@ func (a *Async) SendEmailChangeRequested(_ context.Context, to, fullName, masked
 func (a *Async) SendEmailChanged(_ context.Context, to, fullName, maskedNewEmail, locale string) error {
 	a.dispatch("SendEmailChanged", to, func(ctx context.Context) error {
 		return a.inner.SendEmailChanged(ctx, to, fullName, maskedNewEmail, locale)
+	})
+	return nil
+}
+
+// SendEmailVerification queues the sign-up confirmation link (#1869).
+func (a *Async) SendEmailVerification(_ context.Context, to, fullName, link, locale string) error {
+	a.dispatch("SendEmailVerification", to, func(ctx context.Context) error {
+		return a.inner.SendEmailVerification(ctx, to, fullName, link, locale)
+	})
+	return nil
+}
+
+// SendWelcome queues the welcome of an account with nothing to confirm (#1869).
+func (a *Async) SendWelcome(_ context.Context, to, fullName, locale string) error {
+	a.dispatch("SendWelcome", to, func(ctx context.Context) error {
+		return a.inner.SendWelcome(ctx, to, fullName, locale)
+	})
+	return nil
+}
+
+// SendUnconfirmedAccountNotice queues the warning before a never-confirmed
+// account is deleted (#1869).
+func (a *Async) SendUnconfirmedAccountNotice(_ context.Context, to, fullName, signInURL string, deletionDate time.Time, locale string) error {
+	a.dispatch("SendUnconfirmedAccountNotice", to, func(ctx context.Context) error {
+		return a.inner.SendUnconfirmedAccountNotice(ctx, to, fullName, signInURL, deletionDate, locale)
 	})
 	return nil
 }

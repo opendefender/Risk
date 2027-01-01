@@ -22,6 +22,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { Btn, Card } from '../../shared/ui';
+import { usePreferredDate } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
 import { governanceService, type AuditFilter } from './governanceService';
 
@@ -44,6 +45,7 @@ export function AuditIntegrityPanel({
   isAdmin: boolean;
 }) {
   const lang = useUIStore((s) => s.lang);
+  const when = usePreferredDate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const qc = useQueryClient();
 
@@ -186,7 +188,7 @@ export function AuditIntegrityPanel({
                   ` · ${r.seals} ${tr('scellé(s) de rétention', 'retention seal(s)')}`}
                 {r.head_hash &&
                   ` · ${tr('dernier hachage', 'latest hash')} ${r.head_hash.slice(0, 12)}…`}
-                {` · ${new Date(r.checked_at).toLocaleString()}`}
+                {` · ${when.dateTime(r.checked_at)}`}
               </p>
             )}
           </div>
@@ -265,7 +267,7 @@ export function AuditIntegrityPanel({
                       `Entries older than ${days} days are purged. The purge is sealed: the chain can still be verified before and after the gap.`,
                     )}
                 {retention.data?.last_pruned_at &&
-                  ` · ${tr('dernière purge', 'last purge')} ${new Date(retention.data.last_pruned_at).toLocaleDateString()}`}
+                  ` · ${tr('dernière purge', 'last purge')} ${when.date(retention.data.last_pruned_at)}`}
               </p>
             </div>
             <input

@@ -137,7 +137,7 @@ var ChildTables = []ChildRule{
 // (users, mfa_secrets, mfa_backup_codes, user_oauth_providers).
 var AccountTables = []string{
 	"mfa_secrets", "mfa_backup_codes", "user_oauth_providers", "password_reset_tokens",
-	"email_change_tokens", "refresh_tokens", "personal_access_tokens", "user_tenants",
+	"email_change_tokens", "email_verification_tokens", "refresh_tokens", "personal_access_tokens", "user_tenants",
 }
 
 // restampTables are account-level tables stamped with a tenant: for a person
@@ -347,7 +347,39 @@ func classifyAccounts(db *gorm.DB, org uuid.UUID) (erased []uuid.UUID, survivors
 // still leaves nobody signed in to the organisation.
 func (p *TablePurger) lockout(ctx context.Context, req domain.OrgDeletionRequest, at time.Time) error {
 	org := req.OrganizationID
-	return p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	withdrawn := false
+	err := p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if req.Reason == domain.OrgDeletionReasonEmailUnconfirmed {
+			// The user first, then the request: the order a confirmation takes them in.
+			// One arriving now waits, then finds the request past recall.
+			// tenant: an account is global; the row is addressed by id.
+			if err := tx.Exec(`SELECT 1 FROM users WHERE id = ? FOR UPDATE`, req.RequestedBy).Error; err != nil {
+				return err
+			}
+		}
+		// The list of due requests was read earlier: read this one again, locked,
+		// so a cancellation is either seen here or refused as too late.
+		var open []struct{ LockedAt *time.Time }
+		if err := tx.Raw(`SELECT locked_at FROM org_deletion_requests
+			WHERE id = ? AND organization_id = ? AND status = ? FOR UPDATE`,
+			req.ID, org, domain.DeletionPending).Scan(&open).Error; err != nil {
+			return err
+		}
+		if len(open) == 0 {
+			withdrawn = true
+			return nil
+		}
+		if open[0].LockedAt == nil && req.Reason == domain.OrgDeletionReasonEmailUnconfirmed {
+			back, err := cameBack(tx, req)
+			if err != nil {
+				return err
+			}
+			if back {
+				withdrawn = true
+				return tx.Exec(`UPDATE org_deletion_requests SET status = ?, canceled_at = ? WHERE id = ? AND organization_id = ?`,
+					domain.DeletionCanceled, at, req.ID, org).Error
+			}
+		}
 		// The first lockout's time is kept: the settle delay counts from it.
 		if err := tx.Exec(`UPDATE org_deletion_requests SET locked_at = ?
 			WHERE id = ? AND organization_id = ? AND status = ? AND locked_at IS NULL`,
@@ -383,6 +415,23 @@ func (p *TablePurger) lockout(ctx context.Context, req domain.OrgDeletionRequest
 		}
 		return nil
 	})
+	if err == nil && withdrawn {
+		return domain.ErrOrgPurgeWithdrawn
+	}
+	return err
+}
+
+// cameBack reports whether the account a sweep gave up on (#1869) was confirmed,
+// used or joined by a colleague since it was warned.
+func cameBack(tx *gorm.DB, req domain.OrgDeletionRequest) (bool, error) {
+	var still int64
+	err := tx.Raw(`SELECT count(*) FROM users u
+		WHERE u.id = ? AND u.email_unconfirmed_since IS NOT NULL
+		  AND (u.last_login IS NULL OR u.last_login < ?)
+		  AND (u.unconfirmed_seen_at IS NULL OR u.unconfirmed_seen_at < ?)
+		  AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE m.organization_id = ? AND m.user_id <> u.id)`,
+		req.RequestedBy, req.CreatedAt, req.CreatedAt, req.OrganizationID).Scan(&still).Error
+	return still == 0, err
 }
 
 // cancelSubscription ends the organisation's subscription at its provider, so

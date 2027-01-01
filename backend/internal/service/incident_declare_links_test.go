@@ -6,6 +6,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/uuid"
@@ -49,7 +50,7 @@ func TestCreateIncident_AssetIDs_Success(t *testing.T) {
 	a, b := seedOwnedAsset(t, db, tenant), seedOwnedAsset(t, db, tenant)
 	svc := NewIncidentService(db)
 
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{
 		Title: "i", Severity: "high", AssetIDs: []string{a.String(), b.String(), a.String()},
 	})
 	require.NoError(t, err)
@@ -65,7 +66,7 @@ func TestCreateIncident_AssetIDs_NotFound_ForeignAndUnknownAlike(t *testing.T) {
 	own, foreign := seedOwnedAsset(t, db, tenant), seedOwnedAsset(t, db, other)
 	svc := NewIncidentService(db)
 	create := func(ids ...string) error {
-		_, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", AssetIDs: ids})
+		_, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", AssetIDs: ids})
 		return err
 	}
 
@@ -87,7 +88,7 @@ func TestCreateIncident_AssetIDs_Unauthorized(t *testing.T) {
 	svc := NewIncidentService(db)
 
 	for _, tenantID := range []string{"", "not-a-uuid", uuid.Nil.String()} {
-		_, err := svc.CreateIncident(tenantID, domain.IncidentCreateRequest{Title: "i", Severity: "high", AssetIDs: []string{own.String()}})
+		_, err := svc.CreateIncident(context.Background(), tenantID, domain.IncidentCreateRequest{Title: "i", Severity: "high", AssetIDs: []string{own.String()}})
 		require.ErrorIs(t, err, domain.ErrUnauthorized, "tenant %q", tenantID)
 	}
 	require.EqualValues(t, 0, incidentCount(t, db))
@@ -100,11 +101,11 @@ func TestIncidentReporterName_Success(t *testing.T) {
 	unnamed := seedUser(t, db, "paul@example.test", "")
 	svc := NewIncidentService(db)
 
-	created, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", ReportedBy: named.String()})
+	created, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", ReportedBy: named.String()})
 	require.NoError(t, err)
 	require.Equal(t, "Amina Diallo", created.ReporterName)
 
-	_, err = svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "j", Severity: "low", ReportedBy: unnamed.String()})
+	_, err = svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "j", Severity: "low", ReportedBy: unnamed.String()})
 	require.NoError(t, err)
 
 	got, err := svc.GetIncident(tenant.String(), created.ID)
@@ -127,7 +128,7 @@ func TestIncidentReporterName_NotFound_FlaggedDeleted(t *testing.T) {
 	tenant := uuid.New()
 	svc := NewIncidentService(db)
 
-	gone, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", ReportedBy: uuid.NewString()})
+	gone, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", ReportedBy: uuid.NewString()})
 	require.NoError(t, err)
 	got, err := svc.GetIncident(tenant.String(), gone.ID)
 	require.NoError(t, err)
@@ -135,7 +136,7 @@ func TestIncidentReporterName_NotFound_FlaggedDeleted(t *testing.T) {
 	require.True(t, got.ReporterDeleted)
 
 	// A legacy free-text reporter is neither resolved nor flagged.
-	legacy, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "j", Severity: "high", ReportedBy: "demo@opendefender.io"})
+	legacy, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "j", Severity: "high", ReportedBy: "demo@opendefender.io"})
 	require.NoError(t, err)
 	got, err = svc.GetIncident(tenant.String(), legacy.ID)
 	require.NoError(t, err)
@@ -149,7 +150,7 @@ func TestIncidentReporterName_Unauthorized_OtherTenantIncidentUnreadable(t *test
 	reporter := seedUser(t, db, "amina@example.test", "Amina Diallo")
 	svc := NewIncidentService(db)
 
-	inc, err := svc.CreateIncident(tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", ReportedBy: reporter.String()})
+	inc, err := svc.CreateIncident(context.Background(), tenant.String(), domain.IncidentCreateRequest{Title: "i", Severity: "high", ReportedBy: reporter.String()})
 	require.NoError(t, err)
 
 	// The name is only ever resolved on an incident read under its own tenant.

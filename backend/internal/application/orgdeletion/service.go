@@ -137,6 +137,12 @@ func (s *Service) Request(ctx context.Context, tenant, requestedBy uuid.UUID, co
 		return nil, fmt.Errorf("pre-deletion export failed, deletion NOT scheduled: %w", err)
 	}
 
+	// That value marks the requests the unconfirmed-account sweep makes and may
+	// withdraw (#1869). Typed by a person, it is dropped: theirs must stand.
+	if reason == domain.OrgDeletionReasonEmailUnconfirmed {
+		reason = ""
+	}
+
 	now := s.now()
 	req := &domain.OrgDeletionRequest{
 		OrganizationID:   tenant,
@@ -195,6 +201,13 @@ func (s *Service) RunDuePurges(ctx context.Context) (int, error) {
 	for i := range due {
 		req := due[i]
 		report, err := s.purger.PurgeTenant(ctx, req, s.now())
+		if errors.Is(err, domain.ErrOrgPurgeWithdrawn) {
+			log.Info().
+				Str("request_id", req.ID.String()).
+				Str("organization_id", req.OrganizationID.String()).
+				Msg("org deletion: request withdrawn before the purge; nothing erased")
+			continue
+		}
 		if errors.Is(err, domain.ErrOrgPurgeDeferred) {
 			log.Info().
 				Str("request_id", req.ID.String()).

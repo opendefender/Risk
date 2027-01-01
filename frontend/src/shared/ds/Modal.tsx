@@ -47,6 +47,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 import { useDismissableLayer } from './useDismissableLayer';
 import { useExitGhost } from './useExitGhost';
 import { useExitTimer } from './useExitTimer';
@@ -100,10 +101,11 @@ export function Modal({
   leading,
   dismissable = true,
   role = 'dialog',
-  closeLabel = 'Close',
+  closeLabel,
   className,
   children,
 }: ModalProps) {
+  const labels = useDsLabels();
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -204,7 +206,13 @@ export function Modal({
             )}
           </div>
           {dismissable && (
-            <Button variant="ghost" size="sm" icon={X} aria-label={closeLabel} onClick={onClose} />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={X}
+              aria-label={closeLabel ?? labels.close}
+              onClick={onClose}
+            />
           )}
         </header>
 

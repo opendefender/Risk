@@ -17,7 +17,7 @@ const Bubble = ({ person, size }: { person: Person; size: number }) => (
   <UserAvatar userId={person.id} name={person.name} hasAvatar={person.hasAvatar} size={size} />
 );
 
-function PeopleStack({
+export function PeopleStack({
   people,
   max,
   size,

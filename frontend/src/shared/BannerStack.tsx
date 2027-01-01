@@ -11,10 +11,10 @@
 // Order is fixed, not a `priority` prop: Demo is permanent (never dismissible,
 // never disappears once a tenant is seeded from fixtures) and sits on top;
 // Offline comes and goes with the connection, so it sits closest to the
-// header it pushes. At most two banners exist today, both always fully
-// readable — no collapsing to "N alerts" (that has no case yet: a third
-// app-level banner would need one, and building it unexercised was explicitly
-// dropped by the art direction for this phase).
+// header it pushes. Between them, the unconfirmed sign-up address (#1869), which
+// goes away once confirmed. All are always fully readable — no collapsing to "N
+// alerts": three at once needs a demo tenant, an account awaiting confirmation
+// and a lost connection together.
 import type { ReactNode } from 'react';
 
 export function BannerStack({ children }: { children: ReactNode }) {

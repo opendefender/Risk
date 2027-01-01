@@ -59,11 +59,12 @@ func IsAutomaticOrigin(origin string) bool {
 // IncidentOriginInfo describes an origin for the UI, in one sentence a
 // non-technical reader can act on.
 type IncidentOriginInfo struct {
-	Key         string `json:"key"`
-	Label       string `json:"label"`
-	LabelEN     string `json:"label_en"`
-	Description string `json:"description"`
-	Automatic   bool   `json:"automatic"`
+	Key           string `json:"key"`
+	Label         string `json:"label"`
+	LabelEN       string `json:"label_en"`
+	Description   string `json:"description"`
+	DescriptionEN string `json:"description_en"`
+	Automatic     bool   `json:"automatic"`
 	// WhereToConfigure points at the screen that controls this source, so
 	// "why did I get this?" has an answer that ends in a setting.
 	WhereToConfigure string `json:"where_to_configure,omitempty"`
@@ -76,28 +77,33 @@ func IncidentOrigins() []IncidentOriginInfo {
 	return []IncidentOriginInfo{
 		{
 			Key: OriginManual, Label: "Déclaration manuelle", LabelEN: "Manual declaration",
-			Description: "Quelqu'un a cliqué sur « Déclarer un incident ». La source la plus courante, et la seule qui parte d'un jugement humain.",
-			Automatic:   false,
+			Description:   "Quelqu'un a cliqué sur « Déclarer un incident ». La source la plus courante, et la seule qui parte d'un jugement humain.",
+			DescriptionEN: "Someone clicked \"Declare an incident\". This is the most common source, and the only one that starts from a person's judgement.",
+			Automatic:     false,
 		},
 		{
 			Key: OriginAutomation, Label: "Règle d'automatisation", LabelEN: "Automation rule",
-			Description: "Une règle SOAR s'est déclenchée sur un événement de la plateforme et a ouvert cet incident. La règle et l'exécution exactes sont indiquées sur l'incident.",
-			Automatic:   true, WhereToConfigure: "/automation?tab=rules",
+			Description:   "Une règle SOAR s'est déclenchée sur un événement de la plateforme et a ouvert cet incident. La règle et l'exécution exactes sont indiquées sur l'incident.",
+			DescriptionEN: "An automation rule reacted to an event in the platform and opened this incident. The incident names the exact rule and run.",
+			Automatic:     true, WhereToConfigure: "/automation?tab=rules",
 		},
 		{
 			Key: OriginScanner, Label: "Scanner d'infrastructure", LabelEN: "Infrastructure scanner",
-			Description: "Un scan a détecté quelque chose qui justifiait l'ouverture d'un incident, et non une simple vulnérabilité à trier.",
-			Automatic:   true, WhereToConfigure: "/infrastructure",
+			Description:   "Un scan a détecté quelque chose qui justifiait l'ouverture d'un incident, et non une simple vulnérabilité à trier.",
+			DescriptionEN: "A scan found something that called for an incident, rather than a vulnerability to triage.",
+			Automatic:     true, WhereToConfigure: "/infrastructure",
 		},
 		{
 			Key: OriginCTI, Label: "Renseignement sur les menaces", LabelEN: "Threat intelligence",
-			Description: "Une vulnérabilité de votre parc est passée sur la liste CISA des vulnérabilités activement exploitées : elle est exploitée maintenant, pas en théorie.",
-			Automatic:   true, WhereToConfigure: "/threat-intel",
+			Description:   "Une vulnérabilité de votre parc est passée sur la liste CISA des vulnérabilités activement exploitées : elle est exploitée maintenant, pas en théorie.",
+			DescriptionEN: "A vulnerability in your estate was added to the CISA list of known exploited vulnerabilities: attackers are using it now.",
+			Automatic:     true, WhereToConfigure: "/threat-intel",
 		},
 		{
 			Key: OriginIntegration, Label: "Outil externe", LabelEN: "External tool",
-			Description: "Un outil tiers (EDR, SIEM, ITSM) a poussé l'incident via un webhook.",
-			Automatic:   true, WhereToConfigure: "/vulnerabilities?tab=integrations",
+			Description:   "Un outil tiers (EDR, SIEM, ITSM) a poussé l'incident via un webhook.",
+			DescriptionEN: "An external tool (EDR, SIEM, ITSM) sent the incident through a webhook.",
+			Automatic:     true, WhereToConfigure: "/vulnerabilities?tab=integrations",
 		},
 	}
 }
