@@ -308,6 +308,7 @@ function word(raw: string): string {
   const label = spaced.charAt(0).toUpperCase() + spaced.slice(1);
   return serverLabel(label, 'fr').toLowerCase();
 }
+const about = (event: string, name?: string) => (name ? `${event} : ${name}` : event);
 const on = (type?: string) => (type ? ` (${auditEntityLabel(type, 'fr')})` : '');
 
 /** Codes the server records in place of a sentence. */
@@ -491,6 +492,16 @@ const FRENCH: [RegExp, (...groups: string[]) => string][] = [
   [
     /^residual risk acceptance renewed: (.*)$/,
     (name) => `Acceptation du risque résiduel renouvelée : ${name}`,
+  ],
+  [/^risk closure requested(?:: (.*))?$/, (name) => about('Clôture du risque demandée', name)],
+  [/^risk closure rejected(?:: (.*))?$/, (name) => about('Clôture du risque refusée', name)],
+  [
+    /^risk closure request withdrawn(?:: (.*))?$/,
+    (name) => about('Demande de clôture du risque retirée', name),
+  ],
+  [
+    /^untreated risk closed from (\w+) by two people(?:: (.*))?$/,
+    (from, name) => about(`Risque non traité clos par deux personnes, étape ${state(from)}`, name),
   ],
   [/^residual risk accepted: (.*)$/, (name) => `Risque résiduel accepté : ${name}`],
   [

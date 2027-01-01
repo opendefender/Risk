@@ -28,14 +28,17 @@ const FRENCH: [RegExp, (...groups: string[]) => string][] = [
   [/^public exploit available$/, () => 'exploit public disponible'],
   [/^EPSS (\d+)%$/, (n) => `EPSS ${n} %`],
   [/^no known exploit$/, () => 'aucun exploit connu'],
+  [/^no financial exposure modelled$/, () => 'aucune exposition financière chiffrée'],
   [
     /^not measured: no loss amount and frequency entered$/,
-    () => 'non mesuré : montant de perte et fréquence annuelle non saisis',
+    () => 'non mesuré : ni montant ni fréquence de perte renseignés',
   ],
   [
     /^annual loss at (\d+)% of the model's ceiling$/,
     (n) => `perte annuelle à ${n} % du plafond du modèle`,
   ],
+  // Scores stored before the model stopped quoting an amount.
+  [/^ALE (\d+) XAF$/, (n) => `ALE ${n} XAF`],
   [/^active threat correlated$/, () => 'menace active liée à ce risque'],
   [/^some threat activity$/, () => 'activité de menace observée'],
   [/^no active threat correlated$/, () => 'aucune menace active liée à ce risque'],
