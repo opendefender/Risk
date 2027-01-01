@@ -388,6 +388,35 @@ func TestEntityDrawer_RelationsAreTenantScoped(t *testing.T) {
 	require.True(t, sawRisk, "the asset's own risk was not returned; the relation query is not finding real edges")
 }
 
+// #1960 — a relation query's SELECT only runs when its count is above zero, so a
+// wrong column stays silent until the fixture holds a real edge.
+func TestEntityDrawer_AssetDependenciesAreListed(t *testing.T) {
+	f := setupDrawer(t, []string{"*"})
+	for _, target := range []uuid.UUID{f.vendorA.ID, f.assetB.ID} {
+		require.NoError(t, f.db.Create(&domain.AssetDependency{
+			ID: uuid.New(), TenantID: f.tenantA, SourceAssetID: f.assetA.ID,
+			TargetAssetID: target, Type: domain.DepHostedBy,
+		}).Error)
+	}
+
+	status, body := f.get(t, "/entities/asset/"+f.assetA.ID.String()+"/relations")
+	require.Equal(t, http.StatusOK, status)
+
+	var items []any
+	for _, raw := range body["groups"].([]any) {
+		g := raw.(map[string]any)
+		require.Empty(t, g["error"], "group %v could not be loaded", g["key"])
+		if g["key"] == "dependencies" {
+			items = g["items"].([]any)
+		}
+	}
+	require.Len(t, items, 1, "only the caller's tenant's asset is listed")
+	item := items[0].(map[string]any)
+	require.Equal(t, f.vendorA.ID.String(), item["id"])
+	require.Equal(t, "Acme Hosting", item["title"])
+	require.Equal(t, "hosted_by", item["relation_label"])
+}
+
 // The audit trail must return only the caller's tenant's row, even though both
 // tenants have one against the SAME entity id.
 func TestEntityDrawer_AuditIsTenantScoped(t *testing.T) {

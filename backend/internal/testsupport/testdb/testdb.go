@@ -52,6 +52,17 @@ func Open(t testing.TB, d gorm.Dialector, opts ...gorm.Option) (*gorm.DB, error)
 	if err := db.Use(guard); err != nil {
 		return nil, fmt.Errorf("testdb: install tenant guard: %w", err)
 	}
+	// A PostgreSQL pool left open keeps its idle connections until the test
+	// binary exits. Over a package run they add up to the server's limit of 100
+	// and an unrelated test fails with "too many clients already" (#1960).
+	// Registered here, this runs after every cleanup the caller adds later.
+	if db.Name() == "postgres" {
+		t.Cleanup(func() {
+			if sqlDB, err := db.DB(); err == nil {
+				_ = sqlDB.Close()
+			}
+		})
+	}
 	t.Cleanup(func() {
 		mu.Lock()
 		defer mu.Unlock()

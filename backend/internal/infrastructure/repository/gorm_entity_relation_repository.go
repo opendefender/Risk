@@ -155,7 +155,7 @@ func (r *GormEntityRelationRepository) DependenciesForAsset(ctx context.Context,
 		        CASE WHEN d.source_asset_id = ? THEN a_target.name ELSE a_source.name END AS title,
 		        CASE WHEN d.source_asset_id = ? THEN a_target.type ELSE a_source.type END AS subtitle,
 		        CASE WHEN d.source_asset_id = ? THEN a_target.criticality ELSE a_source.criticality END AS severity,
-		        d.dependency_type AS label`, assetID, assetID, assetID, assetID).
+		        d.type AS label`, assetID, assetID, assetID, assetID).
 		Joins("LEFT JOIN assets AS a_target ON a_target.id = d.target_asset_id AND a_target.tenant_id = ? AND a_target.deleted_at IS NULL", tenantID).
 		Joins("LEFT JOIN assets AS a_source ON a_source.id = d.source_asset_id AND a_source.tenant_id = ? AND a_source.deleted_at IS NULL", tenantID).
 		Where("d.tenant_id = ?", tenantID).
