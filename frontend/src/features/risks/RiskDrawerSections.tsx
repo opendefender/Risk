@@ -762,14 +762,15 @@ export function DrawerLifecycle({
   onOpenMitigations,
   onChanged,
   revealClosure,
+  onRequestAcceptance,
 }: {
   r: UiRisk;
   onOpenMitigations?: () => void;
   onChanged?: () => void;
   revealClosure?: number;
+  onRequestAcceptance?: () => void;
 }) {
   const lang = useUIStore((s) => s.lang);
-  const navigate = useNavigate();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   return (
     <div>
@@ -784,7 +785,7 @@ export function DrawerLifecycle({
         onOpenMitigations={onOpenMitigations}
         onChanged={onChanged}
         revealClosure={revealClosure}
-        onOpenGovernance={() => navigate('/governance?tab=approvals')}
+        onRequestAcceptance={onRequestAcceptance}
       />
     </div>
   );

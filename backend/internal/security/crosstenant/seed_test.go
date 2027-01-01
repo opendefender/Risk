@@ -234,12 +234,7 @@ func seederTable() map[Kind]seeder {
 			})))
 		},
 		KindApproval: func(h *harness, p *principal) map[Kind]string {
-			// An approval needs a workflow for its request type, one per tenant
-			// and type: the first call creates it, later ones answer 409.
-			h.do(p, "POST", "/api/v1/governance/workflows", jb(map[string]any{
-				"name": h.canary(p, KindApproval), "request_type": "risk_acceptance",
-				"steps": []map[string]any{{"approver_role": "admin"}},
-			}))
+			h.adminAccepts(p, KindApproval)
 			r := h.seedFresh(p, KindRisk)
 			if r == nil {
 				return nil

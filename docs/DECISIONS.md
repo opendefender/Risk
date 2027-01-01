@@ -48,6 +48,30 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-183 — Accepting a risk is asked for on its sheet, and its owner then the CISO approve (#1985) · decided 2027-01-01
+**Decided (agent, 2027-01-01)** — from the fix written for UX audit BUG-010: four fields, a default
+workflow "owner, then CISO", a mandatory duration.
+
+**Question** — What that text left open: what happens when one of the two asks, or when they are the
+same person; who signs without a CISO; what existing organizations get; what the last approval does.
+
+**Options** — (a) a requester who is the owner or the CISO still needs both other signatures, or asking
+counts as their agreement; (b) without a CISO, refuse, or let an administrator sign; (c) add the
+workflow to every organization, or only where none ever existed; (d) the last approval moves the
+risk, or somebody moves it afterwards.
+
+**Choice** — Asking counts as agreement, and at least one other person always approves. Without a CISO
+an administrator signs. An existing organization gets the workflow once, unless it ever had one for
+risk acceptance, even deleted. The default workflow does not count towards the plan's workflow limit.
+The last approval moves the risk; if the risk changed step meanwhile the approval is kept and nothing
+is forced.
+
+**Reason** — A small organization often has one CISO who also owns risks, and a strict two-signature
+rule would leave them stuck, which is the bug reported. Two people still agree on every acceptance.
+
+**Consequence** — A CISO named by business role can now sign any step that asks for `rssi`; before,
+only the technical role was read.
+
 ### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
 
 The rule is the owner's, 2026-12-29: no financial exposure is shown without an entered

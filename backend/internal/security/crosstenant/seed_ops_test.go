@@ -248,6 +248,31 @@ func (h *harness) closableRisk(p *principal) map[Kind]string {
 	return map[Kind]string{KindClosableRisk: id, KindRisk: id}
 }
 
+// adminAccepts has an administrator sign p's risk acceptances. Every
+// organization is created with a workflow for them (#1985), owner then CISO,
+// which the seeds replace: their risks have no owner.
+func (h *harness) adminAccepts(p *principal, kind Kind) {
+	_, body := h.do(p, "GET", "/api/v1/governance/workflows", "")
+	var existing []struct {
+		ID          string `json:"id"`
+		RequestType string `json:"request_type"`
+	}
+	_ = json.Unmarshal([]byte(body), &existing)
+	for _, w := range existing {
+		if w.RequestType != "risk_acceptance" {
+			continue
+		}
+		if st, b := h.do(p, "PUT", "/api/v1/governance/workflows/"+w.ID, jb(map[string]any{
+			"name": h.canary(p, kind), "request_type": "risk_acceptance",
+			"steps": []map[string]any{{"approver_role": "admin"}},
+		})); st != 200 {
+			h.t.Logf("seed: risk acceptance workflow as %s answered %d %.200s", p.name, st, b)
+		}
+		return
+	}
+	h.t.Logf("seed: %s has no risk acceptance workflow", p.name)
+}
+
 // acceptedRisk walks a risk through the production lifecycle to residual_accepted
 // and leaves a second, approved and unspent governance request behind it, which
 // is what POST /risks/:id/acceptance/renew needs.
@@ -260,12 +285,7 @@ func (h *harness) acceptedRisk(p *principal) map[Kind]string {
 		h.t.Logf("seed: accepted risk, %s as %s answered %d %.200s", step, p.name, status, body)
 		return nil
 	}
-	// One workflow per request type and tenant: the first call creates it, later
-	// ones answer 409 and the existing one is used.
-	h.do(p, "POST", "/api/v1/governance/workflows", jb(map[string]any{
-		"name": h.canary(p, KindAcceptedRisk), "request_type": "risk_acceptance",
-		"steps": []map[string]any{{"approver_role": "admin"}},
-	}))
+	h.adminAccepts(p, KindAcceptedRisk)
 	r := h.seedFresh(p, KindRisk)
 	if r == nil {
 		return nil

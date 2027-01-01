@@ -1014,7 +1014,11 @@ async function seedGovernance() {
       existing(wm);
       continue;
     }
-    const res = await api('POST', '/governance/workflows', w);
+    // Every organisation is created with a circuit for this (#1985): replace it.
+    const standard = workflows.find((x) => x.is_default && x.entity_type === w.entity_type);
+    const res = standard
+      ? await api('PUT', `/governance/workflows/${standard.id}`, w)
+      : await api('POST', '/governance/workflows', w);
     res.ok ? created(wm) : skipped(wm, w.name, res);
   }
   const am = 'demandes d\'approbation';

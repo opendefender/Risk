@@ -64,7 +64,7 @@ func TestGormSetupRepository_ConcurrentSetupsOneWins_Postgres(t *testing.T) {
 		}
 	})
 	require.NoError(t, db.AutoMigrate(&domain.User{}, &domain.Organization{}, &domain.OrganizationMember{},
-		&domain.RoleEnhanced{}, &domain.Tenant{}, &domain.UserTenant{}))
+		&domain.RoleEnhanced{}, &domain.Tenant{}, &domain.UserTenant{}, &domain.ApprovalWorkflow{}))
 	adminRole := &domain.RoleEnhanced{Name: "Admin", Level: domain.RoleLevelAdmin, IsPredefined: true, IsActive: true}
 	adminRole.ID = uuid.New()
 	require.NoError(t, db.Create(adminRole).Error)

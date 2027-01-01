@@ -269,6 +269,8 @@ export interface ApprovalRequest {
   expires_at?: string | null;
   request_type?: string;
   resolved_at?: string | null;
+  /** On the last approval of an acceptance: whether the risk moved with it. */
+  risk_accepted?: boolean;
   created_at: string;
 }
 

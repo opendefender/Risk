@@ -13,7 +13,7 @@ import { controlClasses } from '../../shared/ds/fieldContext';
 import { useConfirm } from '../../shared/useConfirm';
 import { focusFirstInvalid } from '../../shared/focusFirstInvalid';
 import { useId, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button, Modal, Drawer } from '../../shared/ds';
 import {
@@ -55,6 +55,7 @@ import {
 import { AuditIntegrityPanel } from './AuditIntegrityPanel';
 import { governanceService } from './governanceService';
 import { approvalSchema, delegationSchema, missingFields, workflowSchema } from './requiredFields';
+import { AcceptanceTerms } from '../risks/AcceptRisk';
 import { PlanCapNotice } from '../billing/PlanCapNotice';
 import { planCapErrorMessage } from '../billing/useEntitlements';
 import type {
@@ -618,9 +619,21 @@ function ApprovalsView() {
   );
 }
 
+const numberOf = (v: unknown) => (typeof v === 'number' ? v : undefined);
+const textOf = (v: unknown) => (typeof v === 'string' ? v : undefined);
+
+/** The role after a step's name, in words, unless the name already says it. */
+function approverRoleSuffix(name: string, role: string | undefined, t: (key: string) => string) {
+  if (!role) return '';
+  const label =
+    role === 'this_risk_owner' || role === 'rssi' ? t(`riskAcceptance.role.${role}`) : role;
+  return label === name ? '' : ` · ${label}`;
+}
+
 function ApprovalCard({ req }: { req: ApprovalRequest }) {
   const lang = useUIStore((s) => s.lang);
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+  const { t } = useI18n();
   const { decideApproval, cancelApproval } = useGovernanceMutations();
   const user = useAuthStore((s) => s.user);
   const [comment, setComment] = useState('');
@@ -648,7 +661,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
       return;
     }
     try {
-      await decideApproval.mutateAsync({
+      const decided = await decideApproval.mutateAsync({
         id: req.id,
         input: {
           decision,
@@ -656,11 +669,18 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
           step_order: parallel && stepOrder !== null ? stepOrder : undefined,
         },
       });
-      toast.success(
-        decision === 'approve'
-          ? tr('Étape approuvée', 'Step approved')
-          : tr('Demande rejetée', 'Request rejected'),
-      );
+      if (decided.risk_accepted === false) {
+        // The approval stands; the risk was moved meanwhile (#1985).
+        toast.warning(t('riskAcceptance.approvedNotApplied'));
+      } else {
+        toast.success(
+          decided.risk_accepted
+            ? t('riskAcceptance.accepted')
+            : decision === 'approve'
+              ? tr('Étape approuvée', 'Step approved')
+              : tr('Demande rejetée', 'Request rejected'),
+        );
+      }
       setComment('');
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } };
@@ -755,6 +775,27 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
             />
           </div>
 
+          {req.entity_type === 'risk_acceptance' && (
+            <div
+              className="flex flex-col gap-1 mt-2 text-[12.5px] text-ink-soft"
+              data-testid="acceptance-request"
+            >
+              {req.description && (
+                <p className="m-0 whitespace-pre-wrap break-words text-ink">{req.description}</p>
+              )}
+              <AcceptanceTerms
+                months={numberOf(req.payload?.acceptance_months)}
+                measures={textOf(req.payload?.compensating_measures)}
+              />
+              <Link
+                to={`/risks?focus=${req.entity_id}`}
+                className="self-start font-medium text-accent-strong hover:underline"
+              >
+                {t('riskAcceptance.openRisk')}
+              </Link>
+            </div>
+          )}
+
           {/* Step chain, with each step's real quorum standing. */}
           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
             {(progress.length > 0
@@ -787,7 +828,7 @@ function ApprovalCard({ req }: { req: ApprovalRequest }) {
                 >
                   {p.satisfied && <Check size={11} className="inline mr-0.5" />}
                   {p.name}
-                  {p.approver_role ? ` · ${p.approver_role}` : ''}
+                  {approverRoleSuffix(p.name, p.approver_role, t)}
                   {p.required_approvals > 1 ? ` ${p.approvals}/${p.required_approvals}` : ''}
                 </span>
                 <People
@@ -1375,7 +1416,7 @@ function WorkflowsView() {
                           style={{ border: '1px solid var(--border-strong)' }}
                         >
                           {s.name}
-                          {s.approver_role ? ` · ${s.approver_role}` : ''}
+                          {approverRoleSuffix(s.name, s.approver_role, t)}
                           {s.min_approvals > 1 ? ` ×${s.min_approvals}` : ''}
                         </span>
                         {i < w.steps.length - 1 && (
@@ -1414,10 +1455,10 @@ export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
   >([
     {
       name: tr('Propriétaire du risque', 'Risk owner'),
-      approver_role: 'manager',
+      approver_role: 'this_risk_owner',
       min_approvals: 1,
     },
-    { name: tr('Validation du RSSI', 'CISO approval'), approver_role: 'admin', min_approvals: 1 },
+    { name: tr('Validation du RSSI', 'CISO approval'), approver_role: 'rssi', min_approvals: 1 },
   ]);
   const selectedType = requestTypes.find((r) => r.key === requestType);
 
@@ -1490,7 +1531,18 @@ export function CreateWorkflowModal({ onClose }: { onClose: () => void }) {
         <select
           id="workflow-type"
           value={requestType}
-          onChange={(e) => setRequestType(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            setRequestType(next);
+            // Only a risk has an owner to ask.
+            const [from, to] =
+              next === 'risk_acceptance'
+                ? ['manager', 'this_risk_owner']
+                : ['this_risk_owner', 'manager'];
+            setSteps((all) =>
+              all.map((s) => (s.approver_role === from ? { ...s, approver_role: to } : s)),
+            );
+          }}
           className={controlClasses('default', 'mt-1 h-(--control-h-md) text-sm')}
         >
           {requestTypes.map((r) => (

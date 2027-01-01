@@ -9,6 +9,11 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **Accept a risk from its own sheet** (#1985): reason, duration, compensating measures and
+  proposed approver, with no code or identifier to type. Every organisation now has an
+  approval workflow for it, the owner of the risk then the CISO, and the last approval moves
+  the risk. **Upgrading:** organisations that never had a workflow for risk acceptance get
+  this one; the others keep theirs.
 - **Amounts in Tunisian dinars, Algerian dinars and Canadian dollars** (#1821). Onboarding
   already offered these three currencies, but the calculation did not know them and showed
   FCFA. **Upgrading:** an organisation that picked one of them was left in FCFA. An

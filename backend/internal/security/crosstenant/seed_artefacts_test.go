@@ -88,10 +88,7 @@ func artefactSeeders() map[Kind]seeder {
 			if peer == nil {
 				return nil
 			}
-			h.do(p, "POST", "/api/v1/governance/workflows", jb(map[string]any{
-				"name": h.canary(p, KindApprovalPeer), "request_type": "risk_acceptance",
-				"steps": []map[string]any{{"approver_role": "admin"}},
-			}))
+			h.adminAccepts(p, KindApprovalPeer)
 			r := h.seedFresh(p, KindRisk)
 			if r == nil {
 				return nil
