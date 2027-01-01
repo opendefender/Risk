@@ -33,10 +33,12 @@ export function useLiveRegister(
 ): void {
   const latest = useRef({ read, busy });
   const resume = useRef<() => void>(() => undefined);
+  const pause = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     latest.current = { read, busy };
-    if (!busy) resume.current();
+    if (busy) pause.current();
+    else resume.current();
   }, [read, busy]);
 
   useEffect(() => {
@@ -80,6 +82,11 @@ export function useLiveRegister(
       reading = null;
     };
 
+    pause.current = () => {
+      if (reading === null) return;
+      abort();
+      wanted = true;
+    };
     resume.current = () => {
       if (wanted) schedule(LIVE_DELAY_MS);
     };
@@ -95,6 +102,7 @@ export function useLiveRegister(
       offEvent();
       offResync();
       resume.current = () => undefined;
+      pause.current = () => undefined;
       if (timer !== null) clearTimeout(timer);
       abort();
     };

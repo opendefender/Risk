@@ -69,7 +69,9 @@ const risk = (id: string, title: string, score: number): Risk =>
 let page: Risk[];
 let details: Record<string, Risk>;
 let listFails: boolean;
-let listDelay: number;
+/** When set, an answer waits for it: the test decides the order, not the clock. */
+let listGate: Promise<void> | null;
+let detailGate: Promise<void> | null;
 
 const notFound = () =>
   new AxiosError('gone', undefined, undefined, undefined, { status: 404 } as AxiosResponse);
@@ -77,17 +79,24 @@ const notFound = () =>
 const after = <T,>(ms: number, value: T) =>
   new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
 
+function held() {
+  let release: () => void = () => undefined;
+  const promise = new Promise<void>((resolve) => (release = resolve));
+  return { promise, release: () => release() };
+}
+
 function route(url: string) {
   if (url === '/risks')
     return listFails
       ? Promise.reject(new Error('down'))
-      : after(listDelay, { data: { items: page, total: 120 } });
+      : (listGate ?? Promise.resolve()).then(() => ({ data: { items: page, total: 120 } }));
   const one = /^\/risks\/(r\d)$/.exec(url)?.[1];
   // Not in the same tick as the list: the panel must hold meanwhile.
   if (one)
-    return new Promise((resolve, reject) =>
-      setTimeout(() => (details[one] ? resolve({ data: details[one] }) : reject(notFound())), 50),
-    );
+    return (detailGate ?? after(50, undefined)).then(() => {
+      if (!details[one]) throw notFound();
+      return { data: details[one] };
+    });
   if (url === '/risks/bulk/capabilities')
     return Promise.resolve({ data: { entity_type: 'risk', actions: ['change_status'] } });
   // Only the fact that it is asked again matters here.
@@ -128,7 +137,8 @@ beforeEach(() => {
   page = [risk('r1', 'Messagerie', 3.2), risk('r2', 'Fuite', 2.4)];
   details = { r1: page[0], r2: page[1] };
   listFails = false;
-  listDelay = 0;
+  listGate = null;
+  detailGate = null;
   patch.mockReset();
   post.mockReset();
   get.mockReset();
@@ -228,11 +238,13 @@ describe('a risk changes elsewhere', () => {
     const before = calls('/risks').length;
     page = [risk('r2', 'Fuite', 2.4)];
     details.r1 = risk('r1', 'Messagerie', 6.3);
-    listDelay = 300;
+    const gate = held();
+    listGate = gate.promise;
     scoreChanged();
     await waitFor(() => expect(calls('/risks').length).toBe(before + 1), SOON);
     await userEvent.click(title);
     const panel = await screen.findByTestId('risk-drawer');
+    gate.release();
     await waitFor(() => expect(within(panel).getAllByText(/6,3/).length).toBeGreaterThan(0), SOON);
     expect(screen.getByTestId('risk-drawer')).toBe(panel);
   });
@@ -276,11 +288,14 @@ describe('a risk changes elsewhere', () => {
     await userEvent.click(within(panel).getByTestId('risk-drawer-status'));
     const choice = await screen.findByRole('option', { name: 'En cours' });
     const before = calls('/risks/r3').length;
+    const gate = held();
+    detailGate = gate.promise;
     scoreChanged('r3');
     await waitFor(() => expect(calls('/risks/r3').length).toBe(before + 1));
     act(() => choice.click());
     await waitFor(() => expect(patch).toHaveBeenCalled());
-    await act(() => after(200, undefined));
+    gate.release();
+    await act(() => after(50, undefined));
     expect(within(panel).getByTestId('risk-drawer-status')).toHaveTextContent('En cours');
   });
 });

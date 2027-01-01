@@ -206,12 +206,13 @@ describe('useRiskStore.refreshRisks', () => {
 
   it('replaces the rows with no loading state', async () => {
     const answer = pending();
-    const done = refresh();
+    const { signal } = new AbortController();
+    const done = refresh(signal);
     expect(useRiskStore.getState().isLoading).toBe(false);
     answer(6.3);
     await expect(done).resolves.toBe('applied');
     expect(useRiskStore.getState().risks[0].score).toBe(6.3);
-    expect(api.get).toHaveBeenCalledWith('/risks', expect.objectContaining({ params }));
+    expect(api.get).toHaveBeenCalledWith('/risks', { params, signal, timeout: 20_000 });
   });
 
   it('keeps the rows when it fails', async () => {

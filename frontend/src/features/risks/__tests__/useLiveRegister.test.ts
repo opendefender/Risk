@@ -87,6 +87,20 @@ describe('useLiveRegister', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  it('drops the read under way when the user starts a change, and reads after it', async () => {
+    read.mockImplementationOnce(() => new Promise(() => undefined));
+    const { rerender } = mount();
+    emit('risk');
+    await wait(LIVE_DELAY_MS);
+    rerender({ busy: true });
+    expect(read.mock.calls[0]?.[0].aborted).toBe(true);
+    await wait(LIVE_DELAY_MS * 3);
+    expect(read).toHaveBeenCalledTimes(1);
+    rerender({ busy: false });
+    await wait(LIVE_DELAY_MS);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('reads again when the rows moved under the answer', async () => {
     read.mockResolvedValueOnce('superseded');
     mount();
