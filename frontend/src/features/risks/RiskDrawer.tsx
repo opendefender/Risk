@@ -10,40 +10,39 @@
 //
 // Aperçu edits in place and saves as you go: P and I through the 5-level
 // pickers (level k writes the midpoint of its bucket), status and owner through
-// listboxes. The three figures are labelled for what they are — inherent score,
+// listboxes, title, scenario and next review where they are read. Each change
+// offers "Undo" (useRiskWrite). The three figures are labelled for what they are — inherent score,
 // inherent ALE, residual score — in the one display format of the register.
 // "Demander l'acceptation" and "Clore le risque" go through the lifecycle
 // transitions endpoint, so they are enabled only when the server offers them.
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Database, Download, Link2, Pencil, Plus, X } from 'lucide-react';
 import { useI18n } from '../../hooks/useI18n';
 import { useAuthStore } from '../../hooks/useAuthStore';
-import { useRiskStore } from '../../hooks/useRiskStore';
 import { formatDate } from '../../i18n/format';
 import {
   Badge,
   Button,
-  Listbox,
   TabPanel,
   Tabs,
   severityIntent,
   useDismissableLayer,
-  type ListboxOption,
   type TabItem,
-  type MatrixBucket,
   useExitGhost,
 } from '../../shared/ds';
 import { bandTextColor } from '../../services/scoreService';
-import { ownershipPatch, type Assignee } from '../../services/ownershipService';
+import type { Assignee } from '../../services/ownershipService';
 import { millions } from '../financial/money';
-import { UserAvatar } from '../../shared/UserAvatar';
-import { memberName } from './riskMembers';
 import { TabLabel } from './RegisterToolbar';
-import { LevelPicker } from './LevelPicker';
+import { InlineText } from './InlineText';
+import { OwnerPicker, ReviewPicker, StatusPicker } from './RiskCells';
+import { ScoreLevelFields } from './ScoreLevelFields';
+import { riskScenarioSchema, riskTitleSchema } from './riskText';
+import type { RiskWriter } from './useRiskWrite';
 import {
   DrawerAI,
   DrawerCTI,
@@ -65,32 +64,19 @@ import {
   type DrawerTab,
   type DrawerTarget,
 } from './riskDrawerTarget';
-import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
-import {
-  LEVELS,
-  impactForLevel,
-  impactLevel,
-  probabilityForLevel,
-  probabilityLevel,
-} from './riskLevels';
+import { formatScoreOf30 } from './riskFormat';
 import type { UiRisk } from './riskMap';
-import {
-  registerStatusIntent,
-  reviewState,
-  RISK_STATUSES,
-  type RiskStatusValue,
-} from './riskViews';
+import { registerStatusIntent, reviewState } from './riskViews';
 import type { RegisterMoney } from './useRiskRegisterData';
 import { useRiskTransitions, useTransitionRisk, type RiskState } from './useLifecycle';
 
-/** The statuses a person may pick; "closed" goes through the lifecycle. */
-const PICKABLE: readonly RiskStatusValue[] = ['open', 'in_progress', 'mitigated', 'accepted'];
-const NO_OWNER = 'none';
-
 interface RiskDrawerProps {
   r: UiRisk;
-  /** The tab, and maybe the section, the drawer opens on (a deep link names one). */
-  initialTarget: DrawerTarget;
+  /** The tab and section shown; they live in the address (useRiskPanel). */
+  target: DrawerTarget;
+  onTab: (tab: DrawerTab) => void;
+  /** Changes one field, with "Undo". */
+  writer: RiskWriter;
   members: readonly Assignee[];
   money: RegisterMoney;
   onClose: () => void;
@@ -103,7 +89,9 @@ interface RiskDrawerProps {
 
 export function RiskDrawer({
   r,
-  initialTarget,
+  target,
+  onTab,
+  writer,
   members,
   money,
   onClose,
@@ -114,11 +102,13 @@ export function RiskDrawer({
 }: RiskDrawerProps) {
   const { t, locale } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
-  const [tab, setTab] = useState<DrawerTab>(initialTarget.tab);
+  const { tab } = target;
+  const [revealClosure, setRevealClosure] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   // Escape closes, focus moves in on open and back to the row on close, and Tab
   // stays inside, as for every shared overlay.
   useDismissableLayer(panelRef, { open: true, onClose });
+  const titleSchema = useMemo(() => riskTitleSchema(t), [t]);
   const rootRef = useRef<HTMLDivElement>(null);
   useExitGhost(rootRef, true);
 
@@ -135,17 +125,21 @@ export function RiskDrawer({
     testId: `risk-tab-${id}`,
   }));
   const contentRef = useRef<HTMLDivElement>(null);
-  const [target, setTarget] = useState(() =>
-    initialTarget.section ? { id: drawerSectionId(r.id, initialTarget.section) } : null,
+  // The section the address names. "score" is also the name its tab writes there,
+  // and it is the first section: the top of the tab already shows it.
+  const linked = useMemo(
+    () =>
+      target.section && target.section !== 'score'
+        ? { id: drawerSectionId(r.id, target.section) }
+        : null,
+    [r.id, target],
   );
-  useSectionInView(contentRef, target);
-  const changeTab = (next: DrawerTab) => {
-    setTarget(null);
-    setTab(next);
-  };
+  // A section asked for from inside the panel holds until the address changes.
+  const [asked, setAsked] = useState<{ id: string; at: DrawerTarget } | null>(null);
+  useSectionInView(contentRef, asked?.at === target ? asked : linked);
   const goToMitigations = () => {
     const id = drawerSectionId(r.id, 'miti');
-    setTarget({ id });
+    setAsked({ id, at: target });
     document.getElementById(id)?.focus({ preventScroll: true });
   };
 
@@ -161,7 +155,8 @@ export function RiskDrawer({
   );
 
   const copyLink = async () => {
-    const url = `${window.location.origin}/risks?focus=${encodeURIComponent(r.id)}`;
+    const at = tab === 'overview' ? '' : `&tab=${tab}`;
+    const url = `${window.location.origin}/risks?focus=${encodeURIComponent(r.id)}${at}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success(t('riskRegister.drawer.linkCopied'));
@@ -258,7 +253,14 @@ export function RiskDrawer({
             id="risk-drawer-title"
             className="disp m-0 mt-2 mb-2.5 text-[21px] font-medium leading-tight tracking-[-0.01em] text-ink"
           >
-            {r.name}
+            <InlineText
+              value={r.name}
+              label={t('risks.new.titleLabel')}
+              schema={titleSchema}
+              onSave={(title) => writer.setTitle(r, title)}
+              readOnly={!canUpdate}
+              testId="risk-title"
+            />
           </h2>
           <div className="flex gap-1.5 flex-wrap">
             <Badge intent={r.bandKnown ? (severityIntent[r.crit] ?? 'neutral') : 'neutral'} dot>
@@ -283,7 +285,7 @@ export function RiskDrawer({
             label={t('riskRegister.drawer.sections')}
             className="mt-4 justify-between gap-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[&_[role=tab]]:px-0.5 max-sm:[&_[role=tab]]:gap-1 max-sm:[&_[role=tab]]:text-[13px]"
             value={tab}
-            onChange={changeTab}
+            onChange={onTab}
             items={tabItems}
           />
         </div>
@@ -298,13 +300,18 @@ export function RiskDrawer({
         >
           <div ref={contentRef}>
             {tab === 'overview' && (
-              <Overview r={r} members={members} money={money} onChanged={onChanged} />
+              <Overview r={r} members={members} money={money} writer={writer} />
             )}
             {tab === 'treatment' && (
               <>
                 {section(
                   'lifecycle',
-                  <DrawerLifecycle r={r} onOpenMitigations={goToMitigations} />,
+                  <DrawerLifecycle
+                    r={r}
+                    onOpenMitigations={goToMitigations}
+                    onChanged={onChanged}
+                    revealClosure={revealClosure}
+                  />,
                 )}
                 {section('miti', <Mitigations r={r} onCreateMiti={onCreateMiti} />)}
                 {section('ai', <DrawerAI r={r} />, true)}
@@ -316,13 +323,13 @@ export function RiskDrawer({
                 {section('smart', <DrawerSmart r={r} />, true)}
                 {section(
                   'financial',
-                  <DrawerFinancial r={r} formOpen={initialTarget.section === 'financial'} />,
+                  <DrawerFinancial r={r} formOpen={target.section === 'financial'} />,
                 )}
               </>
             )}
             {tab === 'context' && (
               <>
-                {section('ownership', <DrawerOwnership r={r} />)}
+                {section('ownership', <DrawerOwnership r={r} writer={writer} />)}
                 {section('assets', <Assets r={r} />)}
                 {section('controls', <DrawerControls r={r} />)}
                 {/* #1933: the incidents in which this risk materialised. */}
@@ -334,7 +341,15 @@ export function RiskDrawer({
           </div>
         </TabPanel>
 
-        <Footer r={r} onChanged={onChanged} onClose={onClose} />
+        <Footer
+          r={r}
+          onChanged={onChanged}
+          onClose={onClose}
+          onOpenLifecycle={() => {
+            onTab('treatment');
+            setRevealClosure((n) => n + 1);
+          }}
+        />
       </div>
     </div>,
     document.body,
@@ -347,10 +362,12 @@ function Footer({
   r,
   onChanged,
   onClose,
+  onOpenLifecycle,
 }: {
   r: UiRisk;
   onChanged: () => void;
   onClose: () => void;
+  onOpenLifecycle: () => void;
 }) {
   const { t } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
@@ -389,6 +406,8 @@ function Footer({
   const acceptReason = reasonOf(accept);
   const closeReason = reasonOf(close);
   const busy = pending !== null;
+  // Closing takes a reason and two people: the lifecycle section holds the request.
+  const needsAgreement = close?.allowed === false && close.guard === 'closure_agreement';
 
   return (
     <div className="shrink-0 flex flex-wrap items-center gap-2 px-5 py-3.5 border-t border-border-subtle">
@@ -418,12 +437,16 @@ function Footer({
       <span title={closeReason}>
         <Button
           variant="primary"
-          disabled={!close?.allowed || busy}
+          disabled={!(close?.allowed || needsAgreement) || busy}
           loading={pending === 'closed'}
-          onClick={() => void run('closed', 'riskRegister.drawer.closed', true)}
+          onClick={() =>
+            needsAgreement
+              ? onOpenLifecycle()
+              : void run('closed', 'riskRegister.drawer.closed', true)
+          }
           data-testid="risk-close"
         >
-          {t('riskRegister.drawer.closeRisk')}
+          {t(needsAgreement ? 'riskClosure.open' : 'riskRegister.drawer.closeRisk')}
         </Button>
       </span>
       {(acceptReason || closeReason) && (
@@ -432,7 +455,7 @@ function Footer({
           data-testid="risk-transition-hint"
         >
           {acceptReason && closeReason && acceptReason !== closeReason
-            ? `${t('riskRegister.drawer.accept')} : ${acceptReason} · ${t('riskRegister.drawer.closeRisk')} : ${closeReason}`
+            ? `${t('riskRegister.drawer.accept')}${t('common.colon')} ${acceptReason} · ${t('riskRegister.drawer.closeRisk')}${t('common.colon')} ${closeReason}`
             : (acceptReason ?? closeReason)}
         </p>
       )}
@@ -448,56 +471,19 @@ function Overview({
   r,
   members,
   money,
-  onChanged,
+  writer,
 }: {
   r: UiRisk;
   members: readonly Assignee[];
   money: RegisterMoney;
-  onChanged: () => void;
+  writer: RiskWriter;
 }) {
   const { t, locale } = useI18n();
   const canUpdate = useAuthStore((s) => s.hasPermission('risks:update'));
-  const updateRisk = useRiskStore((s) => s.updateRisk);
-  const [saving, setSaving] = useState<'p' | 'i' | 'status' | 'owner' | null>(null);
+  const scenarioSchema = useMemo(() => riskScenarioSchema(t), [t]);
+  const locked = !canUpdate || writer.saving;
   // The review is judged against the moment the drawer opened.
   const [now] = useState(() => new Date());
-
-  const pNames = LEVELS.map((k) => t(`risks.level.probability.${k}`));
-  const iNames = LEVELS.map((k) => t(`risks.level.impact.${k}`));
-
-  const write = async (
-    field: NonNullable<typeof saving>,
-    patch: Record<string, string | number | null>,
-    okMessage: string,
-  ) => {
-    setSaving(field);
-    try {
-      await updateRisk(r.id, patch);
-      toast.success(okMessage);
-      // The PATCH answer carries neither the trend nor the ALE: re-read the page.
-      onChanged();
-    } catch {
-      toast.error(t('riskRegister.drawer.saveFailed'));
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const statusOptions: ListboxOption[] = RISK_STATUSES.map((s) => ({
-    value: s,
-    label: t(`riskRegister.status.${s}`),
-    disabled: !PICKABLE.includes(s),
-  }));
-  const ownerOptions: ListboxOption[] = [
-    { value: NO_OWNER, label: t('riskRegister.drawer.unassigned') },
-    ...members.map((m) => ({
-      value: m.user_id,
-      label: memberName(m),
-      leading: (
-        <UserAvatar userId={m.user_id} name={memberName(m)} hasAvatar={m.has_avatar} size={20} />
-      ),
-    })),
-  ];
 
   const review = reviewState(r.nextReviewAt, r.statusValue, now);
   const reviewText =
@@ -514,15 +500,16 @@ function Overview({
         : 'text-ink';
 
   // The figure big, its unit small beside it: a long unit never truncates the number.
-  const ale =
-    money.entitled && r.ale ? (
-      <>
-        {millions(money.toDisplay(r.ale), locale)}
-        <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
-      </>
-    ) : (
-      '—'
-    );
+  const ale = !money.entitled ? (
+    '—'
+  ) : r.ale !== null ? (
+    <>
+      {millions(money.toDisplay(r.ale), locale)}
+      <span className="text-[11px] font-medium text-ink-muted"> M {money.currency}</span>
+    </>
+  ) : (
+    <span className="text-[14px] text-ink-muted">{t('financial.exposureNotQuantified')}</span>
+  );
 
   const figure = (label: string, value: ReactNode, tone?: string, hint?: string) => (
     <div className="px-3.5 py-3 min-w-0" title={hint}>
@@ -538,44 +525,15 @@ function Overview({
 
   return (
     <div className="px-5 py-[18px]" data-testid="risk-overview">
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <LevelPicker
-          label={t('riskRegister.drawer.probability')}
-          level={probabilityLevel(r.prob)}
-          levelNames={pNames}
-          exact={formatProbability(locale, r.prob)}
-          disabled={!canUpdate || saving !== null}
-          testId="risk-pick-p"
-          onPick={(k: MatrixBucket) =>
-            void write(
-              'p',
-              { probability: probabilityForLevel(k) },
-              t('riskRegister.drawer.levelSet', {
-                field: t('riskRegister.drawer.probability'),
-                level: k,
-              }),
-            )
-          }
-        />
-        <LevelPicker
-          label={t('riskRegister.drawer.impact')}
-          level={impactLevel(r.impact)}
-          levelNames={iNames}
-          exact={formatImpact(locale, r.impact)}
-          disabled={!canUpdate || saving !== null}
-          testId="risk-pick-i"
-          onPick={(k: MatrixBucket) =>
-            void write(
-              'i',
-              { impact: impactForLevel(k) },
-              t('riskRegister.drawer.levelSet', {
-                field: t('riskRegister.drawer.impact'),
-                level: k,
-              }),
-            )
-          }
-        />
-      </div>
+      <ScoreLevelFields
+        className="mb-4 grid grid-cols-2 gap-3"
+        idPrefix="risk-pick"
+        probability={r.prob}
+        impact={r.impact}
+        onProbability={(k) => void writer.setProbability(r, k)}
+        onImpact={(k) => void writer.setImpact(r, k)}
+        disabled={locked}
+      />
 
       <div
         className="grid grid-cols-3 border border-border-subtle rounded-xl mb-[18px] divide-x divide-border-subtle"
@@ -596,52 +554,55 @@ function Overview({
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-[18px]">
-        <label className="grid gap-1.5 min-w-0">
+        <label className="grid grid-cols-1 gap-1.5 min-w-0">
           <span className={sectionLabel}>{t('riskRegister.drawer.status')}</span>
-          <Listbox
-            size="sm"
-            value={r.statusValue}
-            options={statusOptions}
-            disabled={!canUpdate || saving !== null}
-            onChange={(v) =>
-              void write(
-                'status',
-                { status: v },
-                t('riskRegister.drawer.statusSet', { status: t(`riskRegister.status.${v}`) }),
-              )
-            }
-            data-testid="risk-drawer-status"
-          />
+          <StatusPicker r={r} writer={writer} disabled={locked} testId="risk-drawer-status" />
         </label>
-        <label className="grid gap-1.5 min-w-0">
+        <label className="grid grid-cols-1 gap-1.5 min-w-0">
           <span className={sectionLabel}>{t('riskRegister.drawer.owner')}</span>
-          <Listbox
-            size="sm"
-            value={r.ownerId ?? NO_OWNER}
-            options={ownerOptions}
-            disabled={!canUpdate || saving !== null}
-            onChange={(v) =>
-              void write(
-                'owner',
-                ownershipPatch({ owner: v === NO_OWNER ? null : v }),
-                t('riskRegister.drawer.ownerSet'),
-              )
-            }
-            data-testid="risk-drawer-owner"
+          <OwnerPicker
+            r={r}
+            members={members}
+            writer={writer}
+            disabled={locked}
+            testId="risk-drawer-owner"
           />
         </label>
       </div>
 
       <div className={`${sectionLabel} mb-1.5`}>{t('riskRegister.drawer.scenario')}</div>
-      <p className="m-0 mb-[18px] text-[13.5px] leading-relaxed text-ink">
-        {r.desc && r.desc !== '—' ? r.desc : t('riskRegister.drawer.noScenario')}
-      </p>
+      <div className="mb-[18px] text-[13.5px] leading-relaxed whitespace-pre-line text-ink">
+        <InlineText
+          multiline
+          value={r.raw.description ?? ''}
+          label={t('riskRegister.drawer.scenario')}
+          schema={scenarioSchema}
+          onSave={(text) => writer.setDescription(r, text)}
+          readOnly={!canUpdate}
+          empty={
+            <span className="text-ink-muted">
+              {t(canUpdate ? 'riskRegister.drawer.addScenario' : 'riskRegister.drawer.noScenario')}
+            </span>
+          }
+          testId="risk-scenario"
+        />
+      </div>
 
-      <div className="flex justify-between text-[12.5px] pt-3.5 border-t border-border-subtle">
+      <div className="flex items-center justify-between text-[12.5px] pt-3.5 border-t border-border-subtle">
         <span className="text-ink-soft">{t('riskRegister.drawer.nextReview')}</span>
-        <span className={`font-medium ${reviewTone}`} data-testid="risk-next-review">
-          {reviewText}
-        </span>
+        <ReviewPicker
+          r={r}
+          writer={writer}
+          now={now}
+          disabled={!canUpdate || review.kind === 'closed'}
+          // It sits at the foot of the panel, where the messages show.
+          placement="top"
+          testId="risk-drawer-review"
+        >
+          <span className={`font-medium ${reviewTone}`} data-testid="risk-next-review">
+            {reviewText}
+          </span>
+        </ReviewPicker>
       </div>
     </div>
   );
@@ -699,6 +660,8 @@ function Mitigations({ r, onCreateMiti }: { r: UiRisk; onCreateMiti: () => void 
         return t('riskRegister.drawer.miti.inProgress');
       case 'planned':
         return t('riskRegister.drawer.miti.planned');
+      case 'cancelled':
+        return t('mitigationCancel.cancelled');
       default:
         return status;
     }

@@ -53,3 +53,25 @@ func TestAuditChainList_FiltersByEntityTypes(t *testing.T) {
 		t.Fatalf("incident 5's history picked up other types: %d rows", len(one))
 	}
 }
+
+func TestAuditChainList_FiltersByChangedField(t *testing.T) {
+	repo := NewGormAuditChainRepository(newGovernanceDB(t))
+	ctx := context.Background()
+	tenant, other := uuid.New(), uuid.New()
+	for _, x := range []struct {
+		tenant uuid.UUID
+		field  string
+	}{{tenant, "linked_control"}, {tenant, "unlinked_control"}, {other, "linked_control"}} {
+		e := &domain.AuditEvent{TenantID: x.tenant, Action: domain.AuditActionUpdate, EntityType: "risk", EntityID: "r", ChangedFields: domain.StringList{x.field}}
+		if err := repo.Append(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, _, err := repo.List(ctx, tenant, domain.AuditEventFilter{ChangedField: "linked_control"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].TenantID != tenant || got[0].ChangedFields[0] != "linked_control" {
+		t.Fatalf("got %+v", got)
+	}
+}

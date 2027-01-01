@@ -24,6 +24,7 @@ import (
 	"github.com/opendefender/openrisk/internal/application/dashboard"
 	riskapp "github.com/opendefender/openrisk/internal/application/risk"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/domain/scoring"
 )
 
 // GormRiskRepository implements domain.RiskRepository using GORM.
@@ -437,6 +438,21 @@ func (r *GormRiskRepository) CountRisksByCriticality(ctx context.Context, tenant
 	return out, nil
 }
 
+// CriticalRiskSeverity sums, over the risks CountRisksByCriticality counts as
+// critical, how far each one sits into the critical band: 0 at the threshold, 1
+// at the top of the scale (D-180). Tenant-scoped.
+func (r *GormRiskRepository) CriticalRiskSeverity(ctx context.Context, tenantID uuid.UUID) (float64, error) {
+	var sum float64
+	err := r.db.WithContext(ctx).
+		Model(&domain.Risk{}).
+		Select("COALESCE(SUM(CASE WHEN score > ? THEN ? WHEN score > ? THEN score - ? ELSE 0 END), 0)",
+			scoring.MaxRiskScore, scoring.MaxRiskScore-scoring.CriticalRiskThreshold,
+			scoring.CriticalRiskThreshold, scoring.CriticalRiskThreshold).
+		Where("tenant_id = ? AND LOWER(criticality) = ?", tenantID, "critical").
+		Scan(&sum).Error
+	return sum / (scoring.MaxRiskScore - scoring.CriticalRiskThreshold), err
+}
+
 // ListRisksForFinancial returns, for a tenant, every active (non-deleted) risk so
 // the CRQ financial model can be run in aggregate. It loads the full model (no
 // Preload, so associations stay empty) rather than a hand-written column list —
@@ -448,19 +464,19 @@ func (r *GormRiskRepository) CountRisksByCriticality(ctx context.Context, tenant
 // columns are immaterial.
 // SearchByText is a lightweight, tenant-scoped substring search over a risk's
 // name/title/description for the universal search palette. Unlike List's full-text
-// tsvector match (strict, whole-word), this ILIKE match is forgiving of partial
-// words (type-ahead) and returns only a capped, score-ordered slice. Concrete
+// tsvector match (strict, whole-word), this match is forgiving of partial words
+// (type-ahead) and of accents, and returns only a capped, score-ordered slice. Concrete
 // method (off the RiskRepository port, like ListRisksForFinancial), so mocks stay
 // intact.
 func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUID, q string, limit int) ([]domain.Risk, error) {
 	if limit <= 0 || limit > 50 {
 		limit = 8
 	}
-	like := "%" + strings.ToLower(strings.TrimSpace(q)) + "%"
+	cond, args := likeAnyFolded(r.db, q, "name", "title", "COALESCE(description,'')")
 	var risks []domain.Risk
 	err := r.db.WithContext(ctx).
 		Where("tenant_id = ?", tenantID).
-		Where("LOWER(name) LIKE ? OR LOWER(title) LIKE ? OR LOWER(COALESCE(description,'')) LIKE ?", like, like, like).
+		Where(cond, args...).
 		Order("score DESC").
 		Limit(limit).
 		Find(&risks).Error
@@ -468,8 +484,8 @@ func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUI
 }
 
 // CountFinancialCoverage returns, for a tenant, the not-closed risk count and
-// how many are "quantified" — carrying an explicit SLE or at least one loss
-// component (downtime pair, fines, data-loss or other direct cost). This is a
+// how many are "quantified" — an annual frequency and either an explicit SLE or
+// at least one loss component (downtime pair, fines, data-loss, other cost). This is a
 // single SQL aggregate so the "N/M risks quantified" counter is a server fact,
 // not a client-side filter that can drift (spec §6). Concrete method (off the
 // RiskRepository port) so mocks stay valid.
@@ -477,7 +493,7 @@ func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUI
 // The SLE column is `slexaf`: GORM's name for the SLEXAF field, which carries no
 // column tag. It read `sle_xaf` until #1033, so the query failed and the
 // financial summary silently fell back to its in-memory count. The FILTER is
-// the SQL twin of domain.Risk.HasLossFigures (an amount counts when above
+// the SQL twin of domain.Risk.IsQuantified (an amount counts when above
 // zero, as in the dashboard aggregate); a Postgres test keeps them equal.
 //
 // It counts not-closed risks only, through activeRisks: the scope of
@@ -494,13 +510,13 @@ func (r *GormRiskRepository) CountFinancialCoverage(ctx context.Context, tenantI
 	var res row
 	err = r.activeRisks(ctx, tenantID).
 		Select(`COUNT(*) AS total,
-			COUNT(*) FILTER (WHERE
+			COUNT(*) FILTER (WHERE COALESCE(aro, 0) > 0 AND (
 				COALESCE(slexaf, 0) > 0
 				OR COALESCE(fines_xaf, 0) > 0
 				OR COALESCE(data_loss_cost_xaf, 0) > 0
 				OR COALESCE(other_direct_cost_xaf, 0) > 0
 				OR (COALESCE(downtime_hours, 0) > 0 AND COALESCE(hourly_downtime_cost_xaf, 0) > 0)
-			) AS quantified`).
+			)) AS quantified`).
 		Scan(&res).Error
 	return int(res.Total), int(res.Quantified), err
 }
@@ -672,19 +688,27 @@ func (r *GormRiskRepository) UpdateScore(ctx context.Context, riskID uuid.UUID, 
 }
 
 // UpdateSmartScore persists the multifactor smart score, its criticality band,
-// the frozen per-factor breakdown and the computation timestamp for a risk.
+// the frozen per-factor breakdown, the model version and the computation time.
 // Targeted column update (like UpdateScore) — does not run the full Save path, so
-// it never spams the risk-history timeline. MANDATORY: filter by tenant_id AND id.
-func (r *GormRiskRepository) UpdateSmartScore(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, computedAt time.Time) error {
+// it never spams the risk-history timeline, and it leaves updated_at alone: a
+// computed score is not an edit of the risk. MANDATORY: filter by tenant_id AND id.
+//
+// When the stored score comes from another version of the model, the statement
+// moves it to the smart_previous_* columns. It reads the old values in the same
+// UPDATE, so two instances recomputing at once cannot lose the original score.
+func (r *GormRiskRepository) UpdateSmartScore(ctx context.Context, riskID uuid.UUID, tenantID uuid.UUID, score float64, level string, factors datatypes.JSON, formulaVersion string, computedAt time.Time) error {
+	const replaced = "smart_computed_at IS NOT NULL AND smart_formula_version <> ?"
 	result := r.db.WithContext(ctx).
 		Model(&domain.Risk{}).
 		Where("id = ? AND tenant_id = ?", riskID, tenantID).
-		Updates(map[string]interface{}{
-			"smart_score":       score,
-			"smart_level":       level,
-			"smart_factors":     factors,
-			"smart_computed_at": computedAt,
-			"updated_at":        time.Now(),
+		UpdateColumns(map[string]interface{}{
+			"smart_previous_score":  gorm.Expr("CASE WHEN "+replaced+" THEN smart_score ELSE smart_previous_score END", formulaVersion),
+			"smart_previous_level":  gorm.Expr("CASE WHEN "+replaced+" THEN COALESCE(smart_level, '') ELSE smart_previous_level END", formulaVersion),
+			"smart_score":           score,
+			"smart_level":           level,
+			"smart_factors":         factors,
+			"smart_formula_version": formulaVersion,
+			"smart_computed_at":     computedAt,
 		})
 	if result.Error != nil {
 		return fmt.Errorf("failed to update smart score: %w", result.Error)
@@ -693,6 +717,24 @@ func (r *GormRiskRepository) UpdateSmartScore(ctx context.Context, riskID uuid.U
 		return fmt.Errorf("risk not found (tenant isolation)")
 	}
 	return nil
+}
+
+// ListOutdatedSmartScores returns the tenant's risks whose stored smart score
+// comes from another version of the model than formulaVersion, by ascending id
+// after `after`. A risk never scored is not listed.
+func (r *GormRiskRepository) ListOutdatedSmartScores(ctx context.Context, tenantID uuid.UUID, formulaVersion string, after uuid.UUID, limit int) ([]uuid.UUID, error) {
+	if tenantID == uuid.Nil {
+		return nil, domain.NewUnauthorizedError("tenant required")
+	}
+	var ids []uuid.UUID
+	err := r.db.WithContext(ctx).
+		Model(&domain.Risk{}).
+		Where("tenant_id = ? AND id > ?", tenantID, after).
+		Where("smart_computed_at IS NOT NULL AND smart_formula_version <> ?", formulaVersion).
+		Order("id ASC").
+		Limit(limit).
+		Pluck("id", &ids).Error
+	return ids, err
 }
 
 // GetRiskScore retrieves the current score of a risk.
@@ -873,6 +915,7 @@ func (r *GormRiskRepository) BulkApply(
 		// Reset on every attempt: GORM retries nothing here today, but a closure
 		// that appends to an outer slice must not accumulate across invocations.
 		mutations = mutations[:0]
+		var moved []uuid.UUID
 
 		for _, id := range ids {
 			var risk domain.Risk
@@ -916,8 +959,11 @@ func (r *GormRiskRepository) BulkApply(
 				After:         after,
 				ChangedFields: changedKeys(before, after),
 			})
+			if before["lifecycle_state"] != after["lifecycle_state"] {
+				moved = append(moved, id)
+			}
 		}
-		return nil
+		return retireClosures(tx, tenantID, moved, time.Now().UTC())
 	})
 	if err != nil {
 		return nil, err

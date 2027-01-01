@@ -3,8 +3,9 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
-import { ScoreRangeFields } from '../ScoreRangeFields';
-import { useEffect, useId } from 'react';
+import { ScoreLevelFields } from '../ScoreLevelFields';
+import { riskScenarioSchema, riskTitleSchema } from '../riskText';
+import { useEffect, useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,29 +17,33 @@ import { useAssetStore } from '../../../hooks/useAssetStore';
 import { Button, Field, Input, TagInput, Modal } from '../../../shared/ds';
 import { useI18n } from '../../../hooks/useI18n';
 import { useRiskTagLabels } from '../useRiskTagLabels';
+import { scoreChangeText } from '../scoreChange';
+import { useImportedFrameworks } from '../useTaxonomy';
 
-const riskSchema = z.object({
-  title: z.string().trim().min(5).max(100),
-  description: z.string().min(10),
-  // THE SCORE ENGINE SCALES, not 1-5. Score = Probability (0.0-1.0) x Impact
-  // (0.0-10.0) x AssetCriticality. This form used to declare 1-5 for both, which
-  // broke saving in two independent ways: loading any real risk (probability
-  // 0.7) failed `min(1)` so zodResolver refused to submit and the Save button
-  // did nothing at all, and any value the 1-5 picker could produce failed the
-  // server's `max=1` on probability. CreateRiskModal always used the right
-  // scale — the two forms simply disagreed.
-  impact: z.number().min(0).max(10),
-  probability: z.number().min(0).max(1),
-  // TagInput holds the parsed array directly (#631). This used to be a
-  // comma-separated string split on submit — and before that, a z.array bound to
-  // a string input, which made zodResolver reject EVERY save. Holding one shape
-  // end to end is what stops that class of defect recurring.
-  tags: z.array(z.string()),
-  asset_ids: z.array(z.string()).optional(),
-  frameworks: z.array(z.string()).optional(),
-});
+const riskSchema = (t: (key: string) => string) =>
+  z.object({
+    // The rules of the creation form: what it accepts can be saved again here.
+    title: riskTitleSchema(t),
+    description: riskScenarioSchema(t),
+    // THE SCORE ENGINE SCALES, not 1-5. Score = Probability (0.0-1.0) x Impact
+    // (0.0-10.0) x AssetCriticality. This form used to declare 1-5 for both, which
+    // broke saving in two independent ways: loading any real risk (probability
+    // 0.7) failed `min(1)` so zodResolver refused to submit and the Save button
+    // did nothing at all, and any value the 1-5 picker could produce failed the
+    // server's `max=1` on probability. CreateRiskModal always used the right
+    // scale — the two forms simply disagreed.
+    impact: z.number().min(0).max(10),
+    probability: z.number().min(0).max(1),
+    // TagInput holds the parsed array directly (#631). This used to be a
+    // comma-separated string split on submit — and before that, a z.array bound to
+    // a string input, which made zodResolver reject EVERY save. Holding one shape
+    // end to end is what stops that class of defect recurring.
+    tags: z.array(z.string()),
+    asset_ids: z.array(z.string()).optional(),
+    frameworks: z.array(z.string()).optional(),
+  });
 
-type RiskFormData = z.infer<typeof riskSchema>;
+type RiskFormData = z.infer<ReturnType<typeof riskSchema>>;
 
 /** The fields this form reads. The register passes a full Risk; the tests pass
  * only these, which is why the prop is not the whole Risk type. */
@@ -46,7 +51,7 @@ export type EditableRisk = Pick<
   Risk,
   'id' | 'title' | 'description' | 'impact' | 'probability' | 'tags'
 > &
-  Partial<Pick<Risk, 'assets' | 'frameworks'>>;
+  Partial<Pick<Risk, 'assets' | 'frameworks' | 'score'>>;
 
 interface EditRiskModalProps {
   isOpen: boolean;
@@ -55,13 +60,18 @@ interface EditRiskModalProps {
   onSuccess?: () => void;
 }
 
+const sameIds = (a: string[] = [], b: string[] = []) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
 export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModalProps) => {
   const { updateRisk, isLoading } = useRiskStore();
   const { assets, fetchAssets } = useAssetStore();
 
   const formId = useId();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const imported = useImportedFrameworks();
   const tagLabels = useRiskTagLabels();
+  const schema = useMemo(() => riskSchema(t), [t]);
 
   const {
     register,
@@ -72,7 +82,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     formState: { errors, isSubmitting },
     reset,
   } = useForm<RiskFormData>({
-    resolver: zodResolver(riskSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       impact: 5,
       probability: 0.5,
@@ -113,7 +123,15 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     else setValue('asset_ids', [...current, assetId], { shouldValidate: true });
   };
 
-  const frameworksList = ['ISO27001', 'CIS', 'NIST', 'OWASP'];
+  // The organization's own frameworks (#1976). A reference saved earlier that is
+  // not one of them stays listed, so it can be seen and removed.
+  const importedNames = (imported.data ?? []).map((f) => f.name);
+  const frameworksList = [
+    ...importedNames,
+    ...[...new Set([...(risk?.frameworks ?? []), ...selectedFrameworks])].filter(
+      (f) => !importedNames.includes(f),
+    ),
+  ];
   const toggleFramework = (f: string) => {
     const current = selectedFrameworks;
     if (current.includes(f))
@@ -131,9 +149,19 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
       const payload = {
         ...data,
         tags: data.tags,
+        // Sent only when changed: the list replaces every link, and this window
+        // may have been open while someone else linked an asset.
+        asset_ids: sameIds(
+          data.asset_ids,
+          risk.assets?.map((a) => a.id),
+        )
+          ? undefined
+          : data.asset_ids,
       };
-      await updateRisk(risk.id, payload);
-      toast.success(t('risks.updated'));
+      const saved = await updateRisk(risk.id, payload);
+      toast.success(t('risks.updated'), {
+        description: scoreChangeText(risk, saved, t, locale) ?? undefined,
+      });
       onClose();
       onSuccess?.();
     } catch (err) {
@@ -190,16 +218,12 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
           )}
         </div>
 
-        <ScoreRangeFields
+        <ScoreLevelFields
           idPrefix="edit-risk"
           probability={watch('probability')}
           impact={watch('impact')}
-          probabilityProps={register('probability', { valueAsNumber: true })}
-          impactProps={register('impact', { valueAsNumber: true })}
-          probabilityLabel={t('risks.probability')}
-          impactLabel={t('risks.impact')}
-          probabilityError={errors.probability?.message}
-          impactError={errors.impact?.message}
+          onProbability={(v) => setValue('probability', v, { shouldDirty: true })}
+          onImpact={(v) => setValue('impact', v, { shouldDirty: true })}
           disabled={isLoading}
         />
 
@@ -274,9 +298,27 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                 aria-pressed={selectedFrameworks.includes(f)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedFrameworks.includes(f) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
               >
-                {f}
+                {imported.isSuccess && !importedNames.includes(f)
+                  ? t('risks.frameworkNotImported', { name: f })
+                  : f}
               </button>
             ))}
+            {imported.isLoading ? (
+              <span className="or-skeleton h-8 w-40 rounded-md" aria-busy="true" />
+            ) : imported.isError ? (
+              <span className="text-xs text-fg-muted">
+                {t('risks.frameworksError')}{' '}
+                <button
+                  type="button"
+                  onClick={() => void imported.refetch()}
+                  className="font-medium text-accent-strong hover:underline"
+                >
+                  {t('controlLink.retry')}
+                </button>
+              </span>
+            ) : frameworksList.length === 0 ? (
+              <span className="text-xs text-fg-muted">{t('risks.frameworksEmpty')}</span>
+            ) : null}
           </div>
         </div>
       </form>

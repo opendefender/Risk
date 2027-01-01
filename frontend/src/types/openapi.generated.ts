@@ -903,7 +903,7 @@ export interface paths {
         };
         /**
          * Register header, view tabs and band pills
-         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0) or while no active risk carries a loss figure of its own (data_status insufficient_data).
+         * @description Counts for the register screen (#913), scoped to the caller's tenant like the list. views counts every view and ignores view and q. by_criticality counts inside the selected view and q, so a band pill shows what picking it would add. active is the not-closed part of the whole register; its ale_xaf is the sum of the per-risk annual loss expectancy the list computes, and is null when the plan does not include financial quantification (null, never 0) or while no active risk is quantified (data_status insufficient_data).
          */
         get: operations["getRiskSummary"];
         put?: never;
@@ -959,7 +959,7 @@ export interface paths {
         };
         /**
          * Full financial assessment for one risk
-         * @description Returns the complete Cyber Risk Quantification for a risk (spec §9): SLE (explicit/composed/reference), downtime cost, worst/average loss, ALE (XAF+USD), remediation cost, residual ALE and ROSI.
+         * @description Returns the complete Cyber Risk Quantification for a risk (spec §9): SLE (explicit/composed), downtime cost, worst/average loss, ALE (XAF+USD), remediation cost, residual ALE and ROSI. A risk is quantified once a loss amount and an annual frequency are entered; until then quantified is false and the amounts are 0 because there is nothing to compute, not because the loss is nil.
          */
         get: operations["getRiskFinancial"];
         put?: never;
@@ -1264,6 +1264,50 @@ export interface paths {
          * @description Recomputes the smart score for a risk with the supplied factor weights WITHOUT persisting — powers the "tune the weighting live" simulator.
          */
         post: operations["simulateRiskSmartScore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risks/{id}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the closure of a risk stands
+         * @description Says whether the risk can only close through a request, who is missing before one can be made, the pending request if there is one, and what the caller may do. On a closed risk, the request that closed it.
+         */
+        get: operations["getRiskClosure"];
+        put?: never;
+        /**
+         * Ask to close an untreated risk
+         * @description A risk whose treatment is not finished closes with a reason and the agreement of two people, its owner and the CISO. One of them asks here, the other approves with /closure/decide. The risk stays open meanwhile. A treated risk closes directly with /transition.
+         */
+        post: operations["requestRiskClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risks/{id}/closure/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, reject or withdraw a closure request
+         * @description An approval closes the risk. It must come from a different person than the request, and ownership and roles are checked again. Only the person who asked can withdraw.
+         */
+        post: operations["decideRiskClosure"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2260,7 +2304,7 @@ export interface paths {
         put?: never;
         /**
          * Generate a monthly board report (draft)
-         * @description Aggregates the tenant's risk register (by criticality) and compliance posture (per framework), estimates the annual financial exposure in FCFA, and asks the configured AI advisor to write a non-technical narrative for the board of directors. When ANTHROPIC_API_KEY is set a Claude advisor (claude-opus-4-8) writes the prose; otherwise, or on any API error, a deterministic template writes it (GeneratedByModel records which). The report is created as an editable DRAFT (human-in-the-loop) and must be approved before diffusion.
+         * @description Aggregates the tenant's risk register (by criticality) and compliance posture (per framework), reads the annual financial exposure from the same summary as GET /analytics/financial, in the organisation's currency, and asks the configured AI advisor to write a non-technical narrative for the board of directors. When ANTHROPIC_API_KEY is set a Claude advisor (claude-opus-4-8) writes the prose; otherwise, or on any API error, a deterministic template writes it (GeneratedByModel records which). The report is created as an editable DRAFT (human-in-the-loop) and must be approved before diffusion.
          */
         post: operations["generateBoardReport"];
         delete?: never;
@@ -3653,9 +3697,45 @@ export interface components {
             category_rank: number;
             /** Format: uuid */
             tenant_id: string;
-            /** @description Facts about the record shown beside its title, keyed by name: status, severity, cve_id, asset_name, kev ("true"), sent_at. Facts only, never a generated sentence; absent keys are unknown. */
+            /** @description Facts about the record shown beside its title, keyed by name: status, severity, cve_id, asset_name, kev ("true"), sent_at, active_plan ("true" or "false", on critical_risk: a critical risk stays listed while its treatment plan is under way). Facts only, never a generated sentence; absent keys are unknown. */
             meta?: {
                 [key: string]: string;
+            };
+        };
+        RiskClosurePerson: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+        };
+        RiskClosure: {
+            /** @description The risk can only close through a request. */
+            required: boolean;
+            /** @enum {string} */
+            blocker?: "no_owner" | "owner_cannot_act" | "no_ciso";
+            /** @description Who to name first, in the requested language. */
+            blocker_text?: string;
+            /** @description The owner is also the only CISO, the request names one of candidates. */
+            needs_second_approver: boolean;
+            candidates: components["schemas"]["RiskClosurePerson"][];
+            /** @description Who may approve the pending request. */
+            approvers: components["schemas"]["RiskClosurePerson"][];
+            can_request: boolean;
+            can_decide: boolean;
+            can_withdraw: boolean;
+            request?: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "pending" | "approved" | "rejected" | "cancelled";
+                reason: string;
+                requested_by: components["schemas"]["RiskClosurePerson"];
+                /** Format: date-time */
+                requested_at: string;
+                decided_by?: components["schemas"]["RiskClosurePerson"];
+                /** Format: date-time */
+                decided_at?: string;
+                decision_comment?: string;
+                score_at_closure?: number;
             };
         };
         ActionCenterResponse: {
@@ -3676,20 +3756,57 @@ export interface components {
             xaf: number;
             usd: number;
         };
+        /** @description The display currency and the dated rate amounts are converted at. */
+        FXReference: {
+            /** @example EUR */
+            currency: string;
+            /**
+             * @description XAF per one unit of currency
+             * @example 655.957
+             */
+            rate_xaf: number;
+            /** Format: date-time */
+            as_of: string;
+            /**
+             * @description Where the rate comes from
+             * @example static-reference
+             */
+            source: string;
+        };
+        /** @description Total annual loss as a document states it: the amount in the organisation's currency, how many active risks it adds up, and the rate it was converted at. amount is null when no risk is quantified. */
+        Exposure: {
+            quantified_risks: number;
+            total_risks: number;
+            amount: number | null;
+            amount_xaf: number | null;
+            /** @example EUR */
+            currency: string;
+            /** @description XAF per one unit of currency */
+            fx_rate_xaf: number;
+            /** Format: date-time */
+            fx_as_of: string;
+            fx_source: string;
+            formula_version: string;
+            /** Format: date-time */
+            computed_at: string;
+        };
         /** @description Full monetary view of a single risk (pkg/crq). */
         FinancialAssessment: {
+            /** @description True once a loss amount and an annual frequency are entered. When false every amount is 0 for lack of data and must not be shown. */
+            quantified: boolean;
+            fx?: components["schemas"]["FXReference"];
             sle: components["schemas"]["Money"];
             sle_average: components["schemas"]["Money"];
             sle_worst: components["schemas"]["Money"];
             downtime_cost: components["schemas"]["Money"];
             /** @enum {string} */
-            sle_basis: "explicit" | "composed" | "reference";
+            sle_basis: "explicit" | "composed" | "none";
             aro: number;
             ale: components["schemas"]["Money"];
             ale_average: components["schemas"]["Money"];
             ale_worst: components["schemas"]["Money"];
             /** @enum {string} */
-            ale_basis: "explicit" | "reference";
+            ale_basis: "explicit" | "none";
             remediation_cost: components["schemas"]["Money"];
             /** @description [0,1] share of ALE removed by the control */
             mitigation_effectiveness: number;
@@ -3726,6 +3843,8 @@ export interface components {
             contribution: number;
             /** @description Short human explanation of the raw inputs */
             detail: string;
+            /** @description False when there is no data for the factor. Its weight is then 0 and the others add up to 1. */
+            measured: boolean;
         };
         /** @description The multifactor smart risk score plus its radar-ready breakdown. */
         SmartRiskScore: {
@@ -3736,6 +3855,17 @@ export interface components {
             factors: components["schemas"]["SmartFactorScore"][];
             /** @description Sentence naming the top drivers */
             explanation: string;
+            /**
+             * @description Version of the model that produced the score
+             * @example smart-2.0.0
+             */
+            formula_version: string;
+            /** @description The score the previous model gave this risk. Absent when the model has not changed since. */
+            previous?: {
+                score: number;
+                /** @enum {string} */
+                criticality: "low" | "medium" | "high" | "critical";
+            };
         };
         /** @description The eight configurable factor weights. Relative values (the engine normalises them); each in [0,1], at least one > 0. */
         FactorWeightsInput: {
@@ -3804,13 +3934,22 @@ export interface components {
         /** @description Tenant-wide financial posture for the CFO/CISO dashboard. */
         FinancialSummary: {
             currency: string;
+            /** @description XAF per one unit of currency */
+            fx_rate_xaf?: number;
+            /**
+             * Format: date-time
+             * @description Date of the rate
+             */
+            fx_as_of?: string;
+            /** @description Where the rate comes from */
+            fx_source?: string;
             xaf_per_usd: number;
             /** @description Not-closed risks. Closed risks carry no expected loss and are out of every figure here. */
             total_risks: number;
-            /** @description Not-closed risks that carry their own loss figures. */
+            /** @description Not-closed risks with a loss amount and an annual frequency entered. Totals add these only. */
             quantified_risks: number;
             /**
-             * @description insufficient_data until min_quantified_risks not-closed risks carry their own loss figures; the amounts then come from the reference model only. GET /risks/summary decides active.data_status the same way.
+             * @description insufficient_data until min_quantified_risks not-closed risks are quantified; there is then no amount to show. GET /risks/summary decides active.data_status the same way.
              * @enum {string}
              */
             data_status?: "ok" | "insufficient_data";
@@ -3829,7 +3968,7 @@ export interface components {
             portfolio_rosi_3y_computable?: boolean;
             /** @description Risks whose treatment plan has a cost. */
             treated_risks?: number;
-            /** @description Null when the register is empty. */
+            /** @description Null when no risk is quantified. */
             loss_exceedance?: components["schemas"]["LossExceedance"] | null;
             /** @description Treatment plans with a measurable reduction, shortest payback first. */
             treatments?: components["schemas"]["TreatmentPayback"][];
@@ -3882,7 +4021,13 @@ export interface components {
             description?: string;
             impact?: number;
             probability?: number;
+            /**
+             * Format: date-time
+             * @description Date of the next review. null clears it, absent leaves it.
+             */
+            next_review_at?: string | null;
             tags?: string[];
+            /** @description Replaces every asset linked to the risk. Leave it out to keep the links as they are; an empty list removes them all. */
             asset_ids?: string[];
         };
         CreateMitigationInput: {
@@ -3904,6 +4049,10 @@ export interface components {
         };
         UpdateMitigationInput: {
             title?: string;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "DONE" | "CANCELLED";
+            /** @description Required when status is CANCELLED, ignored otherwise. */
+            cancel_reason?: string;
             assignee?: string;
             progress?: number;
             cost?: string;
@@ -4074,7 +4223,8 @@ export interface components {
             risk_id?: string;
             title?: string;
             /** @enum {string} */
-            status?: "PLANNED" | "IN_PROGRESS" | "DONE";
+            status?: "PLANNED" | "IN_PROGRESS" | "REVIEW" | "DONE" | "CANCELLED";
+            cancel_reason?: string;
             assignee?: string;
             progress?: number;
             cost?: string;
@@ -4148,6 +4298,23 @@ export interface components {
         /** @description The created framework plus the number of controls created with it. */
         FrameworkImportResult: components["schemas"]["ComplianceFramework"] & {
             controls_created: number;
+        };
+        AttributeValidationError: {
+            error: string;
+            errors?: {
+                index?: number | null;
+                /**
+                 * @description Key of the refused attribute
+                 * @example hostname
+                 */
+                field: string;
+                message: string;
+                /**
+                 * @description Why it was refused, for a client to say it in the reader's language.
+                 * @enum {string}
+                 */
+                code?: "required" | "invalid";
+            }[];
         };
         FrameworkImportValidationError: {
             error: string;
@@ -4971,9 +5138,11 @@ export interface components {
             risks_total?: number;
             /**
              * Format: int64
-             * @description Estimated annual exposure in FCFA (order-of-magnitude model)
+             * @description Exposure in the storage currency (XAF); 0 when nothing is quantified, or on a report generated before exposure_snapshot existed. Read exposure_snapshot instead.
              */
             financial_exposure_fcfa?: number;
+            /** @description Exposure frozen when the report was generated. Null on a report generated before the reference values were removed; its FCFA total is not to be shown. */
+            exposure_snapshot?: components["schemas"]["Exposure"] | null;
             /** Format: float */
             overall_compliance_percent?: number;
             frameworks_snapshot?: components["schemas"]["FrameworkSnapshot"][] | null;
@@ -5068,7 +5237,11 @@ export interface components {
                 };
             };
             group?: string;
+            /** @description English name of the group. Absent when the organisation wrote the group itself. */
+            group_en?: string;
             help?: string;
+            /** @description English help text. Absent when the organisation wrote the help itself. */
+            help_en?: string;
             min?: number;
             max?: number;
             /**
@@ -5927,7 +6100,7 @@ export interface components {
         };
         TimelineEvent: {
             id: string;
-            /** @description The verb (create, update, delete, approve, reject, defer, submit, …). */
+            /** @description The verb (create, update, delete, approve, reject, defer, submit, link_control, unlink_control, …). */
             kind: string;
             /** Format: date-time */
             occurred_at: string;
@@ -5953,6 +6126,8 @@ export interface components {
             domain?: "risk" | "incident" | "vulnerability" | "mitigation" | "evidence" | "compliance" | "report" | "asset" | "governance";
             /** @description The object's name, when known (tenant feed only). */
             object?: string;
+            /** @description The other record of an entry about two, when known: for link_control and unlink_control, the control's code and name. */
+            related?: string;
         };
         TimelinePage: {
             events: components["schemas"]["TimelineEvent"][];
@@ -6069,18 +6244,20 @@ export interface components {
             active: {
                 /** Format: int64 */
                 count: number;
-                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement, and null while no active risk carries a loss figure of its own (data_status insufficient_data), since the sum would then be the reference model's alone (#756, #1849). */
+                /** @description Summed annual loss expectancy in XAF; null without the financial-quantification entitlement, and null while no active risk is quantified (data_status insufficient_data). It adds the quantified risks only. */
                 ale_xaf: number | null;
                 /**
-                 * @description Present only with the financial-quantification entitlement. insufficient_data until min_quantified_risks active risks carry their own loss figures, the rule of GET /financial/summary.
+                 * @description Present only with the financial-quantification entitlement. insufficient_data until min_quantified_risks active risks are quantified, the rule of GET /financial/summary.
                  * @enum {string}
                  */
                 data_status?: "ok" | "insufficient_data";
                 /**
                  * Format: int64
-                 * @description Active risks carrying a loss figure of their own (SLE, fines, data-loss, other direct cost or the downtime pair). Present only with the financial-quantification entitlement.
+                 * @description Active risks with a loss amount (SLE, fines, data-loss, other direct cost or the downtime pair) and an annual frequency. Present only with the financial-quantification entitlement.
                  */
                 quantified_risks?: number;
+                /** @description The organisation's display currency and rate, on every plan. */
+                fx?: components["schemas"]["FXReference"];
             };
         };
         ErrorResponse: {
@@ -10061,6 +10238,183 @@ export interface operations {
             };
         };
     };
+    getRiskClosure: {
+        parameters: {
+            query?: {
+                /** @description Language of the messages (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The closure as the caller sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskClosure"];
+                };
+            };
+            /** @description Risk not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestRiskClosure: {
+        parameters: {
+            query?: {
+                /** @description Language of the messages (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    /**
+                     * Format: uuid
+                     * @description Required when the owner is also the only CISO, refused otherwise.
+                     */
+                    second_approver_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The request is recorded and waits for the other person */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskClosure"];
+                };
+            };
+            /** @description No reason, nobody to approve (the message says who to name), or a risk that needs no request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is neither the owner nor the CISO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Risk not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A request is already pending (code closure_pending), or the risk changed (code risk_changed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decideRiskClosure: {
+        parameters: {
+            query?: {
+                /** @description Language of the messages (fr or en). Defaults to fr. */
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    request_id: string;
+                    /** @enum {string} */
+                    decision: "approve" | "reject" | "withdraw";
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The closure after the decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskClosure"];
+                };
+            };
+            /** @description Unknown decision or invalid comment */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller asked for the closure, or is not the person it waits for */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Risk or request not found in the caller's tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request no longer stands (code closure_stale), or the risk changed (code risk_changed) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     renewRiskAcceptance: {
         parameters: {
             query?: never;
@@ -13566,6 +13920,13 @@ export interface operations {
                     "application/json": components["schemas"]["BoardReport"];
                 };
             };
+            /** @description The draft predates exposure_snapshot and quotes amounts nobody entered. Generate a new report. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not authenticated. */
             401: {
                 headers: {
@@ -13674,12 +14035,14 @@ export interface operations {
                     "application/json": components["schemas"]["Asset"];
                 };
             };
-            /** @description Invalid input */
+            /** @description Invalid input. Every refused attribute is listed at once. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AttributeValidationError"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -13777,12 +14140,14 @@ export interface operations {
                     "application/json": components["schemas"]["Asset"];
                 };
             };
-            /** @description Invalid input */
+            /** @description Invalid input. Every refused attribute is listed at once. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AttributeValidationError"];
+                };
             };
             /** @description Asset not found */
             404: {

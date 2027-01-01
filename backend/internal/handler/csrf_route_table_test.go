@@ -294,6 +294,8 @@ var mutatingRouteDefences = map[string]csrfDefence{
 	"POST /risks/:id/simulate":                                                    viaProtected,
 	"POST /risks/:id/smart-score/simulate":                                        viaProtected,
 	"POST /risks/:id/transfer-owner":                                              viaProtected,
+	"POST /risks/:id/closure":                                                     viaProtected,
+	"POST /risks/:id/closure/decide":                                              viaProtected,
 	"POST /risks/:id/transition":                                                  viaProtected,
 	"POST /risks/import":                                                          viaProtected,
 	"POST /saved-views":                                                           viaProtected,

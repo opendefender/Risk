@@ -11,6 +11,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { useUIStore } from '../../store/uiStore';
 
 /** The single canonical lifecycle (backend domain.RiskState). */
 export type RiskState =
@@ -25,7 +26,14 @@ export type RiskState =
   | 'reopened';
 
 /** Which precondition a blocked transition failed. Drives the "way out" CTA. */
-export type TransitionGuard = 'active_mitigation' | 'subactions_complete' | 'governance_approval';
+export type TransitionGuard =
+  'active_mitigation' | 'subactions_complete' | 'governance_approval' | 'closure_agreement';
+
+/** One thing a transition needs, met or not. */
+export interface TransitionCondition {
+  label: string;
+  met: boolean;
+}
 
 export interface TransitionOption {
   to: RiskState;
@@ -34,6 +42,7 @@ export interface TransitionOption {
   /** Empty when allowed; otherwise the concrete blocker, in the user's language. */
   reason?: string;
   guard?: TransitionGuard;
+  conditions?: TransitionCondition[];
   is_forward: boolean;
 }
 
@@ -51,11 +60,16 @@ export interface TransitionsView {
 export const lifecycleKey = (riskId: string) => ['risks', riskId, 'transitions'] as const;
 
 export function useRiskTransitions(riskId: string, enabled = true) {
+  // The labels and reasons come worded by the server, so each language is its
+  // own answer (#1989).
+  const lang = useUIStore((s) => s.lang);
   return useQuery({
-    queryKey: lifecycleKey(riskId),
+    queryKey: [...lifecycleKey(riskId), lang],
     enabled: enabled && Boolean(riskId),
     queryFn: async (): Promise<TransitionsView> => {
-      const { data } = await api.get<TransitionsView>(`/risks/${riskId}/transitions`);
+      const { data } = await api.get<TransitionsView>(`/risks/${riskId}/transitions`, {
+        params: { locale: lang },
+      });
       return data;
     },
   });
@@ -67,19 +81,113 @@ export interface TransitionInput {
 }
 
 export function useTransitionRisk(riskId: string) {
-  const qc = useQueryClient();
+  const locale = useUIStore((s) => s.lang);
+  const refresh = useRefreshLifecycle(riskId);
   return useMutation({
     mutationFn: async (input: TransitionInput) => {
-      const { data } = await api.post(`/risks/${riskId}/transition`, input);
+      const { data } = await api.post(`/risks/${riskId}/transition`, input, { params: { locale } });
       return data;
     },
-    onSuccess: () => {
-      // The transition changes the risk, its available next steps, and the
-      // register row. Invalidate all three rather than patching one and letting
-      // the others go stale — a stale stepper is how the old one started lying.
-      void qc.invalidateQueries({ queryKey: lifecycleKey(riskId) });
-      void qc.invalidateQueries({ queryKey: ['risks'] });
-      void qc.invalidateQueries({ queryKey: ['mitigations'] });
+    onSuccess: refresh,
+  });
+}
+
+function useRefreshLifecycle(riskId: string) {
+  const qc = useQueryClient();
+  return () => {
+    // The transition changes the risk, its available next steps, and the
+    // register row. Invalidate all three rather than patching one and letting
+    // the others go stale — a stale stepper is how the old one started lying.
+    void qc.invalidateQueries({ queryKey: lifecycleKey(riskId) });
+    void qc.invalidateQueries({ queryKey: ['risks'] });
+    void qc.invalidateQueries({ queryKey: ['mitigations'] });
+  };
+}
+
+/* ------------------------------------- closing an untreated risk (#1965) */
+
+export interface ClosurePerson {
+  user_id: string;
+  name: string;
+}
+
+export interface ClosureRequest {
+  id: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  reason: string;
+  requested_by: ClosurePerson;
+  requested_at: string;
+  decided_by?: ClosurePerson;
+  decided_at?: string;
+  decision_comment?: string;
+  score_at_closure?: number;
+}
+
+/** GET /risks/:id/closure: where the closure stands, for the person reading. */
+export interface RiskClosure {
+  required: boolean;
+  blocker?: 'no_owner' | 'owner_cannot_act' | 'no_ciso';
+  blocker_text?: string;
+  needs_second_approver: boolean;
+  candidates: ClosurePerson[];
+  request?: ClosureRequest;
+  approvers: ClosurePerson[];
+  can_request: boolean;
+  can_decide: boolean;
+  can_withdraw: boolean;
+}
+
+export function useRiskClosure(riskId: string) {
+  const locale = useUIStore((s) => s.lang);
+  return useQuery({
+    queryKey: ['risks', riskId, 'closure', locale],
+    queryFn: async (): Promise<RiskClosure> => {
+      const { data } = await api.get<RiskClosure>(`/risks/${riskId}/closure`, {
+        params: { locale },
+      });
+      return data;
     },
+  });
+}
+
+export interface ClosureRequestInput {
+  reason: string;
+  second_approver_id?: string;
+}
+
+export function useRequestClosure(riskId: string) {
+  const locale = useUIStore((s) => s.lang);
+  const refresh = useRefreshLifecycle(riskId);
+  return useMutation({
+    // A refusal does not change on a retry, and a request must not be sent twice.
+    retry: false,
+    mutationFn: async (input: ClosureRequestInput) => {
+      const { data } = await api.post<RiskClosure>(`/risks/${riskId}/closure`, input, {
+        params: { locale },
+      });
+      return data;
+    },
+    onSettled: refresh,
+  });
+}
+
+export interface ClosureDecisionInput {
+  request_id: string;
+  decision: 'approve' | 'reject' | 'withdraw';
+  comment?: string;
+}
+
+export function useDecideClosure(riskId: string) {
+  const locale = useUIStore((s) => s.lang);
+  const refresh = useRefreshLifecycle(riskId);
+  return useMutation({
+    retry: false,
+    mutationFn: async (input: ClosureDecisionInput) => {
+      const { data } = await api.post<RiskClosure>(`/risks/${riskId}/closure/decide`, input, {
+        params: { locale },
+      });
+      return data;
+    },
+    onSettled: refresh,
   });
 }

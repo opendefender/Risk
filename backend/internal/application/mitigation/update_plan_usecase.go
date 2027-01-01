@@ -8,7 +8,9 @@ package mitigation
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
@@ -37,9 +39,11 @@ type UpdateMitigationPlanInput struct {
 	Title       *string
 	Description *string
 	Status      *domain.MitigationStatus
-	Priority    *domain.MitigationPriority
-	AssignedTo  *domain.UUIDArray
-	DueDate     *time.Time
+	// CancelReason is required when Status is CANCELLED.
+	CancelReason *string
+	Priority     *domain.MitigationPriority
+	AssignedTo   *domain.UUIDArray
+	DueDate      *time.Time
 	// ClearDueDate removes the due date (the request sent null or ""). It
 	// wins over DueDate.
 	ClearDueDate bool
@@ -62,6 +66,13 @@ func validMitigationStatus(s domain.MitigationStatus) bool {
 	}
 }
 
+func cancelReasonMessage(locale string) string {
+	if strings.HasPrefix(strings.ToLower(locale), "en") {
+		return "Give the reason for cancelling this mitigation."
+	}
+	return "Indiquez le motif d'annulation de ce plan de traitement."
+}
+
 // Execute updates a mitigation plan
 func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) error {
 	if input.TenantID == uuid.Nil || input.PlanID == uuid.Nil {
@@ -82,6 +93,24 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 	if input.Status != nil {
 		if !validMitigationStatus(*input.Status) {
 			return fmt.Errorf("invalid status: %s", *input.Status)
+		}
+		if *input.Status == domain.MitigationCancelled {
+			reason := ""
+			if input.CancelReason != nil {
+				reason = strings.TrimSpace(*input.CancelReason)
+			}
+			if reason == "" {
+				return domain.NewValidationError(cancelReasonMessage(input.Locale))
+			}
+			if utf8.RuneCountInString(reason) > domain.MaxClosureReason {
+				return domain.NewValidationError("cancel_reason must be 1000 characters or less")
+			}
+			if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
+				return domain.NewValidationError("cancel_reason contains characters that cannot be saved")
+			}
+			mitigation.CancelReason = reason
+		} else {
+			mitigation.CancelReason = ""
 		}
 		mitigation.Status = *input.Status
 		// Progress is NOT set here. It is derived from the sub-actions (or, with

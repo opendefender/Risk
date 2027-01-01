@@ -8,6 +8,9 @@
 // and documented in docs/openapi.yaml. Matches the Risk/Mitigation modules, which
 // are not yet on the generated OpenAPI client.
 
+import type { components } from './openapi.generated';
+
+export type Exposure = components['schemas']['Exposure'];
 export type BoardReportStatus = 'draft' | 'approved';
 export type BoardLocale = 'fr' | 'en';
 
@@ -34,7 +37,11 @@ export interface BoardReport {
   risks_medium: number;
   risks_low: number;
   risks_total: number;
+  /** The total in the storage currency. Shown nowhere: read exposure_snapshot. */
   financial_exposure_fcfa: number;
+  /** Exposure frozen at generation, in the organisation's currency. Null on a
+   *  report generated before ADR 0019, whose FCFA total is no longer shown. */
+  exposure_snapshot: Exposure | null;
   overall_compliance_percent: number;
   frameworks_snapshot: FrameworkSnapshot[] | null;
 

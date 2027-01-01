@@ -163,7 +163,7 @@ describe('CounterList', () => {
     expect(value('ale')).toHaveTextContent('—');
     expect(value('reduction')).toHaveTextContent('—');
     expect(screen.getByTestId('dash-counter-reduction')).toHaveTextContent('aucun risque chiffré');
-    // The plan cost is entered by hand, not modelled: it stays.
+    // The plan cost is entered by hand, not derived from the losses: it stays.
     expect(value('plan-cost')).toHaveTextContent('62,2');
   });
 });

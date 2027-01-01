@@ -340,7 +340,7 @@ const fr: AuthCopy = {
   resetMismatch: 'Les deux mots de passe ne correspondent pas.',
   resetMissingToken: 'Lien incomplet. Ouvrez-le directement depuis votre e-mail.',
 
-  strengthLabel: 'Robustesse',
+  strengthLabel: 'Robustesse :',
   strength0: 'Très faible',
   strength1: 'Faible',
   strength2: 'Moyenne',
@@ -494,7 +494,7 @@ const en: AuthCopy = {
   resetMismatch: 'The two passwords don’t match.',
   resetMissingToken: 'Incomplete link. Open it directly from your email.',
 
-  strengthLabel: 'Strength',
+  strengthLabel: 'Strength:',
   strength0: 'Very weak',
   strength1: 'Weak',
   strength2: 'Fair',

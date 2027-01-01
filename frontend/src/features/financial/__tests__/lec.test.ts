@@ -40,6 +40,9 @@ describe('#904 — loss-exceedance maths', () => {
     expect(niceCeil(0)).toBe(1);
     expect(axisMax(UNIFORM, null)).toBe(200); // 99 × 1.15 → 113.85 → 200
     expect(axisMax(UNIFORM, 300)).toBe(500);
+    // A small portfolio keeps its own scale: 0,03 M, not an axis up to 1 M.
+    expect(axisMax([0.01, 0.02, 0.024], null)).toBeCloseTo(0.05, 9);
+    expect(axisMax([0], null)).toBe(1);
     expect(ticks(250, 5)).toEqual([0, 50, 100, 150, 200, 250]);
   });
 

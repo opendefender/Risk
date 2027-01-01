@@ -58,6 +58,8 @@ func schemaModels() []interface{} {
 		// free array on the risk, which is the whole point of the distinction.
 		&domain.RiskCategory{},
 		&domain.RiskControlMapping{},
+		// Requests to close an untreated risk (#1965, migration 0098).
+		&domain.RiskClosureRequest{},
 		// Smart Risk Calculation (spec §8) — per-tenant configurable weights for the
 		// eight-factor multifactor score. The smart-score columns themselves live on
 		// domain.Risk above. Additive; the classic Score Engine is untouched.

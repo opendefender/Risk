@@ -1661,25 +1661,45 @@ func main() {
 		WithMappings(riskControlMappingRepo).
 		WithOwnership(ownershipService).
 		WithTrends(riskRepo)
+	// The lifecycle FSM enforces its guards server-side. Its two inspectors are
+	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
+	// every mitigation settled" and "RESIDUAL_ACCEPTED needs a validated
+	// Governance approval" are answered from real data rather than trusted from
+	// the client.
+	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
+		WithMitigations(newMitigationInspector(
+			repository.NewGormMitigationRepository(database.DB),
+			repository.NewGormMitigationSubActionRepository(database.DB),
+		)).
+		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
+		// #1965 — an untreated risk closes with its owner's and the CISO's agreement.
+		WithClosures(repository.NewGormRiskClosureRepository(database.DB), repository.NewGormMembershipRepository(database.DB)).
+		WithNotices(requestNoticeDispatcher).
+		// #811 — an acceptance is dated: the tenant caps its length. The approver,
+		// date and expiry go into the hash-chained trail with the change.
+		WithAcceptancePolicy(orgRepo)
 	updateRiskUseCase := risk.NewUpdateRiskUseCase(riskRepo).
+		WithStatusGate(transitionStateUseCase).
 		WithNotices(requestNoticeDispatcher).
 		WithOwnership(ownershipService).
 		WithAssets(riskAssetStore).
 		WithCategories(repository.NewGormRiskCategoryRepository(database.DB))
 	deleteRiskUseCase := risk.NewDeleteRiskUseCase(riskRepo)
 	// Cyber Risk Quantification: XAF→USD rate configurable via XAF_USD_RATE
-	// (default ≈ 600 FCFA/USD). Reference ALE bands match the board ExposureModel.
+	// (default ≈ 600 FCFA/USD).
 	xafPerUSD := crq.DefaultXAFPerUSD
+	fxSource := workers.StaticFXSource{}
 	if v := os.Getenv("XAF_USD_RATE"); v != "" {
 		if parsed, perr := strconv.ParseFloat(v, 64); perr == nil && parsed > 0 {
 			xafPerUSD = parsed
+			fxSource.XAFPerUSD, fxSource.Since = parsed, time.Now().UTC()
 		}
 	}
-	riskQuantifier := crq.NewQuantifier(xafPerUSD, crq.DefaultReference())
+	riskQuantifier := crq.NewQuantifier(xafPerUSD)
 	// Daily FX rate job (spec §3): keeps a dated rate table so every converted
 	// amount can show its reference date. Defaults to the static reference source
 	// (honest fallback) until a live feed is plugged into FXRateSource.
-	fxWorker := workers.NewFXRateWorker(workers.StaticFXSource{}, zeroLogger)
+	fxWorker := workers.NewFXRateWorker(fxSource, zeroLogger)
 	go fxWorker.Start(context.Background())
 	// Currency/FX presenter factory: resolves each tenant's display currency (org
 	// settings) + the live rate table so financial figures convert consistently.
@@ -1687,31 +1707,18 @@ func main() {
 		WithCurrency(orgRepo).
 		WithRates(fxWorker)
 	markReviewedUseCase := risk.NewMarkRiskReviewedUseCase(riskRepo)
-	// The lifecycle FSM enforces its guards server-side. Its two inspectors are
-	// wired here so "IN_TREATMENT needs an active mitigation", "MITIGATED needs
-	// every sub-action done" and "RESIDUAL_ACCEPTED needs a validated Governance
-	// approval" are answered from real data rather than trusted from the client.
-	transitionStateUseCase := risk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(database.DB, auditChainRepo)).
-		WithMitigations(newMitigationInspector(
-			repository.NewGormMitigationRepository(database.DB),
-			repository.NewGormMitigationSubActionRepository(database.DB),
-		)).
-		WithApprovals(newApprovalChecker(repository.NewGormApprovalRepository(database.DB))).
-		WithNotices(requestNoticeDispatcher).
-		// #811 — an acceptance is dated: the tenant caps its length. The approver,
-		// date and expiry go into the hash-chained trail with the change.
-		WithAcceptancePolicy(orgRepo)
 	riskHandler := handlers.NewRiskHandler(createRiskUseCase, getRiskUseCase, listRisksUseCase, updateRiskUseCase, deleteRiskUseCase, markReviewedUseCase, transitionStateUseCase, redisClientInstance, riskQuantifier).
 		WithFinancialPresenters(financialPresenters).
 		// #913 — register header, view tabs and band pills. ale_xaf is null unless
 		// the plan has financial quantification.
-		WithSummary(risk.NewGetRiskSummaryUseCase(riskRepo, riskQuantifier, riskFinancialEntitlement{levels: entitlementService})).
+		WithSummary(risk.NewGetRiskSummaryUseCase(riskRepo, riskQuantifier, riskFinancialEntitlement{levels: entitlementService}).
+			WithPresenters(financialPresenters)).
 		// #581 — bulk actions are transactional and audited. The journal is a
 		// REQUIRED constructor argument, not an optional extra: the previous
 		// implementation accepted a performedBy and discarded it, so a supervisor
 		// asking "who reassigned these and when" had no answer. auditChainRepo is
 		// the same hash-chained, append-only store the rest of the trail uses.
-		WithBulkAction(risk.NewBulkActionUseCase(riskRepo, auditChainRepo).WithNotices(requestNoticeDispatcher)).
+		WithBulkAction(risk.NewBulkActionUseCase(riskRepo, auditChainRepo).WithStatusGate(transitionStateUseCase).WithNotices(requestNoticeDispatcher)).
 		// #755 — CSV import: every row validated first, then all of them written
 		// in one transaction through CreateRiskUseCase, or none. The plan cap is
 		// checked against the whole file, not just the first row.
@@ -1812,6 +1819,8 @@ func main() {
 			// caller's tenant (same check as a single-risk owner change), on preview
 			// and apply, and is told once per batch.
 			WithChangeValidator(risk.BulkOwnerValidator(ownershipService)).
+			// #1965 — "mitigated" and "closed" pass the lifecycle guards here too.
+			WithSelectionValidator(risk.BulkStatusValidator(transitionStateUseCase)).
 			WithAfterApply(bulkapp.ChainAfterApply(
 				risk.BulkStateNotices(riskRepo, requestNoticeDispatcher),
 				risk.BulkOwnerNotices(ownershipService, requestNoticeDispatcher))))
@@ -1841,6 +1850,11 @@ func main() {
 	protected.Post("/risks/:id/acceptance/renew", riskUpdate, riskHandler.RenewAcceptance)
 	protected.Get("/risk-acceptance/policy", middleware.RequirePermission("risks:read"), riskHandler.GetAcceptancePolicy)
 	protected.Put("/risk-acceptance/policy", middleware.RequireRole("admin", "root"), riskHandler.SetAcceptancePolicy)
+	// #1965 — closing an untreated risk: one of the owner and the CISO asks, the
+	// other approves. The use case checks who.
+	protected.Get("/risks/:id/closure", middleware.RequirePermission("risks:read"), riskHandler.GetClosure)
+	protected.Post("/risks/:id/closure", riskUpdate, riskHandler.RequestClosure)
+	protected.Post("/risks/:id/closure/decide", riskUpdate, riskHandler.DecideClosure)
 	// The stepper's contract: what can this risk become next, and what is in the
 	// way. Read-only, so it rides the read permission.
 	protected.Get("/risks/:id/transitions", middleware.RequirePermission("risks:read"), riskHandler.ListTransitions)
@@ -2194,7 +2208,7 @@ func main() {
 	// =========================================================================
 	// Board Report (M4, second half — see ROADMAP.md §3 M4).
 	// Monthly, non-technical board-of-directors report: aggregates the tenant's
-	// risk/compliance posture, estimates financial exposure in FCFA, and asks an
+	// risk/compliance posture, reads the financial exposure from the financial summary, and asks an
 	// AI advisor to write the narrative. The LLM is best-effort: when
 	// ANTHROPIC_API_KEY is set a ClaudeAdvisor (claude-opus-4-8) writes the prose;
 	// otherwise (or on any API error) a deterministic TemplateAdvisor does, so the
@@ -2209,7 +2223,7 @@ func main() {
 		log.Printf("Board Report: Claude advisor enabled (%s)", boardAdvisor.Name())
 	}
 	generateBoardUC := board.NewGenerateBoardReportUseCase(
-		boardRepo, riskRepo, complianceRepo, orgRepo, boardAdvisor, board.DefaultExposureModel(),
+		boardRepo, financialSummaryUseCase, complianceRepo, orgRepo, boardAdvisor,
 	).WithActivation(activationRecorder).
 		// #811 — the board sees the acceptances that come back to it.
 		WithAcceptances(riskRepo)
@@ -2676,7 +2690,8 @@ func main() {
 	} else {
 		log.Println("AI Assistant: no ANTHROPIC_API_KEY set — using deterministic template assistant")
 	}
-	aiTreatmentUC := appai.NewSuggestTreatmentPlanUseCase(aiAssistant, riskRepo).WithAssetReader(assetRepo)
+	aiTreatmentUC := appai.NewSuggestTreatmentPlanUseCase(aiAssistant, riskRepo).WithAssetReader(assetRepo).
+		WithLossPresenter(financialPresenters)
 	aiEmergingUC := appai.NewDetectEmergingRisksUseCase(aiAssistant).WithRiskLister(riskRepo)
 	// One reader spanning both halves of the register (see evidence_wiring.go).
 	aiComplianceReader := newAIComplianceReader(complianceRepo, evidenceRepo)
@@ -2840,6 +2855,7 @@ func main() {
 		// Same engine as /analytics/financial, so a report prints the exposure
 		// the screens show (#1033).
 		Quantifier: riskQuantifier,
+		Presenters: financialPresenters,
 	}
 	reportService := appreport.NewService(reportRepo, reportSources).WithUserLookup(userRepo)
 	reportHandler := handlers.NewReportHandler(reportService)
@@ -3005,7 +3021,7 @@ func main() {
 	entityRegistry := entity.NewRegistry().
 		Register(entity.Bind(entity.TypeAsset, entity.NewAssetResolver(assetRepo, entityRelations))).
 		Register(entity.Bind(entity.TypeVendor, entity.NewVendorResolver(assetRepo, entityRelations))).
-		Register(entity.Bind(entity.TypeRisk, entity.NewRiskResolver(riskRepo, entityRelations))).
+		Register(entity.Bind(entity.TypeRisk, entity.NewRiskResolver(riskRepo, entityRelations).WithLossPresenter(financialPresenters))).
 		Register(entity.Bind(entity.TypeVulnerability, entity.NewVulnerabilityResolver(vulnRepo, entityRelations))).
 		Register(entity.Bind(entity.TypeFinding, entity.NewFindingResolver(vulnRepo, entityRelations))).
 		Register(entity.Bind(entity.TypeControl, entity.NewControlResolver(complianceRepo, entityRelations))).
@@ -3698,6 +3714,9 @@ func main() {
 	scoreHistoryUC.WithFigures(postureFiguresAdapter{financial: financialSummaryUseCase, gaps: getGapAnalysisUC})
 	// One snapshot per tenant per day, so the dashboard can draw the year and
 	// the 30-day movement even for a tenant nobody opened that day (#901).
+	// A release that changes the SmartScore model recomputes the stored scores once.
+	go workers.NewSmartScoreRecomputeWorker(scoreSnapshotRepo,
+		risk.NewRecomputeSmartScoresUseCase(riskRepo, computeSmartUC), zeroLogger).Run(context.Background())
 	go workers.NewScoreSnapshotWorker(scoreSnapshotRepo, scoreHistoryUC, zeroLogger).
 		Start(context.Background())
 	// Readable by any authenticated member: a posture score is what the product
@@ -3820,7 +3839,8 @@ func main() {
 	// Multi-channel dispatcher (in-app + email + Slack + Teams) with owner/role
 	// recipient resolution, and the concrete risk/ticket/scan action adapters.
 	automationNotifier := autoinfra.NewNotifier(automationChannelRepo, notificationUseCase, emailTransport, userRepo, database.DB, zeroLogger)
-	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger, openSystemRiskUseCase)
+	automationRiskActions := autoinfra.NewRiskActions(riskRepo, userRepo, database.DB, zeroLogger, openSystemRiskUseCase).
+		WithResolveGate(transitionStateUseCase)
 	automationTicketer := autoinfra.NewTicketer(vulnIntegRepo, vulnIntegCipher)
 	automationScanAction := autoinfra.NewScanAction(scanConfigRepo, triggerScanUC, zeroLogger)
 

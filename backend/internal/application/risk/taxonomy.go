@@ -269,8 +269,33 @@ func (uc *ControlMappingUseCase) ListForRisk(ctx context.Context, tenantID, risk
 	return uc.mappings.ListByRisk(ctx, tenantID, riskID)
 }
 
-func (uc *ControlMappingUseCase) Delete(ctx context.Context, tenantID, id uuid.UUID) error {
-	return uc.mappings.Delete(ctx, id, tenantID)
+// Delete removes one mapping of the risk and returns it with the names it
+// carried, so the caller can say what was unlinked from what. A mapping of
+// another risk or another tenant reads as not found.
+func (uc *ControlMappingUseCase) Delete(ctx context.Context, tenantID, riskID, id uuid.UUID) (*domain.RiskControlMapping, error) {
+	linked, err := uc.ListForRisk(ctx, tenantID, riskID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range linked {
+		if linked[i].ID != id {
+			continue
+		}
+		if err := uc.mappings.Delete(ctx, id, tenantID); err != nil {
+			return nil, err
+		}
+		return &linked[i], nil
+	}
+	return nil, domain.NewNotFoundError("risk control mapping", id)
+}
+
+// RiskTitle names a risk of the tenant for the journal, or "" when unknown.
+func (uc *ControlMappingUseCase) RiskTitle(ctx context.Context, tenantID, riskID uuid.UUID) string {
+	r, err := uc.risks.GetByID(ctx, riskID, tenantID)
+	if err != nil || r == nil {
+		return ""
+	}
+	return r.Title
 }
 
 // UnmappedRisk is one row of /risks/unmapped.

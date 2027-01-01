@@ -143,6 +143,9 @@ func (uc *ApproveBoardReportUseCase) Execute(ctx context.Context, tenantID, id, 
 	if report.Status == domain.BoardReportApproved {
 		return report, nil
 	}
+	if report.FormerMethod() {
+		return nil, domain.NewValidationError("this draft was generated with fixed values per criticality: generate a new report, then approve it")
+	}
 
 	now := uc.now()
 	report.Status = domain.BoardReportApproved

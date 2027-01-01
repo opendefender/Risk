@@ -169,7 +169,7 @@ func seedRisk(tenant uuid.UUID, title string) *domain.Risk {
 
 func newUC(repo domain.RiskRepository) (*BulkActionUseCase, *fakeJournal) {
 	j := &fakeJournal{}
-	return NewBulkActionUseCase(repo, j), j
+	return NewBulkActionUseCase(repo, j).WithStatusGate(openGate{}), j
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +376,7 @@ func TestBulkAction_JournalFailure_IsReportedNotFatal(t *testing.T) {
 	a := seedRisk(tenant, "A")
 	repo := newBulkRepo(tenant, a)
 	journal := &fakeJournal{fail: true}
-	uc := NewBulkActionUseCase(repo, journal)
+	uc := NewBulkActionUseCase(repo, journal).WithStatusGate(openGate{})
 
 	status := domain.RiskMitigated
 	res, err := uc.Execute(ctx, tenant, BulkActionRequest{

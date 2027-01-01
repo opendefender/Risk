@@ -77,7 +77,7 @@ func newImportApp(t *testing.T) *importApp {
 		applicationrisk.NewMarkRiskReviewedUseCase(riskRepo),
 		applicationrisk.NewTransitionRiskStateUseCase(riskRepo, repository.RunLifecycleTx(db, repository.NewGormAuditChainRepository(db))),
 		nil,
-		crq.NewQuantifier(0, crq.Reference{}),
+		crq.NewQuantifier(0),
 	).WithImport(applicationrisk.NewImportRisksUseCase(repository.RunRiskTx(db)).
 		WithAssets(repository.ListImportAssetRefs(db)))
 

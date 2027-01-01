@@ -9,7 +9,13 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/opendefender/openrisk/pkg/crq"
 )
+
+func exposureOf(amount float64, quantified, total int) crq.Exposure {
+	return crq.Exposure{Amount: &amount, AmountXAF: &amount, Currency: crq.CurrencyXAF, QuantifiedRisks: quantified, TotalRisks: total}
+}
 
 func samplePosture(loc Locale) BoardPosture {
 	return BoardPosture{
@@ -21,27 +27,12 @@ func samplePosture(loc Locale) BoardPosture {
 		RisksMedium:              8,
 		RisksLow:                 3,
 		RisksTotal:               18,
-		FinancialExposureFCFA:    175_000_000,
+		Exposure:                 exposureOf(175_000_000, 7, 18),
 		OverallCompliancePercent: 62,
 		Frameworks: []FrameworkPosture{
 			{Name: "ISO 27001", Version: "2022", Total: 93, Applicable: 93, Implemented: 60, PercentComplete: 64},
 			{Name: "BCEAO", Version: "", Total: 35, Applicable: 35, Implemented: 14, PercentComplete: 40},
 		},
-	}
-}
-
-func TestFormatFCFA(t *testing.T) {
-	cases := map[int64]string{
-		0:         "0 FCFA",
-		500:       "500 FCFA",
-		1500:      "1 500 FCFA",
-		1000000:   "1 000 000 FCFA",
-		175000000: "175 000 000 FCFA",
-	}
-	for in, want := range cases {
-		if got := FormatFCFA(in); got != want {
-			t.Errorf("FormatFCFA(%d) = %q, want %q", in, got, want)
-		}
 	}
 }
 
@@ -113,5 +104,84 @@ func TestNewAdvisor_FallsBackToTemplateWithoutKey(t *testing.T) {
 	}
 	if got := NewAdvisor("sk-test", ""); got.Name() == "template" {
 		t.Errorf("with an API key NewAdvisor should return the Claude advisor")
+	}
+}
+
+// Nothing quantified: not one amount in the narrative, in either language.
+func TestTemplateAdvisor_NotQuantified(t *testing.T) {
+	for loc, want := range map[Locale]string{
+		LocaleFR: "Exposition non quantifiée : 18 risques à chiffrer",
+		LocaleEN: "Exposure not quantified: 18 risks to quantify",
+	} {
+		p := samplePosture(loc)
+		p.Exposure = crq.Exposure{TotalRisks: 18, Currency: crq.CurrencyEUR}
+		n, err := NewTemplateAdvisor().GenerateBoardNarrative(context.Background(), p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(n.FinancialCommentary, want) {
+			t.Errorf("%s: commentary = %q", loc, n.FinancialCommentary)
+		}
+		if n.HasForeignAmount(p) {
+			t.Errorf("%s: an amount appears in %+v", loc, n)
+		}
+	}
+}
+
+func TestHasForeignAmount(t *testing.T) {
+	quantified := samplePosture(LocaleFR)
+	none := samplePosture(LocaleFR)
+	none.Exposure = crq.Exposure{TotalRisks: 18}
+	cases := []struct {
+		text string
+		p    BoardPosture
+		want bool
+	}{
+		{"L'exposition est de 175 000 000 FCFA.", quantified, false},
+		{"L'exposition est de 175\u00a0000\u202f000 FCFA.", quantified, false},
+		{"Soit environ 175 millions de FCFA.", quantified, true},
+		{"L'exposition est de 175 000 000 FCFA.", none, true},
+		{"Un incident moyen coûte 4,5 M€.", none, true},
+		{"About $2 per record.", none, true},
+		{"Budget de 20 k€ à prévoir.", none, true},
+		{"Une exposition d'environ 103,5 M FCFA.", none, true},
+		{"Soit 2 Md FCFA.", none, true},
+		{"Soit 3 Mds FCFA.", none, true},
+		{"Soit 103 MFCFA.", none, true},
+		{"About FCFA 103,500,000.", none, true},
+		{"Environ XAF 5 000 000.", none, true},
+		{"About EUR 200,000.", none, true},
+		{"About EUR 2.5M.", none, true},
+		{"Environ 200 k EUR.", none, true},
+		{"Environ 0,2 M EUR.", none, true},
+		{"About USD 1.2M.", none, true},
+		{"About 3 bn USD.", none, true},
+		{"Environ 250 000 francs CFA.", none, true},
+		{"Environ 103 500 000 F.", none, true},
+		{"Environ **5 000** EUR.", none, true},
+		{"Environ 5 000 (FCFA).", none, true},
+		{"FCFA : 5 000.", none, true},
+		{"Environ cinq millions.", none, true},
+		{"Exposition en 2026 (175 000 000 FCFA).", quantified, false},
+		{"Environ dix millions de francs CFA.", none, true},
+		{"About 2 trillion naira.", none, true},
+		{"Environ 12 000 CHF ou 5 000 CAD.", none, true},
+		{"Environ 41 327 DT.", none, true},
+		{"Environ 1 860 000 DA.", none, true},
+		{"Environ 3 MDA.", none, true},
+		{"Environ 19 659 $CA.", none, true},
+		{"About 5,000 Canadian dollars.", none, true},
+		{"About 5,000 Tunisian dinars.", none, true},
+		{"4 Canadian sites, 2 dates en 2026, 12 données.", none, false},
+		{"L'exposition est de 1 175 000 000 FCFA.", quantified, true},
+		{"En 2026, 175 000 000 FCFA sont exposés.", quantified, false},
+		{"175 000 000 FCFA, dont 40 M FCFA à court terme.", quantified, true},
+		{"18 risques suivis, conformité à 62 %, sous 3 mois, ISO 27001.", none, false},
+		{"14 mesures en 2026, dont 3 marquées urgentes.", none, false},
+	}
+	for _, tc := range cases {
+		if got := (BoardNarrative{RiskCommentary: tc.text}).HasForeignAmount(tc.p); got != tc.want {
+			t.Errorf("%q: got %v, want %v", tc.text, got, tc.want)
+		}
 	}
 }

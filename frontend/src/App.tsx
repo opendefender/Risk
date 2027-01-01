@@ -46,14 +46,10 @@ const CommandPalette = lazyScreen(() =>
   import('./components/layout/CommandPalette').then((m) => ({ default: m.CommandPalette })),
 );
 /* Shell pieces the first frame never shows (#966): the `?` overlay opens on a
-   key press, the tour waits 900 ms before its first coach mark, and the
-   refusal, 404 and maintenance screens are destinations, not the shell. Each
+   key press, and the refusal, 404 and maintenance screens are destinations, not the shell. Each
    was in the preloaded entry chunk. */
 const ShortcutsOverlay = lazyScreen(() =>
   import('./shared/ShortcutsOverlay').then((m) => ({ default: m.ShortcutsOverlay })),
-);
-const ProductTour = lazyScreen(() =>
-  import('./features/onboarding/ProductTour').then((m) => ({ default: m.ProductTour })),
 );
 const AccessDenied = lazyScreen(() =>
   import('./shared/AccessDenied').then((m) => ({ default: m.AccessDenied })),
@@ -70,6 +66,7 @@ import { DemoBanner } from './shared/DemoBanner';
 import { OfflineBanner } from './shared/OfflineBanner';
 import { EntityDrawerHost } from './features/entity-drawer';
 import { useRealtimeQuerySync } from './features/realtime/useRealtime';
+import { NEW_RISK_EVENT, newRiskTitle } from './shared/newRisk';
 import { changeTheme } from './shared/themeTransition';
 // The dc.html-redesign Create-Risk modal (crash-free, correct P×I×AC score scale).
 // The older duplicate (features/risks/components/CreateRiskModal, which embedded
@@ -390,6 +387,7 @@ const DashboardLayout = () => {
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [newRiskOpen, setNewRiskOpen] = useState(false);
+  const [startingTitle, setStartingTitle] = useState('');
   const [showShortcuts, setShowShortcuts] = useState(false);
   const navigate = useNavigate();
   const lang = useUIStore((s) => s.lang);
@@ -409,7 +407,10 @@ const DashboardLayout = () => {
   const [prevGuided, setPrevGuided] = useState(false);
   if (guided !== prevGuided) {
     setPrevGuided(guided);
-    if (guided && useAuthStore.getState().hasPermission('risks:create')) setNewRiskOpen(true);
+    if (guided && useAuthStore.getState().hasPermission('risks:create')) {
+      setStartingTitle('');
+      setNewRiskOpen(true);
+    }
   }
   useEffect(() => {
     if (!guided) return;
@@ -424,14 +425,16 @@ const DashboardLayout = () => {
     // Every way into the create-risk dialog — buttons, the N shortcut, the
     // command palette — arrives here, so this is where a member without
     // risks:create is kept out of a form the server would refuse (#739).
-    const openRisk = () => {
-      if (useAuthStore.getState().hasPermission('risks:create')) setNewRiskOpen(true);
+    const openRisk = (e: Event) => {
+      if (!useAuthStore.getState().hasPermission('risks:create')) return;
+      setStartingTitle(newRiskTitle(e));
+      setNewRiskOpen(true);
     };
     const openShortcuts = () => setShowShortcuts(true);
-    window.addEventListener('openrisk:new-risk', openRisk);
+    window.addEventListener(NEW_RISK_EVENT, openRisk);
     window.addEventListener('openrisk:shortcuts', openShortcuts);
     return () => {
-      window.removeEventListener('openrisk:new-risk', openRisk);
+      window.removeEventListener(NEW_RISK_EVENT, openRisk);
       window.removeEventListener('openrisk:shortcuts', openShortcuts);
     };
   }, []);
@@ -534,13 +537,6 @@ const DashboardLayout = () => {
           <CommandPalette />
         </Suspense>
       )}
-      {/* Three non-blocking coach marks, shown once and replayable from the
-          header's help button (spec §8). It never covers the app. */}
-      <QuietBoundary>
-        <Suspense fallback={null}>
-          <ProductTour />
-        </Suspense>
-      </QuietBoundary>
       {/* The universal entity drawer (W1-02). Mounted ONCE for the whole app and
           driven entirely by the URL, which is what makes it a navigation
           primitive rather than a per-screen feature: a deep link opens it on any
@@ -560,6 +556,7 @@ const DashboardLayout = () => {
         <Suspense fallback={null}>
           <CreateRiskModal
             isOpen={newRiskOpen}
+            initialTitle={startingTitle}
             onClose={() => setNewRiskOpen(false)}
             onCreated={(risk) => {
               // Imported here, not at the top: the shell itself never reads the
@@ -704,6 +701,12 @@ function App() {
             element={
               <ProtectedRoute>
                 <Suspense fallback={<RouteFallback />}>
+                  {/* A language or theme picked in the wizard is saved like any other. */}
+                  <QuietBoundary>
+                    <Suspense fallback={null}>
+                      <PreferencesSync />
+                    </Suspense>
+                  </QuietBoundary>
                   <OnboardingCompletedRedirect>
                     <OnboardingWizard />
                   </OnboardingCompletedRedirect>

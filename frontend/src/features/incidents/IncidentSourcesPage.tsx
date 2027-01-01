@@ -94,7 +94,7 @@ export function IncidentSourcesPage() {
                     </span>
                   </div>
                   <p className="text-[12.5px] mt-1" style={{ color: 'var(--fg-secondary)' }}>
-                    {origin.description}
+                    {lang === 'fr' ? origin.description : origin.description_en}
                   </p>
                   {origin.where_to_configure && (
                     <Link

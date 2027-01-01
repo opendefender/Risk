@@ -582,3 +582,31 @@ func TestComputeRiskAndAsset_AlwaysMeasured(t *testing.T) {
 		t.Error("asset score reported as unmeasured")
 	}
 }
+
+// D-180: severity inside the critical band only ever adds, stays bounded, and
+// means nothing without a critical risk.
+func TestRiskExposure_SeverityOnlyAdds(t *testing.T) {
+	for total := 1; total <= 12; total++ {
+		for critical := 0; critical <= total; critical++ {
+			high := total - critical
+			counted := riskExposure(critical, high, total, 0)
+			last := counted
+			for s := 0.0; s <= float64(critical); s += 0.25 {
+				got := riskExposure(critical, high, total, s)
+				if got < last || got > MaxScore {
+					t.Fatalf("c=%d h=%d s=%v: %v after %v", critical, high, s, got, last)
+				}
+				last = got
+			}
+			if critical == 0 && riskExposure(0, high, total, 5) != counted {
+				t.Fatal("severity without a critical risk must not count")
+			}
+		}
+	}
+	if riskExposure(1, 0, 3, math.NaN()) != riskExposure(1, 0, 3, 0) {
+		t.Fatal("NaN must read as no severity")
+	}
+	if MaxRiskScore != 30 {
+		t.Fatalf("the scale tops at 30, got %v", MaxRiskScore)
+	}
+}

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 OpenDefender Contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// How one journal entry reads (#905): "Fatou Ndiaye a créé la mitigation
+// How one journal entry reads (#905): "Fatou Ndiaye a créé le plan de traitement
 // Bastion d'administration (PAM)". Pure helpers so the wording is tested
 // without a browser.
 
@@ -64,6 +64,33 @@ export function phraseKeys(e: TimelineEvent): { verb: string; noun: string | nul
         ? 'activity.noun.item'
         : null,
   };
+}
+
+/**
+ * A control linked to a risk, or unlinked from it, as [text, name] pairs: "a
+ * rattaché le contrôle [A.5.1] au risque [Phishing]" (#1976). Null for any other
+ * entry. An older entry carries no name and says "un contrôle à un risque".
+ */
+export function controlLinkPhrase(
+  e: TimelineEvent,
+): { verb: string; control: string; risk: string } | null {
+  if (e.kind !== 'link_control' && e.kind !== 'unlink_control') return null;
+  const side = e.kind === 'link_control' ? 'to' : 'from';
+  return {
+    verb: `activity.verb.${e.kind}`,
+    control: `activity.link.control${e.related ? '' : 'Unnamed'}`,
+    risk: `activity.link.${side}${e.object ? '' : 'Unnamed'}`,
+  };
+}
+
+/** One entry as plain text, without its author. */
+export function phraseText(e: TimelineEvent, t: (key: string) => string): string {
+  const link = controlLinkPhrase(e);
+  const k = phraseKeys(e);
+  const parts = link
+    ? [t(link.verb), t(link.control), e.related, t(link.risk), e.object]
+    : [t(k.verb), k.noun ? t(k.noun) : '', e.object];
+  return parts.filter(Boolean).join(' ');
 }
 
 /** Local calendar day of an instant, "2026-10-09". */

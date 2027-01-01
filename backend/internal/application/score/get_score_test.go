@@ -20,8 +20,13 @@ import (
 // use case never queries a source for anyone but the caller's tenant.
 
 type stubRiskCounts struct {
-	counts map[string]int
-	asked  uuid.UUID
+	counts   map[string]int
+	asked    uuid.UUID
+	severity float64
+}
+
+func (s *stubRiskCounts) CriticalRiskSeverity(context.Context, uuid.UUID) (float64, error) {
+	return s.severity, nil
 }
 
 func (s *stubRiskCounts) CountRisksByCriticality(_ context.Context, tenantID uuid.UUID) (map[string]int, error) {
@@ -195,5 +200,26 @@ func TestGetScore_IncidentSourceError_NoFactorNoFloor(t *testing.T) {
 		if f.Key == scoring.FactorCriticalIncidentFloor {
 			t.Error("floor applied from counts the source could not read")
 		}
+	}
+}
+
+// #1976: the walkthrough itself. One critical risk among three, no control in
+// place: going from 8.1 to 24.2 left the exposure at 48.
+func TestTenantScore_ReactsToACriticalRiskGettingWorse(t *testing.T) {
+	at := func(score float64) float64 {
+		counts := &stubRiskCounts{
+			counts:   map[string]int{"critical": 1, "medium": 2},
+			severity: (score - scoring.CriticalRiskThreshold) / (scoring.MaxRiskScore - scoring.CriticalRiskThreshold),
+		}
+		uc := New().WithRiskCounts(counts).WithCompliance(&stubCompliance{total: 45, gaps: 45})
+		res, err := uc.Execute(context.Background(), uuid.New(), scoring.ScopeTenant, uuid.Nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Value
+	}
+	before, after := at(8.1), at(24.2)
+	if after < before+5 {
+		t.Fatalf("exposure %v -> %v: it must react to the risk tripling", before, after)
 	}
 }

@@ -209,6 +209,10 @@ func (r *GormAuditChainRepository) filtered(ctx context.Context, tenantID uuid.U
 	if f.Action != "" {
 		q = q.Where("action = ?", f.Action)
 	}
+	if f.ChangedField != "" {
+		// Chained on the tenant_id filter of q above.
+		q = q.Where("CAST(changed_fields AS TEXT) LIKE ?", `%"`+f.ChangedField+`"%`)
+	}
 	if f.ActorID != nil {
 		q = q.Where("actor_id = ?", *f.ActorID)
 	}

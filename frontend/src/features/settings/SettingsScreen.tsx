@@ -651,6 +651,7 @@ function IntegrationRow({
   action: string;
   onOpen: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
       <div className="flex-1 min-w-[180px]">
@@ -658,7 +659,12 @@ function IntegrationRow({
         <div className="text-[12.5px] text-ink-soft">{desc}</div>
       </div>
       {state}
-      <Button variant="soft" size="sm" onClick={onOpen} aria-label={`${action} : ${name}`}>
+      <Button
+        variant="soft"
+        size="sm"
+        onClick={onOpen}
+        aria-label={`${action}${t('common.colon')} ${name}`}
+      >
         {action}
       </Button>
     </li>
@@ -851,7 +857,7 @@ function NotifTab({ tr }: { tr: Tr }) {
             ],
             [
               'email_on_mitigation_deadline',
-              tr('Une échéance de mitigation approche', 'A mitigation deadline approaches'),
+              tr('L’échéance d’un plan de traitement approche', 'A mitigation deadline approaches'),
               tr(
                 'Rappels 7 jours avant, la veille, puis une fois l’échéance dépassée.',
                 'Reminders 7 days before, 1 day before and once the deadline has passed.',
@@ -960,8 +966,8 @@ function PoliciesTab({ tr }: { tr: Tr }) {
           tr={tr}
           label={tr('Règles du cycle de vie', 'Lifecycle rules')}
           sub={tr(
-            'Un risque ne peut être « Atténué » que si toutes les sous-actions sont terminées, ni « Risque résiduel accepté » sans approbation.',
-            'A risk can only reach "Mitigated" once every sub-action is complete, and "Residual accepted" only with an approval.',
+            'Un risque ne peut être « Traité » que si chaque plan de traitement est terminé ou annulé avec un motif, ni « Risque résiduel accepté » sans approbation. Un risque non traité se clôture avec un motif et l’accord de son responsable et du RSSI.',
+            'A risk can only reach "Mitigated" once every mitigation is finished or cancelled with a reason, and "Residual accepted" only with an approval. An untreated risk closes with a reason and the agreement of its owner and the CISO.',
           )}
         />
       </Card>

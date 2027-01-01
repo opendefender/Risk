@@ -18,6 +18,7 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, LockKeyhole, type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 import { Spinner } from './Spinner';
 import { Button } from './Button';
 
@@ -87,11 +88,12 @@ export function ErrorState({
   description,
   detail,
   onRetry,
-  retryLabel = 'Retry',
+  retryLabel,
   retrying = false,
   secondaryAction,
   className,
 }: ErrorStateProps) {
+  const labels = useDsLabels();
   return (
     <StateShell
       icon={AlertTriangle}
@@ -106,7 +108,7 @@ export function ErrorState({
                unreadable. */
             <details className="mt-3 text-left">
               <summary className="cursor-pointer text-2xs text-fg-muted hover:text-fg-secondary">
-                Technical detail
+                {labels.technicalDetail}
               </summary>
               <pre className="mt-1.5 max-h-32 overflow-auto rounded-sm bg-surface-sunken p-2 text-left text-2xs text-fg-muted">
                 {detail}
@@ -122,7 +124,7 @@ export function ErrorState({
         <>
           {onRetry && (
             <Button variant="secondary" onClick={onRetry} loading={retrying}>
-              {retryLabel}
+              {retryLabel ?? labels.retry}
             </Button>
           )}
           {secondaryAction}
@@ -153,19 +155,28 @@ export function PermissionDenied({
   actions,
   className,
 }: PermissionDeniedProps) {
+  const labels = useDsLabels();
   return (
     <StateShell
       icon={LockKeyhole}
       tone="muted"
-      title={resource ? <>You do not have access to {resource}</> : 'You do not have access'}
+      title={
+        resource ? (
+          <>
+            {labels.noAccessTo} {resource}
+          </>
+        ) : (
+          labels.noAccess
+        )
+      }
       description={
         description ?? (
           <>
-            Your role does not include this permission.
+            {labels.noPermission}
             {requiredPermission && (
               <>
                 {' '}
-                Ask an administrator for{' '}
+                {labels.askAdmin}{' '}
                 <code className="rounded-xs bg-surface-3 px-1 py-0.5 font-mono text-2xs text-fg-primary">
                   {requiredPermission}
                 </code>
@@ -193,7 +204,8 @@ export interface LoadingStateProps {
  * When it is known — a table, a card grid, a detail panel — use a skeleton
  * instead: it reserves the layout, so nothing jumps when the data lands.
  */
-export function LoadingState({ label = 'Loading', className }: LoadingStateProps) {
+export function LoadingState({ label, className }: LoadingStateProps) {
+  const labels = useDsLabels();
   return (
     <div
       role="status"
@@ -203,7 +215,7 @@ export function LoadingState({ label = 'Loading', className }: LoadingStateProps
       {/* The glyph comes from the Spinner atom; the label below is what a
           screen reader reads, so the spinner itself stays aria-hidden. */}
       <Spinner size="md" className="text-fg-muted" />
-      <span className="text-sm text-fg-secondary">{label}</span>
+      <span className="text-sm text-fg-secondary">{label ?? labels.loading}</span>
     </div>
   );
 }

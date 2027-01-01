@@ -91,7 +91,12 @@ export function LossExceedanceCard({ data }: { data: FinancialSummary }) {
     }, SAVE_DELAY_MS);
   };
 
-  const fmtM = (v: number) => formatNumber(locale, v, { maximumFractionDigits: v < 10 ? 1 : 0 });
+  const fmtM = (v: number) =>
+    formatNumber(
+      locale,
+      v,
+      v < 0.1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: v < 10 ? 1 : 0 },
+    );
   const pct = (p: number) => `${Math.round(p * 100)} %`;
   const px = (v: number) => BOX.x0 + ((BOX.x1 - BOX.x0) * v) / max;
   const py = (p: number) => BOX.y1 - (BOX.y1 - BOX.y0) * p;

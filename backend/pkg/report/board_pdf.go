@@ -77,7 +77,7 @@ func boardLabelsFor(l Locale) boardLabels {
 			postureTitle:   "Posture at a glance",
 			kpiCompliance:  "Compliance",
 			kpiRisks:       "Active risks",
-			kpiExposure:    "Est. annual exposure",
+			kpiExposure:    "Estimated annual exposure",
 			critical:       "Critical",
 			high:           "High",
 			medium:         "Medium",
@@ -114,7 +114,7 @@ func boardLabelsFor(l Locale) boardLabels {
 		postureTitle:   "Posture en un coup d'œil",
 		kpiCompliance:  "Conformité",
 		kpiRisks:       "Risques actifs",
-		kpiExposure:    "Exposition annuelle est.",
+		kpiExposure:    "Exposition annuelle estimée",
 		critical:       "Critique",
 		high:           "Élevé",
 		medium:         "Moyen",
@@ -182,6 +182,7 @@ func RenderBoardPDF(data BoardReportData) ([]byte, error) {
 	drawBoardSection(pdf, tr, lbl.compTitle, data.ComplianceCommentary)
 	drawFrameworksTable(pdf, tr, lbl, data)
 	drawBoardSection(pdf, tr, lbl.finTitle, data.FinancialCommentary)
+	drawFinancialMethod(pdf, tr, data.FinancialMethod)
 	drawRecommendations(pdf, tr, lbl, data)
 
 	if pdf.Err() {
@@ -310,7 +311,13 @@ func drawBoardKPIs(pdf *fpdf.Fpdf, tr func(string) string, lbl boardLabels, data
 		setText(pdf, textMuted)
 		pdf.CellFormat(cardW-8, 4, tr(title), "", 0, "L", false, 0, "")
 		pdf.SetXY(x+4, y+9)
-		pdf.SetFont("Arial", "B", 17)
+		// A long amount is set smaller rather than run out of the card.
+		size := 17.0
+		pdf.SetFont("Arial", "B", size)
+		for size > 9 && pdf.GetStringWidth(tr(value)) > cardW-9 {
+			size--
+			pdf.SetFont("Arial", "B", size)
+		}
 		setText(pdf, valueColor)
 		pdf.CellFormat(cardW-8, 10, tr(value), "", 0, "L", false, 0, "")
 	}
@@ -326,13 +333,16 @@ func drawBoardKPIs(pdf *fpdf.Fpdf, tr func(string) string, lbl boardLabels, data
 	}
 	riskVal := fmt.Sprintf("%d", data.RisksTotal)
 	card(pageMarginLeft+cardW+gap, lbl.kpiRisks, riskVal, riskColor)
-	// sub-note: critical count
-	pdf.SetXY(pageMarginLeft+cardW+gap+4, y+19)
-	pdf.SetFont("Arial", "", 7.5)
-	setText(pdf, textMuted)
-	pdf.CellFormat(cardW-8, 4, tr(fmt.Sprintf("%s: %d", lbl.critical, data.RisksCritical)), "", 0, "L", false, 0, "")
+	note := func(x float64, text string) {
+		pdf.SetXY(x+4, y+19)
+		pdf.SetFont("Arial", "", 7.5)
+		setText(pdf, textMuted)
+		pdf.CellFormat(cardW-8, 4, tr(text), "", 0, "L", false, 0, "")
+	}
+	note(pageMarginLeft+cardW+gap, fmt.Sprintf("%s: %d", lbl.critical, data.RisksCritical))
 
 	card(pageMarginLeft+2*(cardW+gap), lbl.kpiExposure, data.FinancialExposureLabel, textDark)
+	note(pageMarginLeft+2*(cardW+gap), data.FinancialExposureNote)
 
 	pdf.SetY(y + cardH + 6)
 }
@@ -491,6 +501,22 @@ func drawBoardSection(pdf *fpdf.Fpdf, tr func(string) string, title, body string
 	pdf.SetFont("Arial", "", 10)
 	setText(pdf, rgb{55, 65, 81})
 	pdf.MultiCell(usableWidth, 5, tr(body), "", "L", false)
+	pdf.Ln(3)
+}
+
+// drawFinancialMethod prints the method and assumptions behind the exposure under
+// the financial section, whatever the reviewer made of the narrative.
+func drawFinancialMethod(pdf *fpdf.Fpdf, tr func(string) string, method string) {
+	if method == "" {
+		return
+	}
+	if pdf.GetY()+14 > pageBottomLimit {
+		pdf.AddPage()
+	}
+	pdf.SetX(pageMarginLeft)
+	pdf.SetFont("Arial", "I", 8.5)
+	setText(pdf, textMuted)
+	pdf.MultiCell(usableWidth, 4.2, tr(method), "", "L", false)
 	pdf.Ln(3)
 }
 

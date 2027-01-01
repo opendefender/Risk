@@ -26,7 +26,20 @@ type TreatmentPlanResult struct {
 type SuggestTreatmentPlanUseCase struct {
 	assistant llm.Assistant
 	risks     RiskReader
-	assets    AssetReader // optional
+	assets    AssetReader   // optional
+	money     LossPresenter // optional
+}
+
+// LossPresenter writes a risk's annual loss in the tenant's currency, "" when the
+// risk is not quantified. *risk.FinancialPresenterFactory satisfies it.
+type LossPresenter interface {
+	AnnualLossLabel(ctx context.Context, tenantID uuid.UUID, r *domain.Risk) string
+}
+
+// WithLossPresenter adds the risk's annual loss to the context.
+func (uc *SuggestTreatmentPlanUseCase) WithLossPresenter(p LossPresenter) *SuggestTreatmentPlanUseCase {
+	uc.money = p
+	return uc
 }
 
 func NewSuggestTreatmentPlanUseCase(assistant llm.Assistant, risks RiskReader) *SuggestTreatmentPlanUseCase {
@@ -60,9 +73,8 @@ func (uc *SuggestTreatmentPlanUseCase) Execute(ctx context.Context, tenantID, ri
 		Tags:        []string(risk.Tags),
 		Frameworks:  []string(risk.Frameworks),
 	}
-	// Rough annual loss expectancy when both CRQ inputs are present (SLE × ARO).
-	if risk.SLEXAF != nil && risk.ARO != nil && *risk.SLEXAF > 0 && *risk.ARO > 0 {
-		rc.ALEXAF = int64(*risk.SLEXAF * *risk.ARO)
+	if uc.money != nil {
+		rc.AnnualLoss = uc.money.AnnualLossLabel(ctx, tenantID, risk)
 	}
 	// Enrich with the linked asset when available.
 	if uc.assets != nil && risk.AssetID != nil {
