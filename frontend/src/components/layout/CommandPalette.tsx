@@ -28,6 +28,8 @@ import {
 import { useUIStore } from '../../store/uiStore';
 import { useUIStrings } from '../../shared/uiStrings';
 import { pickLocalized } from '../../i18n/locales';
+import { useI18n } from '../../hooks/useI18n';
+import { toStatusValue } from '../../features/risks/riskViews';
 import { visibleNavGroups } from '../../shared/navModel';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
@@ -76,18 +78,6 @@ const SEVERITY_LABEL: Record<string, { fr: string; en: string }> = {
   low: { fr: 'Faible', en: 'Low' },
   info: { fr: 'Info', en: 'Info' },
 };
-const STATUS_LABEL: Record<string, { fr: string; en: string }> = {
-  open: { fr: 'Ouvert', en: 'Open' },
-  in_progress: { fr: 'En cours', en: 'In progress' },
-  mitigated: { fr: 'Atténué', en: 'Mitigated' },
-  accepted: { fr: 'Accepté', en: 'Accepted' },
-  closed: { fr: 'Clos', en: 'Closed' },
-  // The legacy upper-case vocabulary (DRAFT, ACTIVE…) is still stored on older
-  // rows; the lookup lower-cases the key so it reads in French too (#1868).
-  draft: { fr: 'Brouillon', en: 'Draft' },
-  active: { fr: 'Actif', en: 'Active' },
-};
-
 const TONE: Record<string, string> = {
   critical: 'var(--critical)',
   high: 'var(--high)',
@@ -104,6 +94,7 @@ export const CommandPalette = () => {
   const toggleLang = useUIStore((s) => s.toggleLang);
   const theme = useUIStore((s) => s.theme);
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const L = useUIStrings();
   const navigate = useNavigate();
   const { can, isAdmin } = usePermissions();
@@ -236,8 +227,9 @@ export const CommandPalette = () => {
       label: r.title,
       icon: TYPE_ICON[r.type] ?? Search,
       hint:
-        r.type === 'risk' && r.subtitle && STATUS_LABEL[r.subtitle.toLowerCase()]
-          ? pickLocalized(lang, STATUS_LABEL[r.subtitle.toLowerCase()])
+        // The register's word: older rows store DRAFT or ACTIVE (#2035).
+        r.type === 'risk' && r.subtitle
+          ? t(`riskRegister.status.${toStatusValue(r.subtitle)}`)
           : r.subtitle,
       badge: r.badge
         ? {
@@ -282,6 +274,7 @@ export const CommandPalette = () => {
     return found;
   }, [
     L,
+    t,
     query,
     results,
     searching,

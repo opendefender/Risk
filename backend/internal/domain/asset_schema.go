@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/opendefender/openrisk/pkg/textfold"
 )
 
 // AssetCategory is the typed category an asset belongs to. Unlike the free-text
@@ -621,7 +623,7 @@ type AttributeSearchTerm struct {
 }
 
 // MatchesAttributes reports whether an attribute bag satisfies every search
-// term. Comparison is case-insensitive substring for text, exact for booleans
+// term. Comparison ignores case and accents: substring for text, exact for booleans
 // and enums, and "contains" for lists — the semantics a user expects when they
 // type `environment=prod` in the inventory search box.
 func MatchesAttributes(attrs AssetAttributes, terms []AttributeSearchTerm) bool {
@@ -638,18 +640,18 @@ func MatchesAttributes(attrs AssetAttributes, terms []AttributeSearchTerm) bool 
 }
 
 func attributeValueMatches(v any, want string) bool {
-	want = strings.ToLower(strings.TrimSpace(want))
+	want = textfold.Fold(strings.TrimSpace(want))
 	switch t := v.(type) {
 	case []string:
 		for _, it := range t {
-			if strings.ToLower(it) == want {
+			if textfold.Fold(it) == want {
 				return true
 			}
 		}
 		return false
 	case []any:
 		for _, it := range t {
-			if strings.ToLower(fmt.Sprintf("%v", it)) == want {
+			if textfold.Fold(fmt.Sprintf("%v", it)) == want {
 				return true
 			}
 		}
@@ -659,6 +661,6 @@ func attributeValueMatches(v any, want string) bool {
 	case float64:
 		return strings.EqualFold(strconv.FormatFloat(t, 'f', -1, 64), want)
 	default:
-		return strings.Contains(strings.ToLower(fmt.Sprintf("%v", t)), want)
+		return textfold.Contains(fmt.Sprintf("%v", t), want)
 	}
 }

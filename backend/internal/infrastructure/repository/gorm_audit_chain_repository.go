@@ -229,10 +229,8 @@ func (r *GormAuditChainRepository) filtered(ctx context.Context, tenantID uuid.U
 		q = q.Where("created_at <= ?", *f.To)
 	}
 	if s := strings.TrimSpace(f.Search); s != "" {
-		like := "%" + strings.ToLower(s) + "%"
-		q = q.Where(
-			"LOWER(summary) LIKE ? OR LOWER(entity_type) LIKE ? OR LOWER(entity_id) LIKE ? OR LOWER(COALESCE(path,'')) LIKE ?",
-			like, like, like, like)
+		cond, args := likeAnyFolded(q, s, "summary", "entity_type", "entity_id", "COALESCE(path,'')")
+		q = q.Where(cond, args...)
 	}
 	return q
 }

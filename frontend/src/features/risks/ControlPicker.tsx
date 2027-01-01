@@ -8,13 +8,13 @@
 // fixed array. A whole framework can still be picked: "this relates to ISO 27001,
 // the clause is not chosen yet" is an honest answer.
 
+import { foldText } from '../../shared/foldText';
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BookOpen, Check, Plus, Search } from 'lucide-react';
 import { Button } from '../../shared/ds';
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useI18n } from '../../hooks/useI18n';
 import {
-  fold,
   mappingKey,
   searchControls,
   suggestControls,
@@ -144,7 +144,7 @@ export function ControlPicker({
       ? suggested
       : options.slice(0, FIRST_ROWS);
   const wholes = searching
-    ? frameworks.filter((f) => fold(f.name).includes(fold(query.trim())))
+    ? frameworks.filter((f) => foldText(f.name).includes(foldText(query.trim())))
     : frameworks;
 
   return (

@@ -10,15 +10,12 @@ import { useEffect, useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { toast } from 'sonner';
-import { apiErrorMessage } from '../../../lib/apiError';
 
-import { useRiskStore, type Risk } from '../../../hooks/useRiskStore';
+import type { Risk, RiskPayload } from '../../../hooks/useRiskStore';
 import { useAssetStore } from '../../../hooks/useAssetStore';
 import { Button, Field, Input, TagInput, Modal } from '../../../shared/ds';
 import { useI18n } from '../../../hooks/useI18n';
 import { useRiskTagLabels } from '../useRiskTagLabels';
-import { scoreChangeText } from '../scoreChange';
 import { useImportedFrameworks } from '../useTaxonomy';
 
 const riskSchema = (t: (key: string) => string) =>
@@ -58,18 +55,19 @@ interface EditRiskModalProps {
   isOpen: boolean;
   onClose: () => void;
   risk: EditableRisk | null;
-  onSuccess?: () => void;
+  /** Sends the changed fields. Resolves to false when the server refused: the
+   *  window then stays open. The caller says so, and offers "Undo". */
+  onSave: (patch: RiskPayload, before: RiskPayload) => Promise<boolean>;
 }
 
-const sameIds = (a: string[] = [], b: string[] = []) =>
+const sameItems = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
-export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModalProps) => {
-  const { updateRisk, isLoading } = useRiskStore();
+export const EditRiskModal = ({ isOpen, onClose, risk, onSave }: EditRiskModalProps) => {
   const { assets, fetchAssets } = useAssetStore();
 
   const formId = useId();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const imported = useImportedFrameworks();
   const tagLabels = useRiskTagLabels();
   const schema = useMemo(() => riskSchema(t), [t]);
@@ -147,30 +145,40 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
 
   const onSubmit = async (data: RiskFormData) => {
     if (!risk) return;
-    try {
-      const payload = {
-        ...data,
-        tags: data.tags,
-        // Sent only when changed: the list replaces every link, and this window
-        // may have been open while someone else linked an asset.
-        asset_ids: sameIds(
-          data.asset_ids,
-          risk.assets?.map((a) => a.id),
-        )
-          ? undefined
-          : data.asset_ids,
-      };
-      const saved = await updateRisk(risk.id, payload);
-      toast.success(t('risks.updated'), {
-        description: scoreChangeText(risk, saved, t, locale) ?? undefined,
-      });
-      onClose();
-      onSuccess?.();
-    } catch (err) {
-      // Show what the server actually said. A generic message hides the one
-      // sentence that names the offending field.
-      toast.error(apiErrorMessage(err) || t('risks.updateFailed'));
-    }
+    // Only what changed is sent: this window may have been open while someone
+    // else worked on the same risk, and "Undo" must not touch their fields.
+    const before: RiskPayload = {};
+    const patch: RiskPayload = {};
+    const changed = (key: string, was: unknown, now: unknown, same: boolean) => {
+      if (same) return;
+      before[key] = was;
+      patch[key] = now;
+    };
+    const was = {
+      title: risk.title,
+      description: risk.description ?? '',
+      tags: risk.tags ?? [],
+      asset_ids: (risk.assets ?? []).map((a) => a.id),
+      frameworks: risk.frameworks ?? [],
+    };
+    changed('title', was.title, data.title, data.title === was.title);
+    changed('description', was.description, data.description, data.description === was.description);
+    changed(
+      'probability',
+      risk.probability,
+      data.probability,
+      data.probability === risk.probability,
+    );
+    changed('impact', risk.impact, data.impact, data.impact === risk.impact);
+    changed('tags', was.tags, data.tags, sameItems(data.tags, was.tags));
+    changed('asset_ids', was.asset_ids, data.asset_ids, sameItems(data.asset_ids, was.asset_ids));
+    changed(
+      'frameworks',
+      was.frameworks,
+      data.frameworks,
+      sameItems(data.frameworks, was.frameworks),
+    );
+    if (Object.keys(patch).length === 0 || (await onSave(patch, before))) onClose();
   };
 
   const close = () => {
@@ -178,7 +186,10 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     onClose();
   };
   const guard = useUnsavedChangesGuard(isOpen && isDirty, { close });
-  const handleClose = () => guard.leave(close);
+  const handleClose = () => {
+    // The answer is on its way: it closes the window, or says why it was refused.
+    if (!isSubmitting) guard.leave(close);
+  };
 
   return (
     <>
@@ -189,15 +200,10 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
         closeLabel={t('common.close')}
         footer={
           <>
-            <Button variant="secondary" onClick={handleClose} disabled={isLoading}>
+            <Button variant="secondary" onClick={handleClose} disabled={isSubmitting}>
               {t('common.cancel')}
             </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form={formId}
-              loading={isLoading || isSubmitting}
-            >
+            <Button variant="primary" type="submit" form={formId} loading={isSubmitting}>
               {t('common.save')}
             </Button>
           </>
@@ -209,7 +215,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
             message={errors.title?.message}
             status={errors.title?.message ? 'invalid' : 'default'}
           >
-            <Input {...register('title')} disabled={isLoading} autoFocus />
+            <Input {...register('title')} disabled={isSubmitting} autoFocus />
           </Field>
 
           <div className="space-y-1.5">
@@ -223,8 +229,8 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
               id="edit-risk-description"
               {...register('description')}
               rows={4}
-              disabled={isLoading}
-              className={`w-full bg-surface-1 border ${errors.description ? 'border-danger' : 'border-border'} rounded-lg p-3 text-sm text-fg-primary focus:ring-2 focus:ring-primary/50 outline-none resize-none transition-colors ${isLoading ? 'opacity-70' : ''}`}
+              disabled={isSubmitting}
+              className={`w-full bg-surface-1 border ${errors.description ? 'border-danger' : 'border-border'} rounded-lg p-3 text-sm text-fg-primary focus:ring-2 focus:ring-primary/50 outline-none resize-none transition-colors ${isSubmitting ? 'opacity-70' : ''}`}
             />
             {errors.description && (
               <p className="text-xs text-danger-text mt-1">{errors.description?.message}</p>
@@ -237,7 +243,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
             impact={watch('impact')}
             onProbability={(v) => setValue('probability', v, { shouldDirty: true })}
             onImpact={(v) => setValue('impact', v, { shouldDirty: true })}
-            disabled={isLoading}
+            disabled={isSubmitting}
           />
 
           {/* Assets selector */}
@@ -264,9 +270,9 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                     key={a.id}
                     type="button"
                     onClick={() => toggleAsset(a.id)}
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                     aria-pressed={selectedAssetIds.includes(a.id)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedAssetIds.includes(a.id) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary'} ${isLoading ? 'opacity-70' : ''}`}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedAssetIds.includes(a.id) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary'} ${isSubmitting ? 'opacity-70' : ''}`}
                   >
                     {a.name}
                   </button>
@@ -284,7 +290,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                   value={field.value}
                   onValueChange={field.onChange}
                   labels={tagLabels}
-                  disabled={isLoading}
+                  disabled={isSubmitting}
                 />
               )}
             />
@@ -307,7 +313,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
                   key={f}
                   type="button"
                   onClick={() => toggleFramework(f)}
-                  disabled={isLoading}
+                  disabled={isSubmitting}
                   aria-pressed={selectedFrameworks.includes(f)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedFrameworks.includes(f) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
                 >

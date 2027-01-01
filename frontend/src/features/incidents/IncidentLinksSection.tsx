@@ -8,6 +8,7 @@
 // linked risk, asset and control, and someone who can update incidents can
 // change them, with the same searchable pickers as the declaration form.
 
+import { matchesText } from '../../shared/foldText';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -299,9 +300,8 @@ function LinksEditor({
     const kept = Object.fromEntries(
       Object.entries(keptRisks).filter(([id]) => !suggestedRiskIDs.has(id)),
     );
-    const q = search.risks.trim().toLowerCase();
     const suggested = suggestedRisks
-      .filter((o) => !q || o.label.toLowerCase().includes(q))
+      .filter((o) => matchesText(search.risks, [o.label]))
       .map((o) => ({ ...o, meta: t('incidents.links.suggestedTag', 'Suggéré') }));
     return [...suggested, ...withKept(found, kept)];
   }, [risksQ.data, keptRisks, suggestedRisks, suggestedRiskIDs, search.risks, t]);

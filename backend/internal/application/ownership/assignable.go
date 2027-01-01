@@ -20,6 +20,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/textfold"
 )
 
 // MemberRepository is the narrow port this package needs. It is satisfied
@@ -107,7 +108,7 @@ func (uc *ListAssignableUseCase) Execute(ctx context.Context, tenantID uuid.UUID
 		return nil, err
 	}
 
-	needle := strings.ToLower(strings.TrimSpace(in.Search))
+	needle := textfold.Fold(strings.TrimSpace(in.Search))
 	result := &AssignableResult{
 		Users:      make([]Assignee, 0, len(rows)),
 		Groups:     make([]AssignableGroup, 0, 4),
@@ -134,8 +135,8 @@ func (uc *ListAssignableUseCase) Execute(ctx context.Context, tenantID uuid.UUID
 		a.Initials = initialsOf(a.FullName, a.Email)
 
 		if needle != "" &&
-			!strings.Contains(strings.ToLower(a.Email), needle) &&
-			!strings.Contains(strings.ToLower(a.FullName), needle) {
+			!textfold.Contains(a.Email, needle) &&
+			!textfold.Contains(a.FullName, needle) {
 			continue
 		}
 

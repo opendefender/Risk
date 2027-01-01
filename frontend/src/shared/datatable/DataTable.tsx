@@ -78,7 +78,8 @@ export interface DataTableProps<T> {
   /** Shown when the tenant has no rows at all (first-use). */
   empty?: ReactNode;
   facets?: Facet<T>[];
-  /** Client mode: how a row is matched against the instant-search box. */
+  /** Client mode: how a row is matched against the instant-search box. Use
+   *  `matchesText` (shared/foldText), which ignores accents. */
   clientSearch?: (row: T, q: string) => boolean;
   searchPlaceholder?: string;
   selectable?: boolean;
@@ -345,7 +346,7 @@ export function DataTable<T>({
       if (!selected?.length || !facet.matches) continue;
       out = out.filter((row) => facet.matches!(row, selected));
     }
-    const q = state.q.trim().toLowerCase();
+    const q = state.q.trim();
     if (q && clientSearch) out = out.filter((row) => clientSearch(row, q));
     return out;
   }, [mode, rows, facets, state.filters, state.q, clientSearch]);

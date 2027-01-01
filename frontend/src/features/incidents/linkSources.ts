@@ -5,6 +5,7 @@
 // declaration form and the incident sheet ask the API themselves, never a
 // store some other page may or may not have filled.
 
+import { matchesText } from '../../shared/foldText';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -88,9 +89,8 @@ export function useControlsForLinks(enabled = true) {
 /** Filters options already in memory by a typed search. */
 export function useFiltered(options: LinkOption[], search: string): LinkOption[] {
   return useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) => `${o.label} ${o.meta ?? ''}`.toLowerCase().includes(q));
+    if (!search.trim()) return options;
+    return options.filter((o) => matchesText(search, [o.label, o.meta ?? '']));
   }, [options, search]);
 }
 

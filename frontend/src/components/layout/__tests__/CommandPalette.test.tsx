@@ -62,6 +62,18 @@ describe('CommandPalette', () => {
     window.removeEventListener('openrisk:new-risk', asked);
   });
 
+  it.each([
+    ['DRAFT', 'fr', 'Ouvert'],
+    ['ACTIVE', 'fr', 'En cours'],
+    ['accepted', 'en', 'Accepted'],
+  ] as const)('a risk stored as %s (%s) reads as in the register: %s', async (raw, lang, word) => {
+    universalSearch.mockResolvedValue([
+      { type: 'risk', id: 'r1', title: 'Panne onduleur', subtitle: raw, url: '/risks?focus=r1' },
+    ]);
+    search('panne', lang);
+    expect(await screen.findByRole('button', { name: /Panne onduleur/ })).toHaveTextContent(word);
+  });
+
   it('does not offer it to a member who may not create risks', async () => {
     perms.create = false;
     search('Panne onduleur');

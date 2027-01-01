@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/textfold"
 )
 
 const (
@@ -70,7 +71,7 @@ func (uc *ListVendorsUseCase) Execute(ctx context.Context, tenantID uuid.UUID, f
 		return nil, domain.NewInternalError(err.Error())
 	}
 
-	search := strings.ToLower(strings.TrimSpace(f.Search))
+	search := textfold.Fold(strings.TrimSpace(f.Search))
 	matched := make([]domain.Asset, 0, len(all))
 	for _, v := range all {
 		// Belt and braces over the repository's own category predicate: a row
@@ -83,8 +84,8 @@ func (uc *ListVendorsUseCase) Execute(ctx context.Context, tenantID uuid.UUID, f
 			continue
 		}
 		if search != "" &&
-			!strings.Contains(strings.ToLower(v.Name), search) &&
-			!strings.Contains(strings.ToLower(domain.AssetAttrString(v.Attributes, "legal_name")), search) {
+			!textfold.Contains(v.Name, search) &&
+			!textfold.Contains(domain.AssetAttrString(v.Attributes, "legal_name"), search) {
 			continue
 		}
 		matched = append(matched, v)

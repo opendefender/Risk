@@ -863,10 +863,9 @@ export function RiskRegisterPage() {
         isOpen={!!editRaw}
         risk={editRaw}
         onClose={() => setEditRaw(null)}
-        onSuccess={() => {
-          setEditRaw(null);
-          reload();
-        }}
+        onSave={(patch, before) =>
+          editRaw ? writer.saveEdit(editRaw, patch, before) : Promise.resolve(false)
+        }
       />
       <CreateMitigationModal
         isOpen={!!mitiRiskId}

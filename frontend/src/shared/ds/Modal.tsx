@@ -222,7 +222,10 @@ export function Modal({
         )}
 
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface-1 px-(--modal-padding) py-3">
+          <footer
+            data-pinned-footer="window"
+            className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface-1 px-(--modal-padding) py-3"
+          >
             {footer}
           </footer>
         )}

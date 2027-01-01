@@ -143,6 +143,14 @@ describe('<PersonInput>', () => {
     expect(input).toHaveValue('Ben Sarr');
   });
 
+  it('finds a member whatever the accents (#2035)', async () => {
+    show(<Host />);
+    const input = screen.getByRole('combobox', { name: 'Assigné à' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'sàrr' } });
+    expect(await screen.findAllByRole('option')).toHaveLength(1);
+  });
+
   it('accepts a name that is not a member', async () => {
     show(<Host />);
     const input = screen.getByRole('combobox');

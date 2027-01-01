@@ -4,6 +4,7 @@
 // Finding the control a risk should be linked to (#1976): search by code or
 // name, and the controls whose words are close to the risk's own.
 
+import { foldText } from '../../shared/foldText';
 import type { FrameworkControl, ImportedFramework } from '../../services/taxonomyService';
 
 export interface ControlOption {
@@ -21,23 +22,15 @@ export interface MappingDraft {
 export const mappingKey = (m: { framework_id: string; control_id?: string | null }) =>
   `${m.framework_id}:${m.control_id ?? ''}`;
 
-/** Lower case, without accents: "regl" finds "Règlement". */
-export function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
 /** Every word of the query has to be in the code, the name or the framework. */
 export function searchControls(options: ControlOption[], query: string): ControlOption[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = foldText(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return options;
   const codeStarts = (o: ControlOption) =>
-    fold(o.control.reference_code).startsWith(words[0]) ? 0 : 1;
+    foldText(o.control.reference_code).startsWith(words[0]) ? 0 : 1;
   return options
     .filter((o) => {
-      const text = fold(`${o.control.reference_code} ${o.control.name} ${o.framework.name}`);
+      const text = foldText(`${o.control.reference_code} ${o.control.name} ${o.framework.name}`);
       return words.every((w) => text.includes(w));
     })
     .sort((a, b) => codeStarts(a) - codeStarts(b));
@@ -80,7 +73,7 @@ const SUBJECTS: [string, RegExp][] = [
 
 /** What a text is about: its words cut to a stem, plus the subjects it names. */
 function topics(text: string): Set<string> {
-  const folded = fold(text);
+  const folded = foldText(text);
   const words = folded
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length >= 4 && !STOP.has(w))

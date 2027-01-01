@@ -6,6 +6,7 @@
 // Table, and a Gantt timeline positioned by real start/due dates. Loading skeleton
 // + empty state on all three.
 
+import { matchesText } from '../../shared/foldText';
 import { CreateMitigationModal } from './CreateMitigationModal';
 import { localeTag } from '../../i18n/locales';
 import { useMemo, useState } from 'react';
@@ -527,7 +528,7 @@ function TableView({
       error={isError}
       onRetry={onRetry}
       facets={facets}
-      clientSearch={(m, q) => `${m.title} ${m.risk} ${m.owner}`.toLowerCase().includes(q)}
+      clientSearch={(m, q) => matchesText(q, [m.title, m.risk, m.owner])}
       searchPlaceholder={tr('Plan, risque ou responsable…', 'Plan, risk or owner…')}
       rowActions={rowActions}
       onRowClick={onOpen}

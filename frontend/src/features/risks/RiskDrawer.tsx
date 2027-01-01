@@ -410,7 +410,10 @@ function Footer({
   const needsAgreement = close?.allowed === false && close.guard === 'closure_agreement';
 
   return (
-    <div className="shrink-0 flex flex-wrap items-center gap-2 px-5 py-3.5 border-t border-border-subtle">
+    <div
+      data-pinned-footer="edge"
+      className="shrink-0 flex flex-wrap items-center gap-2 px-5 py-3.5 border-t border-border-subtle"
+    >
       <span title={acceptReason}>
         <Button
           variant="secondary"
