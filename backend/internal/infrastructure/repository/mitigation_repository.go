@@ -8,6 +8,7 @@ package repository
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
@@ -191,14 +192,20 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 			return domain.ErrNotFound
 		}
 
-		// Updates(struct) skips nil fields, so a slot or a due date the caller
-		// cleared was kept (#1104). These columns are written as they stand,
+		// Updates(struct) skips zero fields, so a slot, a due date or a text the
+		// caller cleared was kept (#1104). These columns are written as they stand,
 		// nil included; the caller loaded the row, so an untouched one is
 		// written back unchanged. The reminder stamps go with the due date:
 		// clearing or moving it resets them.
-		if err := tx.Model(&domain.Mitigation{}).
+		//
+		// By table and not by model: the statement above already gave the audit
+		// trail the whole edit, and an empty model would add a second
+		// observation with an all-zero id (#1982).
+		if err := tx.Table("mitigations").
 			Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
 			Updates(map[string]interface{}{
+				"description":              mitigation.Description,
+				"cancel_reason":            mitigation.CancelReason,
 				"owner_id":                 mitigation.OwnerID,
 				"assignee_id":              mitigation.AssigneeID,
 				"reviewer_id":              mitigation.ReviewerID,
@@ -278,7 +285,7 @@ func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigati
 
 	progress := domain.ComputeMitigationProgress(m.Status, int(total), int(completed))
 
-	updates := map[string]interface{}{"progress": progress}
+	updates := map[string]interface{}{"progress": progress, "updated_at": time.Now()}
 	// Advance the status when the checklist says the work is done, so the board
 	// column and the bar agree. The plan lands in REVIEW rather than DONE: a
 	// human still signs it off, and the risk lifecycle's MITIGATED guard reads
@@ -290,8 +297,10 @@ func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigati
 		updates["status"] = domain.MitigationInProgress
 	}
 
-	if err := r.db.Model(&domain.Mitigation{}).
-		Where("id = ? AND tenant_id = ?", mitigationID, tenantUUID).
+	// By table and not by model: progress is derived from the edit being
+	// journaled, and an empty model reaches the trail with an all-zero id (#1982).
+	if err := r.db.Table("mitigations").
+		Where("id = ? AND tenant_id = ? AND deleted_at IS NULL", mitigationID, tenantUUID).
 		Updates(updates).Error; err != nil {
 		return 0, err
 	}

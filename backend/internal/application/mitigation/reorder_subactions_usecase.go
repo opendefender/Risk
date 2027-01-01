@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 )
 
@@ -43,7 +44,9 @@ func (uc *ReorderSubActionsUseCase) Execute(input ReorderSubActionsInput) error 
 
 	now := time.Now()
 
-	// Update each subaction's order
+	// Every item is checked before any is written: a list holding an id of
+	// another tenant is refused whole, with no order changed (#1982).
+	subactions := make([]*domain.MitigationSubAction, 0, len(input.SubActions))
 	for _, item := range input.SubActions {
 		subaction, _, err := uc.subactionRepo.GetByIDWithMitigation(input.TenantID.String(), item.ID)
 		if err != nil {
@@ -52,7 +55,10 @@ func (uc *ReorderSubActionsUseCase) Execute(input ReorderSubActionsInput) error 
 
 		subaction.Order = item.Order
 		subaction.UpdatedAt = now
+		subactions = append(subactions, subaction)
+	}
 
+	for _, subaction := range subactions {
 		if err := uc.subactionRepo.Update(input.TenantID.String(), subaction); err != nil {
 			return fmt.Errorf("failed to update subaction order: %w", err)
 		}
