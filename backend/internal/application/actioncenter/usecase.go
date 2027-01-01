@@ -184,6 +184,37 @@ type Caller struct {
 	// workflow step's approver_role against them.
 	Roles   []string
 	IsAdmin bool
+	// CanRead answers whether the request holds a permission. The job role says
+	// what a person works on; an access token can be narrower than its owner, so
+	// each category also needs its own read permission. Nil denies.
+	CanRead func(permission string) bool
+}
+
+// categoryReadPermission names the permission a caller must hold to read the
+// records a category is built from. RankPendingApproval is absent on purpose:
+// domain.CanSign decides it per request.
+var categoryReadPermission = map[int]domain.PermissionKey{
+	RankOverdueMitigation:  "mitigations:read",
+	RankCriticalRisk:       "risks:read",
+	RankOpenIncident:       "incidents:read",
+	RankExpiringEvidence:   "compliance:evidences:read",
+	RankOverdueRemediation: "compliance:remediations:read",
+	RankVulnerabilitySLA:   "vulnerabilities:read",
+	RankVendorFollowUp:     "vendors:read",
+	RankMitigationReview:   "mitigations:read",
+	RankExpiredAcceptance:  "risks:read",
+}
+
+// readable keeps the categories whose records the caller may read.
+func (c Caller) readable(cats []int) []int {
+	out := make([]int, 0, len(cats))
+	for _, rank := range cats {
+		need, ok := categoryReadPermission[rank]
+		if ok && c.CanRead != nil && c.CanRead(string(need)) {
+			out = append(out, rank)
+		}
+	}
+	return out
 }
 
 // roleCategories maps a GRC job role to the categories it is shown.
@@ -270,7 +301,7 @@ func (uc *UseCase) GetActionCenter(caller Caller, limit, offset int) (*Result, e
 	if caller.IsAdmin {
 		cats = allCategories
 	}
-	items, err := uc.gather(caller, role, cats, now)
+	items, err := uc.gather(caller, role, caller.readable(cats), now)
 	if err != nil {
 		return nil, err
 	}

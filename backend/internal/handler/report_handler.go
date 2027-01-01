@@ -14,6 +14,7 @@ import (
 
 	appreport "github.com/opendefender/openrisk/internal/application/report"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/pkg/fileupload"
 )
 
@@ -29,6 +30,31 @@ type ReportHandler struct {
 
 func NewReportHandler(svc *appreport.Service) *ReportHandler {
 	return &ReportHandler{svc: svc}
+}
+
+// canReadType reports whether the caller may reach reports of this type. The
+// route guard covers reports in general; some types also expose another module's
+// register and need that module's read permission.
+func canReadType(c *fiber.Ctx, t domain.ReportType) bool {
+	perm := t.ReadPermission()
+	return perm == "" || middleware.NewPermissionChecker(c).HasPermission(perm)
+}
+
+func requireType(c *fiber.Ctx, t domain.ReportType) error {
+	if !canReadType(c, t) {
+		return domain.NewForbiddenError("this report needs the permission " + t.ReadPermission())
+	}
+	return nil
+}
+
+// authorize refuses a report whose type the caller may not read. Every route
+// that names a report calls it before doing anything else.
+func (h *ReportHandler) authorize(c *fiber.Ctx, id uuid.UUID) error {
+	t, err := h.svc.TypeOf(c.UserContext(), tenantID(c), id)
+	if err != nil {
+		return err
+	}
+	return requireType(c, t)
 }
 
 // Catalogue GET /reports/types — what the configurator offers.
@@ -60,6 +86,9 @@ func (h *ReportHandler) Catalogue(c *fiber.Ctx) error {
 
 	out := make([]typeDTO, 0, 6)
 	for _, tpl := range appreport.Templates() {
+		if !canReadType(c, tpl.Type) {
+			continue
+		}
 		formats := make([]formatDTO, 0, len(tpl.Formats))
 		for _, f := range tpl.Formats {
 			formats = append(formats, formatDTO{Key: string(f), Label: strings.ToUpper(string(f))})
@@ -108,6 +137,10 @@ func (h *ReportHandler) Create(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid request body"})
 	}
 
+	if err := requireType(c, domain.ReportType(strings.TrimSpace(body.Type))); err != nil {
+		return writeAppError(c, err)
+	}
+
 	in := appreport.CreateInput{
 		Type: body.Type, Format: body.Format, Locale: body.Locale,
 		Recipients: body.Recipients, RequestedBy: userID(c),
@@ -143,6 +176,9 @@ func (h *ReportHandler) Create(c *fiber.Ctx) error {
 		if err != nil {
 			return c.Status(400).JSON(fiber.Map{"error": "invalid report id to supersede"})
 		}
+		if err := h.authorize(c, id); err != nil {
+			return writeAppError(c, err)
+		}
 		in.Supersedes = &id
 	}
 
@@ -158,6 +194,11 @@ func (h *ReportHandler) Create(c *fiber.Ctx) error {
 // List GET /reports?limit=5&sort=-created_at — the recent-reports list.
 func (h *ReportHandler) List(c *fiber.Ctx) error {
 	f := domain.ReportFilter{Limit: 20}
+	for _, t := range domain.AllReportTypes() {
+		if !canReadType(c, t) {
+			f.ExcludeTypes = append(f.ExcludeTypes, t)
+		}
+	}
 
 	if v := c.Query("type"); v != "" {
 		f.Type = domain.ReportType(v)
@@ -200,6 +241,9 @@ func (h *ReportHandler) Get(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
 	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
+	}
 	rep, err := h.svc.Get(c.UserContext(), tenantID(c), id)
 	if err != nil {
 		return writeAppError(c, err)
@@ -212,6 +256,9 @@ func (h *ReportHandler) Download(c *fiber.Ctx) error {
 	id, err := uuid.Parse(c.Params("reportId"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
+	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
 	}
 	rep, err := h.svc.Download(c.UserContext(), tenantID(c), id)
 	if err != nil {
@@ -231,6 +278,9 @@ func (h *ReportHandler) Verify(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
 	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
+	}
 	res, err := h.svc.Verify(c.UserContext(), tenantID(c), id)
 	if err != nil {
 		return writeAppError(c, err)
@@ -243,6 +293,9 @@ func (h *ReportHandler) Transition(c *fiber.Ctx) error {
 	id, err := uuid.Parse(c.Params("reportId"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
+	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
 	}
 	var body struct {
 		To      string `json:"to"`
@@ -266,6 +319,9 @@ func (h *ReportHandler) Comment(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
 	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
+	}
 	var body struct {
 		Body string `json:"body"`
 	}
@@ -284,6 +340,9 @@ func (h *ReportHandler) Delete(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
 	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
+	}
 	if err := h.svc.Delete(c.UserContext(), tenantID(c), id); err != nil {
 		return writeAppError(c, err)
 	}
@@ -296,11 +355,22 @@ func (h *ReportHandler) Versions(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
 	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
+	}
 	versions, err := h.svc.Versions(c.UserContext(), tenantID(c), id)
 	if err != nil {
 		return writeAppError(c, err)
 	}
-	return c.JSON(fiber.Map{"versions": versions})
+	// A new version may supersede a report of another type, so each row is
+	// checked, not only the report that was named.
+	visible := make([]domain.Report, 0, len(versions))
+	for _, v := range versions {
+		if canReadType(c, v.Type) {
+			visible = append(visible, v)
+		}
+	}
+	return c.JSON(fiber.Map{"versions": visible})
 }
 
 // Compare GET /reports/:id/compare?with=<id> — what changed between versions.
@@ -309,9 +379,15 @@ func (h *ReportHandler) Compare(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid report id"})
 	}
+	if err := h.authorize(c, id); err != nil {
+		return writeAppError(c, err)
+	}
 	other, err := uuid.Parse(c.Query("with"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "pass ?with=<report id> to compare against"})
+	}
+	if err := h.authorize(c, other); err != nil {
+		return writeAppError(c, err)
 	}
 	diff, err := h.svc.CompareVersions(c.UserContext(), tenantID(c), id, other)
 	if err != nil {

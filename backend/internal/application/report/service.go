@@ -182,6 +182,12 @@ func (s *Service) Get(ctx context.Context, tenantID, id uuid.UUID) (*domain.Repo
 	return rep, nil
 }
 
+// TypeOf returns a report's type, so a caller can decide whether the requester
+// may reach it before anything is read from it or changed on it.
+func (s *Service) TypeOf(ctx context.Context, tenantID, id uuid.UUID) (domain.ReportType, error) {
+	return s.repo.TypeOf(ctx, tenantID, id)
+}
+
 // List returns a page, newest first by default.
 func (s *Service) List(ctx context.Context, tenantID uuid.UUID, f domain.ReportFilter) ([]domain.Report, int64, error) {
 	items, total, err := s.repo.List(ctx, tenantID, f)

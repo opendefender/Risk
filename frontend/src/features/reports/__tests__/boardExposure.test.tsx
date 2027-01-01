@@ -88,6 +88,11 @@ describe('board report exposure', () => {
     expect(screen.getByRole('button', { name: /approuver/i })).toBeEnabled();
   });
 
+  it('prints the rate in full, as used', async () => {
+    const body = await show(exposure({ currency: 'NGN', fx_rate_xaf: 0.442526 }));
+    expect(body).toContain('1 NGN = 0,442526 FCFA');
+  });
+
   it('in FCFA: the amount without a rate', async () => {
     const body = await show(exposure({ currency: 'XAF', amount: 10_000_000, fx_rate_xaf: 1 }));
     expect(body).toContain('10 000 000 FCFA');

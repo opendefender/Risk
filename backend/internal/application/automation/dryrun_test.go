@@ -5,6 +5,8 @@ package automation
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -58,6 +60,8 @@ func (s stubSubjects) Resolve(context.Context, uuid.UUID, domain.AutomationTrigg
 	return s.tc, s.source, s.err
 }
 
+func canReadAll(string) bool { return true }
+
 type stubChannels []string
 
 func (s stubChannels) ConfiguredChannels(context.Context, uuid.UUID) ([]string, error) {
@@ -100,7 +104,7 @@ func TestDryRun_HasNoSideEffects(t *testing.T) {
 	e, ports, slas := dryRunFixture(t, rule)
 	e.WithChannelProbe(stubChannels{"in_app", "email"})
 
-	rep, err := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep, err := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 	if err != nil {
 		t.Fatalf("DryRun: %v", err)
 	}
@@ -132,7 +136,7 @@ func TestDryRun_CarriesThePayloadForward(t *testing.T) {
 	e, _, _ := dryRunFixture(t, rule)
 	e.WithChannelProbe(stubChannels{"email"})
 
-	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 
 	// create_risk runs first, so the assign step must see a risk id that the
 	// create step did not have.
@@ -162,7 +166,7 @@ func TestDryRun_ReportsTheExactFailurePointAndPayload(t *testing.T) {
 	e, _, _ := dryRunFixture(t, rule)
 	e.WithChannelProbe(stubChannels{"email"})
 
-	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 
 	if rep.FailedAtIndex == nil {
 		t.Fatal("the trace must locate the failing step")
@@ -193,7 +197,7 @@ func TestDryRun_NotifyWithoutAConfiguredChannelFails(t *testing.T) {
 	e, _, _ := dryRunFixture(t, rule)
 	e.WithChannelProbe(stubChannels{"in_app"}) // slack is NOT configured
 
-	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 
 	if rep.WouldFail != 1 {
 		t.Fatalf("asking for an unconfigured channel must be reported as a failure: %+v", rep.Steps)
@@ -219,7 +223,7 @@ func TestDryRun_UnmatchedConditionsStopEverything(t *testing.T) {
 		source: "live vulnerability: CVE-2024-0001",
 	})
 
-	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 
 	if rep.Matched {
 		t.Fatal("a non-KEV subject must not match a KEV-only rule")
@@ -242,7 +246,7 @@ func TestDryRun_SaysWhenTheSubjectIsSynthetic(t *testing.T) {
 	rule := fullChainRule(tenant)
 
 	e, _, _ := dryRunFixture(t, rule) // no subject resolver wired
-	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 	if rep.RealSubject {
 		t.Fatal("without a resolver the subject cannot be real")
 	}
@@ -255,7 +259,7 @@ func TestDryRun_SaysWhenTheSubjectIsSynthetic(t *testing.T) {
 		tc:     &TriggerContext{Ref: "vuln:42", Subject: "Log4Shell", Severity: "critical"},
 		source: "live vulnerability: CVE-2021-44228 — Log4Shell",
 	})
-	rep2, _ := e2.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	rep2, _ := e2.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 	if !rep2.RealSubject || !strings.Contains(rep2.SubjectSource, "CVE-2021-44228") {
 		t.Fatalf("a resolved subject must be reported as real and named, got %+v", rep2.SubjectSource)
 	}
@@ -276,12 +280,13 @@ func TestDryRun_OverridesLetYouAskWhatIf(t *testing.T) {
 		source: "live vulnerability: CVE-2024-1",
 	})
 
-	plain, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{})
+	plain, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{CanRead: canReadAll})
 	if plain.Matched {
 		t.Fatal("a medium subject must not match a critical-only rule")
 	}
 
 	whatIf, _ := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{
+		CanRead:   canReadAll,
 		Overrides: SubjectOverrides{Severity: "critical"},
 	})
 	if !whatIf.Matched {
@@ -452,5 +457,72 @@ func TestTemplates_AreWellFormed(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestDryRun_NeverLoadsATypeWithNoDeclaredPermission(t *testing.T) {
+	tenant := uuid.New()
+	rule := fullChainRule(tenant)
+	e, _, _ := dryRunFixture(t, rule)
+	e.WithSubjectResolver(stubSubjects{tc: &TriggerContext{Subject: "secret title"}, source: "live"})
+	rep, err := e.DryRun(context.Background(), rule.ID, tenant, DryRunRequest{SubjectType: "control", CanRead: canReadAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.RealSubject || rep.Subject == "secret title" {
+		t.Fatalf("an undeclared type was loaded: %+v", rep)
+	}
+}
+
+// automation:read opens the trace, not the record behind it.
+func TestDryRun_NeedsTheReadPermissionOfItsSubject(t *testing.T) {
+	tenant := uuid.New()
+	for _, tt := range []struct {
+		kind, need string
+		trigger    domain.AutomationTrigger
+	}{
+		{"incident", "incidents:read", domain.TriggerIncidentCreated},
+		{"risk", "risks:read", domain.TriggerRiskCreated},
+		{"vulnerability", "vulnerabilities:read", domain.TriggerVulnerabilityDetected},
+	} {
+		t.Run(tt.kind, func(t *testing.T) {
+			rule := fullChainRule(tenant)
+			rule.Trigger = tt.trigger
+			e, _, _ := dryRunFixture(t, rule)
+			e.WithSubjectResolver(stubSubjects{
+				tc:     &TriggerContext{Ref: "x:1", Subject: "secret title", Title: "secret title", Severity: "critical"},
+				source: "live: secret title",
+			})
+			run := func(req DryRunRequest) (*DryRunReport, error) {
+				return e.DryRun(context.Background(), rule.ID, tenant, req)
+			}
+			only := func(perm string) func(string) bool {
+				return func(p string) bool { return p == perm }
+			}
+
+			for name, canRead := range map[string]func(string) bool{"without": only("automation:read"), "nil": nil} {
+				// Named: refused, whatever the spelling.
+				if _, err := run(DryRunRequest{SubjectType: " " + strings.ToUpper(tt.kind), SubjectID: "1", CanRead: canRead}); !errors.Is(err, domain.ErrForbidden) {
+					t.Fatalf("%s: naming the record must be forbidden, got %v", name, err)
+				}
+				// Left to the trigger: the rule can still be tested, on a sample.
+				rep, err := run(DryRunRequest{CanRead: canRead})
+				if err != nil {
+					t.Fatal(err)
+				}
+				raw, _ := json.Marshal(rep)
+				if rep.RealSubject || strings.Contains(string(raw), "secret title") {
+					t.Fatalf("%s: the record leaked: %s", name, raw)
+				}
+				if rep.ReadPermission != "" {
+					t.Fatalf("a synthetic trace needs no permission, got %q", rep.ReadPermission)
+				}
+			}
+
+			rep, err := run(DryRunRequest{SubjectType: tt.kind, CanRead: only(tt.need)})
+			if err != nil || !rep.RealSubject || rep.ReadPermission != tt.need {
+				t.Fatalf("a reader must get the live record, got %+v, %v", rep, err)
+			}
+		})
 	}
 }

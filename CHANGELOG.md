@@ -51,6 +51,16 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- **Every exchange rate now has a date and a source** (#2000, D-182). The built-in table used
+  rounded approximations for five currencies. All its rates now come from InforEuro, the
+  European Commission's monthly rates, for January 2027, crossed with the fixed CFA parity.
+  **Upgrading:** amounts displayed in these currencies move once: US dollar -3.1 %, naira
+  -9.6 %, dirham +0.1 %, cedi -23.7 %, rand -4.4 %. So does the USD figure beside every amount.
+  If `XAF_USD_RATE` is set, it replaces the dollar rate of the table: the USD figure does not
+  move, and an organisation in dollars is converted at that rate too, where the last release
+  used 600 for its own amounts. FCFA and euro amounts do not change,
+  stored amounts do not change, and a board report already generated keeps its rate. The rate is
+  now written in full where it is cited (it was cut to three decimals).
 - Sign-up refuses an address mail cannot be sent to, such as `a@b`, with `INVALID_EMAIL` (#1869).
 - `.env.example` names the mail variables the server reads: `SMTP_USERNAME`, `SMTP_PASSWORD`,
   `EMAIL_FROM` and `APP_BASE_URL`. `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL` were
@@ -129,6 +139,16 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 - The three-step guided tour. Help on hover stays (#1966).
 
 ### Security
+- **Reading incidents now needs `incidents:read`** (GHSA-wgfm-hg6x-hh69). The read routes
+  checked no permission, so any member of an organisation could read all its incidents
+  through the API. Incident reports need it too, to create, list or open them. **Upgrading:**
+  the Risk Manager, Compliance Officer, Internal Control, Asset Owner, Risk Owner and
+  Executive roles do not hold this permission, so the risk and asset sheets no longer list
+  linked incidents for them. An access token that reads incidents must carry the scope.
+  Two other paths are closed with it: an automation dry run loads a real record only if the
+  caller can read that type of record, and each action centre category that comes from a role
+  also needs its own read permission. Pending approvals and risks that name the caller are
+  still shown.
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).

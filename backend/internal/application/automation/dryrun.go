@@ -69,6 +69,10 @@ type DryRunReport struct {
 	Trigger domain.AutomationTrigger `json:"trigger"`
 	Enabled bool                     `json:"rule_enabled"`
 
+	// ReadPermission is what the loaded record needs, empty for a synthetic
+	// subject. Whoever re-reads the trace must hold it too.
+	ReadPermission string `json:"-"`
+
 	// Where the sample came from. RealSubject=false means no live record matched
 	// the request and the trace ran on a synthetic subject — said out loud so a
 	// green dry run on fake data is never mistaken for a green run on real data.
@@ -110,6 +114,35 @@ type DryRunRequest struct {
 	// editing production data.
 	Overrides SubjectOverrides
 	ActorID   uuid.UUID
+	// CanRead answers whether the caller holds a permission. automation:read
+	// opens the trace, not the record it runs on: a caller who cannot read the
+	// record is refused when they named its type, and gets a synthetic subject
+	// otherwise. Nil denies.
+	CanRead func(permission string) bool
+}
+
+// SubjectKind is the type of record a trace loads: the one asked for, or the
+// trigger's own.
+func SubjectKind(trigger domain.AutomationTrigger, requested string) string {
+	if kind := strings.ToLower(strings.TrimSpace(requested)); kind != "" {
+		return kind
+	}
+	switch trigger {
+	case domain.TriggerRiskCreated, domain.TriggerRiskScoreUpdated:
+		return "risk"
+	case domain.TriggerIncidentCreated:
+		return "incident"
+	default:
+		return "vulnerability"
+	}
+}
+
+// subjectReadPermission is what reading each type of record takes. A type that
+// is not here is not loaded.
+var subjectReadPermission = map[string]string{
+	"vulnerability": "vulnerabilities:read",
+	"risk":          "risks:read",
+	"incident":      "incidents:read",
 }
 
 // SubjectOverrides are optional what-if values layered on the loaded subject.
@@ -162,6 +195,11 @@ func (e *Engine) DryRun(ctx context.Context, ruleID, tenantID uuid.UUID, req Dry
 	if rule == nil {
 		return nil, domain.NewNotFoundError("automation rule", ruleID)
 	}
+	need := subjectReadPermission[SubjectKind(rule.Trigger, req.SubjectType)]
+	canRead := need != "" && req.CanRead != nil && req.CanRead(need)
+	if strings.TrimSpace(req.SubjectType) != "" && need != "" && !canRead {
+		return nil, domain.NewForbiddenError("tracing this rule on that record needs the permission " + need)
+	}
 
 	start := time.Now()
 	rep := &DryRunReport{
@@ -177,7 +215,7 @@ func (e *Engine) DryRun(ctx context.Context, ruleID, tenantID uuid.UUID, req Dry
 		StartedAt:   start,
 	}
 
-	tc := e.resolveSubject(ctx, rule, tenantID, req, rep)
+	tc := e.resolveSubject(ctx, rule, tenantID, req, rep, need, canRead)
 	tc.TriggeredBy = req.ActorID
 	rep.Subject = firstNonEmpty(tc.Subject, tc.Title, tc.Ref)
 	rep.InitialInput = contextPayload(&tc)
@@ -237,11 +275,18 @@ func (e *Engine) DryRun(ctx context.Context, ruleID, tenantID uuid.UUID, req Dry
 }
 
 // resolveSubject loads a real record when it can, and is explicit when it can't.
-func (e *Engine) resolveSubject(ctx context.Context, rule *domain.AutomationRule, tenantID uuid.UUID, req DryRunRequest, rep *DryRunReport) TriggerContext {
-	if e.subjects != nil {
+func (e *Engine) resolveSubject(ctx context.Context, rule *domain.AutomationRule, tenantID uuid.UUID, req DryRunRequest, rep *DryRunReport, need string, canRead bool) TriggerContext {
+	if need == "" {
+		// Never handed to the resolver: a type with no declared permission would
+		// load unguarded.
+		rep.SubjectSource = "this type of record cannot be traced, so an example subject was used"
+	} else if !canRead {
+		rep.SubjectSource = "your role cannot read this type of record (" + need + "). Traced on an example subject."
+	} else if e.subjects != nil {
 		tc, source, err := e.subjects.Resolve(ctx, tenantID, rule.Trigger, req.SubjectType, req.SubjectID)
 		if err == nil && tc != nil {
 			rep.RealSubject = true
+			rep.ReadPermission = need
 			rep.SubjectSource = source
 			out := *tc
 			out.TenantID = tenantID

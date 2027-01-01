@@ -36,11 +36,7 @@ var _ appauto.SubjectResolver = (*SubjectResolver)(nil)
 // trace against yet" — the caller then falls back to a synthetic subject and
 // says so, rather than failing or inventing data silently.
 func (r *SubjectResolver) Resolve(ctx context.Context, tenantID uuid.UUID, trigger domain.AutomationTrigger, subjectType, subjectID string) (*appauto.TriggerContext, string, error) {
-	kind := strings.ToLower(strings.TrimSpace(subjectType))
-	if kind == "" {
-		kind = defaultSubjectFor(trigger)
-	}
-	switch kind {
+	switch appauto.SubjectKind(trigger, subjectType) {
 	case "vulnerability":
 		return r.vulnerability(ctx, tenantID, subjectID)
 	case "risk":
@@ -49,17 +45,6 @@ func (r *SubjectResolver) Resolve(ctx context.Context, tenantID uuid.UUID, trigg
 		return r.incident(ctx, tenantID, subjectID)
 	default:
 		return nil, "", nil
-	}
-}
-
-func defaultSubjectFor(t domain.AutomationTrigger) string {
-	switch t {
-	case domain.TriggerRiskCreated, domain.TriggerRiskScoreUpdated:
-		return "risk"
-	case domain.TriggerIncidentCreated:
-		return "incident"
-	default:
-		return "vulnerability"
 	}
 }
 

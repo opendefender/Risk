@@ -8,6 +8,7 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { RotateCw, Siren } from 'lucide-react';
+import { useAuthStore } from '../../hooks/useAuthStore';
 import { useI18n } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
 import { Skeleton } from '../../shared/ds/States';
@@ -26,10 +27,22 @@ export function LinkedIncidents({
 }) {
   const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
+  const canRead = useAuthStore((s) => s.hasPermission('incidents:read'));
   const q = useQuery({
     queryKey: ['incidents', 'linked', filter],
     queryFn: () => incidentService.list({ ...filter, limit: LINKED_LIMIT }),
+    enabled: canRead,
   });
+
+  // The register needs incidents:read: without it the API refuses, and a retry
+  // button would offer something that cannot work.
+  if (!canRead) {
+    return (
+      <p className={`m-0 text-[12.5px] text-ink-muted ${className}`}>
+        {t('incidents.linked.noAccess')}
+      </p>
+    );
+  }
 
   if (q.isPending) {
     return (

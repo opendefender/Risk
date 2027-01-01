@@ -11,6 +11,7 @@ import (
 
 	appauto "github.com/opendefender/openrisk/internal/application/automation"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/middleware"
 )
 
 // ---------------------------------------------------------------------------
@@ -63,6 +64,7 @@ func (h *AutomationHandler) DryRunRule(c *fiber.Ctx) error {
 			AssetTags:    body.Overrides.AssetTags,
 		},
 		ActorID: h.user(c),
+		CanRead: middleware.NewPermissionChecker(c).HasPermission,
 	})
 	if err != nil {
 		h.dryRuns.Finish(runID, nil)
@@ -79,7 +81,7 @@ func (h *AutomationHandler) GetDryRun(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "invalid uuid"})
 	}
 	rep, ok := h.dryRuns.Get(id, h.tenant(c))
-	if !ok {
+	if !ok || (rep.ReadPermission != "" && !middleware.NewPermissionChecker(c).HasPermission(rep.ReadPermission)) {
 		return c.Status(404).JSON(fiber.Map{"error": "no such dry run"})
 	}
 	return c.JSON(rep)

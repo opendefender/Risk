@@ -104,7 +104,7 @@ var (
 )
 
 func caller() Caller {
-	return Caller{UserID: userA, TenantID: tenantA, Roles: []string{"user"}}
+	return Caller{UserID: userA, TenantID: tenantA, Roles: []string{"user"}, CanRead: func(string) bool { return true }}
 }
 
 func newUC(repo Repository) *UseCase {

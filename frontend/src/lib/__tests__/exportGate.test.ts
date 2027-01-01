@@ -29,7 +29,7 @@ describe('mayExport (#1869)', () => {
  * one that forgets to is caught here.
  */
 describe('browser-side exports', () => {
-  const sources = import.meta.glob<string>('../../{features,shared}/**/*.tsx', {
+  const sources = import.meta.glob<string>('../../{features,shared}/**/*.{ts,tsx}', {
     query: '?raw',
     import: 'default',
     eager: true,
@@ -38,7 +38,7 @@ describe('browser-side exports', () => {
     const exporters = Object.entries(sources).filter(
       ([path, code]) =>
         !path.includes('__tests__') &&
-        /\b(exportRisksCsv|exportIncidentsCsv|exportRowsToCsv|exportRisks|downloadSvg|downloadPng)\(/.test(
+        /(?<!function )\b(exportRisksCsv|exportIncidentsCsv|exportRowsToCsv|exportRisks|downloadSvg|downloadPng)\(/.test(
           code,
         ),
     );

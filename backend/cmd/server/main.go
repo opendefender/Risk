@@ -1686,7 +1686,7 @@ func main() {
 		WithCategories(repository.NewGormRiskCategoryRepository(database.DB))
 	deleteRiskUseCase := risk.NewDeleteRiskUseCase(riskRepo)
 	// Cyber Risk Quantification: XAF→USD rate configurable via XAF_USD_RATE
-	// (default ≈ 600 FCFA/USD).
+	// (default: the dollar rate of the built-in table).
 	xafPerUSD := crq.DefaultXAFPerUSD
 	fxSource := workers.StaticFXSource{}
 	if v := os.Getenv("XAF_USD_RATE"); v != "" {
@@ -1896,6 +1896,7 @@ func main() {
 	// role. Switched to permission strings (the incidents:* family) so RSSI and
 	// Security Analyst business roles can declare/manage incidents while admin/root
 	// still pass via the "*" wildcard — consistent with risks/mitigations/compliance.
+	incidentRead := middleware.RequirePermission("incidents:read")
 	incidentCreate := middleware.RequirePermission("incidents:create")
 	incidentUpdate := middleware.RequirePermission("incidents:update")
 	incidentDelete := middleware.RequirePermission("incidents:delete")
@@ -2905,25 +2906,27 @@ func main() {
 
 	incidentHandler := handlers.NewIncidentHandler(incidentService).
 		WithPostMortems(postMortemService)
+	// Guards sit on each route, not on the group: a group guard would also ask a
+	// token scoped to incidents:create or incidents:update for incidents:read.
 	incidentsGroup := protected.Group("/incidents")
 	incidentsGroup.Post("", incidentCreate, incidentHandler.CreateIncident)
-	incidentsGroup.Get("/stats", incidentHandler.GetIncidentStats)
+	incidentsGroup.Get("/stats", incidentRead, incidentHandler.GetIncidentStats)
 	// Static sub-paths before /:id (Fiber trap).
-	incidentsGroup.Get("/origins", incidentHandler.ListIncidentOrigins)
-	incidentsGroup.Get("", incidentHandler.ListIncidents)
-	incidentsGroup.Get("/:id", incidentHandler.GetIncident)
+	incidentsGroup.Get("/origins", incidentRead, incidentHandler.ListIncidentOrigins)
+	incidentsGroup.Get("", incidentRead, incidentHandler.ListIncidents)
+	incidentsGroup.Get("/:id", incidentRead, incidentHandler.GetIncident)
 	incidentsGroup.Put("/:id", incidentUpdate, incidentHandler.UpdateIncident)
 	incidentsGroup.Put("/:id/links", incidentUpdate, incidentHandler.UpdateIncidentLinks)
 	incidentsGroup.Post("/:id/severity-downgrade", incidentUpdate, incidentHandler.RequestIncidentDowngrade)
 	incidentsGroup.Post("/:id/severity-downgrade/decision", incidentUpdate, incidentHandler.DecideIncidentDowngrade)
 	incidentsGroup.Post("/:id/transfer-owner", incidentUpdate, ownershipTransferHandler.TransferIncidentOwner)
 	incidentsGroup.Delete("/:id", incidentDelete, incidentHandler.DeleteIncident)
-	incidentsGroup.Get("/:id/timeline", incidentHandler.GetIncidentTimeline)
-	incidentsGroup.Get("/:id/post-mortem", incidentHandler.GetPostMortem)
+	incidentsGroup.Get("/:id/timeline", incidentRead, incidentHandler.GetIncidentTimeline)
+	incidentsGroup.Get("/:id/post-mortem", incidentRead, incidentHandler.GetPostMortem)
 	incidentsGroup.Put("/:id/post-mortem", incidentUpdate, incidentHandler.SavePostMortem)
 	incidentsGroup.Post("/:id/post-mortem/publish", incidentUpdate, incidentHandler.PublishPostMortem)
 	incidentsGroup.Post("/:id/actions", incidentUpdate, incidentHandler.CreateIncidentAction)
-	incidentsGroup.Get("/:id/actions", incidentHandler.GetIncidentActions)
+	incidentsGroup.Get("/:id/actions", incidentRead, incidentHandler.GetIncidentActions)
 	incidentsGroup.Put("/:id/actions/:actionId", incidentUpdate, incidentHandler.UpdateIncidentAction)
 
 	// NOTE: the legacy /risk-management/* lifecycle subsystem (service +

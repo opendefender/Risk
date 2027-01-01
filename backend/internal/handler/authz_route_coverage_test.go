@@ -205,10 +205,11 @@ type protectedRoute struct {
 // that looked only for the literal would report unguarded routes by the
 // hundred — a false alarm several times the size of the real number.
 //
-// KNOWN GAP (#575): only routes mounted directly on `protected` are seen. The
-// six protected.Group() sub-groups — /incidents, /notifications, /score-engine,
-// /rbac/users, /rbac/roles, /rbac/tenants — are invisible to this parser, so
-// the ratchet does not cover them.
+// The /incidents group is read too, through its incidentsGroup variable.
+//
+// KNOWN GAP (#575): the other protected.Group() sub-groups — /notifications,
+// /score-engine, /rbac/users, /rbac/roles, /rbac/tenants — are still invisible
+// to this parser, so the ratchet does not cover them.
 func parseProtectedRoutes(t *testing.T) []protectedRoute {
 	t.Helper()
 
@@ -222,12 +223,12 @@ func parseProtectedRoutes(t *testing.T) []protectedRoute {
 	}
 	require.NotEmpty(t, guardVars, "no guard variables found — the parser is broken, not the server")
 
-	call := regexp.MustCompile(`protected\.(Get|Post|Put|Patch|Delete)\(`)
+	call := regexp.MustCompile(`(protected|incidentsGroup)\.(Get|Post|Put|Patch|Delete)\(`)
 	pathRe := regexp.MustCompile(`"([^"]*)"`)
 
 	var out []protectedRoute
 	for _, loc := range call.FindAllStringSubmatchIndex(src, -1) {
-		method := src[loc[2]:loc[3]]
+		receiver, method := src[loc[2]:loc[3]], src[loc[4]:loc[5]]
 
 		// Walk to the matching close paren so a multi-line registration is read
 		// whole; most guarded routes put the guard on the following line.
@@ -246,6 +247,9 @@ func parseProtectedRoutes(t *testing.T) []protectedRoute {
 		path := "?"
 		if p := pathRe.FindStringSubmatch(body); p != nil {
 			path = p[1]
+		}
+		if receiver == "incidentsGroup" {
+			path = "/incidents" + path
 		}
 
 		guarded := strings.Contains(body, "RequirePermission") || strings.Contains(body, "RequireRole") || strings.Contains(body, "RequireOperatorKey")
