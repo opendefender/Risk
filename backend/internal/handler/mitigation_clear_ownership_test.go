@@ -42,7 +42,7 @@ func newClearOwnershipRig(t *testing.T) *clearOwnershipRig {
 	dsn := "file:mitigation_clear_" + uuid.New().String() + "?mode=memory&cache=private"
 	db, err := testdb.Open(t, sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
-	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, submitted_by TEXT, submitted_at DATETIME, 
+	require.NoError(t, db.Exec(`CREATE TABLE mitigations (cancel_reason TEXT, submitted_by TEXT, contributors TEXT, submitted_at DATETIME, 
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT,
 		title TEXT, description TEXT, status TEXT, priority TEXT,
 		owner_id TEXT, assignee_id TEXT, reviewer_id TEXT,

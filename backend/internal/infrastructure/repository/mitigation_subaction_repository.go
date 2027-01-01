@@ -171,6 +171,16 @@ func (r *GormMitigationSubActionRepository) Update(tenantID string, subaction *d
 	}
 
 	return r.db.Transaction(func(tx *gorm.DB) error {
+		// Whoever completed the step stays a contributor when it is reverted.
+		var before domain.MitigationSubAction
+		if err := tx.Select("id", "completed_by").
+			Where("id = ? AND mitigation_id = ?", subaction.ID, mitigation.ID).
+			First(&before).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return domain.ErrNotFound
+			}
+			return fmt.Errorf("failed to read subaction: %w", err)
+		}
 		result := tx.Model(subaction).Updates(subaction)
 		if result.Error != nil {
 			return fmt.Errorf("failed to update subaction: %w", result.Error)
@@ -191,7 +201,7 @@ func (r *GormMitigationSubActionRepository) Update(tenantID string, subaction *d
 			}).Error; err != nil {
 			return fmt.Errorf("failed to update subaction completion: %w", err)
 		}
-		return nil
+		return addContributors(tx, mitigation.TenantID, mitigation.ID, before.CompletedBy, subaction.CompletedBy)
 	})
 }
 
@@ -201,22 +211,36 @@ func (r *GormMitigationSubActionRepository) ownsMitigation(tenantID string) *gor
 	return r.db.Model(&domain.Mitigation{}).Select("id").Where("tenant_id = ? AND deleted_at IS NULL", tenantID)
 }
 
-// Delete soft-deletes a subaction. One statement, gated by the parent: an
+// Delete soft-deletes a subaction, gated by the parent: an
 // unknown id and another tenant's id both delete nothing and answer
 // ErrNotFound, so the answer never confirms that a foreign id exists (#808).
 func (r *GormMitigationSubActionRepository) Delete(tenantID string, id uuid.UUID) error {
-	result := r.db.Where("id = ? AND mitigation_id IN (?)", id, r.ownsMitigation(tenantID)).
-		Delete(&domain.MitigationSubAction{})
-
-	if result.Error != nil {
-		return fmt.Errorf("failed to delete subaction: %w", result.Error)
-	}
-
-	if result.RowsAffected == 0 {
+	tenantUUID, err := uuid.Parse(tenantID)
+	if err != nil {
 		return domain.ErrNotFound
 	}
-
-	return nil
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var step domain.MitigationSubAction
+		err := tx.Where("id = ? AND mitigation_id IN (?)", id, r.ownsMitigation(tenantID)).First(&step).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domain.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("failed to read subaction: %w", err)
+		}
+		// Whoever completed the step stays a contributor (#2001).
+		if err := addContributors(tx, tenantUUID, step.MitigationID, step.CompletedBy); err != nil {
+			return err
+		}
+		result := tx.Where("id = ? AND mitigation_id = ?", id, step.MitigationID).Delete(&domain.MitigationSubAction{})
+		if result.Error != nil {
+			return fmt.Errorf("failed to delete subaction: %w", result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return domain.ErrNotFound
+		}
+		return nil
+	})
 }
 
 // CheckDependency validates that dependsOnID can be a dependency of a sub-action

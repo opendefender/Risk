@@ -80,7 +80,10 @@ func (uc *AutoCompleteSubActionUseCase) Execute(input AutoCompleteSubActionInput
 	source := domain.CompletionScanner
 	subaction.Completed = true
 	subaction.CompletedAt = &now
-	// CompletedBy = nil (auto-completion)
+	// Nobody when the scan pipeline runs it; a person calling the route did it.
+	if input.Actor != uuid.Nil {
+		subaction.CompletedBy = &input.Actor
+	}
 	subaction.CompletedSource = &source
 	subaction.AutoDetectedAt = &now
 	subaction.UpdatedAt = now

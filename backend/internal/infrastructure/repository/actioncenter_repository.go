@@ -283,7 +283,13 @@ func (r *ActionCenterRepository) MitigationsInReview(tenantID, user uuid.UUID, l
 		Order("updated_at ASC").
 		Limit(limit).
 		Find(&rows).Error
-	return rows, err
+	waiting := rows[:0]
+	for _, m := range rows {
+		if !m.IsAuthor(user, domain.MitigationSteps{}) { // past contributors
+			waiting = append(waiting, m)
+		}
+	}
+	return waiting, err
 }
 
 var _ actioncenter.Repository = (*ActionCenterRepository)(nil)

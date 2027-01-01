@@ -76,7 +76,7 @@ func (r *GormMitigationRepository) CreateWithSubActions(
 			}
 		}
 
-		return nil
+		return addContributors(tx, tenantUUID, mitigation.ID)
 	})
 }
 

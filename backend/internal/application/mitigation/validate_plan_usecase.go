@@ -7,6 +7,7 @@ package mitigation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -75,6 +76,9 @@ func (uc *ValidateMitigationPlanUseCase) Execute(input ValidateMitigationPlanInp
 	mitigation.UpdatedAt = now
 
 	if err := uc.mitigationRepo.Update(input.TenantID.String(), mitigation, from); err != nil {
+		if errors.Is(err, domain.ErrConflict) {
+			return domain.NewMitigationChangedError(input.Locale)
+		}
 		return err
 	}
 	if _, err := uc.mitigationRepo.RecalculateProgress(input.TenantID.String(), mitigation.ID, input.ReviewedBy); err != nil {
@@ -115,7 +119,7 @@ func (uc *ValidateMitigationPlanUseCase) notifyValidated(tenantID uuid.UUID, m *
 			if locale == "en" {
 				return domain.NoticeMessage{
 					Subject: fmt.Sprintf("Mitigation validated: %s", title),
-					Lines:   []string{fmt.Sprintf("The reviewer approved “%s”. The plan is now done.", title)},
+					Lines:   []string{fmt.Sprintf("“%s” was validated. The plan is now done.", title)},
 				}
 			}
 			return domain.NoticeMessage{
@@ -137,7 +141,8 @@ func NotifySubmitted(repo repository.MitigationRepository, notifier NoticeDelive
 		(before != nil && m.SubmittedAt.Equal(*before)) {
 		return
 	}
-	if m.ReviewerID == nil || *m.ReviewerID == uuid.Nil || *m.ReviewerID == actor {
+	if m.ReviewerID == nil || *m.ReviewerID == uuid.Nil || *m.ReviewerID == actor ||
+		m.IsAuthor(*m.ReviewerID, domain.MitigationSteps{}) {
 		return
 	}
 	id, title := m.ID, m.Title

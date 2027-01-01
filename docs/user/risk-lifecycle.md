@@ -108,7 +108,8 @@ pas traité.
 2. Une autre personne, qui a le droit de modifier les mitigations, la valide. Elle passe à `DONE`.
 
 Ne peuvent pas valider, administrateurs compris : la personne qui a créé la mitigation, celle
-qui l'a soumise, celles qui ont terminé une de ses sous-actions, son responsable et son exécutant.
+qui l'a soumise, celles qui ont terminé une de ses sous-actions, son responsable et son exécutant. Quitter un de
+ces rôles, annuler ou supprimer une sous-action n'y change rien.
 Si un validateur est désigné, il est prévenu ; une autre personne peut valider à sa place.
 Une organisation d'un seul membre ne peut donc pas valider une mitigation.
 
@@ -119,7 +120,8 @@ Une mitigation terminée avant cette règle garde son statut mais ne compte pas 
 Il suffit qu'une autre personne la valide, sans la rouvrir.
 
 **Ce que cette règle ne couvre pas :** une seule personne peut encore annuler une mitigation
-en donnant un motif. Le motif reste visible sur la mitigation et dans la piste d'audit.
+en donnant un motif, ou en supprimer une sans motif si elle en a le droit. Les deux restent
+dans la piste d'audit. Il faut toujours au moins une mitigation validée.
 
 > *La mitigation MIT-3F2A1B attend d'être validée par une autre personne que son auteur.*
 

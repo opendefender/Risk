@@ -57,10 +57,15 @@ func (m *Mitigation) Validated() bool {
 func isUser(p *uuid.UUID, id uuid.UUID) bool { return p != nil && *p == id }
 
 // IsAuthor reports that a user created the plan, answers for it, carried it
-// out, or submitted it.
+// out, or submitted it, now or at any time before.
 func (m *Mitigation) IsAuthor(user uuid.UUID, steps MitigationSteps) bool {
 	if m.CreatedBy == user || isUser(m.SubmittedBy, user) || isUser(m.OwnerID, user) || isUser(m.AssigneeID, user) {
 		return true
+	}
+	for _, id := range m.Contributors {
+		if id == user {
+			return true
+		}
 	}
 	for _, id := range m.AssignedTo {
 		if id == user {
@@ -131,9 +136,11 @@ func NewMitigationValidatedError(locale string) *AppError {
 }
 
 // NewMitigationChangedError reports that the plan moved while it was written.
-func NewMitigationChangedError() *AppError {
+func NewMitigationChangedError(locale string) *AppError {
 	return &AppError{Err: ErrConflict, Code: http.StatusConflict, Reason: "mitigation_changed",
-		Message: "this mitigation changed in the meantime: reload it and try again"}
+		Message: mitigationText(locale,
+			"Cette mitigation a changé entre-temps. Rechargez-la et recommencez.",
+			"This mitigation changed in the meantime. Reload it and try again.")}
 }
 
 // Err words a refused validation, or returns nil.
@@ -156,8 +163,8 @@ func (b ValidationBlocker) Err(locale string) error {
 	case ValidationIsAuthor:
 		e.Err, e.Code = ErrForbidden, http.StatusForbidden
 		e.Message = mitigationText(locale,
-			"Vous avez créé, réalisé ou soumis cette mitigation, ou vous en êtes responsable. Une autre personne doit la valider.",
-			"You created, carried out or submitted this mitigation, or you are in charge of it. Somebody else has to validate it.")
+			"Vous avez créé, réalisé ou soumis cette mitigation, ou vous en avez été responsable. Une autre personne doit la valider.",
+			"You created, carried out or submitted this mitigation, or you have been in charge of it. Somebody else has to validate it.")
 	default:
 		return nil
 	}

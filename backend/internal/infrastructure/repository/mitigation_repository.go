@@ -80,7 +80,7 @@ func (r *GormMitigationRepository) Create(tenantID string, mitigation *domain.Mi
 		if err := tx.Create(mitigation).Error; err != nil {
 			return fmt.Errorf("failed to create mitigation: %w", err)
 		}
-		return nil
+		return addContributors(tx, tenantUUID, mitigation.ID)
 	})
 }
 
@@ -198,11 +198,17 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 			return fmt.Errorf("failed to lock mitigation: %w", err)
 		}
 		if current.Status != from {
-			return domain.NewMitigationChangedError()
+			return domain.NewMitigationChangedError("fr")
 		}
 
-		// Verify ownership before updating
-		result := tx.Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
+		// Who leaves a role stays a contributor; who takes one becomes one, below.
+		if err := addContributors(tx, tenantUUID, mitigation.ID); err != nil {
+			return err
+		}
+
+		// Verify ownership before updating. The submission and the validation are
+		// written only below, or a stale row would restore the previous ones.
+		result := tx.Omit("submitted_by", "submitted_at", "approved_by", "approved_at", "contributors").Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantUUID, mitigation.ID).
 			Updates(mitigation)
 
 		if result.Error != nil {
@@ -240,7 +246,7 @@ func (r *GormMitigationRepository) Update(tenantID string, mitigation *domain.Mi
 			Updates(columns).Error; err != nil {
 			return fmt.Errorf("failed to update mitigation ownership: %w", err)
 		}
-		return nil
+		return addContributors(tx, tenantUUID, mitigation.ID)
 	})
 }
 
@@ -268,6 +274,46 @@ func (r *GormMitigationRepository) Delete(tenantID string, id uuid.UUID) error {
 // ListByRiskID retrieves all mitigations for a specific risk
 func (r *GormMitigationRepository) ListByRiskID(tenantID string, riskID uuid.UUID) ([]domain.Mitigation, error) {
 	return r.List(tenantID, map[string]interface{}{"risk_id": riskID})
+}
+
+// addContributors adds the people now on the plan, and the given ones, to its
+// contributors. Call it before a write that removes somebody and after one that
+// adds somebody. It writes through Table: the change that caused it is already
+// in the audit trail.
+func addContributors(tx *gorm.DB, tenantID, id uuid.UUID, more ...*uuid.UUID) error {
+	var m domain.Mitigation
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("id", "created_by", "submitted_by", "owner_id", "assignee_id", "assigned_to", "contributors").
+		Where("tenant_id = ? AND id = ? AND deleted_at IS NULL", tenantID, id).
+		First(&m).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domain.ErrNotFound
+		}
+		return fmt.Errorf("failed to read the contributors: %w", err)
+	}
+	known := make(map[uuid.UUID]bool, len(m.Contributors))
+	for _, c := range m.Contributors {
+		known[c] = true
+	}
+	all, before := m.Contributors, len(m.Contributors)
+	people := append([]*uuid.UUID{&m.CreatedBy, m.SubmittedBy, m.OwnerID, m.AssigneeID}, more...)
+	for i := range m.AssignedTo {
+		people = append(people, &m.AssignedTo[i])
+	}
+	for _, p := range people {
+		if p != nil && *p != uuid.Nil && !known[*p] {
+			known[*p] = true
+			all = append(all, *p)
+		}
+	}
+	if len(all) == before {
+		return nil
+	}
+	if err := tx.Table("mitigations").Where("tenant_id = ? AND id = ?", tenantID, id).
+		UpdateColumns(map[string]interface{}{"contributors": all}).Error; err != nil {
+		return fmt.Errorf("failed to save the contributors: %w", err)
+	}
+	return nil
 }
 
 // Steps summarises the live steps of the given plans. mitigation_subactions has
@@ -344,10 +390,11 @@ func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigati
 	// Advance the status when the checklist says the work is done, so the board
 	// column and the bar agree. The plan lands in REVIEW rather than DONE: a
 	// person other than its author signs it off, and the risk lifecycle waits for
-	// that (#2001). Finishing the checklist again is a new submission.
-	waiting := m.Status == domain.MitigationReview || m.Status == domain.MitigationDone
+	// that (#2001). Only the change that
+	// finishes the checklist submits: a plan reopened with every step done stays
+	// open, and finishing it again is a new submission.
 	if total > 0 && progress == 100 && m.Status != domain.MitigationCancelled &&
-		!m.Validated() && (!waiting || m.Progress < 100) {
+		!m.Validated() && m.Progress < 100 {
 		m.Submit(actor, time.Now())
 		updates["status"] = m.Status
 		updates["submitted_by"] = m.SubmittedBy
@@ -362,6 +409,13 @@ func (r *GormMitigationRepository) RecalculateProgress(tenantID string, mitigati
 		Where("id = ? AND tenant_id = ?", mitigationID, tenantUUID).
 		Updates(updates).Error; err != nil {
 		return 0, err
+	}
+	if _, submitted := updates["submitted_by"]; submitted {
+		if err := r.db.Transaction(func(tx *gorm.DB) error {
+			return addContributors(tx, tenantUUID, mitigationID)
+		}); err != nil {
+			return 0, err
+		}
 	}
 
 	return progress, nil

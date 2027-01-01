@@ -64,7 +64,7 @@ func newLifecycleHarness(t *testing.T, mounts ...func(db *gorm.DB) fiber.Handler
 	);`).Error)
 	require.NoError(t, db.Exec(`CREATE TABLE mitigations (
 		id TEXT PRIMARY KEY, tenant_id TEXT, risk_id TEXT,
-		title TEXT, description TEXT, status TEXT, priority TEXT, cancel_reason TEXT, submitted_by TEXT, submitted_at DATETIME,
+		title TEXT, description TEXT, status TEXT, priority TEXT, cancel_reason TEXT, submitted_by TEXT, contributors TEXT, submitted_at DATETIME,
 		owner_id TEXT, assignee_id TEXT, reviewer_id TEXT,
 		assigned_to TEXT, progress INTEGER DEFAULT 0,
 		reminder_d7_sent_at DATETIME, reminder_d1_sent_at DATETIME, reminder_overdue_sent_at DATETIME,

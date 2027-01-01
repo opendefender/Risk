@@ -43,7 +43,7 @@ func CreateSubAction(c *fiber.Ctx) error {
 	}
 
 	// Verify mitigation exists and belongs to tenant
-	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
+	mitigationRepo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	plan, err := mitigationRepo.GetByID(ctx.OrganizationID.String(), uuid.MustParse(planID))
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Mitigation not found"})
@@ -77,7 +77,7 @@ func CreateSubAction(c *fiber.Ctx) error {
 		DueDate:      dueDate,
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
 	if err := subactionRepo.Create(ctx.OrganizationID.String(), subaction); err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -115,7 +115,7 @@ func UpdateSubAction(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid payload"})
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
 	subaction, parent, err := subactionRepo.GetByIDWithMitigation(ctx.OrganizationID.String(), uuid.MustParse(subactionID))
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Subaction not found"})
@@ -180,8 +180,8 @@ func CompleteSubAction(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid subaction ID"})
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
-	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
+	mitigationRepo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 
 	useCase := mitigation.NewCompleteSubActionUseCase(subactionRepo, mitigationRepo).WithNotices(noticeDeliverer)
 
@@ -216,8 +216,8 @@ func RevertSubAction(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid subaction ID"})
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
-	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
+	mitigationRepo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 
 	useCase := mitigation.NewRevertSubActionUseCase(subactionRepo, mitigationRepo)
 
@@ -249,7 +249,7 @@ func DeleteSubAction(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid subaction ID"})
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
 	// Read the parent BEFORE deleting: afterwards there is nothing to recompute
 	// from. GetByIDWithMitigation is tenant-scoped, so this also refuses a
 	// sub-action belonging to another organisation.
@@ -272,7 +272,7 @@ func DeleteSubAction(c *fiber.Ctx) error {
 
 	// Removing a step changes the denominator too — deleting the last open one
 	// legitimately completes the plan.
-	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
+	mitigationRepo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 	if _, err := mitigationRepo.RecalculateProgress(ctx.OrganizationID.String(), parent.ID, ctx.UserID); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "failed to recalculate progress"})
 	}
@@ -314,7 +314,7 @@ func ReorderSubActions(c *fiber.Ctx) error {
 		items = append(items, mitigation.ReorderSubActionItem{ID: id, Order: sa.Order})
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
 	useCase := mitigation.NewReorderSubActionsUseCase(subactionRepo)
 
 	input := mitigation.ReorderSubActionsInput{
@@ -370,8 +370,8 @@ func AutoCompleteMitigationSubAction(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid sub_action_id"})
 	}
 
-	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB)
-	mitigationRepo := repository.NewGormMitigationRepository(database.DB)
+	subactionRepo := repository.NewGormMitigationSubActionRepository(database.DB.WithContext(c.UserContext()))
+	mitigationRepo := repository.NewGormMitigationRepository(database.DB.WithContext(c.UserContext()))
 
 	useCase := mitigation.NewAutoCompleteSubActionUseCase(subactionRepo, mitigationRepo).WithNotices(noticeDeliverer)
 

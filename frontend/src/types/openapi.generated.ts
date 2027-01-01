@@ -1368,7 +1368,7 @@ export interface paths {
         head?: never;
         /**
          * Validate a submitted mitigation
-         * @description Requires `mitigations:update`. Somebody other than its author has to validate a mitigation: whoever created it, submitted it, completed one of its steps, owns it or is assigned to it is refused, administrators included.
+         * @description Requires `mitigations:update`. Somebody other than its author has to validate a mitigation: whoever created it, submitted it, completed one of its steps, owned it or was assigned to it, now or before, is refused, administrators included.
          */
         patch: operations["validateMitigation"];
         trace?: never;

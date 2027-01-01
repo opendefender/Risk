@@ -95,15 +95,22 @@ func TestMitigationValidation_Postgres(t *testing.T) {
 	in := mitigation.RevertSubActionInput{TenantID: tenant, SubActionID: ids[0], RevertedBy: author}
 	require.ErrorIs(t, revert.Execute(in), domain.ErrConflict)
 
-	// Reopened: with every step still done it waits for a new validation.
-	again := domain.MitigationInProgress
-	require.NoError(t, mitigation.NewUpdateMitigationPlanUseCase(plans).Execute(
-		mitigation.UpdateMitigationPlanInput{TenantID: tenant, PlanID: plan.ID, Status: &again, Actor: helper}))
+	// Reopened by the person who validated: it stays open although every step is
+	// done, and sending it back does not make them an author.
+	again, review := domain.MitigationInProgress, domain.MitigationReview
+	patch := func(by uuid.UUID, in mitigation.UpdateMitigationPlanInput) {
+		in.TenantID, in.PlanID, in.Actor = tenant, plan.ID, by
+		require.NoError(t, mitigation.NewUpdateMitigationPlanUseCase(plans).Execute(in))
+	}
+	patch(validator, mitigation.UpdateMitigationPlanInput{Status: &again})
 	got = load()
-	require.Equal(t, domain.MitigationReview, got.Status)
+	require.Equal(t, domain.MitigationInProgress, got.Status)
 	require.Nil(t, got.ApprovedBy)
 	require.Nil(t, got.ApprovedAt)
-	require.Equal(t, helper, *got.SubmittedBy)
+	require.Nil(t, got.SubmittedBy)
+	patch(helper, mitigation.UpdateMitigationPlanInput{Status: &review})
+	require.NoError(t, validate(tenant, validator))
+	patch(helper, mitigation.UpdateMitigationPlanInput{Status: &again})
 
 	// A write loaded while it was validated does not restore the validation.
 	stale.Priority = domain.PriorityHigh
@@ -113,8 +120,74 @@ func TestMitigationValidation_Postgres(t *testing.T) {
 	// Dropping the open step finishes the checklist in the name of who dropped it.
 	require.NoError(t, revert.Execute(in))
 	require.NoError(t, steps.Delete(tenant.String(), ids[0]))
-	_, err = plans.RecalculateProgress(tenant.String(), plan.ID, validator)
+	_, err = plans.RecalculateProgress(tenant.String(), plan.ID, author)
 	require.NoError(t, err)
-	require.Equal(t, validator, *load().SubmittedBy)
-	require.ErrorIs(t, validate(tenant, validator), domain.ErrForbidden)
+	require.Equal(t, author, *load().SubmittedBy)
+	require.ErrorIs(t, validate(tenant, helper), domain.ErrForbidden, "their step is gone, their work is not")
+	require.NoError(t, validate(tenant, validator))
+}
+
+// Nobody becomes a second person by leaving a role (#2001): the plan was there
+// before the rule, created by a colleague and carried out by me.
+func TestMitigationValidation_LeavingARole_Postgres(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	root, err := testdb.Open(t, postgres.Open(dsn), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent), DisableForeignKeyConstraintWhenMigrating: true,
+	})
+	require.NoError(t, err)
+	db := root.Begin()
+	require.NoError(t, db.Error)
+	t.Cleanup(func() { db.Rollback() })
+	require.NoError(t, db.AutoMigrate(&domain.Mitigation{}, &domain.MitigationSubAction{}))
+	plans, steps := repository.NewGormMitigationRepository(db), repository.NewGormMitigationSubActionRepository(db)
+	tenant, me, colleague := uuid.New(), uuid.New(), uuid.New()
+
+	for name, leave := range map[string]func(*testing.T, *domain.Mitigation){
+		"cleared by PATCH": func(t *testing.T, m *domain.Mitigation) {
+			m.OwnerID, m.AssigneeID = nil, nil
+			require.NoError(t, plans.Update(tenant.String(), m, m.Status))
+		},
+		"handed over": func(t *testing.T, m *domain.Mitigation) {
+			store := repository.NewGormMitigationOwnerStore(db)
+			require.NoError(t, store.SetOwner(t.Context(), tenant, m.ID.String(), uuid.New()))
+			require.ErrorIs(t, store.SetOwner(t.Context(), uuid.New(), m.ID.String(), me), domain.ErrNotFound)
+			m, err := plans.GetByID(tenant.String(), m.ID)
+			require.NoError(t, err)
+			require.NotEqual(t, me, *m.OwnerID)
+			m.AssigneeID = nil
+			require.NoError(t, plans.Update(tenant.String(), m, m.Status))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := &domain.Mitigation{ID: uuid.New(), TenantID: tenant, RiskID: uuid.New(), Title: "Old",
+				Status: domain.MitigationDone, CreatedBy: colleague, AssignedTo: domain.UUIDArray{},
+				Ownership: domain.Ownership{OwnerID: &me, AssigneeID: &me}}
+			require.NoError(t, db.Create(m).Error)
+			leave(t, m)
+			check := func(by uuid.UUID) error {
+				return mitigation.NewValidateMitigationPlanUseCase(plans, nil).Execute(
+					mitigation.ValidateMitigationPlanInput{TenantID: tenant, PlanID: m.ID, ReviewedBy: by})
+			}
+			require.ErrorIs(t, check(me), domain.ErrForbidden)
+			require.NoError(t, check(uuid.New()))
+		})
+	}
+
+	// A person completing a step through the scanner route did it.
+	m := &domain.Mitigation{ID: uuid.New(), TenantID: tenant, RiskID: uuid.New(), Title: "Scan",
+		Status: domain.MitigationPlanned, CreatedBy: colleague, AssignedTo: domain.UUIDArray{}}
+	require.NoError(t, db.Create(m).Error)
+	a := &domain.MitigationSubAction{ID: uuid.New(), MitigationID: m.ID, Title: "a"}
+	b := &domain.MitigationSubAction{ID: uuid.New(), MitigationID: m.ID, Title: "b"}
+	require.NoError(t, db.Create(a).Error)
+	require.NoError(t, db.Create(b).Error)
+	auto := mitigation.NewAutoCompleteSubActionUseCase(steps, plans)
+	require.NoError(t, auto.Execute(mitigation.AutoCompleteSubActionInput{TenantID: tenant, SubActionID: a.ID, Actor: me}))
+	require.NoError(t, auto.Execute(mitigation.AutoCompleteSubActionInput{TenantID: tenant, SubActionID: b.ID}))
+	err = mitigation.NewValidateMitigationPlanUseCase(plans, nil).Execute(
+		mitigation.ValidateMitigationPlanInput{TenantID: tenant, PlanID: m.ID, ReviewedBy: me})
+	require.ErrorIs(t, err, domain.ErrForbidden)
 }

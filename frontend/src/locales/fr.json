@@ -3518,7 +3518,7 @@
     "submitHint": "Travail terminé ? Une autre personne doit le valider.",
     "validate": "Valider la mitigation",
     "validateHint": "Vérifiez que le travail est fait, puis validez-le.",
-    "isAuthor": "En attente de validation. Vous avez créé, réalisé ou soumis cette mitigation, ou vous en êtes responsable : une autre personne doit la valider.",
+    "isAuthor": "En attente de validation. Vous avez créé, réalisé ou soumis cette mitigation, ou vous en avez été responsable : une autre personne doit la valider.",
     "stepsOpen": "Des étapes restent à terminer avant la validation.",
     "waiting": "En attente de validation par une autre personne.",
     "validatedOn": "Validée le {date}",

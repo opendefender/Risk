@@ -3518,7 +3518,7 @@
     "submitHint": "Work finished? Somebody else has to validate it.",
     "validate": "Validate the mitigation",
     "validateHint": "Check that the work is done, then validate it.",
-    "isAuthor": "Waiting for validation. You created, carried out or submitted this mitigation, or you are in charge of it: somebody else has to validate it.",
+    "isAuthor": "Waiting for validation. You created, carried out or submitted this mitigation, or you have been in charge of it: somebody else has to validate it.",
     "stepsOpen": "Some steps are still open. Finish them before the validation.",
     "waiting": "Waiting for somebody else to validate it.",
     "validatedOn": "Validated on {date}",

@@ -7,6 +7,7 @@ package mitigation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -182,6 +183,9 @@ func (uc *UpdateMitigationPlanUseCase) Execute(input UpdateMitigationPlanInput) 
 	mitigation.UpdatedAt = time.Now()
 
 	if err := uc.mitigationRepo.Update(input.TenantID.String(), mitigation, from); err != nil {
+		if errors.Is(err, domain.ErrConflict) {
+			return domain.NewMitigationChangedError(input.Locale)
+		}
 		return err
 	}
 

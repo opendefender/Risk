@@ -48,7 +48,7 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
-### D-182 — A mitigation is finished once somebody other than its author validates it (#2001) · decided 2027-01-01
+### D-184 — A mitigation is finished once somebody other than its author validates it (#2001) · decided 2027-01-01
 The rule is the owner's, 2027-01-01. It answers the question D-176 left open. How it works:
 Decided (agent, 2027-01-01).
 
@@ -58,9 +58,10 @@ Decided (agent, 2027-01-01).
 validator may validate, or anybody else with `mitigations:update`; (c) old finished mitigations count as
 validated, or wait for a validation.
 
-**Choice** — The author is whoever created the plan, submitted it, completed a step, owns it or is assigned to
-it, administrators included. Anybody else with `mitigations:update` may validate; a named validator is told. Old
-finished mitigations keep their status but do not count until validated, which takes one click and no reopening.
+**Choice** — The author is whoever created the plan, submitted it, completed a step, or owned it or was assigned
+to it, administrators included. Leaving a role, undoing or deleting a step and reopening the plan change nothing:
+the plan keeps the list of its contributors. Anybody else with `mitigations:update` may validate; a named validator
+is told. Old finished mitigations keep their status but do not count until validated, without being reopened.
 Validated content is frozen; reopening drops the validation.
 
 **Reason** — If only the creator were excluded, the person who did the work could validate it. Limiting it
@@ -68,10 +69,13 @@ to the named validator would block the plan when they are away, and the author n
 ones as validated would vouch for a check nobody made.
 
 **Consequence** — An organisation with one member cannot validate a mitigation, so it cannot mark a risk treated.
-A risk already marked treated asks for the validation before it closes.
+A risk already marked treated needs the validation to close directly; otherwise it takes a reason and two agreements.
 
-**Known limit** — one person can still cancel a mitigation with a reason. A risk needs at least one validated
-mitigation, but nothing makes its validator look at the cancelled ones.
+**Known limits** — one person can still cancel a mitigation with a reason, or delete one without any when they have
+the right to delete. A risk needs at least one validated mitigation, but nothing makes its validator look at the
+others. A plan waiting for validation can still be edited, so the validator may approve a text changed since they
+opened it; the audit trail shows the edit. For a mitigation that predates the rule, a role left before the
+upgrade is not known.
 
 ### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
 
@@ -132,6 +136,7 @@ undo the two-person rule. B also closes the risk in the same transaction as the 
 - The CISO is any active member with the business role `rssi`. With several, any of them who is not the
   requester may approve. Both people must be able to edit risks.
 - A mitigation is finished when all its sub-actions are done or, without any, when its status is `DONE`.
+  Replaced by D-184: it must also be validated by somebody other than its author.
 - A risk whose residual was accepted while a mitigation is still open also needs both agreements.
 - A risk whose mitigations were all cancelled is not treated: at least one must be finished. It closes with
   the two agreements.
@@ -144,7 +149,7 @@ undo the two-person rule. B also closes the risk in the same transaction as the 
 
 **Known limit** — a treated risk closes directly, by one person, as the owner decided. Nothing asks for a second
 person when a mitigation is marked done. Whether "done" should need somebody other than its author is a separate
-question, left to the owner. Answered by D-182.
+question, left to the owner. Answered by D-184.
 
 ### D-175 — Red Hat Display for titles, Red Hat Text for the rest, and icons that say what they mean (#1947) · decided 2026-12-29
 

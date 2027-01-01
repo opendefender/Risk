@@ -3832,8 +3832,8 @@ paths:
       summary: Validate a submitted mitigation
       description: >-
         Requires `mitigations:update`. Somebody other than its author has to validate a
-        mitigation: whoever created it, submitted it, completed one of its steps, owns it or is
-        assigned to it is refused, administrators included.
+        mitigation: whoever created it, submitted it, completed one of its steps, owned it or was
+        assigned to it, now or before, is refused, administrators included.
       operationId: validateMitigation
       security:
         - bearerAuth: []
