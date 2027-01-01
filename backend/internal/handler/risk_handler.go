@@ -221,7 +221,7 @@ func (h *RiskHandler) TransitionPhase(c *fiber.Ctx) error {
 		To:                  domain.RiskState(input.target()),
 		Comment:             input.comment(),
 		Actor:               actorID,
-		Locale:              c.Query("locale", "fr"),
+		Locale:              locale(c, ""),
 		AcceptanceExpiresAt: expiresAt,
 		Origin:              riskAuditOrigin(c, actorID),
 	})
@@ -308,7 +308,7 @@ func (h *RiskHandler) RenewAcceptance(c *fiber.Ctx) error {
 		To:                  domain.StateResidualAccepted,
 		Comment:             input.comment(),
 		Actor:               actorID,
-		Locale:              c.Query("locale", "fr"),
+		Locale:              locale(c, ""),
 		AcceptanceExpiresAt: expiresAt,
 		Origin:              riskAuditOrigin(c, actorID),
 	})
@@ -336,7 +336,7 @@ func (h *RiskHandler) ListTransitions(c *fiber.Ctx) error {
 	if mwCtx != nil {
 		orgID = mwCtx.OrganizationID
 	}
-	view, err := h.transitionStateUC.AvailableTransitions(c.UserContext(), orgID, riskID, c.Query("locale", "fr"))
+	view, err := h.transitionStateUC.AvailableTransitions(c.UserContext(), orgID, riskID, locale(c, ""))
 	if err != nil {
 		return writeAppError(c, err)
 	}
@@ -796,7 +796,7 @@ func (h *RiskHandler) UpdateRisk(c *fiber.Ctx) error {
 		AssetIDs:           assetIDs,
 		OnRelinked:         journalRelink(c),
 		Actor:              actorID,
-		Locale:             c.Query("locale", "fr"),
+		Locale:             locale(c, ""),
 		SLEXAF:             input.SLEXAF,
 		ARO:                input.ARO,
 		ReviewIntervalDays: input.ReviewIntervalDays,

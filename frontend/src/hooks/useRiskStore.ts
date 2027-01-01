@@ -238,7 +238,7 @@ export const useRiskStore = create<RiskStore>((set, get) => ({
     const tempId = `tmp-${Date.now()}`;
     const optimistic: Risk = {
       id: tempId,
-      title: payload.title || 'Nouvel élément',
+      title: payload.title || '…',
       description: payload.description || '',
       score: payload.score ?? 0,
       impact: payload.impact ?? 0,

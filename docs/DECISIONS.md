@@ -48,6 +48,42 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
+
+The owner asked for the step and for what it holds back, 2026-12-31 (BUG-009). The rest:
+Decided (agent, 2026-12-31). This replaces part C, point 4 of D-106, which gated nothing.
+
+**Question.** Anyone could sign up as `a@b` and at once invite people in that name. What
+waits for a confirmed address, for how long, and on which installs?
+
+**Options.** Block sign-in until confirmed; show a banner only (D-106); let people explore
+and hold back what leaves the organisation.
+
+**Choice.** The third. The server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member,
+mails somebody outside, exports, or issues a token; everything else works.
+
+- "Adds a member" includes creating an account directly (`POST /users`), which would
+  otherwise be a way round. "Mails somebody outside" includes vendor questionnaires and alert
+  channels. "Token" includes the one that registers a scan agent.
+- Some CSV and image exports are built in the browser from rows already on screen. Their
+  buttons are held back too, for consistency; the account can still read those rows. Evidence
+  files the user uploaded can be downloaded.
+- The link is single use, valid 24 hours, stored as a hash. A new one cancels the earlier
+  ones, five per hour at most. It proves the address it was sent to, and no other.
+- Confirming a change of address or completing a password reset also proves the mailbox, so
+  both confirm the account.
+- It applies only when the install sends mail over SMTP. Without a mail server nobody could
+  open a link. `EMAIL_VERIFICATION=off` turns it off anywhere, and frees accounts that wait.
+- Existing accounts, invited people, the first administrator and provider accounts have
+  nothing to confirm. No backfill marks them "verified", because nobody checked.
+- An account never confirmed after 30 days, alone in its organisation, and with no session
+  opened or renewed in the last 23, is erased with its data by the existing organisation
+  deletion, after a notice 7 days before. Coming back cancels it, up to the moment the purge
+  starts. Nothing is recorded until the mail server has taken the notice. The organisation need
+  not be empty: onboarding puts risks in almost every one, so an "empty only" rule would erase
+  nothing.
+  `EMAIL_VERIFICATION_PURGE_DAYS=0` keeps them all.
+
 ### D-179 — The browser chooses the language and the theme until the person does (#1923) · decided 2026-12-31
 
 Decided (owner, 2026-12-31): "the user's language and theme must be chosen by their browser".
@@ -2857,7 +2893,6 @@ copyleft.
 **Cost of delay** — None. The gate is green either way; this only decides
 whether the list stays as it is.
 
-
 ### D-087 — Accept ADR 0008, the Canonical Model v1 (#541) · decided 2026-11-03
 **Decided (owner, 2026-11-03)** — option A, as recommended. ADR 0008 is accepted as written,
 with the confidence defaults of D3 (`confidence/1`), the `compliance_controls` split of D7 and
@@ -3143,7 +3178,6 @@ pricing page never sells a quota the code does not apply.
 merged before #612 and capped self-hosted installs; #1159 reverts it on master
 (SSO stays off every plan). The caps re-land after #612.
 
-
 ### D-077 — Automation notification channels on Free: keep them open while the rest of SOAR is gated? · decided 2026-10-23
 **Question** — D-075 gates automation on hosted plans, Pro and up. #783 mounts
 that gate on every `/automation/*` route except the four channel routes
@@ -3171,8 +3205,6 @@ still recorded). #783 ships that as decided; say if it should change.
 
 **Decided (owner)** — superseded by D-078: automation is on every plan, the
 channels with it. Free is capped at 2 active rules instead of locked out.
-
-
 
 ### D-076 — Compliance on hosted plans: every framework on every plan, a cap on how many are active · decided 2026-10-22
 **Decided (owner)** — Option B, amended. In the owner's words: "D-076 : option B, tous les référentiels inclus partout, Mais avec un nombre de compliance defini selon le plan".
@@ -4464,7 +4496,6 @@ operator's own key, say so and the row flips.**
 at 2 users and 50 risks. It needs its own entitlement set. Implementation is
 issue #612; #415 is unaffected, since that issue is about the hosted plan matrix
 and this decision is about self-hosting.
-
 
 <!-- Append: date · decision · rationale · issues unblocked -->
 

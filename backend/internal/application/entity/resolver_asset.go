@@ -8,6 +8,7 @@ package entity
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -128,7 +129,17 @@ func (r *AssetResolver) Summary(ctx context.Context, c Caller, id string) (*Summ
 	}
 	// Typed attributes are schema-validated on write, so whatever is in the bag
 	// is a value the tenant's own schema admits.
-	for key, value := range asset.Attributes {
+	keys := make([]string, 0, len(asset.Attributes))
+	for key := range asset.Attributes {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		value := asset.Attributes[key]
+		if values := attrList(value); len(values) > 0 {
+			s.Fields = append(s.Fields, Field{Key: "attr:" + key, Label: title(key), Kind: FieldTagList, Values: values})
+			continue
+		}
 		if str := attrString(value); str != "" {
 			s.Fields = appendField(s.Fields, field("attr:"+key, title(key), str, FieldText))
 		}
@@ -219,6 +230,23 @@ func severityToneOf(raw string) string {
 	return toneNeutral
 }
 
+// attrList returns the items of a list attribute, nil for any other value.
+func attrList(v interface{}) []string {
+	switch t := v.(type) {
+	case []string:
+		return t
+	case []interface{}:
+		out := make([]string, 0, len(t))
+		for _, item := range t {
+			if str := attrString(item); str != "" {
+				out = append(out, str)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
 // attrString renders a typed attribute value for display without asserting a
 // type the schema does not promise.
 func attrString(v interface{}) string {
@@ -227,6 +255,9 @@ func attrString(v interface{}) string {
 		return ""
 	case string:
 		return t
+	case []string, []interface{}:
+		// Lists go through attrList; an empty one has nothing to show.
+		return ""
 	case bool:
 		if t {
 			return "Yes"

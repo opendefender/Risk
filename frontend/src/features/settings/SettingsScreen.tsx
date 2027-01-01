@@ -651,6 +651,7 @@ function IntegrationRow({
   action: string;
   onOpen: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
       <div className="flex-1 min-w-[180px]">
@@ -658,7 +659,12 @@ function IntegrationRow({
         <div className="text-[12.5px] text-ink-soft">{desc}</div>
       </div>
       {state}
-      <Button variant="soft" size="sm" onClick={onOpen} aria-label={`${action} : ${name}`}>
+      <Button
+        variant="soft"
+        size="sm"
+        onClick={onOpen}
+        aria-label={`${action}${t('common.colon')} ${name}`}
+      >
         {action}
       </Button>
     </li>

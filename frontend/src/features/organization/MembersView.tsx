@@ -12,6 +12,7 @@
 // functional that is not: an action the API would refuse is disabled here for
 // the same reason, read from the same fields.
 
+import { auditSentence } from '../governance/auditLabels';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -38,6 +39,7 @@ import { useUIStore } from '../../store/uiStore';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuthStore } from '../../hooks/useAuthStore';
 import { useRbacCatalog } from '../rbac/useRbac';
+import { apiErrorCodeSync } from '../../lib/apiError';
 import type { LocaleCode } from '../../i18n/locales';
 import {
   useMembers,
@@ -57,7 +59,7 @@ import type {
   InviteResult,
 } from './organizationService';
 import { UserAvatar } from '../../shared/UserAvatar';
-import { usePreferredDate } from '../../hooks/useI18n';
+import { useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { PlanCapNotice } from '../billing/PlanCapNotice';
 import { planCapErrorMessage } from '../billing/useEntitlements';
 
@@ -837,7 +839,7 @@ function InvitationsTable({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
 
 /* ------------------------------------------------------------------- history */
 
-function AccessHistory({ tr }: { tr: Tr; lang: LocaleCode }) {
+function AccessHistory({ tr, lang }: { tr: Tr; lang: LocaleCode }) {
   const when = usePreferredDate();
   const { data, isLoading, isError, refetch } = useMembershipAudit(100);
 
@@ -889,7 +891,12 @@ function AccessHistory({ tr }: { tr: Tr; lang: LocaleCode }) {
               {e.entity_type === 'invitation' ? <Mail size={14} /> : <Users size={14} />}
             </span>
             <div className="flex-1 min-w-0">
-              <div className="text-[13px] text-ink">{e.summary}</div>
+              <div className="text-[13px] text-ink">
+                {auditSentence(
+                  { summary: e.summary, action: e.action, entityType: e.entity_type },
+                  lang,
+                )}
+              </div>
               <div className="text-[11.5px] text-ink-muted mt-0.5">
                 {/* An event with no actor is a self-registration, recorded
                     before any session existed. Saying "System" is honest;
@@ -916,11 +923,19 @@ const DEFAULT_INVITE_ROLE = 'viewer';
  * English; in French the product speaks French, so the known failures are
  * mapped from their HTTP status rather than echoing the server's text.
  */
-function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
+function inviteErrorMessage(
+  err: unknown,
+  lang: string,
+  tr: Tr,
+  t: (key: string) => string,
+): string {
   const fallback = tr(
     "L'invitation n'a pas pu être envoyée. Réessayez.",
     'The invitation could not be sent. Try again.',
   );
+  if (apiErrorCodeSync(err) === 'EMAIL_NOT_CONFIRMED') {
+    return t('verifyEmail.inviteRefused');
+  }
   if (lang !== 'fr') return apiMessage(err, fallback);
   const status = (err as { response?: { status?: number } })?.response?.status;
   switch (status) {
@@ -939,6 +954,7 @@ function inviteErrorMessage(err: unknown, lang: string, tr: Tr): string {
 }
 
 function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
+  const { t } = useI18n();
   const lang = useUIStore((s) => s.lang);
   const { data: catalog } = useRbacCatalog();
   const invite = useInviteMember();
@@ -960,7 +976,7 @@ function InviteDialog({ tr, onClose }: { tr: Tr; onClose: () => void }) {
     invite.mutate(input, {
       onSuccess: (res) => setResult(res),
       onError: (err) =>
-        setError(planCapErrorMessage(err, lang) ?? inviteErrorMessage(err, lang, tr)),
+        setError(planCapErrorMessage(err, lang) ?? inviteErrorMessage(err, lang, tr, t)),
     });
   };
 

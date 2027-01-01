@@ -47,6 +47,8 @@ import { RelationsSection } from './sections/RelationsSection';
 import { SummarySection } from './sections/SummarySection';
 import { TimelineSection } from './sections/TimelineSection';
 import { useUIStrings } from '../../shared/uiStrings';
+import { useI18n } from '../../hooks/useI18n';
+import { serverLabel } from './serverLabels';
 import type { EntityAction, EntitySection, EntityType } from './types';
 
 const SECTION_LABEL_KEY: Record<
@@ -80,6 +82,7 @@ export function EntityDrawer({
   onOpenEntity,
 }: EntityDrawerProps) {
   const L = useUIStrings();
+  const { t, locale } = useI18n();
   const entity = useEntity(type, id);
   const sections = useMemo(() => entity.data?.sections ?? [], [entity.data]);
 
@@ -117,12 +120,16 @@ export function EntityDrawer({
   const liveRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (entity.data && liveRef.current) {
-      liveRef.current.textContent = `${entity.data.summary.type_label}: ${entity.data.summary.title}`;
+      liveRef.current.textContent = `${serverLabel(entity.data.summary.type_label, locale)}${locale === 'fr' ? ' :' : ':'} ${entity.data.summary.title}`;
     }
-  }, [entity.data]);
+  }, [entity.data, locale]);
 
   const title = entity.data?.summary.title ?? (entity.isLoading ? L.ed_loading : L.ed_record);
-  const subtitle = entity.data?.summary.subtitle || entity.data?.summary.type_label;
+  const subtitle =
+    // An asset's subtitle is its type; elsewhere it is the person's own text.
+    entity.data?.summary.type === 'asset'
+      ? serverLabel(entity.data.summary.subtitle || entity.data.summary.type_label, locale)
+      : entity.data?.summary.subtitle || serverLabel(entity.data?.summary.type_label ?? '', locale);
   const tabsId = `entity-${type}-${id}`;
 
   return (
@@ -139,7 +146,7 @@ export function EntityDrawer({
       {entity.isLoading && <SkeletonRows rows={6} />}
 
       {entity.isError && (
-        <EntityLoadError error={entity.error} type={type} onRetry={() => void entity.refetch()} />
+        <EntityLoadError error={entity.error} onRetry={() => void entity.refetch()} />
       )}
 
       {entity.data && (
@@ -150,7 +157,7 @@ export function EntityDrawer({
               items={items}
               value={activeTab}
               onChange={onTabChange}
-              label={`${entity.data.summary.type_label} sections`}
+              label={t('entityDrawer.sections')}
             />
           )}
 
@@ -230,19 +237,12 @@ export function EntityDrawer({
  * and a fabricated one identically on purpose, and copy that distinguished them
  * would undo that (§31).
  */
-function EntityLoadError({
-  error,
-  type,
-  onRetry,
-}: {
-  error: unknown;
-  type: EntityType;
-  onRetry: () => void;
-}) {
+function EntityLoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const L = useUIStrings();
+  const { t } = useI18n();
   if (isEntityError(error)) {
     if (error.status === 403) {
-      return <PermissionDenied resource={`this ${type}`} />;
+      return <PermissionDenied resource={t('entityDrawer.thisRecord')} />;
     }
     if (error.status === 404) {
       return (
@@ -275,6 +275,7 @@ function EntityLoadError({
  * how half-applied changes happen.
  */
 function DrawerActions({ actions }: { actions: EntityAction[] }) {
+  const { locale } = useI18n();
   const primary = actions.find((a) => a.kind === 'primary');
   if (!primary) return null;
   return (
@@ -285,7 +286,7 @@ function DrawerActions({ actions }: { actions: EntityAction[] }) {
         window.dispatchEvent(new CustomEvent('openrisk:entity-action', { detail: primary }))
       }
     >
-      {primary.label}
+      {serverLabel(primary.label, locale)}
     </Button>
   );
 }

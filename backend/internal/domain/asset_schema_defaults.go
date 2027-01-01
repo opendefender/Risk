@@ -67,7 +67,7 @@ func cpesDef() AttributeDef {
 	return AttributeDef{
 		Key: "cpes", Label: "CPE (logiciels identifiés)", LabelEN: "CPE",
 		Type: AttrStringList, Group: "Identité", Fingerprint: FingerprintCPE,
-		Help: "cpe:2.3:a:apache:log4j:2.14.1 — sert à corréler les CVE à cet actif.",
+		Help: "Exemple : cpe:2.3:a:apache:log4j:2.14.1. Sert à corréler les CVE à cet actif.",
 	}
 }
 

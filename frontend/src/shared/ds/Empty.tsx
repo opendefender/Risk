@@ -40,6 +40,7 @@ import type { ReactNode } from 'react';
 import { Inbox, SearchX, AlertTriangle, Lock, ExternalLink, type LucideIcon } from 'lucide-react';
 
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 
 export type EmptyVariant = 'first-use' | 'no-results' | 'error' | 'no-permission';
 
@@ -100,6 +101,7 @@ export function Empty({
   learnMoreLabel,
   className = '',
 }: EmptyProps) {
+  const labels = useDsLabels();
   const v = VARIANTS[variant];
   const Icon = icon ?? v.icon;
   const hasActions = Boolean(primaryAction || secondaryAction);
@@ -174,7 +176,7 @@ export function Empty({
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors mt-4"
         >
-          {learnMoreLabel ?? 'En savoir plus'}
+          {learnMoreLabel ?? labels.learnMore}
           <ExternalLink size={13} strokeWidth={1.8} />
         </a>
       )}

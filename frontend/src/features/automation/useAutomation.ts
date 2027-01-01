@@ -13,6 +13,7 @@ import {
   type NotifyChannel,
 } from './automationService';
 import { ENTITLEMENTS_KEY } from '../billing/useEntitlements';
+import { useUIStore } from '../../store/uiStore';
 
 const KEY = ['automation'];
 
@@ -59,16 +60,19 @@ export function useChannelCatalogue() {
 // a rule's health changes on the order of minutes, so a socket would cost more
 // than it saves.
 export function useAutomationState() {
+  // The server words the rule sentences in the interface language (#1989).
+  const lang = useUIStore((s) => s.lang);
   return useQuery({
-    queryKey: [...KEY, 'state'],
+    queryKey: [...KEY, 'state', lang],
     queryFn: automationService.getState,
     refetchInterval: 15_000,
   });
 }
 
 export function useAutomationTemplates() {
+  const lang = useUIStore((s) => s.lang);
   return useQuery({
-    queryKey: [...KEY, 'templates'],
+    queryKey: [...KEY, 'templates', lang],
     queryFn: automationService.listTemplates,
     staleTime: 60 * 60 * 1000, // a shipped catalogue does not change at runtime
   });

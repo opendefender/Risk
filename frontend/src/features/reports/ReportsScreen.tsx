@@ -28,6 +28,7 @@ import { useGenerateReport } from './useReportJobs';
 import { useFrameworks } from '../compliance/useCompliance';
 import { FrameworkPickerDialog } from './FrameworkPickerDialog';
 import { useUIStrings } from '../../shared/uiStrings';
+import { mayExport } from '../../lib/exportGate';
 import { useUIStore } from '../../store/uiStore';
 import { riskService } from '../../services/riskService';
 import { exportIncidentsCsv } from '../incidents/incidentService';
@@ -44,6 +45,7 @@ export function ReportsScreen() {
   const recent = (reports ?? []).slice(0, 5);
 
   const exportRegister = async () => {
+    if (!mayExport()) return;
     try {
       const blob = await riskService.exportRisks({}, 'csv');
       const url = URL.createObjectURL(blob as Blob);
@@ -64,6 +66,7 @@ export function ReportsScreen() {
   };
 
   const exportIncidents = async () => {
+    if (!mayExport()) return;
     try {
       const n = await exportIncidentsCsv();
       toast.success(tr(`${n} incident(s) exporté(s)`, `${n} incident(s) exported`));

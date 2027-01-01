@@ -30,6 +30,8 @@ import {
   bandLabel,
   CRITICAL_INCIDENT_FLOOR,
   factorLabel,
+  inputLabel,
+  scopeLabel,
   type Score,
   type ScoreFactor,
 } from '../services/scoreService';
@@ -196,7 +198,9 @@ export function ScoreExplainer({
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
             {Object.entries(score.inputs).map(([key, value]) => (
               <div key={key} className="contents">
-                <dt className="text-ink-muted truncate">{key}</dt>
+                <dt className="text-ink-muted truncate" title={inputLabel(key, lang)}>
+                  {inputLabel(key, lang)}
+                </dt>
                 <dd className="tabular-nums text-ink text-right m-0">{formatInput(value)}</dd>
               </div>
             ))}
@@ -214,7 +218,7 @@ export function ScoreExplainer({
           {tr('Formule ', 'Formula ')}
           <span className="tabular-nums">v{score.formula_version}</span>
         </span>
-        <span className="tabular-nums">{score.scope}</span>
+        <span className="tabular-nums">{scopeLabel(score.scope, lang)}</span>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@
 import axios from 'axios';
 import { CSRF_HEADER, getAccessToken, getCsrfToken, setAccessToken } from './session';
 import { markApiFailure, markApiSuccess } from './connection';
+import { apiErrorCode } from './apiError';
 import { hidePermissionCode } from './permissionMessage';
 import { forgetProfileLang, useUIStore } from '../store/uiStore';
 
@@ -66,6 +67,10 @@ api.interceptors.request.use((config) => {
       config.headers[CSRF_HEADER] = csrf;
     }
   }
+
+  // The language the user chose in the interface, not the browser's: the server
+  // words its messages in it (#1980).
+  config.headers['Accept-Language'] = useUIStore.getState().lang;
 
   // A FormData body must not carry the instance's JSON content type: axios
   // would then serialise the form to JSON, where a File becomes `{}` and its
@@ -257,9 +262,25 @@ api.interceptors.response.use(
     if (status === 403 && code === 'MFA_ENROLLMENT_REQUIRED') {
       notifyMFARequired();
     }
+    // #1869 — invitations, exports and API tokens wait for a confirmed address.
+    // Screens word their own failure ("export failed"); this says why.
+    if (status === 403 && (await apiErrorCode(error)) === 'EMAIL_NOT_CONFIRMED') {
+      emailNotConfirmedListeners.forEach((fn) => fn());
+    }
     return Promise.reject(error);
   },
 );
+
+const emailNotConfirmedListeners = new Set<() => void>();
+
+/** Called when the server refuses because the address is unconfirmed (#1869). */
+export function onEmailNotConfirmed(fn: () => void): () => void {
+  emailNotConfirmedListeners.add(fn);
+  return () => {
+    emailNotConfirmedListeners.delete(fn);
+  };
+}
+
 // ---------------------------------------------------------------------------
 // OR26-03 — MFA enforcement signal
 // ---------------------------------------------------------------------------

@@ -9,6 +9,17 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- **The sign-up address is confirmed** (#1869, D-181). On an install that sends mail, a new
+  account receives a single-use link valid 24 hours. Until it is opened the product can be
+  explored, but the server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member, mails
+  someone outside (invitation, vendor questionnaire, alert channel), exports, or creates an API
+  or scan agent token, and the export buttons that build a file in the browser are held back
+  too. A banner sends another link or leads to the address change. The
+  welcome mail is in the reader's language. An account never confirmed after 30 days,
+  and not signed in to for the last 23, is erased with its organisation and data, after a notice
+  sent 7 days before. Existing, invited and provider accounts
+  have nothing to confirm. `EMAIL_VERIFICATION=off` turns this off; without a mail server
+  nothing is asked. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#outgoing-mail-and-address-confirmation).
 - **Amounts in Tunisian dinars, Algerian dinars and Canadian dollars** (#1821). Onboarding
   already offered these three currencies, but the calculation did not know them and showed
   FCFA. **Upgrading:** an organisation that picked one of them was left in FCFA. An
@@ -40,6 +51,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   and a risk already in the register, even from the CSV template, is not added twice.
 
 ### Changed
+- Sign-up refuses an address mail cannot be sent to, such as `a@b`, with `INVALID_EMAIL` (#1869).
+- `.env.example` names the mail variables the server reads: `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `EMAIL_FROM` and `APP_BASE_URL`. `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` and `APP_URL` were
+  never read (#1869).
 - **The browser chooses the language and the theme** (#1923) until you pick one with the
   switch or in your profile. The organization's language no longer changes the screen.
   Onboarding suggests your country from the browser's time zone.

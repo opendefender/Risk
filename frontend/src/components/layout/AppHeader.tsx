@@ -21,6 +21,7 @@ import { Suspense, useSyncExternalStore, useState, useEffect } from 'react';
 import { lazyScreen } from '../../i18n/lazyScreen';
 import { Search, Bell, Sun, Moon, Menu, Rows2, Rows3, Rows4, CircleHelp } from 'lucide-react';
 import { cn, useExitTimer } from '../../shared/ds';
+import { useI18n } from '../../hooks/useI18n';
 import { useUIStore } from '../../store/uiStore';
 import { useUIStrings } from '../../shared/uiStrings';
 import { Hint } from '../../shared/Hint';
@@ -64,6 +65,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
   const density = useUIStore((s) => s.density);
   const theme = useUIStore((s) => s.theme);
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const L = useUIStrings();
   // The switcher names the language it will switch *to*, in that language's own
   // words, and reads the list from the registry — so enabling a third locale
@@ -98,7 +100,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
       <button
         onClick={onOpenMobileNav}
         className={cn(iconBtn, 'lg:hidden')}
-        aria-label="Open navigation"
+        aria-label={t('common.openNavigation')}
       >
         <Menu size={18} />
       </button>
@@ -128,7 +130,7 @@ export const AppHeader = ({ onOpenMobileNav }: AppHeaderProps) => {
         <button
           onClick={() => setCmdkOpen(true)}
           className={cn(iconBtn, 'sm:hidden')}
-          aria-label="Search"
+          aria-label={t('common.search')}
         >
           <Search size={18} />
         </button>

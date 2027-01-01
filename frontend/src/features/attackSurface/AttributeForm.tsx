@@ -7,9 +7,8 @@ import { controlClasses } from '../../shared/ds/fieldContext';
 import { useMemo } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { useI18n } from '../../hooks/useI18n';
-import { useUIStore } from '../../store/uiStore';
 import type { AttributeBag, AttributeDef, AttributeValue } from './schemaTypes';
-import { isListType } from './schemaTypes';
+import { attributeLabel, enumOptionLabel, isListType } from './schemaTypes';
 
 /**
  * AttributeForm GENERATES the asset form from a schema. It renders exactly the
@@ -33,43 +32,30 @@ interface AttributeFormProps {
 }
 
 /**
- * The group headings the built-in catalogue ships, in French only. A heading a
- * tenant wrote is not in the list and is shown as written.
+ * The label, group and help of an attribute. The server ships the English of
+ * its own schemas; a text the organisation wrote itself has none and is shown
+ * as written.
  */
-const BUILT_IN_GROUPS: Record<string, string> = {
-  Identité: 'assets.form.groups.identity',
-  Conformité: 'assets.form.groups.compliance',
-  Contrat: 'assets.form.groups.contract',
-  Exploitation: 'assets.form.groups.operations',
-  Exposition: 'assets.form.groups.exposure',
-  Rattachement: 'assets.form.groups.belonging',
-  Sécurité: 'assets.form.groups.security',
-};
-
-/**
- * The text shown for an enum value. The stored value is an unaccented machine
- * key ("developpement"); the server ships its display labels in `enum_labels`.
- * A value without a label (a tenant-defined one) falls back to the key.
- */
-function enumOptionLabel(def: AttributeDef, value: string, lang: string): string {
-  const l = def.enum_labels?.[value];
-  return (lang === 'fr' ? l?.fr : l?.en) || value;
-}
+const inEnglish = (lang: string) => lang === 'en';
+const attributeGroup = (d: AttributeDef, lang: string): string | undefined =>
+  (inEnglish(lang) && d.group_en) || d.group?.trim();
+const attributeHelp = (d: AttributeDef, lang: string): string | undefined =>
+  (inEnglish(lang) && d.help_en) || d.help;
 
 export function AttributeForm({ defs, values, onChange, disabled, errors }: AttributeFormProps) {
-  const { t } = useI18n();
+  const { t, locale: lang } = useI18n();
   // Group in declaration order: a schema author orders attributes deliberately,
   // and alphabetising the groups would throw that away.
   const groups = useMemo(() => {
     const out: { name: string; defs: AttributeDef[] }[] = [];
     for (const d of defs) {
-      const name = d.group?.trim() || t('assets.form.generalGroup');
+      const name = attributeGroup(d, lang) || t('assetForm.general');
       const found = out.find((g) => g.name === name);
       if (found) found.defs.push(d);
       else out.push({ name, defs: [d] });
     }
     return out;
-  }, [defs, t]);
+  }, [defs, lang, t]);
 
   const set = (key: string, value: AttributeValue | undefined) => {
     const next = { ...values };
@@ -84,7 +70,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
   if (defs.length === 0) {
     return (
       <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
-        {t('assets.form.noAttributes')}
+        {t('assetForm.none')}
       </p>
     );
   }
@@ -94,7 +80,7 @@ export function AttributeForm({ defs, values, onChange, disabled, errors }: Attr
       {groups.map((group) => (
         <fieldset key={group.name} className="space-y-3">
           <legend className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
-            {BUILT_IN_GROUPS[group.name] ? t(BUILT_IN_GROUPS[group.name]) : group.name}
+            {group.name}
           </legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {group.defs.map((def) => (
@@ -126,9 +112,10 @@ const inputClassFor = (invalid: boolean) =>
   controlClasses(invalid ? 'invalid' : 'default', 'min-h-(--control-h-md) text-sm');
 
 function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
+  const { t, locale: lang } = useI18n();
+  const help = attributeHelp(def, lang);
   const wide = def.type === 'text' || isListType(def.type);
   const id = `attr-${def.key}`;
-  const { t, locale } = useI18n();
 
   return (
     <div className={wide ? 'sm:col-span-2' : undefined}>
@@ -137,11 +124,11 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
         className="mb-1 flex items-center gap-1.5 text-xs font-medium"
         style={{ color: 'var(--fg-secondary)' }}
       >
-        {(locale === 'en' && def.label_en) || def.label}
+        {attributeLabel(def, lang)}
         {def.required ? <span style={{ color: 'var(--critical)' }}>*</span> : null}
         {def.fingerprint ? (
           <span
-            title={t('assets.form.fingerprint')}
+            title={t('assetForm.fingerprint')}
             className="inline-flex items-center"
             style={{ color: 'var(--accent-500)' }}
           >
@@ -159,9 +146,9 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
         error={error}
       />
 
-      {def.help ? (
+      {help ? (
         <p className="mt-1 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-          {def.help}
+          {help}
         </p>
       ) : null}
       {error ? (
@@ -174,8 +161,7 @@ function AttributeField({ def, value, onChange, disabled, error }: FieldProps) {
 }
 
 function FieldWidget({ id, def, value, onChange, disabled, error }: FieldProps & { id: string }) {
-  const lang = useUIStore((s) => s.lang);
-  const { t } = useI18n();
+  const { t, locale: lang } = useI18n();
   const inputClass = inputClassFor(!!error);
   const invalid = error
     ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` }
@@ -192,7 +178,7 @@ function FieldWidget({ id, def, value, onChange, disabled, error }: FieldProps &
             onChange={(e) => onChange(e.target.checked ? true : undefined)}
           />
           <span style={{ color: 'var(--fg-muted)' }}>
-            {t(`assets.attributeSearch.${value === true ? 'yes' : 'no'}`)}
+            {value === true ? t('assetForm.yes') : t('assetForm.no')}
           </span>
         </label>
       );
@@ -269,9 +255,7 @@ function FieldWidget({ id, def, value, onChange, disabled, error }: FieldProps &
           className={inputClass}
           value={text}
           disabled={disabled}
-          placeholder={
-            def.type === 'ip_list' ? '10.0.0.1, 10.0.0.2' : t('assets.form.listPlaceholder')
-          }
+          placeholder={def.type === 'ip_list' ? '10.0.0.1, 10.0.0.2' : t('assetForm.list')}
           onChange={(e) => {
             const parts = e.target.value
               .split(',')
