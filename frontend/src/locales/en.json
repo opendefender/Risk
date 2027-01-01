@@ -3346,6 +3346,7 @@
       "loading": "Loading incidents…",
       "error": "The incidents could not be loaded.",
       "empty": "No linked incident.",
+      "noAccess": "Your role does not give access to incidents.",
       "open": "Open incident {ref}"
     },
     "severity": {

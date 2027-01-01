@@ -48,6 +48,23 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-182 — Incident reads and incident reports need `incidents:read` (GHSA-wgfm-hg6x-hh69) · decided 2027-01-01
+
+Approved by the owner, 2027-01-01.
+
+**Question.** Six role presets lack `incidents:read` but could read every incident through the
+API. Close the reads, or grant the permission to those roles?
+
+**Options.** Guard the seven read routes; grant `incidents:read` to the roles that lose the
+linked incidents on their risk and asset sheets; or guard the routes and add a narrow view.
+
+**Choice.** Guard each read route, and require the same permission for every operation on a
+report of type `incident`. No preset changes.
+
+**Reason.** The presets and the interface already said these roles do not read incidents.
+Granting the permission would open the whole register to show a few linked rows. A narrow view
+of linked incidents (reference, severity, status) for risk and asset owners needs its own issue.
+
 ### D-178 — Money is shown only when it was entered, and the SmartScore says when its method changed (#1880) · decided 2026-12-29
 
 The rule is the owner's, 2026-12-29: no financial exposure is shown without an entered

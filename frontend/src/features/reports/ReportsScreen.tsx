@@ -28,6 +28,7 @@ import { useGenerateReport } from './useReportJobs';
 import { useFrameworks } from '../compliance/useCompliance';
 import { FrameworkPickerDialog } from './FrameworkPickerDialog';
 import { useUIStrings } from '../../shared/uiStrings';
+import { useAuthStore } from '../../hooks/useAuthStore';
 import { useUIStore } from '../../store/uiStore';
 import { riskService } from '../../services/riskService';
 import { exportIncidentsCsv } from '../incidents/incidentService';
@@ -36,6 +37,7 @@ export function ReportsScreen() {
   const L = useUIStrings();
   const lang = useUIStore((s) => s.lang);
   const navigate = useNavigate();
+  const canReadIncidents = useAuthStore((s) => s.hasPermission('incidents:read'));
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { reports, isLoading: reportsLoading, error: reportsError } = useBoardReports();
   const { frameworks } = useFrameworks();
@@ -103,12 +105,17 @@ export function ReportsScreen() {
       ClipboardCheck,
       () => setPicking(true),
     ],
-    [
-      tr('Registre d’incidents', 'Incident register'),
-      tr('Tous les incidents en CSV', 'All incidents as CSV'),
-      Siren,
-      exportIncidents,
-    ],
+    // The export reads the incident register, which the API refuses without this.
+    ...(canReadIncidents
+      ? [
+          [
+            tr('Registre d’incidents', 'Incident register'),
+            tr('Tous les incidents en CSV', 'All incidents as CSV'),
+            Siren,
+            exportIncidents,
+          ] as [string, string, LucideIcon, () => void],
+        ]
+      : []),
     [
       tr('Export du registre', 'Register export'),
       tr('Tous les risques en CSV', 'All risks as CSV'),

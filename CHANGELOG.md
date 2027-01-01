@@ -92,6 +92,12 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   `admin@opendefender.app` on a fresh install must use their own address.
 
 ### Security
+- **Reading incidents now needs `incidents:read`** (GHSA-wgfm-hg6x-hh69). The read routes
+  checked no permission, so any member of an organisation could read all its incidents
+  through the API. Incident reports need it too, to create, list or open them. **Upgrading:**
+  the Risk Manager, Compliance Officer, Internal Control, Asset Owner, Risk Owner and
+  Executive roles do not hold this permission, so the risk and asset sheets no longer list
+  linked incidents for them. An access token that reads incidents must carry the scope.
 - A second identity at the same provider is no longer linked to an account that already has
   one, and a password reset no longer sets a password on an account that signs in with a
   provider (#1165).

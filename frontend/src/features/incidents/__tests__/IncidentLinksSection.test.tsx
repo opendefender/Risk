@@ -11,6 +11,7 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useUIStore } from '../../../store/uiStore';
+import { useAuthStore } from '../../../hooks/useAuthStore';
 
 const RISK = 'bbbbbbbb-0000-4000-8000-000000000002';
 const SUGGESTED = 'bbbbbbbb-0000-4000-8000-000000000009';
@@ -85,7 +86,13 @@ function wrap(node: React.ReactNode) {
   );
 }
 
+const signIn = (permissions: string[]) =>
+  useAuthStore.setState({
+    user: { id: 'u1', email: 'u@acme.io', permissions } as never,
+  });
+
 beforeEach(() => {
+  signIn(['incidents:read']);
   gets.mockClear();
   puts.mockClear();
   useUIStore.setState({ lang: 'fr' });
@@ -197,5 +204,13 @@ describe('LinkedIncidents (#1933)', () => {
     listResult = () => Promise.reject(new Error('boom'));
     wrap(<LinkedIncidents filter={{ asset_id: ASSET }} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/Réessayer/);
+  });
+
+  it('asks for nothing and says why when the role cannot read incidents', () => {
+    signIn(['risks:read']);
+    wrap(<LinkedIncidents filter={{ risk_id: RISK }} />);
+    expect(screen.getByText('Votre rôle ne donne pas accès aux incidents.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(gets).not.toHaveBeenCalled();
   });
 });

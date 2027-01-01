@@ -52,6 +52,16 @@ func (t ReportType) Valid() bool {
 	return false
 }
 
+// ReadPermission is the permission the report's source data needs on top of the
+// report routes' own guard, or "" when that guard is enough. An incident report
+// lists the incident register, so it needs what reading the register needs.
+func (t ReportType) ReadPermission() string {
+	if t == ReportTypeIncident {
+		return "incidents:read"
+	}
+	return ""
+}
+
 // ReportFormat is the container the document is delivered in.
 //
 // The choice is not cosmetic: a PDF is what gets signed and filed, a DOCX is
@@ -344,8 +354,11 @@ type ReportFilter struct {
 	Type      ReportType
 	Lifecycle ReportLifecycle
 	Format    ReportFormat
-	Limit     int
-	Offset    int
+	// ExcludeTypes removes the types the caller may not read, from the page and
+	// from the total.
+	ExcludeTypes []ReportType
+	Limit        int
+	Offset       int
 	// Sort accepts "-created_at" (default) and "created_at".
 	Sort string
 }

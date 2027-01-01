@@ -3346,6 +3346,7 @@
       "loading": "Chargement des incidents…",
       "error": "Les incidents n’ont pas pu être chargés.",
       "empty": "Aucun incident relié.",
+      "noAccess": "Votre rôle ne donne pas accès aux incidents.",
       "open": "Ouvrir l’incident {ref}"
     },
     "severity": {

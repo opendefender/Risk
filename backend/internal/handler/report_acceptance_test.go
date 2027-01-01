@@ -104,6 +104,7 @@ func buildReportApp(t *testing.T, tenantID uuid.UUID) *reportHarness {
 	app.Use(func(c *fiber.Ctx) error {
 		middleware.SetContext(c, &middleware.RequestContext{UserID: userID, OrganizationID: tenantID})
 		c.Locals("user", &domain.UserClaims{ID: userID, RoleName: "admin"})
+		c.Locals("permissions", []string{"*"})
 		return c.Next()
 	})
 

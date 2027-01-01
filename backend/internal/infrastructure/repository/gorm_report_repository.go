@@ -101,6 +101,9 @@ func (r *GormReportRepository) List(ctx context.Context, tenantID uuid.UUID, f d
 	if f.Type != "" {
 		q = q.Where("type = ?", f.Type)
 	}
+	if len(f.ExcludeTypes) > 0 {
+		q = q.Where("type NOT IN ?", f.ExcludeTypes)
+	}
 	if f.Lifecycle != "" {
 		q = q.Where("lifecycle = ?", f.Lifecycle)
 	}
