@@ -320,11 +320,13 @@ func (r *GormRiskRepository) List(ctx context.Context, tenantID uuid.UUID, query
 	}
 
 	// Apply pagination and sorting
-	order := fmt.Sprintf("%s %s", query.SortBy, query.SortOrder)
+	// The id tiebreak keeps pages stable when many risks share a value: the CSV
+	// export reads page after page, and an unstable order repeats one risk and
+	// misses another (#2017).
+	order := fmt.Sprintf("%s %s, id ASC", query.SortBy, query.SortOrder)
 	if query.SortBy == "next_review_at" {
 		// NULLs last in both directions: a risk with no review date is not the
-		// "earliest" review, and ascending must not open on a page of blanks. The
-		// id tiebreak keeps pages stable when many reviews share a date.
+		// "earliest" review, and ascending must not open on a page of blanks.
 		order = fmt.Sprintf("next_review_at %s NULLS LAST, id ASC", query.SortOrder)
 	}
 	var risks []domain.Risk
