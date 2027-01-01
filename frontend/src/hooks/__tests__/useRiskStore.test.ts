@@ -185,3 +185,67 @@ describe('useRiskStore.removeOptimistically — optimistic half of the governed 
     });
   });
 });
+
+// #2024 — the read nobody asked for, when something changed elsewhere.
+describe('useRiskStore.refreshRisks', () => {
+  const row = (id: string, score: number) => ({ id, score }) as unknown as Risk;
+  const params = { page: 2, limit: 50, q: 'mess' };
+  const refresh = (signal?: AbortSignal) => useRiskStore.getState().refreshRisks(params, signal);
+  /** A request the test answers when it wants. */
+  const pending = () => {
+    let answer: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'get').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    return (score: number) => answer({ data: { items: [row('r1', score)], total: 1 } });
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    useRiskStore.setState({ risks: [row('r1', 3.2)], total: 1, isLoading: false, error: false });
+  });
+
+  it('replaces the rows with no loading state', async () => {
+    const answer = pending();
+    const done = refresh();
+    expect(useRiskStore.getState().isLoading).toBe(false);
+    answer(6.3);
+    await expect(done).resolves.toBe('applied');
+    expect(useRiskStore.getState().risks[0].score).toBe(6.3);
+    expect(api.get).toHaveBeenCalledWith('/risks', { params, signal: undefined });
+  });
+
+  it('keeps the rows when it fails', async () => {
+    vi.spyOn(api, 'get').mockRejectedValueOnce(new Error('down'));
+    await expect(refresh()).resolves.toBe('failed');
+    expect(useRiskStore.getState()).toMatchObject({ total: 1, error: false });
+    expect(useRiskStore.getState().risks[0].score).toBe(3.2);
+  });
+
+  it('drops an answer older than the user’s change', async () => {
+    const answer = pending();
+    const done = refresh();
+    useRiskStore.getState().patchRisks(['r1'], { score: 8 });
+    answer(3.2);
+    await expect(done).resolves.toBe('superseded');
+    expect(useRiskStore.getState().risks[0].score).toBe(8);
+  });
+
+  it('drops an answer when another page is being loaded', async () => {
+    const answer = pending();
+    const done = refresh();
+    vi.spyOn(api, 'get').mockReturnValueOnce(new Promise(() => undefined));
+    void useRiskStore.getState().fetchRisks({ page: 1 });
+    answer(6.3);
+    await expect(done).resolves.toBe('superseded');
+    expect(useRiskStore.getState().risks[0].score).toBe(3.2);
+  });
+
+  it('drops an answer once aborted: it may belong to another organization', async () => {
+    const answer = pending();
+    const controller = new AbortController();
+    const done = refresh(controller.signal);
+    controller.abort();
+    answer(6.3);
+    await expect(done).resolves.toBe('superseded');
+    expect(useRiskStore.getState().risks[0].score).toBe(3.2);
+  });
+});

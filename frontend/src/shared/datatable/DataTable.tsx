@@ -381,7 +381,7 @@ export function DataTable<T>({
   }, [state.page, pageCount, api]);
 
   /* ---------------------------------------------------------------- selection */
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [pickedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
   // Any change to what the table is showing invalidates a selection the user
   // can no longer see — silently acting on invisible rows is how bulk delete
@@ -401,6 +401,13 @@ export function DataTable<T>({
   }, [viewSignature]);
 
   const pageIds = useMemo(() => pageRows.map(rowKey), [pageRows, rowKey]);
+  // The same rule when the rows change by themselves (a live refresh, #2024): a
+  // picked row that left the page does not count. It counts again if it returns,
+  // as after a bulk delete the server refused.
+  const selectedIds = useMemo(
+    () => new Set(pageIds.filter((rid) => pickedIds.has(rid))),
+    [pageIds, pickedIds],
+  );
   // Measured on the rows on screen: paging, sorting and searching all change them.
   const { boxRef, folded } = useFoldedColumns(order, pageIds.join(), !showAll);
   const shownColumns = visibleColumns.filter((c) => !folded.includes(c.key));

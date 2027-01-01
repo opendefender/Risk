@@ -27,7 +27,14 @@ import {
  * would be no way to tell which was right.
  */
 const AGGREGATE_QUERY_KEYS: Record<string, string[][]> = {
-  risk: [['risks'], ['dashboard'], ['analytics'], ['executive']],
+  risk: [
+    ['risks'],
+    ['risk-score-working'],
+    ['smart-score', 'risk'],
+    ['dashboard'],
+    ['analytics'],
+    ['executive'],
+  ],
   asset: [['assets'], ['asset-dependencies'], ['dashboard'], ['executive']],
   vulnerability: [['vulnerabilities'], ['vuln-stats'], ['dashboard'], ['executive']],
   incident: [['incidents'], ['incident-stats'], ['dashboard'], ['executive']],

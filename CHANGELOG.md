@@ -134,6 +134,9 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
+- An open risk register follows changes made elsewhere (#2024). A score recalculated by the
+  engine, or an edit by a colleague, shows within a few seconds in the row and in the open
+  panel. Filters, page and selection stay, and bulk actions only cover rows still on screen.
 - **Linking a risk to a control, step by step** (#1976). Controls can be searched by code or
   name, those close to the risk come first, and one click links them. The list of risks
   without a control is reachable from the register, and the journal names the risk and the
