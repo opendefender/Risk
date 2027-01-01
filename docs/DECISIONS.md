@@ -48,7 +48,7 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
-### D-183 — Incident reads and incident reports need `incidents:read` (GHSA-wgfm-hg6x-hh69) · decided 2027-01-01
+### D-184 — Incident reads and incident reports need `incidents:read` (GHSA-wgfm-hg6x-hh69) · decided 2027-01-01
 
 Approved by the owner, 2027-01-01.
 
