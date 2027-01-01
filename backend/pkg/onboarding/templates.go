@@ -63,7 +63,7 @@ var sectors = []Sector{
 	{Key: "telecom", LabelI18n: map[string]string{"fr": "Télécommunications", "en": "Telecommunications"}},
 	{Key: "health", LabelI18n: map[string]string{"fr": "Santé", "en": "Healthcare"}},
 	{Key: "public", LabelI18n: map[string]string{"fr": "Secteur public", "en": "Public sector"}},
-	{Key: "energy", LabelI18n: map[string]string{"fr": "Énergie & utilities", "en": "Energy & utilities"}},
+	{Key: "energy", LabelI18n: map[string]string{"fr": "Énergie et services publics", "en": "Energy & utilities"}},
 	{Key: "retail", LabelI18n: map[string]string{"fr": "Commerce & e-commerce", "en": "Retail & e-commerce"}},
 	{Key: "tech", LabelI18n: map[string]string{"fr": "Technologie & SaaS", "en": "Technology & SaaS"}},
 	{Key: "industry", LabelI18n: map[string]string{"fr": "Industrie & logistique", "en": "Industry & logistics"}},

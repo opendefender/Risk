@@ -86,10 +86,10 @@ func ValidateTarget(t string) error {
 		ones, _ := ipnet.Mask.Size()
 		if ip.To4() != nil {
 			if ones < MinAllowedPrefixIPv4 {
-				return domain.NewValidationError(fmt.Sprintf("target %q is wider than /24 — refused (scope limit)", t))
+				return domain.NewValidationError(fmt.Sprintf("target %q is wider than /24 and was refused (scope limit)", t))
 			}
 		} else if ones < 120 {
-			return domain.NewValidationError(fmt.Sprintf("IPv6 target %q is wider than /120 — refused (scope limit)", t))
+			return domain.NewValidationError(fmt.Sprintf("IPv6 target %q is wider than /120 and was refused (scope limit)", t))
 		}
 		return nil
 	}

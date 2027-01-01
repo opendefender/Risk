@@ -76,7 +76,7 @@ func invitationCopy(mail membership.InvitationMail) copyBlock {
 			},
 			ctaLabel: "Accept the invitation",
 			ctaURL:   mail.AcceptURL,
-			footnote: "If you were not expecting this invitation, you can ignore this message — the link works only for this address and expires on its own.",
+			footnote: "If you were not expecting this invitation, you can ignore this message. The link works only for this address and expires on its own.",
 		}
 	}
 
@@ -94,7 +94,7 @@ func invitationCopy(mail membership.InvitationMail) copyBlock {
 		},
 		ctaLabel: "Accepter l'invitation",
 		ctaURL:   mail.AcceptURL,
-		footnote: "Si vous n'attendiez pas cette invitation, ignorez ce message — le lien ne fonctionne que pour cette adresse et expire de lui-même.",
+		footnote: "Si vous n'attendiez pas cette invitation, ignorez ce message. Le lien ne fonctionne que pour cette adresse et expire de lui-même.",
 	}
 }
 

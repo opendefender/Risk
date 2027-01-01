@@ -102,7 +102,7 @@ func (n *RedisNotifier) ScanCompleted(ctx context.Context, p *ScanPreview) {
 		if p.AgentName != "" {
 			src = fmt.Sprintf("Agent %s", p.AgentName)
 		}
-		n.inApp(ctx, p.TenantID, p.TriggeredBy, p.JobID, "Scan complete — review pending",
+		n.inApp(ctx, p.TenantID, p.TriggeredBy, p.JobID, "Scan complete, review pending",
 			fmt.Sprintf("%s found %d assets and %d findings. Review and import from the Scan Preview (expires in 48h).",
 				src, len(p.Assets), len(p.Findings)))
 	}

@@ -249,12 +249,12 @@ func (e *Engine) resolveSubject(ctx context.Context, rule *domain.AutomationRule
 			return out
 		}
 		if err != nil {
-			rep.SubjectSource = "no live record could be loaded (" + err.Error() + ") — traced on a synthetic subject"
+			rep.SubjectSource = "no live record could be loaded (" + err.Error() + "). Traced on an example subject."
 		} else {
-			rep.SubjectSource = "this tenant has no matching record yet — traced on a synthetic subject"
+			rep.SubjectSource = "this organisation has no matching record yet, so an example subject was used"
 		}
 	} else {
-		rep.SubjectSource = "real-data lookup is not wired on this deployment — traced on a synthetic subject"
+		rep.SubjectSource = "this server cannot read live records, so an example subject was used"
 	}
 	tc := sampleContext(rule.Trigger, tenantID)
 	applyOverrides(&tc, req.Overrides)
@@ -313,7 +313,7 @@ func (e *Engine) simulate(rule *domain.AutomationRule, action domain.AutomationA
 		case !step.Wired:
 			step.Verdict, step.Detail = DryRunWouldSkip, "the assignment capability is not wired on this deployment"
 		case tc.RiskID == nil:
-			step.Verdict, step.Detail = DryRunWouldFail, "there is no risk to assign — put a create_risk step before this one, or this action will never do anything"
+			step.Verdict, step.Detail = DryRunWouldFail, "there is no risk to assign: add a create_risk step before this one, or this action will do nothing"
 		case strings.TrimSpace(action.Target) == "":
 			step.Verdict, step.Detail = DryRunWouldFail, "this action has no target: it does not say which role or user should own the risk"
 		default:
@@ -374,7 +374,7 @@ func (e *Engine) simulate(rule *domain.AutomationRule, action domain.AutomationA
 		if minutes <= 0 {
 			step.Verdict = DryRunWouldFail
 			step.Detail = "this rule defines no SLA budget for severity " + strconv.Quote(tc.Severity) +
-				", so the countdown would never start — set a budget for that tier in the rule's SLA policy"
+				", so the countdown would never start: set a time limit for that severity in the rule's SLA policy"
 		} else {
 			due := time.Now().Add(time.Duration(minutes) * time.Minute)
 			step.Verdict = DryRunWouldRun
@@ -412,7 +412,7 @@ func (e *Engine) simulate(rule *domain.AutomationRule, action domain.AutomationA
 
 	default:
 		step.Verdict = DryRunWouldFail
-		step.Detail = "unknown action type " + strconv.Quote(string(action.Type)) + " — this rule cannot run as written"
+		step.Detail = "unknown action type " + strconv.Quote(string(action.Type)) + ": this rule cannot run as written"
 	}
 }
 

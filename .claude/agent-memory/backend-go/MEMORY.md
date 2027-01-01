@@ -1,1 +1,2 @@
 - [Control chain gotchas](control_chain_gotchas.md) — edge type casing, stale-mark rule for chain writers, test env traps, migration numbering: never leave a gap
+- [Server text language](server_text_language.md) — pkg/i18n entries, Verbatim for typed text, recipient locale fallback

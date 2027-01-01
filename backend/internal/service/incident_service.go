@@ -729,7 +729,7 @@ func (s *IncidentService) UpdateIncident(ctx context.Context, tenantID string, i
 				detail = missing
 			}
 			return nil, domain.WithReason(domain.NewValidationError(
-				"an incident that is or has been CRITICAL cannot be closed without a published post-mortem — "+detail),
+				"an incident that is or has been CRITICAL cannot be closed without a published post-mortem: "+detail),
 				ReasonPostMortemRequired)
 		}
 	}

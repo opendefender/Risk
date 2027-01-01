@@ -9,6 +9,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // TemplateAssistant is the deterministic, no-network implementation of Assistant.
@@ -193,8 +195,8 @@ func (a *TemplateAssistant) DetectEmergingRisks(_ context.Context, in IntelInput
 	}
 
 	summary := tr(in.Locale,
-		fmt.Sprintf("%d risque(s) émergent(s) détecté(s) par analyse de mots-clés.", len(risks)),
-		fmt.Sprintf("%d emerging risk(s) detected by keyword analysis.", len(risks)))
+		i18n.Agree(i18n.FR, "%d risque(s) émergent(s) détecté(s) par analyse de mots-clés.", len(risks)),
+		i18n.Agree(i18n.EN, "%d emerging risk(s) detected by keyword analysis.", len(risks)))
 	if len(risks) == 0 {
 		summary = tr(in.Locale, "Aucun risque émergent évident détecté dans le texte fourni.", "No obvious emerging risk detected in the provided text.")
 	}
@@ -221,7 +223,7 @@ func (a *TemplateAssistant) Answer(_ context.Context, in AssistantQuery) (Assist
 		"Based on your GRC knowledge base, here are the relevant items:\n"))
 	var sources []string
 	for _, s := range in.Snippets {
-		b.WriteString(fmt.Sprintf("• [%s] %s — %s: %s\n", s.Kind, s.Ref, s.Title, s.Detail))
+		b.WriteString(fmt.Sprintf("• [%s] %s · %s: %s\n", s.Kind, s.Ref, s.Title, s.Detail))
 		ref := s.Ref
 		if ref == "" {
 			ref = s.Title
@@ -229,8 +231,8 @@ func (a *TemplateAssistant) Answer(_ context.Context, in AssistantQuery) (Assist
 		sources = append(sources, ref)
 	}
 	b.WriteString(tr(in.Locale,
-		"\n(Réponse générée sans LLM — configurez ANTHROPIC_API_KEY pour une synthèse en langage naturel.)",
-		"\n(Answer generated without an LLM — set ANTHROPIC_API_KEY for a natural-language synthesis.)"))
+		"\n(Réponse générée sans LLM. Configurez ANTHROPIC_API_KEY pour une synthèse en langage naturel.)",
+		"\n(Answer generated without an LLM. Set ANTHROPIC_API_KEY for a natural-language synthesis.)"))
 
 	return AssistantAnswer{Answer: b.String(), Sources: sources}, nil
 }
@@ -244,12 +246,12 @@ func (a *TemplateAssistant) SummarizeAudit(_ context.Context, in AuditContext) (
 	if fw == "" {
 		fw = tr(in.Locale, "l'ensemble du programme de conformité", "the whole compliance program")
 	}
-	exec := fmt.Sprintf(tr(in.Locale,
-		"L'audit « %s » (%s) porte sur %s. Sur %d contrôle(s) évalué(s), %d sont mis en œuvre et %d présentent un écart, soit un taux de conformité de %.0f %%. ",
-		"Audit \"%s\" (%s) covers %s. Of %d control(s) assessed, %d are implemented and %d show a gap, for a %.0f%% compliance rate. "),
+	exec := i18n.Agree(i18n.Parse(string(in.Locale)), tr(in.Locale,
+		"L'audit « %s » (%s) porte sur %s. %d contrôle(s) évalué(s), %d mis en œuvre, %d avec un écart, soit un taux de conformité de %.0f %%. ",
+		"Audit \"%s\" (%s) covers %s. %d control(s) assessed, %d implemented, %d with a gap, for a %.0f%% compliance rate. "),
 		in.Title, in.Type, fw, in.TotalControls, in.Implemented, in.Gaps, in.PercentComplete)
 	if in.OpenRemediations > 0 {
-		exec += fmt.Sprintf(tr(in.Locale, "%d plan(s) de remédiation sont ouverts. ", "%d remediation plan(s) are open. "), in.OpenRemediations)
+		exec += i18n.Agree(i18n.Parse(string(in.Locale)), tr(in.Locale, "%d plan(s) de remédiation ouvert(s). ", "%d open remediation plan(s). "), in.OpenRemediations)
 	}
 
 	var findings strings.Builder
@@ -258,15 +260,15 @@ func (a *TemplateAssistant) SummarizeAudit(_ context.Context, in AuditContext) (
 	} else {
 		findings.WriteString(tr(in.Locale, "Écarts notables relevés :\n", "Notable gaps identified:\n"))
 		for _, g := range in.TopGaps {
-			findings.WriteString(fmt.Sprintf("• %s — %s (%s)\n", g.Code, g.Name, g.Status))
+			findings.WriteString(fmt.Sprintf("• %s · %s (%s)\n", g.Code, g.Name, g.Status))
 		}
 	}
 
 	recs := []string{}
 	if in.Gaps > 0 {
 		recs = append(recs, tr(in.Locale,
-			fmt.Sprintf("Ouvrir un plan de remédiation pour chacun des %d écart(s) et l'assigner à un responsable.", in.Gaps),
-			fmt.Sprintf("Open a remediation plan for each of the %d gap(s) and assign an owner.", in.Gaps)))
+			fmt.Sprintf("Ouvrir un plan de remédiation pour chaque écart (%d au total) et l'assigner à un responsable.", in.Gaps),
+			fmt.Sprintf("Open a remediation plan for each gap (%d in total) and assign an owner.", in.Gaps)))
 	}
 	if in.PercentComplete < 80 {
 		recs = append(recs, tr(in.Locale,
@@ -317,12 +319,12 @@ func (a *TemplateAssistant) AnalyzeEvidence(_ context.Context, in EvidenceContex
 	}
 
 	rationale := tr(in.Locale,
-		fmt.Sprintf("Analyse heuristique de la preuve « %s » face au contrôle %s. %d terme(s) du contrôle retrouvé(s) dans la preuve%s.",
+		i18n.Agree(i18n.FR, "Analyse heuristique de la preuve « %s » face au contrôle %s. %d terme(s) du contrôle retrouvé(s) dans la preuve%s.",
 			in.EvidenceFilename, in.ControlCode, overlap,
-			ternary(hasContent, "", tr(in.Locale, " (contenu non extrait — confiance abaissée)", " (no content extracted — confidence lowered)"))),
-		fmt.Sprintf("Heuristic analysis of evidence \"%s\" against control %s. %d control term(s) found in the evidence%s.",
+			ternary(hasContent, "", tr(in.Locale, " (contenu non extrait, confiance abaissée)", " (no content extracted, confidence lowered)"))),
+		i18n.Agree(i18n.EN, "Heuristic analysis of evidence \"%s\" against control %s. %d control term(s) found in the evidence%s.",
 			in.EvidenceFilename, in.ControlCode, overlap,
-			ternary(hasContent, "", " (no content extracted — confidence lowered)")))
+			ternary(hasContent, "", " (no content extracted, confidence lowered)")))
 
 	var gaps, suggestions []string
 	if verdict != "satisfies" {

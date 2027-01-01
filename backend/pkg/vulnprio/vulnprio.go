@@ -157,7 +157,7 @@ func Compute(in Input) Result {
 	}
 	explanation := strings.Join(parts, " · ")
 	if floored {
-		explanation += " — floored to P1 by CISA-KEV"
+		explanation += " · raised to P1 because it is on the CISA KEV list"
 	}
 
 	return Result{Score: score, Tier: tierFor(score), Explanation: explanation}

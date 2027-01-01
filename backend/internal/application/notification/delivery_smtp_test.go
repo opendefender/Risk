@@ -203,7 +203,7 @@ func TestNoticeDelivery_OverdueReminderSentOnce(t *testing.T) {
 	w.Sweep(context.Background())
 	msgs := r.smtp.Messages()
 	require.Len(t, msgs, 1, "deadline passed: exactly one reminder")
-	require.Contains(t, msgs[0].Data, "Subject: Mitigation en retard : Rotate keys")
+	require.Contains(t, msgs[0].Data, "Subject: Plan de traitement en retard : Rotate keys")
 }
 
 // A user of tenant B receives nothing about tenant A — even when their id is on

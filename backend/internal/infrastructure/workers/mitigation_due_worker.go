@@ -14,6 +14,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/opendefender/openrisk/internal/domain"
+
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // MitigationDueStore is the cross-tenant slice of mitigation data the reminder
@@ -198,7 +200,7 @@ func dueReminderCopy(m *domain.Mitigation, offset int, now time.Time, locale str
 		case days < 0:
 			return domain.NoticeMessage{
 				Subject: fmt.Sprintf("Mitigation overdue: %s", m.Title),
-				Lines:   []string{fmt.Sprintf("“%s” was due on %s, %d day(s) ago.", m.Title, when, -days), progress},
+				Lines:   []string{i18n.Agree(i18n.EN, "“%s” was due on %s, %d day(s) ago.", m.Title, when, -days), progress},
 			}
 		case days == 0:
 			return domain.NoticeMessage{
@@ -222,23 +224,23 @@ func dueReminderCopy(m *domain.Mitigation, offset int, now time.Time, locale str
 	switch {
 	case days < 0:
 		return domain.NoticeMessage{
-			Subject: fmt.Sprintf("Mitigation en retard : %s", m.Title),
-			Lines:   []string{fmt.Sprintf("« %s » devait être terminée le %s, il y a %d jour(s).", m.Title, when, -days), progress},
+			Subject: fmt.Sprintf("Plan de traitement en retard : %s", m.Title),
+			Lines:   []string{i18n.Agree(i18n.FR, "« %s » devait être terminé le %s, il y a %d jour(s).", m.Title, when, -days), progress},
 		}
 	case days == 0:
 		return domain.NoticeMessage{
 			Subject: fmt.Sprintf("Échéance aujourd'hui : %s", m.Title),
-			Lines:   []string{fmt.Sprintf("« %s » est due aujourd'hui (%s).", m.Title, when), progress},
+			Lines:   []string{fmt.Sprintf("« %s » arrive à échéance aujourd'hui (%s).", m.Title, when), progress},
 		}
 	case offset == 1:
 		return domain.NoticeMessage{
 			Subject: fmt.Sprintf("Échéance demain : %s", m.Title),
-			Lines:   []string{fmt.Sprintf("« %s » est due le %s.", m.Title, when), progress},
+			Lines:   []string{fmt.Sprintf("« %s » arrive à échéance le %s.", m.Title, when), progress},
 		}
 	default:
 		return domain.NoticeMessage{
 			Subject: fmt.Sprintf("Échéance dans %d jours : %s", days, m.Title),
-			Lines:   []string{fmt.Sprintf("« %s » est due le %s.", m.Title, when), progress},
+			Lines:   []string{fmt.Sprintf("« %s » arrive à échéance le %s.", m.Title, when), progress},
 		}
 	}
 }

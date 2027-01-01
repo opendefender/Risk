@@ -83,8 +83,8 @@ var registry = map[domain.VulnSource]Puller{
 	domain.VulnSourceQualys:        qualysPuller{},
 	domain.VulnSourceAzureDefender: azureDefenderPuller{},
 	// Honest seams — real live pull not available via a clean REST contract here.
-	domain.VulnSourceOpenVAS:      seamPuller{reason: "OpenVAS/Greenbone speaks GMP over a TLS socket, not REST — use the webhook or import GMP results JSON."},
-	domain.VulnSourceAWSInspector: seamPuller{reason: "AWS Inspector live enumeration runs through the scanner's SDK collector — use the webhook or import inspector2 findings here."},
+	domain.VulnSourceOpenVAS:      seamPuller{reason: "OpenVAS/Greenbone speaks GMP over a TLS socket, not REST: use the webhook or import GMP results JSON."},
+	domain.VulnSourceAWSInspector: seamPuller{reason: "AWS Inspector live enumeration runs through the scanner's SDK collector: use the webhook or import inspector2 findings here."},
 }
 
 // PullerFor returns the puller for a source.

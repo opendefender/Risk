@@ -39,7 +39,7 @@ func (uc *ResendVendorAssessmentUseCase) Execute(ctx context.Context, tenantID, 
 
 	now := uc.deps.now()
 	if !a.AcceptsAnswers(now) {
-		return nil, conflict(fmt.Sprintf("only an open questionnaire can be resent — this one is %s; send a new one instead", a.State(now)))
+		return nil, conflict(fmt.Sprintf("only an open questionnaire can be resent: this one is %s; send a new one instead", a.State(now)))
 	}
 
 	tok, token, err := domain.NewVendorAssessmentToken(tenantID, a.ID, domain.VendorTokenReasonResend, now)
@@ -51,7 +51,7 @@ func (uc *ResendVendorAssessmentUseCase) Execute(ctx context.Context, tenantID, 
 		return nil, domain.NewInternalError(err.Error())
 	}
 	if !issued {
-		return nil, conflict("this questionnaire changed state while it was being resent — reload it")
+		return nil, conflict("this questionnaire changed state while it was being resent: reload it")
 	}
 
 	uc.deps.record(ctx, tenantID, actorID, domain.AuditActionUpdate, "vendor_assessment", a.ID.String(),

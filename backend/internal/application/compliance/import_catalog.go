@@ -129,7 +129,7 @@ func (uc *ImportCatalogUseCase) Execute(ctx context.Context, tenantID uuid.UUID,
 		return nil, domain.NewValidationError(msg)
 	}
 	if !catalog.Available {
-		return nil, domain.NewValidationError("catalog " + input.CatalogKey + " is not yet available — no reviewed control content")
+		return nil, domain.NewValidationError("catalog " + input.CatalogKey + " is not yet available: its controls have not been reviewed")
 	}
 
 	// One framework, one catalogue (#1181). A framework already stamped with

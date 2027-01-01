@@ -168,7 +168,13 @@ export function refreshSessionOutcome(): Promise<RefreshOutcome> {
       .post(
         `${baseURL}/auth/refresh`,
         {},
-        { withCredentials: true, headers: csrf ? { [CSRF_HEADER]: csrf } : {} },
+        {
+          withCredentials: true,
+          headers: {
+            'Accept-Language': useUIStore.getState().lang,
+            ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+          },
+        },
       )
       .then((res): RefreshOutcome => {
         const token = res.data?.token_pair?.access_token as string | undefined;

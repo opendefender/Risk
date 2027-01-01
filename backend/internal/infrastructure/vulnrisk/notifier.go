@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/i18n"
 )
 
 // InAppNotifier is the narrow slice of the notification use case this package
@@ -69,7 +70,7 @@ func (n *DraftRiskNotifier) NotifyDraftRiskProposed(
 	subject := fmt.Sprintf("Risque proposé (brouillon) : %s", label)
 	message := fmt.Sprintf(
 		"Une vulnérabilité a déclenché votre règle de création de risque. Le risque a été créé en BROUILLON et n'entrera dans le registre qu'après votre validation.\n\nMotif : %s",
-		reason,
+		i18n.Verbatim(reason),
 	)
 	if v.AssetName != "" {
 		message += fmt.Sprintf("\nActif concerné : %s", v.AssetName)

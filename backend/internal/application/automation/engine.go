@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/pkg/i18n"
 	"github.com/rs/zerolog"
 )
 
@@ -398,7 +399,8 @@ func (e *Engine) doNotify(ctx context.Context, action domain.AutomationAction, t
 		return step(domain.ActionNotify, "skipped", "no notifier configured")
 	}
 	subject := firstNonEmpty(tc.Subject, tc.Title)
-	message := action.Message
+	// What the rule's author typed is never translated (#1980).
+	message := i18n.Verbatim(action.Message)
 	if message == "" {
 		message = defaultAlertMessage(tc)
 	}
@@ -588,7 +590,7 @@ func defaultAlertMessage(tc *TriggerContext) string {
 	}
 	b.WriteString(".")
 	if tc.KEV {
-		b.WriteString(" This vulnerability is on the CISA Known-Exploited list — remediate now.")
+		b.WriteString(" This vulnerability is on the CISA Known-Exploited list. Fix it now.")
 	}
 	return b.String()
 }

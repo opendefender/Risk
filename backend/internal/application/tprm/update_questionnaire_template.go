@@ -55,7 +55,7 @@ func (uc *UpdateQuestionnaireTemplateUseCase) Execute(ctx context.Context, tenan
 	}
 	if !updated {
 		// Archived or deleted between the read and the write.
-		return nil, conflict("this questionnaire changed while it was being edited — reload it")
+		return nil, conflict("this questionnaire changed while it was being edited: reload it")
 	}
 
 	uc.deps.record(ctx, tenantID, actorID, domain.AuditActionUpdate, "vendor_questionnaire_template", t.ID.String(),

@@ -63,6 +63,8 @@ func registerAlertKey(email string) string {
 }
 
 type duplicateGuard struct {
+	// users reads the owner's effective locale.
+	users any
 	// store is the per-address counter store sign-in uses (#688). It must be
 	// shared across instances, or each replica multiplies the budget and mails
 	// the owner once more.
@@ -74,7 +76,7 @@ type duplicateGuard struct {
 // WithDuplicateGuard turns on the per-address limit and the owner alert.
 // Without it a duplicate is a plain 409; main.go always wires it.
 func (uc *RegisterUseCase) WithDuplicateGuard(store LoginAttemptStore, mailer DuplicateSignupMailer, baseURL string) *RegisterUseCase {
-	uc.duplicates = &duplicateGuard{store: store, mailer: mailer, baseURL: trimTrailingSlash(baseURL)}
+	uc.duplicates = &duplicateGuard{users: uc.userRepo, store: store, mailer: mailer, baseURL: trimTrailingSlash(baseURL)}
 	return uc
 }
 
@@ -127,10 +129,7 @@ func (g *duplicateGuard) alertOwner(ctx context.Context, owner *domain.User, ema
 	}
 	// The owner's own language when the account records one; otherwise the one
 	// the sign-up was made in, which is at least a language this address reads.
-	locale := normaliseLocale(requestLocale)
-	if owner.Locale == "en" || owner.Locale == "fr" {
-		locale = owner.Locale
-	}
+	locale := ownerLocale(ctx, g.users, owner, requestLocale)
 	if err := g.mailer.SendDuplicateSignup(ctx, owner.Email, owner.FullName,
 		g.baseURL+"/login", g.baseURL+"/forgot-password", locale); err != nil {
 		log.Printf("register: duplicate sign-up alert failed for user %s: %v", owner.ID, err)

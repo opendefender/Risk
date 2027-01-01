@@ -191,7 +191,7 @@ func (s ReportLifecycle) CanTransitionTo(next ReportLifecycle) error {
 	}
 	if s == ReportLifecyclePublished {
 		return NewValidationError(
-			"a published report cannot be changed — generate a new version instead, so the document people already hold keeps meaning what it meant")
+			"a published report cannot be changed: generate a new version, so the copies people already hold stay accurate")
 	}
 	return NewValidationError(fmt.Sprintf("cannot move a report from %q to %q", s, next))
 }

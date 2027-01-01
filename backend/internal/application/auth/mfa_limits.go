@@ -231,7 +231,7 @@ func (l *challengeLimits) notify(ctx context.Context, userID uuid.UUID) {
 	if err != nil || user == nil || user.Email == "" {
 		return
 	}
-	_ = l.mailer.SendMFALocked(ctx, user.Email, user.FullName, normaliseLocale(user.Locale))
+	_ = l.mailer.SendMFALocked(ctx, user.Email, user.FullName, ownerLocale(ctx, l.users, user, ""))
 }
 
 // tokenRemaining is how long the challenge token has left, which is how long

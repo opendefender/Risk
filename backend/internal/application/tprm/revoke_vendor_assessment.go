@@ -44,7 +44,7 @@ func (uc *RevokeVendorAssessmentUseCase) Execute(ctx context.Context, tenantID, 
 		return nil, domain.NewInternalError(err.Error())
 	}
 	if !revoked {
-		return nil, conflict("this questionnaire changed state while it was being revoked — reload it")
+		return nil, conflict("this questionnaire changed state while it was being revoked: reload it")
 	}
 
 	a.Status = domain.VendorAssessmentRevoked

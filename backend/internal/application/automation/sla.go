@@ -125,7 +125,7 @@ func (s *SLAService) escalate(ctx context.Context, t *domain.SLATracker, now tim
 			channels = []string{"in_app", "email"}
 		}
 		overdueMin := int(now.Sub(t.DueAt).Minutes())
-		subject := fmt.Sprintf("SLA breached — %s", firstNonEmpty(t.Title, t.SubjectID))
+		subject := fmt.Sprintf("SLA breached: %s", firstNonEmpty(t.Title, t.SubjectID))
 		message := fmt.Sprintf(
 			"The remediation SLA for %q (%s) is overdue by %d minutes and requires immediate attention.",
 			firstNonEmpty(t.Title, t.SubjectID), t.Severity, overdueMin)

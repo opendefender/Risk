@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/opendefender/openrisk/internal/application/risk"
@@ -352,10 +353,12 @@ func badValidation(c *fiber.Ctx, err error) error {
 	if len(fields) == 0 {
 		return c.Status(400).JSON(fiber.Map{"error": "validation_failed", "message": "Some fields are invalid."})
 	}
+	// The first refused field in the form's order: a map's order changes on every
+	// request.
 	first := ""
-	for _, m := range fields {
-		first = m
-		break
+	var refused validator.ValidationErrors
+	if errors.As(err, &refused) && len(refused) > 0 {
+		first = fields[refused[0].Field()]
 	}
 	return c.Status(400).JSON(fiber.Map{"error": "validation_failed", "message": first, "errors": fields})
 }

@@ -307,12 +307,12 @@ func monthLabel(t time.Time, locale ai.Locale) string {
 func reportTitle(org, period string, locale ai.Locale) string {
 	if locale == ai.LocaleEN {
 		if org != "" {
-			return fmt.Sprintf("Board report — %s — %s", org, period)
+			return fmt.Sprintf("Board report: %s · %s", org, period)
 		}
-		return fmt.Sprintf("Board report — %s", period)
+		return fmt.Sprintf("Board report: %s", period)
 	}
 	if org != "" {
-		return fmt.Sprintf("Rapport du conseil — %s — %s", org, period)
+		return fmt.Sprintf("Rapport du conseil : %s · %s", org, period)
 	}
-	return fmt.Sprintf("Rapport du conseil — %s", period)
+	return fmt.Sprintf("Rapport du conseil : %s", period)
 }

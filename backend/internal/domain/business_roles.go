@@ -392,8 +392,8 @@ var businessRoles = []BusinessRole{
 		Key:            BusinessRoleExecutive,
 		LabelFR:        "Direction",
 		LabelEN:        "Executive",
-		DescriptionFR:  "Direction / Comex : tableau de bord stratégique, exposition financière et rapports — sans détail technique.",
-		DescriptionEN:  "Executive / board: strategic dashboard, financial exposure and reports — no technical detail.",
+		DescriptionFR:  "Direction / Comex : tableau de bord stratégique, exposition financière et rapports, sans détail technique.",
+		DescriptionEN:  "Executive / board: strategic dashboard, financial exposure and reports, without technical detail.",
 		DefaultLanding: "/analytics",
 		Permissions: []PermissionKey{
 			"events:read",

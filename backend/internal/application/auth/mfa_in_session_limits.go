@@ -144,5 +144,5 @@ func (l *MFAInSessionLimits) notify(ctx context.Context, userID uuid.UUID) {
 	if err != nil || user == nil || user.Email == "" {
 		return
 	}
-	_ = l.mailer.SendMFAInSessionLocked(ctx, user.Email, user.FullName, normaliseLocale(user.Locale))
+	_ = l.mailer.SendMFAInSessionLocked(ctx, user.Email, user.FullName, ownerLocale(ctx, l.users, user, ""))
 }

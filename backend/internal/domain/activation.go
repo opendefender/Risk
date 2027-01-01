@@ -222,8 +222,8 @@ var activationSteps = []ActivationStepDef{
 			"en": "Invite a teammate",
 		},
 		HintI18n: map[string]string{
-			"fr": "La GRC est un sport d'équipe — assignez risques et contrôles à de vraies personnes.",
-			"en": "GRC is a team sport — assign risks and controls to real people.",
+			"fr": "Assignez les risques et les contrôles aux personnes qui s'en occupent.",
+			"en": "Assign risks and controls to the people who handle them.",
 		},
 		DeepLink: "/settings/members?action=invite",
 		Order:    6,

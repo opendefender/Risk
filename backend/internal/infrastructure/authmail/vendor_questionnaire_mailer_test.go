@@ -47,7 +47,7 @@ func TestVendorQuestionnaireMailer_French(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "security@acme.example", s.to)
-	assert.Equal(t, "Questionnaire de sécurité de Banque <Exemple>", s.subject)
+	assert.Equal(t, "Questionnaire de sécurité envoyé par Banque <Exemple>", s.subject)
 	assert.Contains(t, s.body, "Banque &lt;Exemple&gt; vous demande", "render escapes the organisation name")
 	assert.Contains(t, s.body, "pour Acme Cloud")
 	assert.Contains(t, s.body, "15 mars 2026")

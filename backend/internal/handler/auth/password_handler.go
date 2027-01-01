@@ -230,9 +230,9 @@ func rateLimitMessage(locale string) string {
 
 func invalidTokenMessage(locale string) string {
 	if locale == "en" {
-		return "This reset link is no longer valid — it may have expired or already been used. Request a new one."
+		return "This reset link is no longer valid. It may have expired or already been used. Request a new one."
 	}
-	return "Ce lien de réinitialisation n'est plus valide — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau."
+	return "Ce lien de réinitialisation n'est plus valide. Il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau."
 }
 
 func resetSuccessMessage(locale string) string {

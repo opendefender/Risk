@@ -19,6 +19,7 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 	"github.com/opendefender/openrisk/internal/infrastructure/email"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
+	"github.com/opendefender/openrisk/pkg/i18n"
 	"github.com/opendefender/openrisk/pkg/notify"
 	"github.com/rs/zerolog"
 	"gorm.io/gorm"
@@ -57,6 +58,7 @@ var _ appauto.Notifier = (*Notifier)(nil)
 type recipient struct {
 	id    uuid.UUID
 	email string
+	lang  i18n.Lang
 }
 
 // Notify dispatches an alert. Returns the distinct channels that delivered.
@@ -114,21 +116,21 @@ func (n *Notifier) Notify(ctx context.Context, req appauto.NotifyRequest) ([]str
 }
 
 func (n *Notifier) deliverEmail(ctx context.Context, req appauto.NotifyRequest, recips []recipient, cfg *domain.AutomationChannelConfig) bool {
-	targets := map[string]struct{}{}
+	targets := map[string]i18n.Lang{}
 	for _, r := range recips {
 		if r.email != "" {
-			targets[r.email] = struct{}{}
+			targets[r.email] = r.lang
 		}
 	}
 	if len(targets) == 0 && cfg.DefaultEmail != "" {
-		targets[cfg.DefaultEmail] = struct{}{}
+		targets[cfg.DefaultEmail] = i18n.FR
 	}
 	if len(targets) == 0 {
 		return false
 	}
 	sent := false
-	for addr := range targets {
-		if err := n.email.SendEmail(ctx, addr, req.Subject, req.Message); err != nil {
+	for addr, lang := range targets {
+		if err := n.email.SendEmail(ctx, addr, i18n.TranslateText(lang, req.Subject), i18n.TranslateText(lang, req.Message)); err != nil {
 			n.logger.Warn().Err(err).Str("to", addr).Msg("automation notify: email failed")
 			continue
 		}
@@ -143,7 +145,7 @@ func (n *Notifier) deliverInApp(req appauto.NotifyRequest, recips []recipient) b
 		if r.id == uuid.Nil {
 			continue
 		}
-		if err := n.inApp.NotifyInApp(r.id, req.TenantID, domain.NotificationTypeAutomation,
+		if err := n.inApp.NotifyInAppIn(r.lang, r.id, req.TenantID, domain.NotificationTypeAutomation,
 			req.Subject, req.Message, req.ResourceID, req.ResourceType); err != nil {
 			n.logger.Warn().Err(err).Str("user", r.id.String()).Msg("automation notify: in-app failed")
 			continue
@@ -159,40 +161,37 @@ func (n *Notifier) deliverInApp(req appauto.NotifyRequest, recips []recipient) b
 func (n *Notifier) resolveRecipients(ctx context.Context, tenantID uuid.UUID, ownerID *uuid.UUID, role string, cfg *domain.AutomationChannelConfig) []recipient {
 	seen := map[uuid.UUID]*recipient{}
 
-	if ownerID != nil && *ownerID != uuid.Nil && n.users != nil {
-		rec := &recipient{id: *ownerID}
-		if u, err := n.users.GetByID(ctx, *ownerID); err == nil && u != nil {
-			rec.email = u.Email
-		}
-		seen[*ownerID] = rec
+	if ownerID != nil && *ownerID != uuid.Nil {
+		seen[*ownerID] = &recipient{id: *ownerID}
 	}
-
 	if role != "" && n.db != nil {
 		for _, id := range n.memberIDsByRole(ctx, tenantID, role) {
 			if _, ok := seen[id]; !ok {
 				seen[id] = &recipient{id: id}
 			}
 		}
-		// Fill emails for role recipients in one query.
-		missing := make([]uuid.UUID, 0, len(seen))
-		for id, r := range seen {
-			if r.email == "" {
-				missing = append(missing, id)
-			}
+	}
+
+	// Addresses and languages in one lookup. It has no tenant filter because
+	// users are global rows: the role ids are members of this tenant, the owner
+	// id comes from the tenant's own record, and only the address and the
+	// locale are read.
+	var contacts map[uuid.UUID]repository.Contact
+	if n.users != nil && len(seen) > 0 {
+		ids := make([]uuid.UUID, 0, len(seen))
+		for id := range seen {
+			ids = append(ids, id)
 		}
-		if len(missing) > 0 && n.users != nil {
-			if emails, err := n.users.EmailsByIDs(ctx, missing); err == nil {
-				for id, addr := range emails {
-					if r, ok := seen[id]; ok {
-						r.email = addr
-					}
-				}
-			}
+		var err error
+		if contacts, err = n.users.ContactsByIDs(ctx, tenantID, ids); err != nil {
+			n.logger.Debug().Err(err).Msg("automation notify: recipient lookup failed")
 		}
 	}
 
 	out := make([]recipient, 0, len(seen))
-	for _, r := range seen {
+	for id, r := range seen {
+		r.email = contacts[id].Email
+		r.lang = i18n.Parse(contacts[id].Locale)
 		out = append(out, *r)
 	}
 	return out
@@ -244,8 +243,8 @@ func toChatMessage(req appauto.NotifyRequest) notify.ChatMessage {
 		facts = append(facts, notify.ChatFact{Label: f.Label, Value: f.Value})
 	}
 	return notify.ChatMessage{
-		Title:    req.Subject,
-		Text:     req.Message,
+		Title:    i18n.Plain(req.Subject),
+		Text:     i18n.Plain(req.Message),
 		Severity: req.Severity,
 		Facts:    facts,
 		LinkURL:  req.LinkURL,
