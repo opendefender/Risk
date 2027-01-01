@@ -108,7 +108,7 @@ const USER_SCOPED_KEYS = [
  * layouts, written as `openrisk.table.<tableId>.views` / `.columns`. A saved
  * view embeds tenant vocabulary in its values — framework names, owner names,
  * asset tags — so it is tenant data, not just a layout preference. The same goes
- * for an unfinished risk, kept as `openrisk.draft.*` (features/risks/riskDraft).
+ * for unfinished forms, kept as `openrisk.draft.*` (shared/drafts).
  */
 const USER_SCOPED_PREFIXES = ['openrisk.table.', 'openrisk.draft.'];
 

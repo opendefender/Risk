@@ -10,7 +10,7 @@ import { Skeleton } from '../../shared/ds/States';
 
 const SHOWN = 8;
 
-interface RiskRow {
+export interface RiskRow {
   id: string;
   title: string;
 }
@@ -30,11 +30,14 @@ async function searchRisks(q: string): Promise<{ items: RiskRow[]; total: number
  */
 export function RiskChoice({
   value,
+  chosen,
   onChange,
   invalid,
 }: {
   value: string;
-  onChange: (id: string) => void;
+  /** The chosen risk with its title, to keep it in sight when the results do not hold it. */
+  chosen?: RiskRow | null;
+  onChange: (id: string, title: string) => void;
   invalid: boolean;
 }) {
   const { t } = useI18n();
@@ -52,7 +55,11 @@ export function RiskChoice({
     staleTime: 30_000,
     placeholderData: keepPreviousData,
   });
-  const items = risks.data?.items ?? [];
+  const found = risks.data?.items ?? [];
+  const items =
+    chosen && found.length > 0 && !found.some((r) => r.id === chosen.id)
+      ? [chosen, ...found]
+      : found;
 
   return (
     <div
@@ -98,7 +105,7 @@ export function RiskChoice({
                 type="radio"
                 name={id}
                 checked={value === risk.id}
-                onChange={() => onChange(risk.id)}
+                onChange={() => onChange(risk.id, risk.title)}
                 className="accent-(--accent)"
               />
               <span className="truncate">{risk.title}</span>

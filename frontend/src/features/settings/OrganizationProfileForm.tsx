@@ -11,6 +11,10 @@
 
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { useFormDraft } from '../../shared/drafts/useFormDraft';
+import { DraftOffer } from '../../shared/drafts/DraftOffer';
+import { editedValues, putBack } from '../../shared/drafts/editedValues';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 
@@ -73,6 +77,24 @@ function valuesOf(org: OrganizationView): OrganizationProfileValues {
   };
 }
 
+/** What is kept of a profile that was not saved: the edited fields only (#2036). */
+const organizationDraftSchema = z.object({
+  values: z
+    .object({
+      name: z.string(),
+      industry: z.string(),
+      size: z.string(),
+      website: z.string(),
+      description: z.string(),
+      timezone: z.string(),
+      default_locale: z.string(),
+      date_format: z.string(),
+      accent: z.union([z.enum(ACCENT_PRESETS), z.literal('')]),
+      online_vuln_lookup: z.boolean(),
+    })
+    .partial(),
+});
+
 /** One card per subject. The legend floats so that it sits inside the card, and
  *  controls line up on their bottom edge whether or not a field has a hint. */
 const SECTION = 'or-card m-0 border-0 px-[22px] py-5 grid gap-4 items-end min-w-0';
@@ -87,17 +109,35 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty },
+    watch,
+    setValue,
+    formState: { errors, dirtyFields },
   } = useForm<OrganizationProfileValues>({
     resolver: zodResolver(schema),
     defaultValues: valuesOf(org),
   });
 
   // Re-sync when the saved profile changes underneath the form (another tab, a
-  // rollback), but never while the user has unsaved edits.
+  // rollback). The fields being edited keep what was typed, a refused save
+  // included (#2036).
   useEffect(() => {
-    if (!isDirty) reset(valuesOf(org));
-  }, [org, isDirty, reset]);
+    reset(valuesOf(org), { keepDirtyValues: true });
+  }, [org, reset]);
+
+  // Not `isDirty`: a reset that keeps the typed fields turns it off.
+  const edited = Object.keys(dirtyFields).length > 0;
+  const draft = useFormDraft({
+    form: 'organization-profile',
+    schema: organizationDraftSchema,
+    content: { values: editedValues(watch(), dirtyFields) },
+    dirty: edited,
+    saving: update.isPending,
+    keptMessage: t('drafts.kept.organization'),
+    restore: (kept) => {
+      reset(valuesOf(org));
+      putBack(kept.values, setValue);
+    },
+  });
 
   const onSubmit = (values: OrganizationProfileValues) => {
     const { online_vuln_lookup, ...rest } = values;
@@ -105,16 +145,18 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
       ...(rest as OrganizationProfilePatch),
       online_vuln_lookup: online_vuln_lookup ? 'on' : 'off',
     };
-    update.mutate(patch, {
-      onSuccess: (saved) => {
+    // A promise, not `mutate` callbacks: those are dropped when the person has
+    // left the page before the answer.
+    update.mutateAsync(patch).then(
+      (saved) => {
+        draft.clear();
         reset(valuesOf(saved));
         // The check is a claim the SERVER accepted the write, so it fires
         // only from this callback, never optimistically.
         flashSuccess();
         toast.success(tr('Profil de l’organisation enregistré', 'Organization profile saved'));
       },
-      onError: (err) => {
-        reset(valuesOf(org), { keepValues: true });
+      (err: unknown) => {
         toast.error(
           apiErrorMessage(err) ||
             tr(
@@ -123,12 +165,19 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
             ),
         );
       },
-    });
+    );
   };
 
   const status = (k: keyof OrganizationProfileValues) => (errors[k] ? 'invalid' : 'default');
-  const zoneOptions =
-    org.timezone && !zones.includes(org.timezone) ? [org.timezone, ...zones] : zones;
+  // Kept between renders: the form renders at every key, and there are 400 zones.
+  const zoneOptions = useMemo(() => {
+    const all = org.timezone && !zones.includes(org.timezone) ? [org.timezone, ...zones] : zones;
+    return all.map((z) => (
+      <option key={z} value={z}>
+        {z}
+      </option>
+    ));
+  }, [org.timezone, zones]);
 
   return (
     <form
@@ -137,6 +186,12 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
       data-testid="org-profile-form"
       className="flex flex-col gap-4"
     >
+      <DraftOffer
+        draft={draft}
+        name={t('drafts.unsaved')}
+        disabled={update.isPending}
+        testId="organization-draft"
+      />
       <div className="grid gap-4 items-start xl:grid-cols-2">
         <fieldset
           className={SECTION}
@@ -203,11 +258,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
             >
               <Select {...register('timezone')}>
                 <option value="">{tr('Non défini', 'Not set')}</option>
-                {zoneOptions.map((z) => (
-                  <option key={z} value={z}>
-                    {z}
-                  </option>
-                ))}
+                {zoneOptions}
               </Select>
             </Field>
             <Field
@@ -284,7 +335,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
         <Button
           type="button"
           variant="ghost"
-          disabled={!isDirty || update.isPending}
+          disabled={!edited || update.isPending}
           onClick={() => reset(valuesOf(org))}
         >
           {tr('Annuler', 'Cancel')}
@@ -293,7 +344,7 @@ export function OrganizationProfileForm({ org, tr }: { org: OrganizationView; tr
           type="submit"
           variant="primary"
           feedback={feedback}
-          disabled={!isDirty || update.isPending}
+          disabled={!edited || update.isPending}
           data-testid="org-profile-save"
         >
           {update.isPending ? tr('Enregistrement…', 'Saving…') : tr('Enregistrer', 'Save')}

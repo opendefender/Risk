@@ -10,13 +10,15 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { apiErrorMessage } from '../../lib/apiError';
-import { RiskChoice } from './RiskChoice';
+import { RiskChoice, type RiskRow } from './RiskChoice';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { mitigationService } from '../../services/mitigationService';
 import type { CreateMitigationInput, Mitigation } from '../../types/mitigation';
 import { Button, Field, Input, Modal } from '../../shared/ds';
 import { useI18n } from '../../hooks/useI18n';
+import { useFormDraft } from '../../shared/drafts/useFormDraft';
+import { DraftOffer } from '../../shared/drafts/DraftOffer';
 
 const createMitigationSchema = z.object({
   // The message is a catalogue key, translated where the error is shown.
@@ -31,6 +33,20 @@ const defaultDueDate = () => new Date(Date.now() + 30 * 864e5).toISOString().sli
 
 type CreateMitigationForm = z.infer<typeof createMitigationSchema>;
 
+const EMPTY: CreateMitigationForm = {
+  title: '',
+  description: '',
+  due_date: '',
+  priority: 'medium',
+};
+
+/** What is kept of an unfinished mitigation (#2036). */
+const mitigationDraftSchema = z.object({
+  // Half-typed is fine here: the form validates when it is submitted.
+  values: createMitigationSchema.extend({ title: z.string() }),
+  risk: z.object({ id: z.string(), title: z.string() }).nullable(),
+});
+
 interface CreateMitigationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,7 +55,12 @@ interface CreateMitigationModalProps {
   riskId?: string;
 }
 
-export const CreateMitigationModal = ({
+// The form lives as long as the window is open, so every opening starts clean
+// and looks for a draft.
+export const CreateMitigationModal = (props: CreateMitigationModalProps) =>
+  props.isOpen ? <CreateMitigationDialog key={props.riskId} {...props} /> : null;
+
+const CreateMitigationDialog = ({
   isOpen,
   onClose,
   onCreated,
@@ -49,31 +70,48 @@ export const CreateMitigationModal = ({
   const { t } = useI18n();
 
   // From the board there is no risk yet: the form asks for it.
-  const [chosenRisk, setChosenRisk] = useState('');
+  const [chosenRisk, setChosenRisk] = useState<RiskRow | null>(null);
   const [riskMissing, setRiskMissing] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateMitigationForm>({
     resolver: zodResolver(createMitigationSchema),
-    defaultValues: { title: '', description: '', due_date: '', priority: 'medium' },
+    defaultValues: EMPTY,
+  });
+
+  const values = watch();
+  const draft = useFormDraft({
+    // A draft started from a risk is offered on that risk only.
+    form: riskId ? `new-mitigation.${riskId}` : 'new-mitigation',
+    schema: mitigationDraftSchema,
+    content: { values, risk: chosenRisk },
+    dirty:
+      chosenRisk !== null ||
+      Object.entries(EMPTY).some(([k, v]) => values[k as keyof CreateMitigationForm] !== v),
+    saving: isSubmitting,
+    keptMessage: t(riskId ? 'drafts.kept.mitigationOfRisk' : 'drafts.kept.mitigation'),
+    restore: (kept) => {
+      reset({ ...EMPTY, ...kept.values }, { keepDefaultValues: true });
+      setChosenRisk(kept.risk);
+      setRiskMissing(false);
+    },
   });
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const handleClose = () => {
-    reset();
-    setChosenRisk('');
-    setRiskMissing(false);
+    draft.announce();
     onClose();
   };
 
   const onSubmit = async (values: CreateMitigationForm) => {
-    const target = riskId ?? chosenRisk;
+    const target = riskId ?? chosenRisk?.id;
     if (!target) {
       setRiskMissing(true);
       return;
@@ -104,8 +142,9 @@ export const CreateMitigationModal = ({
         void queryClient.invalidateQueries({ queryKey: ['risks'] });
       }
       void queryClient.invalidateQueries({ queryKey: ['mitigations'] });
+      draft.clear();
       onCreated?.(created);
-      handleClose();
+      onClose();
       if (!riskId && created.id) navigate(`/risks/mitigations/${created.id}`);
     } catch (err) {
       toast.error(t('mitigations.createFailed'), {
@@ -132,12 +171,23 @@ export const CreateMitigationModal = ({
       }
     >
       <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <DraftOffer
+          draft={draft}
+          name={
+            draft.offered?.values.title.trim()
+              ? t('drafts.named', { title: draft.offered.values.title.trim() })
+              : t('drafts.unnamed')
+          }
+          disabled={isSubmitting}
+          testId="mitigation-draft"
+        />
         {!riskId && (
           <RiskChoice
-            value={chosenRisk}
+            value={chosenRisk?.id ?? ''}
+            chosen={chosenRisk}
             invalid={riskMissing}
-            onChange={(id) => {
-              setChosenRisk(id);
+            onChange={(id, title) => {
+              setChosenRisk({ id, title });
               setRiskMissing(false);
             }}
           />

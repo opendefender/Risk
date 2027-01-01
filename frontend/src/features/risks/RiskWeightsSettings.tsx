@@ -9,12 +9,15 @@
 
 import { useI18n } from '../../hooks/useI18n';
 import { useMemo, useState } from 'react';
+import { z } from 'zod';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { SlidersHorizontal, RotateCcw, Save, ArrowLeft } from 'lucide-react';
 import { PageFrame, PageHeader, Card, Btn, SkeletonRows, ErrorState } from '../../shared/ui';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../hooks/useAuthStore';
+import { useFormDraft } from '../../shared/drafts/useFormDraft';
+import { DraftOffer } from '../../shared/drafts/DraftOffer';
 import { useRiskWeights, useUpdateRiskWeights } from './useSmartScore';
 import { FACTOR_KEYS, type FactorKey, type FactorWeightsInput } from './smartScoreService';
 
@@ -67,6 +70,21 @@ const DEFAULT_WEIGHTS: FactorWeightsInput = {
   threat_intel: 0.1,
 };
 
+const weight = z.number().min(0).max(1);
+/** What is kept of weights that were not saved (#2036). */
+const weightsDraftSchema = z.object({
+  weights: z.object({
+    business_criticality: weight,
+    internet_exposure: weight,
+    vulnerabilities: weight,
+    control_maturity: weight,
+    incident_history: weight,
+    exploitability: weight,
+    financial_value: weight,
+    threat_intel: weight,
+  }),
+});
+
 export function RiskWeightsSettings() {
   const lang = useUIStore((s) => s.lang);
   const { t, fmt } = useI18n();
@@ -100,6 +118,19 @@ export function RiskWeightsSettings() {
 
   const total = useMemo(() => (w ? FACTOR_KEYS.reduce((s, k) => s + (w[k] || 0), 0) : 0), [w]);
 
+  const dirty =
+    !!w && !!data && FACTOR_KEYS.some((k) => Math.abs((w[k] || 0) - (data[k] ?? 0)) > 1e-6);
+
+  const draft = useFormDraft({
+    form: 'risk-weights',
+    schema: weightsDraftSchema,
+    content: { weights: w ?? DEFAULT_WEIGHTS },
+    dirty,
+    saving: update.isPending,
+    keptMessage: t('drafts.kept.weights'),
+    restore: (kept) => setEdits(kept.weights),
+  });
+
   if (isLoading || !w) {
     return (
       <PageFrame>
@@ -127,7 +158,6 @@ export function RiskWeightsSettings() {
   }
 
   const setFactor = (k: FactorKey, val: number) => setEdits({ ...w, [k]: val });
-  const dirty = FACTOR_KEYS.some((k) => Math.abs((w[k] || 0) - (data?.[k] ?? 0)) > 1e-6);
 
   const save = async () => {
     if (total <= 0) {
@@ -141,6 +171,7 @@ export function RiskWeightsSettings() {
     }
     try {
       await update.mutateAsync(w);
+      draft.clear();
       // Saved: show the server's copy again, as the old effect did on refetch.
       setEdits(null);
       toast.success(tr('Pondérations enregistrées.', 'Weights saved.'));
@@ -191,6 +222,17 @@ export function RiskWeightsSettings() {
           </div>
         }
       />
+
+      {isAdmin && draft.offered && (
+        <div className="mb-4">
+          <DraftOffer
+            draft={draft}
+            name={t('drafts.unsaved')}
+            disabled={update.isPending}
+            testId="weights-draft"
+          />
+        </div>
+      )}
 
       <Card className="p-5 mb-4">
         <div className="flex items-start gap-3">

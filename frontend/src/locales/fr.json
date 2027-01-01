@@ -206,18 +206,7 @@
       },
       "assetsLabel": "Actifs concernés",
       "liveScoreError": "Aperçu indisponible : le score sera calculé à l’enregistrement.",
-      "liveScoreRetry": "Réessayer",
-      "draft": {
-        "label": "Brouillon",
-        "named": "Brouillon « {title} »",
-        "unnamed": "Brouillon sans intitulé",
-        "savedAt": "du {date}.",
-        "hint": "Si vous saisissez un autre risque sans le créer, il remplacera ce brouillon.",
-        "resume": "Reprendre",
-        "delete": "Supprimer le brouillon",
-        "kept": "Brouillon conservé. Il vous sera proposé au prochain « Nouveau risque ».",
-        "notKept": "Le navigateur a refusé d’enregistrer le brouillon : la saisie est perdue."
-      }
+      "liveScoreRetry": "Réessayer"
     },
     "scoreName": "Score P×I×C",
     "scoreMoved": "Score {from} → {to}",
@@ -4025,5 +4014,25 @@
     "emptyTitle": "Chaque risque ouvert a un contrôle",
     "emptyBody": "Un nouveau risque sans contrôle apparaîtra ici.",
     "open": "Ouvrir {title}"
+  },
+  "drafts": {
+    "label": "Brouillon",
+    "named": "Brouillon « {title} »",
+    "unnamed": "Brouillon sans intitulé",
+    "unsaved": "Modifications non enregistrées",
+    "savedAt": "du {date}.",
+    "hint": "Si vous commencez une autre saisie, elle ne le remplacera pas.",
+    "resume": "Reprendre",
+    "delete": "Supprimer le brouillon",
+    "notKept": "Le navigateur a refusé d’enregistrer le brouillon : la saisie est perdue.",
+    "kept": {
+      "risk": "Brouillon conservé. Il vous sera proposé au prochain « Nouveau risque ».",
+      "incident": "Brouillon conservé. Il vous sera proposé à la prochaine déclaration d’incident.",
+      "mitigation": "Brouillon conservé. Il vous sera proposé à la prochaine création depuis cette page.",
+      "mitigationOfRisk": "Brouillon conservé. Il vous sera proposé à la prochaine création depuis ce risque.",
+      "weights": "La pondération n’est pas enregistrée. Vos réglages sont conservés et vous seront proposés à votre retour.",
+      "profile": "Votre profil n’est pas enregistré. Vos modifications sont conservées et vous seront proposées à votre retour.",
+      "organization": "Le profil de l’organisation n’est pas enregistré. Vos modifications sont conservées et vous seront proposées à votre retour."
+    }
   }
 }

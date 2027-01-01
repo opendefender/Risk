@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 
@@ -13,6 +14,10 @@ import { Button, Field, Input, Select, Textarea } from '../../shared/ds';
 import { Card, ErrorState, SkeletonRows } from '../../shared/ui';
 import { UserAvatar } from '../../shared/UserAvatar';
 import { apiErrorMessage } from '../../lib/apiError';
+import { useI18n } from '../../hooks/useI18n';
+import { useFormDraft } from '../../shared/drafts/useFormDraft';
+import { DraftOffer } from '../../shared/drafts/DraftOffer';
+import { editedValues, putBack } from '../../shared/drafts/editedValues';
 import { ENABLED_LOCALES, LOCALES } from '../../i18n/locales';
 import type { MyProfile, UserProfilePatch } from './profileService';
 import { DATE_PATTERNS, profileSchema, THEME_MODES, type ProfileValues } from './profileSchema';
@@ -187,7 +192,24 @@ function AvatarCard({ profile, tr }: { profile: MyProfile; tr: Tr }) {
   );
 }
 
+/** What is kept of a profile that was not saved: the edited fields only (#2036). */
+const profileDraftSchema = z.object({
+  values: z
+    .object({
+      full_name: z.string(),
+      job_title: z.string(),
+      phone: z.string(),
+      bio: z.string(),
+      timezone: z.string(),
+      locale: z.string(),
+      date_format: z.union([z.enum(DATE_PATTERNS), z.literal('')]),
+      theme_mode: z.union([z.enum(THEME_MODES), z.literal('')]),
+    })
+    .partial(),
+});
+
 function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
+  const { t } = useI18n();
   const update = useUpdateMyProfile();
   const schema = useMemo(() => profileSchema(tr), [tr]);
   const zones = useMemo(() => timeZones(), []);
@@ -195,6 +217,8 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, dirtyFields },
   } = useForm<ProfileValues>({ resolver: zodResolver(schema), defaultValues: valuesOf(profile) });
 
@@ -208,13 +232,16 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
     const patch: UserProfilePatch = Object.fromEntries(
       Object.entries(values).filter(([field]) => dirtyFields[field as keyof ProfileValues]),
     );
-    update.mutate(patch, {
-      onSuccess: (saved) => {
+    // A promise, not `mutate` callbacks: those are dropped when the person has
+    // left the page before the answer.
+    update.mutateAsync(patch).then(
+      (saved) => {
+        draft.clear();
         reset(valuesOf(saved));
         toast.success(tr('Profil enregistré', 'Profile saved'));
       },
       // The effect above puts the saved values back around what was typed.
-      onError: (err) => {
+      (err: unknown) => {
         toast.error(
           apiErrorMessage(err) ||
             tr(
@@ -223,14 +250,34 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
             ),
         );
       },
-    });
+    );
   };
 
   // Not `isDirty`: a reset that keeps the typed fields turns it off.
   const edited = Object.keys(dirtyFields).length > 0;
+  const draft = useFormDraft({
+    form: 'my-profile',
+    schema: profileDraftSchema,
+    content: { values: editedValues(watch(), dirtyFields) },
+    dirty: edited,
+    saving: update.isPending,
+    keptMessage: t('drafts.kept.profile'),
+    restore: (kept) => {
+      reset(valuesOf(profile));
+      putBack(kept.values, setValue);
+    },
+  });
   const status = (k: keyof ProfileValues) => (errors[k] ? 'invalid' : 'default');
-  const zoneOptions =
-    profile.timezone && !zones.includes(profile.timezone) ? [profile.timezone, ...zones] : zones;
+  // Kept between renders: the form renders at every key, and there are 400 zones.
+  const zoneOptions = useMemo(() => {
+    const all =
+      profile.timezone && !zones.includes(profile.timezone) ? [profile.timezone, ...zones] : zones;
+    return all.map((z) => (
+      <option key={z} value={z}>
+        {z}
+      </option>
+    ));
+  }, [profile.timezone, zones]);
   const orgDefault = (value: string | undefined) =>
     value
       ? tr(`Selon l’organisation (${value})`, `Follow the organization (${value})`)
@@ -239,6 +286,16 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate data-testid="profile-form">
+      {draft.offered && (
+        <div className="mb-4">
+          <DraftOffer
+            draft={draft}
+            name={t('drafts.unsaved')}
+            disabled={update.isPending}
+            testId="profile-draft"
+          />
+        </div>
+      )}
       <div className="grid gap-4 items-start xl:grid-cols-2 [&>*]:!mb-0 mb-4">
         <Card style={{ padding: '20px 22px', marginBottom: 16 }}>
           <Title>{tr('Identité', 'Identity')}</Title>
@@ -318,11 +375,7 @@ function ProfileForm({ profile, tr }: { profile: MyProfile; tr: Tr }) {
                 <option value="">
                   {orgDefault(profile.timezone ? undefined : profile.effective.timezone)}
                 </option>
-                {zoneOptions.map((z) => (
-                  <option key={z} value={z}>
-                    {z}
-                  </option>
-                ))}
+                {zoneOptions}
               </Select>
             </Field>
             <Field label={tr('Format de date', 'Date format')}>
