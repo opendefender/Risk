@@ -172,8 +172,10 @@ func (n *Notifier) resolveRecipients(ctx context.Context, tenantID uuid.UUID, ow
 		}
 	}
 
-	// Addresses and languages in one lookup. The role ids are members of this
-	// tenant and the owner id comes from the tenant's own record.
+	// Addresses and languages in one lookup. It has no tenant filter because
+	// users are global rows: the role ids are members of this tenant, the owner
+	// id comes from the tenant's own record, and only the address and the
+	// locale are read.
 	var contacts map[uuid.UUID]repository.Contact
 	if n.users != nil && len(seen) > 0 {
 		ids := make([]uuid.UUID, 0, len(seen))

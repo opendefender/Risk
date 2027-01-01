@@ -35,8 +35,7 @@ func (r *GormUserRepository) ContactsByIDs(ctx context.Context, tenantID uuid.UU
 		Email  string
 		Locale string
 	}
-	// tenant: users are global rows with no tenant column; the ids are the
-	// notice's own recipients, and only the address and the locale are read.
+	// tenant: users are global rows; the ids are this notice's recipients, and only address and locale are read.
 	if err := r.db.WithContext(ctx).Model(&domain.User{}).
 		Select("id", "email", "locale").Where("id IN ?", ids).Find(&rows).Error; err != nil {
 		return nil, err
