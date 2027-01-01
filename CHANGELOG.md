@@ -134,6 +134,13 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
   provider (#1165).
 
 ### Fixed
+- Accents no longer count in the searches of incidents, mitigations, inventory, vendors,
+  evidence, members, the audit trail, questionnaire templates, API tokens and the people and
+  asset pickers (#2035).
+- A message no longer covers the buttons at the bottom of a side panel, or of a window on a
+  phone (#2035).
+- The edit window of a risk sends only what you changed and offers "Undo" (#2035).
+- ⌘K names the status of a risk as the register does: "Open", not "Draft" (#2035).
 - **Linking a risk to a control, step by step** (#1976). Controls can be searched by code or
   name, those close to the risk come first, and one click links them. The list of risks
   without a control is reachable from the register, and the journal names the risk and the

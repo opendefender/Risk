@@ -5,6 +5,7 @@
 // as text. Members are suggested with their bubble, and picking one writes their
 // email. Any other text is accepted: an owner may be a team or a supplier.
 
+import { matchesText } from '../foldText';
 import { useId, useState, type KeyboardEvent } from 'react';
 
 import { useI18n } from '../../hooks/useI18n';
@@ -47,12 +48,9 @@ export function PersonInput({
   // Only a member gets a bubble: half a word is not somebody.
   const match = resolvePerson(members, { email: value });
   const person = match?.id ? match : null;
-  const needle = value.trim().toLowerCase();
   // A field that already names a member offers everybody, to change person.
   const found = (
-    person
-      ? members
-      : members.filter((m) => `${m.full_name} ${m.email}`.toLowerCase().includes(needle))
+    person ? members : members.filter((m) => matchesText(value, [m.full_name, m.email]))
   ).slice(0, MAX_SUGGESTIONS);
   const shown = open && !disabled && found.length > 0;
 

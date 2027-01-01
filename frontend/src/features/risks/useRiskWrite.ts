@@ -30,7 +30,7 @@ export const PICKABLE_STATUSES: readonly RiskStatusValue[] = ['open', 'in_progre
 const UNDO_MS = 8000;
 
 type Field =
-  'title' | 'description' | 'status' | 'review' | 'probability' | 'impact' | OwnershipRole;
+  'title' | 'description' | 'status' | 'review' | 'probability' | 'impact' | 'edit' | OwnershipRole;
 
 export interface RiskWriter {
   /** A write is on its way. */
@@ -45,6 +45,8 @@ export interface RiskWriter {
   setReview: (r: UiRisk, at: string | null) => Promise<boolean>;
   setProbability: (r: UiRisk, probability: number) => Promise<boolean>;
   setImpact: (r: UiRisk, impact: number) => Promise<boolean>;
+  /** Several fields at once, from the edit window, with what they were before. */
+  saveEdit: (risk: Risk, patch: RiskPayload, before: RiskPayload) => Promise<boolean>;
 }
 
 export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter {
@@ -124,18 +126,21 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
 
   const write = useCallback(
     async (
-      r: UiRisk,
+      r: Pick<UiRisk, 'id' | 'raw'>,
       field: Field,
       patch: RiskPayload,
       done: string,
       /** What puts the previous value back; null when that is not one's to do. */
       back: (before: RiskPayload) => RiskPayload | null = (before) => before,
+      /** The values on screen, when the risk does not hold them under these names. */
+      onScreen?: RiskPayload,
     ): Promise<boolean> => {
       // One message per field: a newer change replaces the older one's "Undo",
       // which would otherwise bring back a value from two changes ago.
       const id = `risk-${r.id}-${field}`;
       const shown = r.raw as Risk & Record<string, unknown>;
-      const onScreen = Object.fromEntries(Object.keys(patch).map((k) => [k, shown[k] ?? null]));
+      const current =
+        onScreen ?? Object.fromEntries(Object.keys(patch).map((k) => [k, shown[k] ?? null]));
       const undo = async (previous: RiskPayload) => {
         try {
           await send(r.id, previous, patch);
@@ -148,8 +153,12 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
         }
       };
       try {
-        const { before, saved } = await send(r.id, patch, onScreen);
+        const { before, saved } = await send(r.id, patch, current);
         const previous = back(before);
+        // The window and the cells write the same fields: the older "Undo" would
+        // bring back a value from before this change.
+        const older = field === 'edit' ? Object.keys(patch) : ['edit'];
+        older.forEach((f) => toast.dismiss(`risk-${r.id}-${f}`));
         toast.success(done, {
           id,
           // What the change did to the score, when it moved (#1976).
@@ -189,6 +198,15 @@ export function useRiskWrite(onChanged: (riskIds: string[]) => void): RiskWriter
       );
     return {
       saving,
+      saveEdit: (risk, patch, before) =>
+        write(
+          { id: risk.id, raw: risk },
+          'edit',
+          patch,
+          t('risks.updated'),
+          (held) => held,
+          before,
+        ),
       setTitle: (r, title) => write(r, 'title', { title }, t('riskRegister.drawer.titleSet')),
       setDescription: (r, description) =>
         write(

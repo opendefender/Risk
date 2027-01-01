@@ -90,8 +90,8 @@ func (r *GormMembershipRepository) ListMembers(ctx context.Context, tenantID uui
 		Where("organization_members.organization_id = ?", tenantID)
 
 	if s := strings.TrimSpace(q.Search); s != "" {
-		like := "%" + strings.ToLower(s) + "%"
-		base = base.Where("LOWER(users.email) LIKE ? OR LOWER(users.full_name) LIKE ?", like, like)
+		cond, args := likeAnyFolded(base, s, "users.email", "users.full_name")
+		base = base.Where(cond, args...)
 	}
 	if q.Status != "" {
 		if q.Status == domain.MembershipActive {

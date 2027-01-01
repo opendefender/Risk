@@ -59,6 +59,14 @@ func TestListVendors_FiltersByServiceCriticalityAndSearch(t *testing.T) {
 	require.Len(t, byLegalName.Items, 1)
 	assert.Equal(t, "Beta SaaS", byLegalName.Items[0].Name)
 
+	// #2035: accents do not count, neither in the name nor in what is typed.
+	s.addAsset(tenant, "Sécurité Générale", domain.CategoryVendor, domain.AssetAttributes{})
+	for _, q := range []string{"securite", "SÉCURITÉ", "generale"} {
+		folded, err := uc.Execute(context.Background(), tenant, domain.VendorFilter{Search: q})
+		require.NoError(t, err)
+		require.Len(t, folded.Items, 1, q)
+	}
+
 	both, err := uc.Execute(context.Background(), tenant, domain.VendorFilter{ServiceCriticality: "critique", Search: "gam"})
 	require.NoError(t, err)
 	require.Len(t, both.Items, 1)

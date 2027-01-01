@@ -8,6 +8,7 @@
 // needs to hear about it in the next five minutes. The form asks for exactly
 // those, and nothing that could be derived later.
 
+import { matchesText } from '../../shared/foldText';
 import { Modal } from '../../shared/ds';
 import { useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -170,14 +171,13 @@ export function DeclareIncidentModal({
   } as const;
 
   const assetOptions = useMemo<LinkOption[]>(() => {
-    const q = assetSearch.trim().toLowerCase();
     return (assetsQ.data ?? [])
       .map((a) => ({
         id: a.id,
         label: a.name,
         meta: a.type ? assetTypeLabel(t, a.type) : undefined,
       }))
-      .filter((o) => !q || `${o.label} ${o.meta ?? ''}`.toLowerCase().includes(q));
+      .filter((o) => matchesText(assetSearch, [o.label, o.meta ?? '']));
   }, [assetsQ.data, assetSearch, t]);
 
   const riskResults = risksQ.data?.items;

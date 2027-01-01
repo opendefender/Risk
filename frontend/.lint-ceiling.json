@@ -1,10 +1,10 @@
 {
-  "total": 45,
+  "total": 44,
   "rules": {
     "@typescript-eslint/no-explicit-any": 11,
     "@typescript-eslint/no-unused-vars": 11,
     "react-hooks/set-state-in-effect": 9,
-    "react-refresh/only-export-components": 8,
+    "react-refresh/only-export-components": 7,
     "prefer-const": 2,
     "react-hooks/purity": 2,
     "react-hooks/preserve-manual-memoization": 1,

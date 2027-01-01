@@ -125,8 +125,8 @@ func (r *GormEvidenceRepository) List(ctx context.Context, tenantID uuid.UUID, f
 		q = q.Where("evidences.valid_until IS NOT NULL AND evidences.valid_until < ?", *f.ExpiringBefore)
 	}
 	if f.Search != "" {
-		like := "%" + f.Search + "%"
-		q = q.Where("evidences.title ILIKE ? OR evidences.description ILIKE ? OR evidences.filename ILIKE ?", like, like, like)
+		cond, args := likeAnyFolded(q, f.Search, "evidences.title", "evidences.description", "evidences.filename")
+		q = q.Where(cond, args...)
 	}
 	// Narrowing by control or framework goes through the link table. A subquery
 	// rather than a join keeps the row set free of duplicates when one artifact

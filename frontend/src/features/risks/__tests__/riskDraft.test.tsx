@@ -140,6 +140,7 @@ describe('the draft of a new risk', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     open();
     expect(offer()).toHaveTextContent('Second brouillon');
+    expect(offer()).toHaveTextContent('1 autre brouillon attend.');
     fireEvent.click(screen.getByTestId('risk-draft-delete'));
     expect(offer()).toHaveTextContent('Premier brouillon');
   });

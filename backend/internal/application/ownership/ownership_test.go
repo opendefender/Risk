@@ -176,7 +176,7 @@ func TestListAssignable_SearchAndGroups(t *testing.T) {
 	repo := &fakeMembers{rows: []domain.OrganizationMember{
 		member(tenant, uuid.New(), domain.RoleAdmin, "", true, "ada@x.io", "Ada Admin"),
 		member(tenant, uuid.New(), domain.RoleUser, domain.BusinessRoleKey("rssi"), true, "rss@x.io", "Rita Sow"),
-		member(tenant, uuid.New(), domain.RoleUser, domain.BusinessRoleKey("rssi"), true, "rs2@x.io", "Rene Sy"),
+		member(tenant, uuid.New(), domain.RoleUser, domain.BusinessRoleKey("rssi"), true, "rs2@x.io", "René Sy"),
 	}}
 	uc := NewListAssignableUseCase(repo)
 
@@ -186,6 +186,10 @@ func TestListAssignable_SearchAndGroups(t *testing.T) {
 	}
 	if len(found.Users) != 1 || found.Users[0].Email != "rss@x.io" {
 		t.Fatalf("search should match on full name, got %+v", found.Users)
+	}
+	// #2035: accents do not count.
+	if found, err = uc.Execute(context.Background(), tenant, ListAssignableInput{Search: "rene"}); err != nil || len(found.Users) != 1 {
+		t.Fatalf("search should ignore accents, got %+v (%v)", found, err)
 	}
 
 	all, err := uc.Execute(context.Background(), tenant, ListAssignableInput{})
