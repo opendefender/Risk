@@ -3981,6 +3981,11 @@ export interface components {
             description?: string;
             impact?: number;
             probability?: number;
+            /**
+             * Format: date-time
+             * @description Date of the next review. null clears it, absent leaves it.
+             */
+            next_review_at?: string | null;
             tags?: string[];
             asset_ids?: string[];
         };

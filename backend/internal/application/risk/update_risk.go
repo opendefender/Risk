@@ -52,6 +52,9 @@ type UpdateRiskInput struct {
 	MitigationEffectiveness *float64 // [0,1]
 	// Review cadence (days). 0 disables; >0 (re)initialises NextReviewAt when unset.
 	ReviewIntervalDays *int
+	// NextReviewAt sets the date of the next review, or clears it (null). A past
+	// date is accepted: undoing a change must be able to restore a late review.
+	NextReviewAt domain.NullableTime
 	// Actor is the authenticated user performing the update — the one whose own
 	// assignments must NOT generate a notification to themselves.
 	Actor uuid.UUID
@@ -238,6 +241,10 @@ func (uc *UpdateRiskUseCase) Execute(ctx context.Context, orgID uuid.UUID, riskI
 		if risk.ReviewIntervalDays == 0 {
 			risk.NextReviewAt = nil
 		}
+	}
+	// After the cadence: a date given explicitly wins over the one it computes.
+	if input.NextReviewAt.Present {
+		risk.NextReviewAt = input.NextReviewAt.Value
 	}
 
 	// 2b. Ownership. Applied through the manager so a user from another tenant

@@ -78,7 +78,7 @@
       "max": "Nombre maximum d’étiquettes atteint. {tag} n’a pas été ajoutée."
     },
     "riskAssets": "Actifs concernés",
-    "riskOwner": "Propriétaire",
+    "riskOwner": "Responsable",
     "riskAssignedTo": "Assigné à",
     "riskCreatedBy": "Créé par",
     "riskCreatedAt": "Créé le",
@@ -124,7 +124,7 @@
     "createRiskSubtitle": "Créez un risque : son score est calculé pendant la saisie.",
     "category": "Catégorie",
     "uncategorised": "Non classé",
-    "fieldTitle": "Titre",
+    "fieldTitle": "Intitulé",
     "tags": "Étiquettes (séparées par des virgules)",
     "frameworks": "Référentiels",
     "affectedAssets": "Actifs concernés",
@@ -184,9 +184,21 @@
       },
       "assetsLabel": "Actifs concernés",
       "liveScoreError": "Aperçu indisponible : le score sera calculé à l’enregistrement.",
-      "liveScoreRetry": "Réessayer"
+      "liveScoreRetry": "Réessayer",
+      "draft": {
+        "label": "Brouillon",
+        "named": "Brouillon « {title} »",
+        "unnamed": "Brouillon sans intitulé",
+        "savedAt": "du {date}.",
+        "hint": "Si vous saisissez un autre risque sans le créer, il remplacera ce brouillon.",
+        "resume": "Reprendre",
+        "delete": "Supprimer le brouillon",
+        "kept": "Brouillon conservé. Il vous sera proposé au prochain « Nouveau risque ».",
+        "notKept": "Le navigateur a refusé d’enregistrer le brouillon : la saisie est perdue."
+      }
     },
-    "scoreName": "Score P×I×C"
+    "scoreName": "Score P×I×C",
+    "createNamed": "Créer le risque « {title} »"
   },
   "statuses": {
     "open": "Ouvert",
@@ -1549,8 +1561,7 @@
         },
         "hide": "Masquer la liste de démarrage",
         "progress": "Progression de la prise en main",
-        "now": "À faire maintenant",
-        "tour": "Revoir la visite guidée"
+        "now": "À faire maintenant"
       }
     },
     "newRisk": "Nouveau risque",
@@ -2650,7 +2661,7 @@
       "status": "Statut",
       "owner": "Responsable",
       "allStatuses": "Tous les statuts",
-      "allOwners": "Tous les propriétaires",
+      "allOwners": "Tous les responsables",
       "reset": "Réinitialiser"
     },
     "layout": {
@@ -2714,7 +2725,12 @@
       "closed": "Clos",
       "none": "Aucune revue planifiée",
       "overdue": "Revue en retard",
-      "soon": "Revue dans moins de 14 jours"
+      "soon": "Revue dans moins de 14 jours",
+      "set": "Date de revue mise à jour",
+      "cleared": "Date de revue retirée",
+      "clear": "Retirer la date",
+      "invalid": "Choisissez une date à partir de demain.",
+      "plan": "Planifier"
     },
     "ale": {
       "locked": "L’exposition financière n’est pas incluse dans votre offre."
@@ -2846,7 +2862,7 @@
       "owner": "Responsable",
       "unassigned": "Non assigné",
       "statusSet": "Statut : {status}",
-      "ownerSet": "Propriétaire mis à jour",
+      "ownerSet": "Responsable mis à jour",
       "saveFailed": "L’enregistrement a échoué. La valeur précédente est rétablie.",
       "scenario": "Scénario",
       "noScenario": "Aucun scénario renseigné.",
@@ -2913,10 +2929,25 @@
       "financialEdit": "Modifier les hypothèses",
       "tags": "Étiquettes",
       "modified": "Modifié",
-      "sectionFailed": "« {section} » n’a pas pu s’afficher. Rouvrez le panneau pour réessayer."
+      "sectionFailed": "« {section} » n’a pas pu s’afficher. Rouvrez le panneau pour réessayer.",
+      "titleSet": "Intitulé mis à jour",
+      "scenarioSet": "Scénario mis à jour",
+      "addScenario": "Ajouter un scénario",
+      "personSet": "Affectation enregistrée",
+      "personRemoved": "Affectation retirée"
     },
     "owner": {
       "none": "Non assigné"
+    },
+    "cell": {
+      "status": "Statut de {risk}",
+      "owner": "Responsable de {risk}",
+      "review": "Prochaine revue de {risk}",
+      "edit": "Cliquer pour modifier",
+      "hintLine": "Entrée pour enregistrer, Échap pour annuler.",
+      "hintLines": "Ctrl ou ⌘ + Entrée pour enregistrer, Échap pour annuler.",
+      "notSaved": "Non enregistré : {field}",
+      "reviewOn": "{label} : {date}"
     },
     "weights": {
       "financialHint": "Montant de perte et fréquence annuelle saisis ; non mesuré sans les deux"

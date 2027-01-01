@@ -184,9 +184,21 @@
       },
       "assetsLabel": "Affected assets",
       "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
-      "liveScoreRetry": "Try again"
+      "liveScoreRetry": "Try again",
+      "draft": {
+        "label": "Draft",
+        "named": "Draft “{title}”",
+        "unnamed": "Untitled draft",
+        "savedAt": "from {date}.",
+        "hint": "If you type another risk without creating it, it replaces this draft.",
+        "resume": "Resume",
+        "delete": "Delete the draft",
+        "kept": "Draft kept. It will be offered at the next “New risk”.",
+        "notKept": "The browser refused to save the draft: what you typed is lost."
+      }
     },
-    "scoreName": "P×I×C score"
+    "scoreName": "P×I×C score",
+    "createNamed": "Create the risk “{title}”"
   },
   "statuses": {
     "open": "Open",
@@ -1549,8 +1561,7 @@
         },
         "hide": "Hide the setup list",
         "progress": "Onboarding progress",
-        "now": "Do this next",
-        "tour": "Replay the product tour"
+        "now": "Do this next"
       }
     },
     "newRisk": "New risk",
@@ -2714,7 +2725,12 @@
       "closed": "Closed",
       "none": "No review planned",
       "overdue": "Review overdue",
-      "soon": "Review due within 14 days"
+      "soon": "Review due within 14 days",
+      "set": "Review date updated",
+      "cleared": "Review date removed",
+      "clear": "Remove the date",
+      "invalid": "Pick a date from tomorrow on.",
+      "plan": "Plan"
     },
     "ale": {
       "locked": "Financial exposure is not included in your plan."
@@ -2913,10 +2929,25 @@
       "financialEdit": "Edit the assumptions",
       "tags": "Tags",
       "modified": "Modified",
-      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again."
+      "sectionFailed": "“{section}” could not be displayed. Reopen the panel to try again.",
+      "titleSet": "Title updated",
+      "scenarioSet": "Scenario updated",
+      "addScenario": "Add a scenario",
+      "personSet": "Assignment saved",
+      "personRemoved": "Assignment removed"
     },
     "owner": {
       "none": "Unassigned"
+    },
+    "cell": {
+      "status": "Status of {risk}",
+      "owner": "Owner of {risk}",
+      "review": "Next review of {risk}",
+      "edit": "Click to edit",
+      "hintLine": "Enter to save, Escape to cancel.",
+      "hintLines": "Ctrl or ⌘ + Enter to save, Escape to cancel.",
+      "notSaved": "Not saved: {field}",
+      "reviewOn": "{label}: {date}"
     },
     "weights": {
       "financialHint": "Loss amount and annual frequency entered; not measured without both"

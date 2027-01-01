@@ -245,6 +245,8 @@ const fr = {
   cmdEsc: 'Échap',
   cmdSearching: 'Recherche…',
   cmdNoResults: 'Aucun résultat pour',
+  cmdCreateRisk: 'Créer le risque « {title} »',
+  cmdNothing: 'Aucun résultat',
   cmdNewRiskHint: 'nouveau risque',
   crumbAria: "Fil d'Ariane",
 };
@@ -481,6 +483,8 @@ const en: typeof fr = {
   cmdEsc: 'Esc',
   cmdSearching: 'Searching…',
   cmdNoResults: 'No results for',
+  cmdCreateRisk: 'Create the risk “{title}”',
+  cmdNothing: 'No results',
   cmdNewRiskHint: 'new risk',
   crumbAria: 'Breadcrumb',
 };
