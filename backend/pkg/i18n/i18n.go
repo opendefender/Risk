@@ -197,7 +197,7 @@ func TranslateText(l Lang, text string) string {
 	}
 	text = marked.ReplaceAllStringFunc(strings.Join(lines, "\n"), func(m string) string {
 		n, err := strconv.Atoi(Plain(m))
-		if err != nil || n >= len(typed) {
+		if err != nil || n < 0 || n >= len(typed) {
 			return Plain(m)
 		}
 		return typed[n]
