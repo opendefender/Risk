@@ -7,15 +7,26 @@ package orgdeletion
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 )
+
+var errAuditDown = errors.New("audit down")
+
+type failingAudit struct{}
+
+func (failingAudit) AppendTx(context.Context, *gorm.DB, *domain.AuditEvent) error {
+	return errAuditDown
+}
 
 // #1869 — the due list is read before the purge starts. A request withdrawn in
 // between, or an account that came back, must leave the organisation untouched.
@@ -53,6 +64,18 @@ func TestPurgeTenant_LeavesAWithdrawnRequestAlone_Postgres(t *testing.T) {
 			})
 			require.NoError(t, db.Exec(tc.change, id).Error)
 
+			if tc.want == domain.DeletionCanceled && tc.reason == domain.OrgDeletionReasonEmailUnconfirmed {
+				// The entry is refused: not withdrawn, and above all not erased.
+				broken := NewTablePurger(db, nil, t.TempDir())
+				broken.audit = failingAudit{}
+				_, err := broken.PurgeTenant(ctx, req, time.Now())
+				require.ErrorIs(t, err, errAuditDown)
+				var pending int64
+				require.NoError(t, db.Raw(`SELECT count(*) FROM org_deletion_requests d JOIN organizations o ON o.id = d.organization_id
+					WHERE d.id = ? AND d.status = 'pending' AND d.locked_at IS NULL AND o.is_active`, req.ID).Scan(&pending).Error)
+				require.EqualValues(t, 1, pending)
+			}
+
 			_, err := NewTablePurger(db, nil, t.TempDir()).PurgeTenant(ctx, req, time.Now())
 			if tc.purged {
 				require.ErrorIs(t, err, domain.ErrOrgPurgeDeferred)
@@ -69,6 +92,21 @@ func TestPurgeTenant_LeavesAWithdrawnRequestAlone_Postgres(t *testing.T) {
 			assert.Equal(t, tc.want, row.Status)
 			assert.Equal(t, !tc.purged, row.OrgActive)
 			assert.Equal(t, !tc.purged, row.Mem)
+
+			// #2018: the purge itself withdraws a deletion the system scheduled, and
+			// says so in the organisation's trail. Nothing else here adds an entry.
+			trail, err := repository.NewGormAuditChainRepository(db).ListAll(ctx, org, domain.AuditEventFilter{EntityType: "org_deletion_request"})
+			require.NoError(t, err)
+			if tc.reason != domain.OrgDeletionReasonEmailUnconfirmed || tc.purged {
+				assert.Empty(t, trail)
+				return
+			}
+			require.Len(t, trail, 1)
+			assert.Nil(t, trail[0].ActorID)
+			assert.Equal(t, domain.AuditJobUnconfirmedAccounts, trail[0].ActorLabel)
+			assert.Equal(t, req.ID.String(), trail[0].EntityID)
+			assert.Equal(t, string(domain.PurgeWithdrawnAccountActive), trail[0].After["withdrawal_cause"])
+			assert.True(t, trail[0].VerifyHash())
 		})
 	}
 }

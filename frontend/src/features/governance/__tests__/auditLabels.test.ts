@@ -38,6 +38,24 @@ describe('auditSentence', () => {
     ).toBe('Soumis pour approbation (Risque) : Bail');
   });
 
+  it('writes the deletions the system schedules and withdraws, without their codes', () => {
+    const row = (what: string) => ({
+      summary: `organization deletion ${what}`,
+      action: 'update',
+      entityType: 'org_deletion_request',
+    });
+    const scheduled = row(
+      'scheduled by the system: sign-up address never confirmed, account unused',
+    );
+    expect(auditSentence(scheduled, 'fr')).toMatch(/planifiée par le système : adresse jamais/);
+    for (const cause of ['account_active', 'email_confirmed', 'sweep_disabled']) {
+      const withdrawn = row(`withdrawn by the system: ${cause}`);
+      expect(auditSentence(withdrawn, 'fr')).toMatch(/annulée par le système : /);
+      expect(auditSentence(withdrawn, 'en')).not.toContain(cause);
+    }
+    expect(auditEntityLabel('org_deletion_request', 'fr')).toBe("Suppression de l'organisation");
+  });
+
   it('leaves a sentence it does not know as written', () => {
     const row = { summary: 'Plan validé par le comité', action: 'update', entityType: 'risk' };
     expect(auditSentence(row, 'fr')).toBe('Plan validé par le comité');
