@@ -67,7 +67,14 @@
     },
     "openNavigation": "Ouvrir la navigation",
     "colon": " :",
-    "langNotSaved": "Votre langue n'a pas pu être enregistrée dans votre profil. La précédente est rétablie."
+    "langNotSaved": "Votre langue n'a pas pu être enregistrée dans votre profil. La précédente est rétablie.",
+    "unsaved": {
+      "title": "Quitter sans enregistrer ?",
+      "description": "Ce que vous avez saisi ici n’est pas enregistré.",
+      "keep": "Continuer la saisie",
+      "discard": "Abandonner les modifications",
+      "saveAndLeave": "Enregistrer et quitter"
+    }
   },
   "risks": {
     "title": "Registre des Risques",

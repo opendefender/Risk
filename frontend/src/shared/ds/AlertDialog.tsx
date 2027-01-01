@@ -6,8 +6,8 @@
  *
  * NOT the same as Modal, and the difference is behavioural rather than visual.
  * A Modal is a surface: it can be dismissed, it may carry a form, and closing it
- * is a legitimate outcome. An AlertDialog is a QUESTION: it has exactly two
- * answers, dismissing it means "no", and it is built on `role="alertdialog"`, an
+ * is a legitimate outcome. An AlertDialog is a QUESTION: it has two answers (a
+ * third is possible, see `alternative`), dismissing it means "no", and it is built on `role="alertdialog"`, an
  * ARIA role that tells a screen reader to announce the whole thing at once
  * rather than waiting to be explored. That is the right behaviour when the
  * message is "this deletes 14 controls" and the wrong behaviour for a form.
@@ -46,6 +46,9 @@ export interface AlertDialogProps {
   description?: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
+  /** A third answer, between the two others: "leave without saving" next to
+   *  "save and leave". Rare: two answers are easier to choose from. */
+  alternative?: { label: string; onClick: () => void };
   /** `destructive` for anything that removes or revokes. */
   tone?: 'default' | 'destructive';
   /** Action in flight: both buttons lock and the dialog refuses to dismiss. */
@@ -64,6 +67,7 @@ export function AlertDialog({
   description,
   confirmLabel,
   cancelLabel = 'Cancel',
+  alternative,
   tone = 'default',
   busy = false,
   children,
@@ -103,6 +107,11 @@ export function AlertDialog({
           <Button ref={cancelRef} variant="secondary" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </Button>
+          {alternative && (
+            <Button variant="secondary" onClick={alternative.onClick} disabled={busy}>
+              {alternative.label}
+            </Button>
+          )}
           <Button variant={confirmVariant} onClick={onConfirm} loading={busy}>
             {confirmLabel}
           </Button>

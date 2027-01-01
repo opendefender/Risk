@@ -12,6 +12,7 @@
 // Questions are reordered with buttons, not drag and drop: the charter requires
 // the editor to be operable end to end from the keyboard.
 
+import { useUnsavedChangesGuard } from '../../shared/useUnsavedChangesGuard';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import axios from 'axios';
@@ -98,13 +99,19 @@ export function QuestionnaireTemplateEditorPage() {
   const err = (path: string): string | undefined =>
     errors[path] ? t(`vendorTemplates.errors.${errors[path]}`) : undefined;
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const changed =
+    edits !== null && JSON.stringify(edits) !== JSON.stringify(isNew ? initialNew : base);
+  const guard = useUnsavedChangesGuard(changed && !readOnly, {
+    onSave: () => new Promise((resolve) => save(resolve)),
+  });
+
+  const save = (settled?: (saved: boolean) => void) => {
     if (!draft || readOnly) return;
     const found = validateTemplate(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setSubmitError(t('vendorTemplates.editor.fixErrors'));
+      settled?.(false);
       return;
     }
     setSubmitError(null);
@@ -118,10 +125,15 @@ export function QuestionnaireTemplateEditorPage() {
           // template the server just returned.
           setEdits(null);
           toast.success(t('vendorTemplates.editor.created'));
-          navigate(`/vendors/questionnaires/${created.id}`, { replace: true });
+          guard.disarm();
+          // Saved on the way out: the reader goes where they asked to go.
+          if (settled) settled(true);
+          else navigate(`/vendors/questionnaires/${created.id}`, { replace: true });
         },
-        onError: (e2) =>
-          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2) })),
+        onError: (e2) => {
+          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2) }));
+          settled?.(false);
+        },
       });
       return;
     }
@@ -131,11 +143,19 @@ export function QuestionnaireTemplateEditorPage() {
         onSuccess: (saved) => {
           setEdits(null);
           toast.success(t('vendorTemplates.editor.saved', { version: saved.version }));
+          settled?.(true);
         },
-        onError: (e2) =>
-          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2) })),
+        onError: (e2) => {
+          setSubmitError(t('vendorTemplates.editor.saveFailed', { message: serverMessage(e2) }));
+          settled?.(false);
+        },
       },
     );
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    save();
   };
 
   const confirmArchive = () => {
@@ -155,6 +175,7 @@ export function QuestionnaireTemplateEditorPage() {
 
   return (
     <PageFrame>
+      {guard.dialog}
       <FeatureGate feature="vendor_risk">
         <Link
           to="/vendors/questionnaires"

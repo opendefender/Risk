@@ -102,11 +102,12 @@ export function CreateAuditDialog({
     <ModalShell
       title={tr('Planifier un audit', 'Schedule an audit')}
       onClose={onClose}
+      dirty={Boolean(title || auditor || scope || start || end)}
       onSubmit={submit}
-      footer={(formId) => (
+      footer={(formId, close) => (
         <FooterButtons
           formId={formId}
-          onCancel={onClose}
+          onCancel={close}
           submitLabel={tr('Planifier', 'Schedule')}
           pending={createAudit.isPending}
         />
@@ -187,9 +188,10 @@ export function CreateRemediationDialog({
 }) {
   const tr = useTr();
   const { createRemediation } = useRemediations();
-  const [title, setTitle] = useState(
+  const [startingTitle] = useState(
     controlLabel ? tr('Remédier : ', 'Remediate: ') + controlLabel : '',
   );
+  const [title, setTitle] = useState(startingTitle);
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<RemediationPriority>('medium');
   const [due, setDue] = useState('');
@@ -245,11 +247,12 @@ export function CreateRemediationDialog({
     <ModalShell
       title={tr('Plan de remédiation', 'Remediation plan')}
       onClose={onClose}
+      dirty={title !== startingTitle || Boolean(description || due)}
       onSubmit={submit}
-      footer={(formId) => (
+      footer={(formId, close) => (
         <FooterButtons
           formId={formId}
-          onCancel={onClose}
+          onCancel={close}
           submitLabel={tr('Créer', 'Create')}
           pending={createRemediation.isPending}
         />

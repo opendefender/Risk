@@ -7,6 +7,7 @@
 // the old zinc-styled modals so the redesigned Compliance screens stay visually
 // consistent.
 
+import { useUnsavedChangesGuard } from '../../shared/useUnsavedChangesGuard';
 import { useId, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -41,38 +42,47 @@ function createErrMsg(err: unknown, fallback: string, lang: string): string {
 export function ModalShell({
   title,
   onClose,
+  dirty,
   children,
   footer,
   onSubmit,
 }: {
   title: string;
   onClose: () => void;
+  /** Something was typed: closing asks first (#833). */
+  dirty: boolean;
   children: ReactNode;
-  /** `formId` ties the submit button to the form, which sits outside the footer. */
-  footer: (formId: string) => ReactNode;
+  /** `formId` ties the submit button to the form, which sits outside the footer.
+   *  `close` is for the cancel button: it asks first when something was typed. */
+  footer: (formId: string, close: () => void) => ReactNode;
   onSubmit?: () => void;
 }) {
   const tr = useTr();
   const formId = useId();
+  const guard = useUnsavedChangesGuard(dirty, { close: onClose });
+  const close = () => guard.leave(onClose);
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title={title}
-      closeLabel={tr('Fermer', 'Close')}
-      footer={footer(formId)}
-    >
-      <form
-        id={formId}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit?.();
-        }}
-        className="flex flex-col gap-4"
+    <>
+      <Modal
+        open
+        onClose={close}
+        title={title}
+        closeLabel={tr('Fermer', 'Close')}
+        footer={footer(formId, close)}
       >
-        {children}
-      </form>
-    </Modal>
+        <form
+          id={formId}
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit?.();
+          }}
+          className="flex flex-col gap-4"
+        >
+          {children}
+        </form>
+      </Modal>
+      {guard.dialog}
+    </>
   );
 }
 
@@ -276,11 +286,12 @@ export function CreateFrameworkDialog({
     <ModalShell
       title={tr('Nouveau référentiel', 'New framework')}
       onClose={onClose}
+      dirty={Boolean(name || version || description)}
       onSubmit={submit}
-      footer={(formId) => (
+      footer={(formId, close) => (
         <FooterButtons
           formId={formId}
-          onCancel={onClose}
+          onCancel={close}
           submitLabel={tr('Créer', 'Create')}
           pending={createFramework.isPending}
         />
@@ -376,11 +387,12 @@ export function CreateControlDialog({
     <ModalShell
       title={tr('Nouveau contrôle', 'New control')}
       onClose={onClose}
+      dirty={Boolean(name || referenceCode || description)}
       onSubmit={submit}
-      footer={(formId) => (
+      footer={(formId, close) => (
         <FooterButtons
           formId={formId}
-          onCancel={onClose}
+          onCancel={close}
           submitLabel={tr('Ajouter', 'Add')}
           pending={createControl.isPending}
         />

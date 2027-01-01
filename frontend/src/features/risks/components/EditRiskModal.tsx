@@ -3,6 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { useUnsavedChangesGuard } from '../../../shared/useUnsavedChangesGuard';
 import { ScoreLevelFields } from '../ScoreLevelFields';
 import { riskScenarioSchema, riskTitleSchema } from '../riskText';
 import { useEffect, useId, useMemo } from 'react';
@@ -79,7 +80,7 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     setValue,
     watch,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
     reset,
   } = useForm<RiskFormData>({
     resolver: zodResolver(schema),
@@ -95,20 +96,21 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
   useEffect(() => {
     if (isOpen) fetchAssets();
     if (risk) {
-      setValue('title', risk.title || '');
-      setValue('description', risk.description || '');
-      setValue('impact', typeof risk.impact === 'number' ? risk.impact : 5);
-      setValue('probability', typeof risk.probability === 'number' ? risk.probability : 0.5);
-      setValue('tags', risk.tags || []);
-      setValue(
-        'asset_ids',
-        (risk.assets || []).map((a) => a.id),
-      );
-      setValue('frameworks', risk.frameworks || []);
+      // The saved values are the form's starting point: putting them back by hand
+      // is not a change (#833).
+      reset({
+        title: risk.title || '',
+        description: risk.description || '',
+        impact: typeof risk.impact === 'number' ? risk.impact : 5,
+        probability: typeof risk.probability === 'number' ? risk.probability : 0.5,
+        tags: risk.tags || [],
+        asset_ids: (risk.assets || []).map((a) => a.id),
+        frameworks: risk.frameworks || [],
+      });
     } else {
       reset();
     }
-  }, [isOpen, risk, setValue, reset, fetchAssets]);
+  }, [isOpen, risk, reset, fetchAssets]);
 
   const selectedAssetIds = watch('asset_ids') || [];
   const selectedFrameworks = watch('frameworks') || [];
@@ -171,157 +173,170 @@ export const EditRiskModal = ({ isOpen, onClose, risk, onSuccess }: EditRiskModa
     }
   };
 
-  const handleClose = () => {
+  const close = () => {
     reset();
     onClose();
   };
+  const guard = useUnsavedChangesGuard(isOpen && isDirty, { close });
+  const handleClose = () => guard.leave(close);
 
   return (
-    <Modal
-      open={isOpen}
-      onClose={handleClose}
-      title={t('risks.editRisk')}
-      closeLabel={t('common.close')}
-      footer={
-        <>
-          <Button variant="secondary" onClick={handleClose} disabled={isLoading}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="primary" type="submit" form={formId} loading={isLoading || isSubmitting}>
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
-      <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <Field
-          label={t('risks.fieldTitle')}
-          message={errors.title?.message}
-          status={errors.title?.message ? 'invalid' : 'default'}
-        >
-          <Input {...register('title')} disabled={isLoading} autoFocus />
-        </Field>
+    <>
+      <Modal
+        open={isOpen}
+        onClose={handleClose}
+        title={t('risks.editRisk')}
+        closeLabel={t('common.close')}
+        footer={
+          <>
+            <Button variant="secondary" onClick={handleClose} disabled={isLoading}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              type="submit"
+              form={formId}
+              loading={isLoading || isSubmitting}
+            >
+              {t('common.save')}
+            </Button>
+          </>
+        }
+      >
+        <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <Field
+            label={t('risks.fieldTitle')}
+            message={errors.title?.message}
+            status={errors.title?.message ? 'invalid' : 'default'}
+          >
+            <Input {...register('title')} disabled={isLoading} autoFocus />
+          </Field>
 
-        <div className="space-y-1.5">
-          <label htmlFor="edit-risk-description" className="text-xs font-medium text-fg-secondary">
-            {t('risks.fieldDescription')}
-          </label>
-          <textarea
-            id="edit-risk-description"
-            {...register('description')}
-            rows={4}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="edit-risk-description"
+              className="text-xs font-medium text-fg-secondary"
+            >
+              {t('risks.fieldDescription')}
+            </label>
+            <textarea
+              id="edit-risk-description"
+              {...register('description')}
+              rows={4}
+              disabled={isLoading}
+              className={`w-full bg-surface-1 border ${errors.description ? 'border-danger' : 'border-border'} rounded-lg p-3 text-sm text-fg-primary focus:ring-2 focus:ring-primary/50 outline-none resize-none transition-colors ${isLoading ? 'opacity-70' : ''}`}
+            />
+            {errors.description && (
+              <p className="text-xs text-danger-text mt-1">{errors.description?.message}</p>
+            )}
+          </div>
+
+          <ScoreLevelFields
+            idPrefix="edit-risk"
+            probability={watch('probability')}
+            impact={watch('impact')}
+            onProbability={(v) => setValue('probability', v, { shouldDirty: true })}
+            onImpact={(v) => setValue('impact', v, { shouldDirty: true })}
             disabled={isLoading}
-            className={`w-full bg-surface-1 border ${errors.description ? 'border-danger' : 'border-border'} rounded-lg p-3 text-sm text-fg-primary focus:ring-2 focus:ring-primary/50 outline-none resize-none transition-colors ${isLoading ? 'opacity-70' : ''}`}
           />
-          {errors.description && (
-            <p className="text-xs text-danger-text mt-1">{errors.description?.message}</p>
-          )}
-        </div>
 
-        <ScoreLevelFields
-          idPrefix="edit-risk"
-          probability={watch('probability')}
-          impact={watch('impact')}
-          onProbability={(v) => setValue('probability', v, { shouldDirty: true })}
-          onImpact={(v) => setValue('impact', v, { shouldDirty: true })}
-          disabled={isLoading}
-        />
-
-        {/* Assets selector */}
-        <div className="space-y-2 pt-2">
-          {/* A <label> with no control names nothing. These are toggle
+          {/* Assets selector */}
+          <div className="space-y-2 pt-2">
+            {/* A <label> with no control names nothing. These are toggle
                     buttons, so the set is a group named by its own text. */}
-          <div
-            id="edit-risk-assets-label"
-            className="text-xs font-medium text-fg-secondary flex justify-between"
-          >
-            {t('risks.affectedAssets')}
-            <span className="text-[11px] bg-surface-2 px-2 py-0.5 rounded-full">
-              {t('risks.selectedCount', { count: selectedAssetIds.length })}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-border rounded-lg bg-surface-1/30">
-            {assets.length === 0 ? (
-              <div className="text-fg-muted text-xs w-full text-center py-2">
-                {t('risks.noAssets')}
-              </div>
-            ) : (
-              assets.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => toggleAsset(a.id)}
-                  disabled={isLoading}
-                  aria-pressed={selectedAssetIds.includes(a.id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedAssetIds.includes(a.id) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary'} ${isLoading ? 'opacity-70' : ''}`}
-                >
-                  {a.name}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-
-        <Field label={t('risks.riskTags')}>
-          <Controller
-            name="tags"
-            control={control}
-            render={({ field }) => (
-              <TagInput
-                value={field.value}
-                onValueChange={field.onChange}
-                labels={tagLabels}
-                disabled={isLoading}
-              />
-            )}
-          />
-        </Field>
-
-        {/* Frameworks selector */}
-        <div className="space-y-2 pt-2">
-          <div
-            id="edit-risk-frameworks-label"
-            className="text-xs font-medium text-fg-secondary flex justify-between"
-          >
-            {t('risks.frameworks')}
-            <span className="text-[11px] bg-surface-2 px-2 py-0.5 rounded-full">
-              {t('risks.selectedCount', { count: selectedFrameworks.length })}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2 p-2">
-            {frameworksList.map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => toggleFramework(f)}
-                disabled={isLoading}
-                aria-pressed={selectedFrameworks.includes(f)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedFrameworks.includes(f) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
-              >
-                {imported.isSuccess && !importedNames.includes(f)
-                  ? t('risks.frameworkNotImported', { name: f })
-                  : f}
-              </button>
-            ))}
-            {imported.isLoading ? (
-              <span className="or-skeleton h-8 w-40 rounded-md" aria-busy="true" />
-            ) : imported.isError ? (
-              <span className="text-xs text-fg-muted">
-                {t('risks.frameworksError')}{' '}
-                <button
-                  type="button"
-                  onClick={() => void imported.refetch()}
-                  className="font-medium text-accent-strong hover:underline"
-                >
-                  {t('controlLink.retry')}
-                </button>
+            <div
+              id="edit-risk-assets-label"
+              className="text-xs font-medium text-fg-secondary flex justify-between"
+            >
+              {t('risks.affectedAssets')}
+              <span className="text-[11px] bg-surface-2 px-2 py-0.5 rounded-full">
+                {t('risks.selectedCount', { count: selectedAssetIds.length })}
               </span>
-            ) : frameworksList.length === 0 ? (
-              <span className="text-xs text-fg-muted">{t('risks.frameworksEmpty')}</span>
-            ) : null}
+            </div>
+            <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-2 border border-border rounded-lg bg-surface-1/30">
+              {assets.length === 0 ? (
+                <div className="text-fg-muted text-xs w-full text-center py-2">
+                  {t('risks.noAssets')}
+                </div>
+              ) : (
+                assets.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => toggleAsset(a.id)}
+                    disabled={isLoading}
+                    aria-pressed={selectedAssetIds.includes(a.id)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedAssetIds.includes(a.id) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary'} ${isLoading ? 'opacity-70' : ''}`}
+                  >
+                    {a.name}
+                  </button>
+                ))
+              )}
+            </div>
           </div>
-        </div>
-      </form>
-    </Modal>
+
+          <Field label={t('risks.riskTags')}>
+            <Controller
+              name="tags"
+              control={control}
+              render={({ field }) => (
+                <TagInput
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  labels={tagLabels}
+                  disabled={isLoading}
+                />
+              )}
+            />
+          </Field>
+
+          {/* Frameworks selector */}
+          <div className="space-y-2 pt-2">
+            <div
+              id="edit-risk-frameworks-label"
+              className="text-xs font-medium text-fg-secondary flex justify-between"
+            >
+              {t('risks.frameworks')}
+              <span className="text-[11px] bg-surface-2 px-2 py-0.5 rounded-full">
+                {t('risks.selectedCount', { count: selectedFrameworks.length })}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 p-2">
+              {frameworksList.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => toggleFramework(f)}
+                  disabled={isLoading}
+                  aria-pressed={selectedFrameworks.includes(f)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium border transition ${selectedFrameworks.includes(f) ? 'bg-accent-soft border-accent text-info-text' : 'bg-surface-2 border-border-default text-fg-secondary hover:border-border-strong'}`}
+                >
+                  {imported.isSuccess && !importedNames.includes(f)
+                    ? t('risks.frameworkNotImported', { name: f })
+                    : f}
+                </button>
+              ))}
+              {imported.isLoading ? (
+                <span className="or-skeleton h-8 w-40 rounded-md" aria-busy="true" />
+              ) : imported.isError ? (
+                <span className="text-xs text-fg-muted">
+                  {t('risks.frameworksError')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => void imported.refetch()}
+                    className="font-medium text-accent-strong hover:underline"
+                  >
+                    {t('controlLink.retry')}
+                  </button>
+                </span>
+              ) : frameworksList.length === 0 ? (
+                <span className="text-xs text-fg-muted">{t('risks.frameworksEmpty')}</span>
+              ) : null}
+            </div>
+          </div>
+        </form>
+      </Modal>
+      {guard.dialog}
+    </>
   );
 };

@@ -67,7 +67,14 @@
     },
     "openNavigation": "Open navigation",
     "colon": ":",
-    "langNotSaved": "Your language could not be saved to your profile, so the previous one is back."
+    "langNotSaved": "Your language could not be saved to your profile, so the previous one is back.",
+    "unsaved": {
+      "title": "Leave without saving?",
+      "description": "What you typed here is not saved.",
+      "keep": "Keep editing",
+      "discard": "Discard changes",
+      "saveAndLeave": "Save and leave"
+    }
   },
   "risks": {
     "title": "Risk Register",

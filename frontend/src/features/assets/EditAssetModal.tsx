@@ -3,6 +3,7 @@
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU Affero General Public License v3.0 (see LICENSE).
 
+import { useUnsavedChangesGuard } from '../../shared/useUnsavedChangesGuard';
 import { controlClasses } from '../../shared/ds/fieldContext';
 import { useEffect, useState, useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -71,7 +72,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
     setValue,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
   const owner = useWatch({ control, name: 'owner' }) ?? '';
 
@@ -117,6 +118,13 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
     setConfirmingDelete(false);
     onClose();
   };
+
+  const storedAttributes = (asset?.attributes as AttributeBag | undefined) ?? {};
+  const guard = useUnsavedChangesGuard(
+    isOpen && (isDirty || JSON.stringify(attributes) !== JSON.stringify(storedAttributes)),
+    { close: handleClose },
+  );
+  const askToClose = () => guard.leave(handleClose);
 
   const onSubmit = async (values: FormValues) => {
     if (!asset?.id) return;
@@ -169,7 +177,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
     <>
       <Modal
         open={isOpen}
-        onClose={handleClose}
+        onClose={askToClose}
         title={t('assets.editAsset')}
         closeLabel={t('common.close')}
         footer={
@@ -188,12 +196,12 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
               <Button
                 variant="ghost"
                 icon={History}
-                onClick={() => onShowHistory(asset.id as string)}
+                onClick={() => guard.leave(() => onShowHistory(asset.id as string))}
               >
                 {t('assets.history')}
               </Button>
             )}
-            <Button variant="secondary" onClick={handleClose}>
+            <Button variant="secondary" onClick={askToClose}>
               {t('common.cancel', 'Cancel')}
             </Button>
             <Button variant="primary" type="submit" form={formId} loading={isSubmitting}>
@@ -346,6 +354,7 @@ export const EditAssetModal = ({ asset, onClose, onShowHistory }: EditAssetModal
         onConfirm={confirmDelete}
         onClose={() => setConfirmingDelete(false)}
       />
+      {guard.dialog}
     </>
   );
 };

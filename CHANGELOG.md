@@ -9,6 +9,10 @@ Git tags use the `vMAJOR.MINOR.PATCH[-rc.N]` convention; see [docs/VERSIONING.md
 ## [Unreleased]
 
 ### Added
+- A form asks before what you typed is lost, on a page change, on closing the tab and on
+  closing its window (#833): editing a risk, creating or editing an asset, a framework, a
+  control, an audit or a remediation plan, the questionnaire template editor and the
+  organization profile. The last two also offer "Save and leave".
 - **The sign-up address is confirmed** (#1869, D-181). On an install that sends mail, a new
   account receives a single-use link valid 24 hours. Until it is opened the product can be
   explored, but the server answers 403 `EMAIL_NOT_CONFIRMED` to whatever adds a member, mails

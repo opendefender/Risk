@@ -24,6 +24,7 @@ import { useAuthStore } from './hooks/useAuthStore';
 import { usePermissions } from './hooks/usePermissions';
 import { useUIStore } from './store/uiStore';
 import { useHotkeys } from './shared/useHotkeys';
+import { NavigationGuard } from './shared/NavigationGuard';
 import { permissionFor } from './shared/routeModel';
 import {
   OnboardingGuard,
@@ -653,114 +654,115 @@ function RouteFallback() {
 function App() {
   return (
     <BrowserRouter>
-      {/* App-wide Suspense: the public auth screens are lazy now, so they need a
+      <NavigationGuard>
+        {/* App-wide Suspense: the public auth screens are lazy now, so they need a
           boundary above the route table (the shell routes have their own too). */}
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          {/* Routes Publiques */}
-          <Route path="/login" element={<AuthScreen initialView="login" />} />
-          <Route path="/register" element={<AuthScreen initialView="register" />} />
-          {/* Password reset. Both are public: someone locked out has no session,
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            {/* Routes Publiques */}
+            <Route path="/login" element={<AuthScreen initialView="login" />} />
+            <Route path="/register" element={<AuthScreen initialView="register" />} />
+            {/* Password reset. Both are public: someone locked out has no session,
             and the reset link in the email lands directly on /reset-password. */}
-          <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
-          <Route path="/reset-password" element={<ResetPasswordScreen />} />
-          {/* First-administrator setup (#1917). Public: nobody can be signed in
+            <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
+            <Route path="/reset-password" element={<ResetPasswordScreen />} />
+            {/* First-administrator setup (#1917). Public: nobody can be signed in
             while no user exists. The server closes it once one does. */}
-          <Route path="/setup" element={<SetupScreen />} />
-          {/* #1916 — the link sent to a NEW email address. Public for the same
+            <Route path="/setup" element={<SetupScreen />} />
+            {/* #1916 — the link sent to a NEW email address. Public for the same
             reason: it is opened from a mailbox, with or without a session. */}
-          <Route path="/confirm-email" element={<ConfirmEmailScreen />} />
-          {/* #1869 — the link sent at sign-up. Public for the same reason. */}
-          <Route path="/verify-email" element={<VerifyEmailScreen />} />
-          {/* SSO landing (#803). Public: the user holds session cookies but the
+            <Route path="/confirm-email" element={<ConfirmEmailScreen />} />
+            {/* #1869 — the link sent at sign-up. Public for the same reason. */}
+            <Route path="/verify-email" element={<VerifyEmailScreen />} />
+            {/* SSO landing (#803). Public: the user holds session cookies but the
             SPA has no profile yet, so ProtectedRoute would bounce them to /login.
             The screen loads the session from the cookies and moves on. */}
-          <Route path="/auth/sso/complete" element={<SSOCompleteScreen />} />
-          {/* The code step of an organization switch (GHSA-45mr-j2w6-m4jv).
+            <Route path="/auth/sso/complete" element={<SSOCompleteScreen />} />
+            {/* The code step of an organization switch (GHSA-45mr-j2w6-m4jv).
             Outside the shell, like sign-in: the session it ends with belongs to
             another organization, and nothing the shell mounted may outlive it. */}
-          <Route path="/auth/switch-org/mfa" element={<SwitchOrgMFAScreen />} />
-          {/* Public status page (task §4) — reachable without a session. */}
-          <Route path="/status" element={<StatusPage />} />
-          {/* Invitation acceptance. Public by necessity: the person following the
+            <Route path="/auth/switch-org/mfa" element={<SwitchOrgMFAScreen />} />
+            {/* Public status page (task §4) — reachable without a session. */}
+            <Route path="/status" element={<StatusPage />} />
+            {/* Invitation acceptance. Public by necessity: the person following the
             link may have no OpenRisk account yet, and a sign-in wall here would
             block exactly the people the link exists for. The screen previews
             the invitation before asking for anything, and the server binds it
             to the invited address. */}
-          <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
-          {/* Vendor questionnaire (#674). Public by necessity: the vendor contact
+            <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
+            {/* Vendor questionnaire (#674). Public by necessity: the vendor contact
             has no account. No ProtectedRoute and no app shell; the token is read
             from the URL fragment and the page sends no session. */}
-          <Route path="/vendor-questionnaire" element={<VendorQuestionnairePage />} />
+            <Route path="/vendor-questionnaire" element={<VendorQuestionnairePage />} />
 
-          {/* Signup wizard — authenticated but OUTSIDE the app shell: the point of
+            {/* Signup wizard — authenticated but OUTSIDE the app shell: the point of
             these five screens is that nothing else competes for attention. The
             guard sends anyone who has already finished back to the app. */}
-          <Route
-            path="/onboarding"
-            element={
-              <ProtectedRoute>
-                <Suspense fallback={<RouteFallback />}>
-                  {/* A language or theme picked in the wizard is saved like any other. */}
-                  <QuietBoundary>
-                    <Suspense fallback={null}>
-                      <PreferencesSync />
-                    </Suspense>
-                  </QuietBoundary>
-                  <OnboardingCompletedRedirect>
-                    <OnboardingWizard />
-                  </OnboardingCompletedRedirect>
-                </Suspense>
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/onboarding/organization" replace />} />
-            <Route path="organization" element={<OrganizationStep />} />
-            <Route path="goal" element={<GoalStep />} />
-            <Route path="framework" element={<FrameworkStep />} />
-            <Route path="score" element={<ScoreStep />} />
-            <Route path="cover" element={<CoverStep />} />
-            {/* The retired routes redirect rather than 404: a bookmark or an
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute>
+                  <Suspense fallback={<RouteFallback />}>
+                    {/* A language or theme picked in the wizard is saved like any other. */}
+                    <QuietBoundary>
+                      <Suspense fallback={null}>
+                        <PreferencesSync />
+                      </Suspense>
+                    </QuietBoundary>
+                    <OnboardingCompletedRedirect>
+                      <OnboardingWizard />
+                    </OnboardingCompletedRedirect>
+                  </Suspense>
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/onboarding/organization" replace />} />
+              <Route path="organization" element={<OrganizationStep />} />
+              <Route path="goal" element={<GoalStep />} />
+              <Route path="framework" element={<FrameworkStep />} />
+              <Route path="score" element={<ScoreStep />} />
+              <Route path="cover" element={<CoverStep />} />
+              {/* The retired routes redirect rather than 404: a bookmark or an
               email link from before #438 must land somewhere sensible, and the
               server snaps the cursor onto the visible sequence anyway. */}
-            <Route path="profile" element={<Navigate to="/onboarding/organization" replace />} />
-            <Route path="team" element={<Navigate to="/onboarding/cover" replace />} />
-            {/* #438 criterion 9 — the screen for a tenant that was already
+              <Route path="profile" element={<Navigate to="/onboarding/organization" replace />} />
+              <Route path="team" element={<Navigate to="/onboarding/cover" replace />} />
+              {/* #438 criterion 9 — the screen for a tenant that was already
               configured before the tunnel existed. Inside the wizard shell so it
               carries the same chrome, outside the step sequence because it is
               not a step: it is what replaces the whole sequence. */}
-            <Route path="recognition" element={<RecognitionPage />} />
-          </Route>
+              <Route path="recognition" element={<RecognitionPage />} />
+            </Route>
 
-          {/* Routes Protégées (Layout Global) */}
-          <Route
-            element={
-              <ProtectedRoute>
-                {/* No /dashboard (nor any other app route) until onboarding is
+            {/* Routes Protégées (Layout Global) */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  {/* No /dashboard (nor any other app route) until onboarding is
                   finished — the server's onboarding.completed is the authority. */}
-                <OnboardingGuard>
-                  <DashboardLayout />
-                </OnboardingGuard>
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<DashboardPage />} />
-            {/* #438 — the Posture Reveal. In the app shell, not the wizard's:
+                  <OnboardingGuard>
+                    <DashboardLayout />
+                  </OnboardingGuard>
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<DashboardPage />} />
+              {/* #438 — the Posture Reveal. In the app shell, not the wizard's:
               the tunnel ends here, but the user comes back to it. */}
-            <Route path="posture" element={<PosturePage />} />
-            {/* #433 — the whole queue. The dashboard panel is a preview of the
+              <Route path="posture" element={<PosturePage />} />
+              {/* #433 — the whole queue. The dashboard panel is a preview of the
               top of this list; ?page= makes each page a shareable address. */}
-            <Route path="action-center" element={<ActionCenterPage />} />
+              <Route path="action-center" element={<ActionCenterPage />} />
 
-            {/* ---------------- Risks ---------------- */}
-            <Route path="risks" element={<RiskRegisterPage />} />
-            <Route path="risks/model" element={<RiskModelPage />} />
-            <Route path="risks/import" element={<ImportRisksPage />} />
-            {/* The compliance-mapping backlog. Mapping stays optional at creation;
+              {/* ---------------- Risks ---------------- */}
+              <Route path="risks" element={<RiskRegisterPage />} />
+              <Route path="risks/model" element={<RiskModelPage />} />
+              <Route path="risks/import" element={<ImportRisksPage />} />
+              {/* The compliance-mapping backlog. Mapping stays optional at creation;
               this is where it gets caught up. */}
-            <Route path="risks/unmapped" element={<UnmappedRisksPage />} />
-            <Route path="risks/weighting" element={<RiskWeightsSettings />} />
-            {/* The real risk history is the register drawer's Timeline tab: it
+              <Route path="risks/unmapped" element={<UnmappedRisksPage />} />
+              <Route path="risks/weighting" element={<RiskWeightsSettings />} />
+              {/* The real risk history is the register drawer's Timeline tab: it
               goes through the shared API client (so it carries the session
               cookie and the CSRF header), reads the {timeline,total,count}
               envelope the endpoint actually returns, and has loading, empty and
@@ -778,164 +780,171 @@ function App() {
 
               Redirected rather than repaired: two implementations of one screen
               is how the second one drifted in the first place (W0-05 / D8). */}
-            <Route path="risks/:riskId/timeline" element={<LegacyRiskTimelineRedirect />} />
-            {/* Mitigations sit under Risks: a mitigation exists only to reduce a
+              <Route path="risks/:riskId/timeline" element={<LegacyRiskTimelineRedirect />} />
+              {/* Mitigations sit under Risks: a mitigation exists only to reduce a
               risk, so its detail has an unambiguous parent to return to. */}
-            <Route path="risks/mitigations" element={<MitigationsBoard />} />
-            <Route path="risks/mitigations/:mitigationId" element={<MitigationDetailPage />} />
+              <Route path="risks/mitigations" element={<MitigationsBoard />} />
+              <Route path="risks/mitigations/:mitigationId" element={<MitigationDetailPage />} />
 
-            {/* ---------------- Threats ---------------- */}
-            <Route path="vulnerabilities" element={<VulnerabilitiesPage />} />
-            <Route path="vulnerabilities/unassigned" element={<UnassignedVulnerabilitiesPage />} />
-            <Route path="vulnerabilities/risk-rule" element={<RiskRulePage />} />
-            {/* Threat Intel is the tenant's threats, by relevance (#911); the full
+              {/* ---------------- Threats ---------------- */}
+              <Route path="vulnerabilities" element={<VulnerabilitiesPage />} />
+              <Route
+                path="vulnerabilities/unassigned"
+                element={<UnassignedVulnerabilitiesPage />}
+              />
+              <Route path="vulnerabilities/risk-rule" element={<RiskRulePage />} />
+              {/* Threat Intel is the tenant's threats, by relevance (#911); the full
                 CVE feed it draws on stays at /threat-map, linked both ways. */}
-            <Route path="threat-intel" element={<ThreatsPage />} />
-            <Route path="threat-map" element={<ThreatIntel />} />
-            <Route path="ai/emerging-risks" element={<EmergingRisksPage />} />
-            <Route path="simulations" element={<SimulationsPage />} />
+              <Route path="threat-intel" element={<ThreatsPage />} />
+              <Route path="threat-map" element={<ThreatIntel />} />
+              <Route path="ai/emerging-risks" element={<EmergingRisksPage />} />
+              <Route path="simulations" element={<SimulationsPage />} />
 
-            {/* ---------------- Incidents ---------------- */}
-            <Route path="incidents" element={<IncidentsScreen />} />
-            <Route path="incidents/sources" element={<IncidentSourcesPage />} />
-            <Route path="incidents/:id/war-room" element={<WarRoom />} />
-            <Route path="incidents/:id/post-mortem" element={<PostMortemPage />} />
+              {/* ---------------- Incidents ---------------- */}
+              <Route path="incidents" element={<IncidentsScreen />} />
+              <Route path="incidents/sources" element={<IncidentSourcesPage />} />
+              <Route path="incidents/:id/war-room" element={<WarRoom />} />
+              <Route path="incidents/:id/post-mortem" element={<PostMortemPage />} />
 
-            {/* ---------------- Compliance ----------------
+              {/* ---------------- Compliance ----------------
               Every sub-view is a route. They were reachable but had no rendered
               way back; now each one's parent is declared in the route tree and
               the breadcrumb derives from it. Static segments precede the
               parameterised ones so /compliance/audits is never read as a
               framework id. */}
-            <Route path="compliance" element={<ComplianceScreen />} />
-            <Route path="compliance/gaps" element={<GapAnalysisPage />} />
-            {/* The evidence library and its worklist. Under /compliance because
+              <Route path="compliance" element={<ComplianceScreen />} />
+              <Route path="compliance/gaps" element={<GapAnalysisPage />} />
+              {/* The evidence library and its worklist. Under /compliance because
               that is where people go looking for proof, even though evidence
               outlives any one framework. */}
-            <Route path="compliance/evidence" element={<EvidenceLibraryPage />} />
-            <Route path="compliance/evidence/missing" element={<MissingEvidencePage />} />
-            <Route path="compliance/audits" element={<AuditsPage />} />
-            <Route path="compliance/audits/:auditId" element={<AuditDetailPage />} />
-            <Route path="compliance/remediation" element={<RemediationPage />} />
-            <Route path="compliance/remediation/:planId" element={<RemediationDetailPage />} />
-            {/* Static segment before :frameworkId so "import" is never read as an id. */}
-            <Route path="compliance/frameworks/import" element={<CustomFrameworkImportPage />} />
-            <Route path="compliance/frameworks/:frameworkId" element={<FrameworkDetail />} />
-            <Route path="compliance/frameworks/:frameworkId/gaps" element={<GapAnalysisPage />} />
+              <Route path="compliance/evidence" element={<EvidenceLibraryPage />} />
+              <Route path="compliance/evidence/missing" element={<MissingEvidencePage />} />
+              <Route path="compliance/audits" element={<AuditsPage />} />
+              <Route path="compliance/audits/:auditId" element={<AuditDetailPage />} />
+              <Route path="compliance/remediation" element={<RemediationPage />} />
+              <Route path="compliance/remediation/:planId" element={<RemediationDetailPage />} />
+              {/* Static segment before :frameworkId so "import" is never read as an id. */}
+              <Route path="compliance/frameworks/import" element={<CustomFrameworkImportPage />} />
+              <Route path="compliance/frameworks/:frameworkId" element={<FrameworkDetail />} />
+              <Route path="compliance/frameworks/:frameworkId/gaps" element={<GapAnalysisPage />} />
 
-            {/* ---------------- Assets ---------------- */}
-            <Route path="assets" element={<InventoryPage />} />
-            <Route path="assets/import" element={<ImportAssetsPage />} />
-            {/* The Asset Universe was superseded by the topology view (same graph,
+              {/* ---------------- Assets ---------------- */}
+              <Route path="assets" element={<InventoryPage />} />
+              <Route path="assets/import" element={<ImportAssetsPage />} />
+              {/* The Asset Universe was superseded by the topology view (same graph,
               plus zoom/pan, zone clustering, typed edges, compromise chain and
               export). Kept as a redirect so existing links and bookmarks land
               on its replacement rather than a 404. */}
-            <Route path="assets/universe" element={<Navigate to="/assets/topology" replace />} />
-            <Route path="assets/schemas" element={<AssetSchemaSettings />} />
+              <Route path="assets/universe" element={<Navigate to="/assets/topology" replace />} />
+              <Route path="assets/schemas" element={<AssetSchemaSettings />} />
 
-            {/* ---------------- Vendors (TPRM v1) ---------------- */}
-            <Route path="vendors" element={<VendorsPage />} />
-            <Route path="vendors/:vendorId" element={<VendorDetailPage />} />
-            <Route
-              path="vendors/:vendorId/assessments/:assessmentId"
-              element={<VendorAssessmentPage />}
-            />
-            <Route path="vendors/questionnaires" element={<QuestionnaireTemplatesPage />} />
-            <Route
-              path="vendors/questionnaires/new"
-              element={<QuestionnaireTemplateEditorPage />}
-            />
-            <Route
-              path="vendors/questionnaires/:templateId"
-              element={<QuestionnaireTemplateEditorPage />}
-            />
-            <Route path="assets/topology" element={<TopologyView />} />
-            <Route path="infrastructure" element={<InfrastructurePage />} />
-            <Route path="infrastructure/scans/:jobId" element={<ScanPreviewPage />} />
+              {/* ---------------- Vendors (TPRM v1) ---------------- */}
+              <Route path="vendors" element={<VendorsPage />} />
+              <Route path="vendors/:vendorId" element={<VendorDetailPage />} />
+              <Route
+                path="vendors/:vendorId/assessments/:assessmentId"
+                element={<VendorAssessmentPage />}
+              />
+              <Route path="vendors/questionnaires" element={<QuestionnaireTemplatesPage />} />
+              <Route
+                path="vendors/questionnaires/new"
+                element={<QuestionnaireTemplateEditorPage />}
+              />
+              <Route
+                path="vendors/questionnaires/:templateId"
+                element={<QuestionnaireTemplateEditorPage />}
+              />
+              <Route path="assets/topology" element={<TopologyView />} />
+              <Route path="infrastructure" element={<InfrastructurePage />} />
+              <Route path="infrastructure/scans/:jobId" element={<ScanPreviewPage />} />
 
-            {/* ---------------- Analytics ---------------- */}
-            {/* The dedicated score page. Reads the same query key as the dashboard
+              {/* ---------------- Analytics ---------------- */}
+              {/* The dedicated score page. Reads the same query key as the dashboard
               hero and the sidebar footer, so all three render one object. */}
-            <Route path="score" element={<ScorePage />} />
-            <Route path="analytics/financial" element={<FinancialDashboard />} />
-            {/* The tenant-wide activity feed (W1-02). RBAC filtering is the
+              <Route path="score" element={<ScorePage />} />
+              <Route path="analytics/financial" element={<FinancialDashboard />} />
+              {/* The tenant-wide activity feed (W1-02). RBAC filtering is the
               server's, so any authenticated member may open it — they simply see
               only what they may read. */}
-            <Route path="activity" element={<ActivityPage />} />
-            <Route path="leaderboard" element={<LeaderboardPage />} />
+              <Route path="activity" element={<ActivityPage />} />
+              <Route path="leaderboard" element={<LeaderboardPage />} />
 
-            {/* ---------------- Reports ----------------
+              {/* ---------------- Reports ----------------
               /reports/jobs/:id is where a generation request lands, which is what
               stops Reports and Compliance pointing at each other. Static
               segments first: /reports/jobs and /reports/board must not be eaten
               by /reports/:reportId. */}
-            <Route path="reports" element={<ReportsScreen />} />
-            {/* The reporting engine's own library: real documents, their state,
+              <Route path="reports" element={<ReportsScreen />} />
+              {/* The reporting engine's own library: real documents, their state,
               their hash. Static segment, so it is never eaten by
               /reports/:reportId below. */}
-            <Route path="reports/library" element={<ReportsLibraryPage />} />
-            <Route path="reports/jobs/:jobId" element={<ReportJobPage />} />
-            <Route path="reports/board" element={<BoardReportPage />} />
-            <Route path="reports/:reportId" element={<BoardReportPage />} />
-            <Route path="recommendations" element={<AiAdvisor />} />
+              <Route path="reports/library" element={<ReportsLibraryPage />} />
+              <Route path="reports/jobs/:jobId" element={<ReportJobPage />} />
+              <Route path="reports/board" element={<BoardReportPage />} />
+              <Route path="reports/:reportId" element={<BoardReportPage />} />
+              <Route path="recommendations" element={<AiAdvisor />} />
 
-            {/* ---------------- Automation / governance ---------------- */}
-            <Route path="automation" element={<AutomationPage />} />
-            <Route path="governance" element={<GovernancePage />} />
-            <Route path="governance/audit-trail" element={<GovernancePage />} />
+              {/* ---------------- Automation / governance ---------------- */}
+              <Route path="automation" element={<AutomationPage />} />
+              <Route path="governance" element={<GovernancePage />} />
+              <Route path="governance/audit-trail" element={<GovernancePage />} />
 
-            {/* ---------------- Settings ---------------- */}
-            <Route path="settings" element={<SettingsScreen />} />
-            {/* Members owns invitations AND role assignment — one job, one screen.
+              {/* ---------------- Settings ---------------- */}
+              <Route path="settings" element={<SettingsScreen />} />
+              {/* Members owns invitations AND role assignment — one job, one screen.
               Splitting them is why "Invite a member" landed on Roles. */}
-            <Route path="settings/members" element={<SettingsScreen />} />
-            <Route path="settings/profile" element={<SettingsScreen />} />
+              <Route path="settings/members" element={<SettingsScreen />} />
+              <Route path="settings/profile" element={<SettingsScreen />} />
 
-            {/* ---------------- Moves and legacy deep links ----------------
+              {/* ---------------- Moves and legacy deep links ----------------
               Permanent client-side redirects. `replace` keeps the old URL out of
               the history stack, so Back from the new location goes where the
               user came from rather than bouncing through the redirect. */}
-            <Route path="mitigations" element={<Navigate to="/risks/mitigations" replace />} />
-            <Route
-              path="compliance/gap-analysis"
-              element={<Navigate to="/compliance/gaps" replace />}
-            />
-            <Route
-              path="compliance/remediations"
-              element={<Navigate to="/compliance/remediation" replace />}
-            />
-            {/* Roles & access folded into Members (spec §5). */}
-            <Route path="roles" element={<Navigate to="/settings/members" replace />} />
-            <Route path="settings/roles" element={<Navigate to="/settings/members" replace />} />
-            {/* The Settings audit tab duplicated the governance audit trail; one
+              <Route path="mitigations" element={<Navigate to="/risks/mitigations" replace />} />
+              <Route
+                path="compliance/gap-analysis"
+                element={<Navigate to="/compliance/gaps" replace />}
+              />
+              <Route
+                path="compliance/remediations"
+                element={<Navigate to="/compliance/remediation" replace />}
+              />
+              {/* Roles & access folded into Members (spec §5). */}
+              <Route path="roles" element={<Navigate to="/settings/members" replace />} />
+              <Route path="settings/roles" element={<Navigate to="/settings/members" replace />} />
+              {/* The Settings audit tab duplicated the governance audit trail; one
               of the two had to be the real one, and governance owns it. */}
-            <Route
-              path="settings/audit-log"
-              element={<Navigate to="/governance/audit-trail" replace />}
-            />
-            <Route path="audit-logs" element={<Navigate to="/governance/audit-trail" replace />} />
-            {/* The executive dashboard is a display mode of the dashboard, not a
+              <Route
+                path="settings/audit-log"
+                element={<Navigate to="/governance/audit-trail" replace />}
+              />
+              <Route
+                path="audit-logs"
+                element={<Navigate to="/governance/audit-trail" replace />}
+              />
+              {/* The executive dashboard is a display mode of the dashboard, not a
               report route (spec §5). */}
-            <Route path="analytics" element={<Navigate to="/?view=executive" replace />} />
-            <Route path="users" element={<Navigate to="/settings/members" replace />} />
-            <Route path="tenants" element={<Navigate to="/settings" replace />} />
-            <Route path="tokens" element={<Navigate to="/settings" replace />} />
-            <Route path="marketplace" element={<Navigate to="/settings" replace />} />
-            <Route path="custom-fields" element={<Navigate to="/settings" replace />} />
-            <Route path="analytics/permissions" element={<Navigate to="/settings" replace />} />
-            <Route path="risk-management" element={<Navigate to="/risks" replace />} />
-            <Route path="bulk-operations" element={<Navigate to="/risks" replace />} />
-            {/* Legacy framework deep links: /compliance/<uuid> -> /compliance/frameworks/<uuid>. */}
-            <Route path="compliance/:frameworkId" element={<LegacyFrameworkRedirect />} />
-          </Route>
+              <Route path="analytics" element={<Navigate to="/?view=executive" replace />} />
+              <Route path="users" element={<Navigate to="/settings/members" replace />} />
+              <Route path="tenants" element={<Navigate to="/settings" replace />} />
+              <Route path="tokens" element={<Navigate to="/settings" replace />} />
+              <Route path="marketplace" element={<Navigate to="/settings" replace />} />
+              <Route path="custom-fields" element={<Navigate to="/settings" replace />} />
+              <Route path="analytics/permissions" element={<Navigate to="/settings" replace />} />
+              <Route path="risk-management" element={<Navigate to="/risks" replace />} />
+              <Route path="bulk-operations" element={<Navigate to="/risks" replace />} />
+              {/* Legacy framework deep links: /compliance/<uuid> -> /compliance/frameworks/<uuid>. */}
+              <Route path="compliance/:frameworkId" element={<LegacyFrameworkRedirect />} />
+            </Route>
 
-          {/* Redirection par défaut */}
-          {/* System pages: a real, branded 404 (not a silent redirect) and a
+            {/* Redirection par défaut */}
+            {/* System pages: a real, branded 404 (not a silent redirect) and a
             maintenance screen deployers can route to. */}
-          <Route path="/maintenance" element={<Maintenance />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
+            <Route path="/maintenance" element={<Maintenance />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </NavigationGuard>
     </BrowserRouter>
   );
 }
