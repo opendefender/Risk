@@ -855,6 +855,8 @@ export function DrawerFinancial({ r, formOpen = false }: { r: UiRisk; formOpen?:
         qc.invalidateQueries({ queryKey: ['financial'] }),
         qc.invalidateQueries({ queryKey: ['risks'] }),
         qc.invalidateQueries({ queryKey: ['smart-score', 'risk', r.id] }),
+        // The declared effectiveness feeds the exposure score (#2037).
+        qc.invalidateQueries({ queryKey: ['score'] }),
       ]);
       setEdits({});
       setEffEdit(null);

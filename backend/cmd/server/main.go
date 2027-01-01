@@ -3707,7 +3707,7 @@ func main() {
 	scoreSnapshotRepo := repository.NewGormScoreSnapshotRepository(database.DB)
 	scoreHandler, scoreHistoryUC := newScoreHandler(
 		riskRepo, assetRepo, vulnRepo,
-		repository.NewGormMitigationRepository(database.DB),
+		repository.NewGormPlanCountRepository(database.DB),
 		getGapAnalysisUC, incidentService,
 		scoreSnapshotRepo,
 	)

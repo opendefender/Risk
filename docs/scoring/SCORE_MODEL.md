@@ -1,6 +1,6 @@
 # The OpenRisk score model
 
-**Formula version: `2.3`** · Canonical scale: **0–100** · Source of truth: `backend/internal/domain/scoring/`
+**Formula version: `2.4`** · Canonical scale: **0–100** · Source of truth: `backend/internal/domain/scoring/`
 
 This document is the human-readable half of the model. The machine-readable half
 is `GET /api/v1/score/model`, and the enforcement half is
@@ -130,7 +130,7 @@ Every scope uses the same shape: a **weighted sum of factors**, each measured on
 
 ```
 inherent = Σ (normalised_weightᵢ × rawᵢ)      over available factors
-residual = inherent × (1 − mitigation_effectiveness)
+residual = inherent × (1 − mitigation_effectiveness)   achieved share only, see §5
 band     = BandFor(residual)
 ```
 
@@ -251,22 +251,31 @@ shows one is answering half the question.
 
 - **inherent** — exposure **before** any mitigation credit. It does not move when
   a treatment plan advances. That is the point: it is the size of the problem.
-- **residual** — what remains **after** applied mitigations:
-  `residual = inherent × (1 − effectiveness)`.
+- **residual** — what remains **after finished mitigations**:
+  `residual = inherent × (1 − achieved effectiveness)`.
 - **`value`** — the number surfaces display: the **residual** score.
 
-`mitigation_effectiveness ∈ [0,1]` is resolved in this order:
+Since `2.4` (#2037, ADR 0020) what is expected and what is achieved are two figures:
 
-1. the risk's explicitly declared `MitigationEffectiveness` (the CRQ field an
-   analyst sets deliberately) — a stated figure beats an inferred one;
-2. otherwise, the mean completion of the risk's mitigation plans, **excluding
-   cancelled ones** (counting them would let someone lower a residual score by
-   planning work and abandoning it), **capped at 0.90** — a treatment plan reduces
-   exposure, it does not eliminate the risk, so the residual score stays honestly
-   non-zero however complete the plan.
+```
+expected = the risk's declared effectiveness,
+           or 0.90 when it has plans and nobody declared one
+achieved = expected × finished plans ÷ plans
+```
 
-At tenant scope the credit is the **mean** declared effectiveness across the
-register, not the best: one well-treated risk does not mitigate an organisation.
+- **Only `achieved` lowers the score** (`mitigation_effectiveness`). A declared effectiveness
+  with no finished plan removes nothing.
+- A plan is **finished** when all its steps are done or, without steps, when its status is
+  `DONE`: the rule the risk closure uses. **Cancelled** plans are left out of both counts.
+- `mitigation` carries the expected side: `planned_effectiveness`, `planned_residual` (the score
+  once every expected reduction is achieved), the counts, `unplanned_risks` (risks that declare
+  a reduction and have no plan), and `undeclared_risks`, how many risks rest on the
+  0.90 assumption. It is **absent** when the plans could not be read: unknown is not "no plan".
+- The critical-incident floor bounds `planned_residual` as it bounds `residual`.
+- The financial model (`pkg/crq`) keeps reading the declared effectiveness as a target.
+
+At tenant scope both figures are the **mean** over the register, not the best: one well-treated
+risk does not mitigate an organisation.
 
 ---
 
@@ -295,8 +304,11 @@ Response:
   "residual": 63,
   "residual_band": "high",
   "mitigation_effectiveness": 0.1,
+  "mitigation": { "finished_plans": 2, "total_plans": 5, "planned_effectiveness": 0.25,
+    "planned_residual": 52.5, "planned_residual_band": "high",
+    "undeclared_risks": 0, "unplanned_risks": 1, "assumed_effectiveness": 0.9 },
   "computed_at": "2026-08-10T12:00:00Z",
-  "formula_version": "2.3",
+  "formula_version": "2.4",
   "inputs": { "critical_risks": 4, "applicable_controls": 100, "…": "…" },
   "breakdown": [
     { "factor": "risk_exposure", "weight": 0.4, "raw": 71, "contribution": 28.4,

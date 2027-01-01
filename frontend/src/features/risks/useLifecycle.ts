@@ -100,6 +100,7 @@ function useRefreshLifecycle(riskId: string) {
     void qc.invalidateQueries({ queryKey: lifecycleKey(riskId) });
     void qc.invalidateQueries({ queryKey: ['risks'] });
     void qc.invalidateQueries({ queryKey: ['mitigations'] });
+    void qc.invalidateQueries({ queryKey: ['score'] });
   };
 }
 

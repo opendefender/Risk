@@ -83,8 +83,12 @@ type RiskInput struct {
 	AssetCriticality float64
 	HasAsset         bool
 
-	// MitigationEffectiveness ∈ [0,1] drives the residual score.
+	// MitigationEffectiveness ∈ [0,1] drives the residual score when Credit is
+	// nil: the form preview, where the user types a hypothesis.
 	MitigationEffectiveness float64
+	// Credit is what the risk's plans achieved and are expected to achieve. Its
+	// Achieved share replaces MitigationEffectiveness.
+	Credit *Credit
 }
 
 // ComputeRisk scores one risk.
@@ -124,7 +128,10 @@ func ComputeRisk(in RiskInput, at time.Time) Result {
 		inputs["scale_asset_criticality"] = []float64{MinAssetCriticality, MaxAssetCriticality}
 	}
 
-	return finish(ScopeRisk, inherent, in.MitigationEffectiveness, at, inputs, breakdown)
+	if in.Credit != nil {
+		in.MitigationEffectiveness = in.Credit.Achieved
+	}
+	return withCredit(finish(ScopeRisk, inherent, in.MitigationEffectiveness, at, inputs, breakdown), in.Credit)
 }
 
 // ---------------------------------------------------------------------------
@@ -233,7 +240,10 @@ type TenantInput struct {
 	OpenCriticalIncidents int
 	HasIncidentData       bool
 
+	// MitigationEffectiveness ∈ [0,1] is the achieved reduction; Credit, when
+	// set, replaces it and adds the expected one.
 	MitigationEffectiveness float64
+	Credit                  *Credit
 }
 
 // ComputeTenant scores an organisation's overall exposure.
@@ -287,7 +297,10 @@ func ComputeTenant(in TenantInput, at time.Time) Result {
 		"critical_open_incidents":  in.OpenCriticalIncidents,
 	}
 
-	result := finish(ScopeTenant, inherent, in.MitigationEffectiveness, at, inputs, breakdown)
+	if in.Credit != nil {
+		in.MitigationEffectiveness = in.Credit.Achieved
+	}
+	result := withCredit(finish(ScopeTenant, inherent, in.MitigationEffectiveness, at, inputs, breakdown), in.Credit)
 
 	// Vulnerabilities and incidents alone do not make a posture: with no risk
 	// assessed and no control applicable, the score would rest on the absence of
@@ -296,6 +309,7 @@ func ComputeTenant(in TenantInput, at time.Time) Result {
 	controlsMeasured := in.HasComplianceData && in.ApplicableControls > 0
 	if !riskMeasured && !controlsMeasured {
 		result.Measured = false
+		result.Mitigation = nil // an expected score is a number too
 		result.ReasonI18nKey = ReasonNoData
 		return result
 	}
@@ -323,6 +337,11 @@ const CriticalIncidentFloor = BandMediumFloor
 // is 0 because it is not a weighted factor. A value already at or above the
 // floor is left alone and gets no line: nothing was adjusted.
 func applyCriticalIncidentFloor(r *Result) {
+	// The expected score is bound by the same floor as the displayed one.
+	if m := r.Mitigation; m != nil && m.PlannedResidual < CriticalIncidentFloor {
+		m.PlannedResidual = CriticalIncidentFloor
+		m.PlannedResidualBand = BandFor(CriticalIncidentFloor)
+	}
 	if r.Residual >= CriticalIncidentFloor {
 		return
 	}

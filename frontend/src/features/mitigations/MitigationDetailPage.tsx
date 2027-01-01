@@ -19,6 +19,7 @@ import { DetailPage } from '../../shared/DetailPage';
 import { Card } from '../../shared/ui';
 import { People } from '../../shared/people/People';
 import { useUIStrings } from '../../shared/uiStrings';
+import { useInvalidateScores } from '../../hooks/useScore';
 import { useUIStore } from '../../store/uiStore';
 import { critColor, softFill } from '../../shared/riskColors';
 import { mitigationService } from '../../services/mitigationService';
@@ -54,11 +55,13 @@ export function MitigationDetailPage() {
   const { items, isLoading } = useMitigations();
   const miti = useMemo(() => items.find((m) => m.id === mitigationId), [items, mitigationId]);
 
+  const invalidateScores = useInvalidateScores();
   const setStatus = useMutation({
     mutationFn: (status: BoardStatus) =>
       mitigationService.setStatus(mitigationId as string, status),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['mitigations'] });
+      invalidateScores();
       toast.success(tr('Statut mis à jour', 'Status updated'));
     },
     onError: () =>

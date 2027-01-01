@@ -48,6 +48,26 @@ let a tenant paste text from its own licensed copy into its own controls.
 
 ## Resolved
 
+### D-187 — The exposure score credits finished mitigations only (#2037, #1680) · decided 2027-01-01
+
+Decided (agent, 2027-01-01). Detail in ADR 0020.
+
+**Question** — The score took the declared effectiveness as a reduction already in place. What
+lowers the score, and by how much?
+
+**Options** — (a) progress of the plans alone; (b) a second field, "achieved effectiveness";
+(c) declared effectiveness × progress; (d) declared effectiveness × share of finished plans.
+
+**Choice** — (d), for a risk and for the organisation. Without a declared figure, finished plans
+count for 90 %, as before, and the screen says so. The expected reduction is shown apart and
+never applied. `FormulaVersion` becomes 2.4; the financial model does not change.
+
+**Reason** — An unfinished measure may protect nothing, so it earns nothing. The declared figure
+says what the plan is worth once done, so no second figure has to be kept by hand.
+
+**Consequence** — The score of an organisation that declared an effectiveness without finishing
+its plans rises when this ships.
+
 ### D-181 — A sign-up address is confirmed before the account can invite, export or create an API token (#1869) · decided 2026-12-31
 
 The owner asked for the step and for what it holds back, 2026-12-31 (BUG-009). The rest:

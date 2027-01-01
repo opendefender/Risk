@@ -254,7 +254,6 @@ POST /scanner/jobs/:id/ignore
 POST /scanner/jobs/:id/import
 GET /scanner/jobs/:id/preview
 POST /scanner/mitigations/auto-complete
-GET /score
 POST /score-engine/classify
 POST /score-engine/compute
 GET /score-engine/configs

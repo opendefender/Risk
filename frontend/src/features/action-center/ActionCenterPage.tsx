@@ -52,6 +52,8 @@ export function ActionCenterPage() {
       const complete = row ? completionFor(row.item) : undefined;
       if (!complete) return;
       await complete();
+      // A finished mitigation lowers the score. The row does not wait for it.
+      void qc.invalidateQueries({ queryKey: ['score'] });
       // Wait for the lists to re-read before the row is un-hidden, so it does
       // not flash back between the call and the refetch.
       await Promise.all([
