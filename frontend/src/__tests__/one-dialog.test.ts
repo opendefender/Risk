@@ -17,12 +17,11 @@ const SRC = join(process.cwd(), 'src');
 const ALLOWED = new Set([
   'shared/ds/Modal.tsx',
   'shared/ds/Drawer.tsx',
-  // Shell: the mobile menu's scrim, the notification panel, search, shortcuts, the tour.
+  // Shell: the mobile menu's scrim, the notification panel, search, shortcuts.
   'components/layout/Sidebar.tsx',
   'components/layout/NotifPanel.tsx',
   'components/layout/CommandPalette.tsx',
   'shared/ShortcutsOverlay.tsx',
-  'features/onboarding/ProductTour.tsx',
   // Its header holds tabs and actions; it uses the shared layer (focus, Escape, exit).
   'features/risks/RiskDrawer.tsx',
   // An invisible click-away layer under a small menu.

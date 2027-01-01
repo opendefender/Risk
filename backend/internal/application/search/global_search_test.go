@@ -195,3 +195,17 @@ func TestGlobalSearch_NilTenant(t *testing.T) {
 		t.Fatalf("nil tenant must yield no results, got %d", len(out.Results))
 	}
 }
+
+// "securite" must find "Sécurité" in the lists filtered in memory (#1966).
+func TestGlobalSearch_IgnoresAccents(t *testing.T) {
+	uc := New().
+		WithAssets(&fakeAssets{items: []domain.Asset{{ID: uuid.New(), Name: "Passerelle de SÉCURITÉ", Type: "Server"}}}).
+		WithAudits(&fakeAudits{items: []domain.ComplianceAudit{{ID: uuid.New(), Title: "Audit sécurité"}}}).
+		WithReports(&fakeReports{items: []domain.BoardReport{{ID: uuid.New(), Title: "Sécurité T3"}}}).
+		WithMembers(&fakeMembers{items: []domain.OrganizationMember{{User: &domain.User{ID: uuid.New(), FullName: "Équipe Sécurité"}}}})
+	for _, q := range []string{"securite", "sécurité"} {
+		if got := uc.Execute(context.Background(), uuid.New(), q, allow).Results; len(got) != 4 {
+			t.Errorf("%q: want 4 hits, got %+v", q, got)
+		}
+	}
+}

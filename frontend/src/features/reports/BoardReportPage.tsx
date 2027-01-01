@@ -59,9 +59,9 @@ function useExposure() {
   };
 }
 
-function provenanceLabel(model: string): string {
-  if (!model || model === 'template') return 'Rédigé à partir d’un modèle type (sans IA)';
-  return `Rédigé par l'IA (${model})`;
+function provenanceLabel(t: ReturnType<typeof useI18n>['t'], model: string): string {
+  if (!model || model === 'template') return t('boardReport.provenanceTemplate');
+  return t('boardReport.provenanceAi', { model });
 }
 
 function StatusBadge({ status }: { status: BoardReport['status'] }) {
@@ -87,11 +87,11 @@ function StatusBadge({ status }: { status: BoardReport['status'] }) {
 // ---------------------------------------------------------------------------
 
 export const BoardReportPage = () => {
-  const { t } = useI18n();
+  const { t, locale: uiLocale } = useI18n();
   const { reports, isLoading, error, generate, remove } = useBoardReports();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [period, setPeriod] = useState('');
-  const [locale, setLocale] = useState<BoardLocale>('fr');
+  const [locale, setLocale] = useState<BoardLocale>(uiLocale === 'en' ? 'en' : 'fr');
 
   // Auto-select the most recent report once the list loads.
   useEffect(() => {
@@ -109,8 +109,8 @@ export const BoardReportPage = () => {
   return (
     <PageFrame>
       <PageHeader
-        title="Rapport du conseil"
-        subtitle="Une synthèse mensuelle, non technique, pour le conseil d'administration : posture de risque, conformité réglementaire et exposition financière dans la devise de l'organisation. Généré en brouillon, relu, puis approuvé avant diffusion."
+        title={t('boardReport.title')}
+        subtitle={t('boardReport.subtitle')}
         actions={
           <>
             <input
@@ -128,7 +128,7 @@ export const BoardReportPage = () => {
               value={locale}
               onChange={(e) => setLocale(e.target.value as BoardLocale)}
               className="bg-surface border border-border rounded-lg px-2 py-2 text-sm focus:outline-none"
-              aria-label="Langue"
+              aria-label={t('boardReport.language')}
             >
               <option value="fr">FR</option>
               <option value="en">EN</option>
@@ -139,7 +139,7 @@ export const BoardReportPage = () => {
               onClick={onGenerate}
               loading={generate.isPending}
             >
-              Générer
+              {t('boardReport.generate.action')}
             </Button>
           </>
         }
@@ -147,7 +147,7 @@ export const BoardReportPage = () => {
 
       {generate.isError && (
         <div className="mb-4 flex items-center gap-2 text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg px-4 py-2">
-          <AlertTriangle size={16} /> Le rapport n’a pas pu être généré. Réessayez.
+          <AlertTriangle size={16} /> {t('boardReport.generate.failed')}
         </div>
       )}
 
@@ -163,7 +163,7 @@ export const BoardReportPage = () => {
             <ListSkeleton />
           ) : error ? (
             <div className="text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg p-4">
-              Les rapports n’ont pas pu être chargés. Rechargez la page.
+              {t('boardReport.listFailed')}
             </div>
           ) : reports.length === 0 ? (
             <EmptyList generating={generate.isPending} onGenerate={onGenerate} />
@@ -194,9 +194,7 @@ export const BoardReportPage = () => {
           ) : (
             !isLoading &&
             reports.length > 0 && (
-              <div className="text-fg-muted text-sm p-8 text-center">
-                Sélectionnez un rapport pour le consulter.
-              </div>
+              <div className="text-fg-muted text-sm p-8 text-center">{t('boardReport.pick')}</div>
             )
           )}
         </div>
@@ -218,6 +216,7 @@ function ReportCard({
   active: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useI18n();
   const exposure = useExposure()(report.exposure_snapshot);
   return (
     <button
@@ -233,17 +232,18 @@ function ReportCard({
       </div>
       <div className="flex items-center gap-4 text-xs text-fg-secondary">
         <span>
-          Conformité{' '}
+          {t('boardReport.compliance')}{' '}
           <span className="text-fg-primary font-medium">
             {Math.round(report.overall_compliance_percent)}%
           </span>
         </span>
         <span>
-          Risques <span className="text-fg-primary font-medium">{report.risks_total}</span>
+          {t('boardReport.risks')}{' '}
+          <span className="text-fg-primary font-medium">{report.risks_total}</span>
           {report.risks_critical > 0 && (
             <span className="text-danger-text">
               {' '}
-              ({report.risks_critical} critique{report.risks_critical > 1 ? 's' : ''})
+              ({t('boardReport.critical', { count: report.risks_critical })})
             </span>
           )}
         </span>
@@ -269,18 +269,19 @@ function ListSkeleton() {
 }
 
 function EmptyList({ generating, onGenerate }: { generating: boolean; onGenerate: () => void }) {
+  const { t } = useI18n();
   // Generating the board report aggregates the real posture + drafts the narrative
   // (LLM when configured) — a genuine multi-second wait, so show the steps (UX-09).
   if (generating) {
     return (
       <div className="or-card p-2">
         <ProgressState
-          title="Génération du rapport…"
-          stat="À partir des données réelles de votre organisation"
+          title={t('boardReport.generate.running')}
+          stat={t('boardReport.generate.basis')}
           steps={[
-            'Collecte des données (risques, conformité, finances)',
-            'Rédaction de la synthèse et des commentaires',
-            'Finalisation du brouillon',
+            t('boardReport.generate.stepCollect'),
+            t('boardReport.generate.stepWrite'),
+            t('boardReport.generate.stepFinish'),
           ]}
         />
       </div>
@@ -289,11 +290,9 @@ function EmptyList({ generating, onGenerate }: { generating: boolean; onGenerate
   return (
     <div className="or-card p-8 text-center">
       <FileText size={40} className="mx-auto mb-3 text-fg-muted" />
-      <p className="text-sm text-fg-secondary mb-4">
-        Aucun rapport pour l'instant. Générez le premier rapport du conseil en un clic.
-      </p>
+      <p className="text-sm text-fg-secondary mb-4">{t('boardReport.empty')}</p>
       <Button variant="primary" icon={FileText} onClick={onGenerate} loading={generating}>
-        Générer le premier rapport
+        {t('boardReport.generate.first')}
       </Button>
     </div>
   );
@@ -355,7 +354,7 @@ function ReportDetail({
   if (error) {
     return (
       <div className="text-sm text-danger-text bg-danger/10 border border-danger/20 rounded-lg p-4">
-        Ce rapport n’a pas pu être chargé. Rechargez la page.
+        {t('boardReport.loadFailed')}
       </div>
     );
   }
@@ -399,7 +398,7 @@ function ReportDetail({
           <div>
             <h3 className="text-lg font-medium text-fg-primary">{report.title}</h3>
             <p className="text-xs text-fg-muted mt-0.5">
-              {provenanceLabel(report.generated_by_model)}
+              {provenanceLabel(t, report.generated_by_model)}
             </p>
           </div>
           <StatusBadge status={report.status} />
@@ -407,14 +406,17 @@ function ReportDetail({
 
         {/* Posture KPIs */}
         <div className="grid grid-cols-3 gap-3 my-5">
-          <KpiTile label="Conformité" value={`${Math.round(report.overall_compliance_percent)}%`} />
           <KpiTile
-            label="Risques actifs"
+            label={t('boardReport.compliance')}
+            value={`${Math.round(report.overall_compliance_percent)}%`}
+          />
+          <KpiTile
+            label={t('boardReport.activeRisks')}
             value={`${report.risks_total}`}
             sub={
               report.risks_critical > 0
-                ? `${report.risks_critical} critique${report.risks_critical > 1 ? 's' : ''}`
-                : 'aucun critique'
+                ? t('boardReport.critical', { count: report.risks_critical })
+                : t('boardReport.noCritical')
             }
             danger={report.risks_critical > 0}
           />
@@ -437,32 +439,33 @@ function ReportDetail({
         {/* Narrative */}
         <div className="mt-5 space-y-4">
           <Section
-            title="Synthèse exécutive"
+            title={t('boardReport.section.summary')}
             value={draft.executive_summary}
             onChange={set('executive_summary')}
             readOnly={readOnly}
             rows={5}
           />
           <Section
-            title="Posture de risque"
+            title={t('boardReport.section.risk')}
+            icon={ShieldAlert}
             value={draft.risk_commentary}
             onChange={set('risk_commentary')}
             readOnly={readOnly}
           />
           <Section
-            title="Conformité réglementaire"
+            title={t('boardReport.section.compliance')}
             value={draft.compliance_commentary}
             onChange={set('compliance_commentary')}
             readOnly={readOnly}
           />
           <Section
-            title="Exposition financière"
+            title={t('boardReport.section.financial')}
             value={draft.financial_commentary}
             onChange={set('financial_commentary')}
             readOnly={readOnly}
           />
           <Section
-            title="Recommandations (une par ligne)"
+            title={t('boardReport.section.recommendations')}
             value={draft.recommendations}
             onChange={set('recommendations')}
             readOnly={readOnly}
@@ -472,7 +475,7 @@ function ReportDetail({
           {report.frameworks_snapshot && report.frameworks_snapshot.length > 0 && (
             <div>
               <h4 className="text-sm font-medium text-fg-secondary mb-2">
-                Conformité par référentiel
+                {t('boardReport.section.frameworks')}
               </h4>
               <div className="space-y-2">
                 {report.frameworks_snapshot.map((f) => (
@@ -507,7 +510,7 @@ function ReportDetail({
                 disabled={!dirty}
                 loading={update.isPending}
               >
-                Enregistrer les modifications
+                {t('boardReport.save')}
               </Button>
               <Button
                 variant="secondary"
@@ -524,7 +527,7 @@ function ReportDetail({
             </>
           )}
           <Button variant="ghost" onClick={() => download.mutate()} loading={download.isPending}>
-            <Download size={16} className="mr-2" /> Télécharger le PDF
+            <Download size={16} className="mr-2" /> {t('boardReport.download')}
           </Button>
           <div className="flex-1" />
           <Button
@@ -629,11 +632,12 @@ function KpiTile({
 }
 
 function RiskChips({ report }: { report: BoardReport }) {
+  const { t } = useI18n();
   const chips = [
-    { label: 'Critiques', count: report.risks_critical, color: 'bg-danger' },
-    { label: 'Élevés', count: report.risks_high, color: 'bg-warning' },
-    { label: 'Moyens', count: report.risks_medium, color: 'bg-warning' },
-    { label: 'Faibles', count: report.risks_low, color: 'bg-success' },
+    { label: t('boardReport.band.critical'), count: report.risks_critical, color: 'bg-danger' },
+    { label: t('boardReport.band.high'), count: report.risks_high, color: 'bg-warning' },
+    { label: t('boardReport.band.medium'), count: report.risks_medium, color: 'bg-warning' },
+    { label: t('boardReport.band.low'), count: report.risks_low, color: 'bg-success' },
   ];
   return (
     <div className="flex flex-wrap gap-3">
@@ -653,22 +657,20 @@ function Section({
   onChange,
   readOnly,
   rows = 3,
+  icon: Icon = FileText,
 }: {
   title: string;
   value: string;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   readOnly: boolean;
   rows?: number;
+  icon?: typeof FileText;
 }) {
   const titleId = useId();
   return (
     <div>
       <div className="flex items-center gap-2 mb-1.5">
-        {title === 'Posture de risque' ? (
-          <ShieldAlert size={14} className="text-fg-muted" />
-        ) : (
-          <FileText size={14} className="text-fg-muted" />
-        )}
+        <Icon size={14} className="text-fg-muted" />
         <h4 id={titleId} className="text-sm font-medium text-fg-secondary">
           {title}
         </h4>

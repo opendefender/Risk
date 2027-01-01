@@ -49,3 +49,47 @@ func TestCreateAsset_ValidationError(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorIs(t, err, domain.ErrValidation)
 }
+
+// strictSchema refuses any bag, as a category with required details does.
+type strictSchema struct{}
+
+func (strictSchema) ValidateFor(context.Context, uuid.UUID, domain.AssetCategory, map[string]any) (domain.AssetAttributes, []domain.AttributeDef, error) {
+	return nil, nil, domain.NewValidationError("legal_name is required")
+}
+
+// #1976: an asset can wait for its details, but not for its category — a vendor
+// is an asset of category vendor, so without it the vendor register stays empty.
+func TestCreateAsset_KeepsTheCategoryWithoutDetails(t *testing.T) {
+	uc := NewCreateAssetUseCase(&MockAssetRepository{}).WithAttributeValidator(strictSchema{})
+	in := CreateAssetInput{Name: "Orange CI", Type: "Supplier", Category: domain.CategoryVendor}
+
+	got, err := uc.Execute(context.Background(), uuid.New(), in)
+	require.NoError(t, err)
+	assert.Equal(t, domain.CategoryVendor, got.Category)
+
+	in.Attributes = map[string]any{}
+	_, err = uc.Execute(context.Background(), uuid.New(), in)
+	require.Error(t, err, "a bag that was sent must satisfy the schema")
+}
+
+func TestUpdateAsset_WithoutDetailsStaysSaveable(t *testing.T) {
+	stored := domain.Asset{Name: "Orange CI", Category: domain.CategoryVendor}
+	repo := &MockAssetRepository{
+		getByIDFunc: func(_ context.Context, id, tid uuid.UUID) (*domain.Asset, error) {
+			a := stored
+			a.ID, a.TenantID = id, tid
+			return &a, nil
+		},
+	}
+	uc := NewUpdateAssetUseCase(repo).WithAttributeValidator(strictSchema{})
+	name, category := "Orange Côte d'Ivoire", domain.CategoryVendor
+	in := UpdateAssetInput{Name: &name, Category: &category}
+
+	got, err := uc.Execute(context.Background(), uuid.New(), uuid.New(), uuid.New(), in)
+	require.NoError(t, err)
+	assert.Equal(t, name, got.Asset.Name)
+
+	stored.Attributes = domain.AssetAttributes{"country": "CI"}
+	_, err = uc.Execute(context.Background(), uuid.New(), uuid.New(), uuid.New(), in)
+	require.Error(t, err, "details already stored are still checked")
+}

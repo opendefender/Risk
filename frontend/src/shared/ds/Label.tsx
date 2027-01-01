@@ -18,6 +18,7 @@
 
 import { type LabelHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
+import { useDsLabels } from './dsLabels';
 
 export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   required?: boolean;
@@ -32,6 +33,7 @@ export function Label({
   children,
   ...rest
 }: LabelProps) {
+  const labels = useDsLabels();
   return (
     <label
       className={cn('text-xs font-medium text-fg-secondary', disabled && 'opacity-55', className)}
@@ -43,7 +45,7 @@ export function Label({
           <span aria-hidden="true" className="ml-0.5 text-danger">
             *
           </span>
-          <span className="sr-only"> (required)</span>
+          <span className="sr-only"> {labels.required}</span>
         </>
       )}
     </label>

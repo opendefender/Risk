@@ -157,7 +157,7 @@ export function PasswordStrength({ password, email, name, onVerdict, override }:
         aria-label={
           realScore === null
             ? copy.strengthChecking
-            : `${copy.strengthLabel}: ${strengthLabel(copy, realScore)}`
+            : `${copy.strengthLabel} ${strengthLabel(copy, realScore)}`
         }
       >
         {[0, 1, 2, 3].map((i) => (
@@ -178,7 +178,7 @@ export function PasswordStrength({ password, email, name, onVerdict, override }:
       <div className="flex items-center justify-between mt-1.5 text-[11.5px]">
         {realScore !== null ? (
           <span style={{ color: acceptable ? 'var(--low)' : 'var(--fg-muted)' }}>
-            {copy.strengthLabel} : {strengthLabel(copy, realScore)}
+            {copy.strengthLabel} {strengthLabel(copy, realScore)}
           </span>
         ) : (
           <span />

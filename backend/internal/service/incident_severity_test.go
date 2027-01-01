@@ -6,6 +6,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/uuid"
@@ -20,7 +21,7 @@ func TestCreateIncident_Severity_Success(t *testing.T) {
 	db := newIncidentRiskDB(t)
 	svc := NewIncidentService(db)
 	for _, sev := range []string{"critical", "high", "medium", "low"} {
-		_, err := svc.CreateIncident(uuid.NewString(), domain.IncidentCreateRequest{Title: "i", Severity: sev})
+		_, err := svc.CreateIncident(context.Background(), uuid.NewString(), domain.IncidentCreateRequest{Title: "i", Severity: sev})
 		require.NoError(t, err, sev)
 	}
 }
@@ -29,7 +30,7 @@ func TestCreateIncident_Severity_Invalid_IsAValidationError(t *testing.T) {
 	db := newIncidentRiskDB(t)
 	svc := NewIncidentService(db)
 	for _, sev := range []string{"", "urgent", "HIGH", " high"} {
-		_, err := svc.CreateIncident(uuid.NewString(), domain.IncidentCreateRequest{Title: "i", Severity: sev})
+		_, err := svc.CreateIncident(context.Background(), uuid.NewString(), domain.IncidentCreateRequest{Title: "i", Severity: sev})
 		require.ErrorIs(t, err, domain.ErrValidation, "severity %q", sev)
 		require.Equal(t, 400, domain.HTTPStatusFromError(err))
 		fields := domain.FieldErrorsFromError(err)

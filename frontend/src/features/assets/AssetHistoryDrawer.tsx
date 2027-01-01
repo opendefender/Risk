@@ -6,7 +6,7 @@
 import { Clock, History, User } from 'lucide-react';
 import { Drawer } from '../../shared/ds';
 import { EmptyState } from '../../shared/EmptyState';
-import { useI18n } from '../../hooks/useI18n';
+import { useI18n, usePreferredDate } from '../../hooks/useI18n';
 import { useAssets, useAssetHistory } from './useAssets';
 import { CriticalityBadge } from './CriticalityBadge';
 
@@ -31,6 +31,7 @@ const actorLabel = (
 
 export const AssetHistoryDrawer = ({ assetId, onClose }: AssetHistoryDrawerProps) => {
   const { t } = useI18n();
+  const when = usePreferredDate();
   const { assets } = useAssets();
   const asset = assets.find((a) => a.id === assetId);
   const { data: history, isLoading, error } = useAssetHistory(assetId ?? undefined);
@@ -67,7 +68,7 @@ export const AssetHistoryDrawer = ({ assetId, onClose }: AssetHistoryDrawerProps
               <div className="flex items-center justify-between mb-2">
                 <span className="flex items-center gap-1.5 text-xs text-fg-muted">
                   <Clock size={12} />
-                  {snapshot.created_at ? new Date(snapshot.created_at).toLocaleString() : '—'}
+                  {snapshot.created_at ? when.dateTime(snapshot.created_at) : '—'}
                 </span>
                 <span className="rounded-full bg-surface-1/5 px-2 py-0.5 text-[11px] font-medium text-fg-secondary">
                   {t(`assets.historyReason.${snapshot.reason ?? 'update'}`)}

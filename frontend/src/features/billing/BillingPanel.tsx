@@ -7,7 +7,7 @@
 // entitlements/billing endpoints; the backend enforces every gate.
 
 import { type BoundFormatters } from '../../i18n';
-import { useFormat, useI18n } from '../../hooks/useI18n';
+import { useI18n } from '../../hooks/useI18n';
 import { Switch } from '../../shared/ds';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -31,65 +31,37 @@ const PLAN_LABEL: Record<ResolvedPlanKey, string> = {
   enterprise: 'Enterprise',
   self_hosted: 'Self-hosted',
 };
-const PLAN_PITCH: Record<PlanKey, string> = {
-  free: 'Découvrir OpenDefender Risk',
-  pro: 'Équipes IT / Sécurité',
-  business: 'PME / organisations',
-  enterprise: 'Grandes entreprises / secteurs régulés',
-};
+/** Catalogue keys under `billing.highlight`, in display order. */
 const PLAN_HIGHLIGHTS: Record<PlanKey, string[]> = {
   // D-078: Free uses almost everything, in small quantities.
-  free: [
-    '2 utilisateurs · 30 risques',
-    '1 référentiel actif',
-    '2 règles d’automatisation · 4 scans/mois',
-    'Score, tableau exécutif, perte annuelle (ALE)',
-    'Support communauté',
-  ],
-  pro: [
-    '10 utilisateurs · 500 risques',
-    '3 référentiels actifs',
-    '20 règles · scans illimités',
-    'Monte-Carlo · IA GRC',
-    'Support e-mail',
-  ],
+  free: ['freeUsers', 'freeFrameworks', 'freeRules', 'freeScore', 'freeSupport'],
+  pro: ['proUsers', 'proFrameworks', 'proRules', 'proAi', 'proSupport'],
   business: [
-    '50 utilisateurs · risques illimités',
-    '10 référentiels actifs',
-    'Veille des menaces (CTI) · Fournisseurs (TPRM)',
-    'SLA 99,5 %',
-    'Support prioritaire',
+    'businessUsers',
+    'businessFrameworks',
+    'businessCti',
+    'businessSla',
+    'businessSupport',
   ],
-  enterprise: [
-    'Utilisateurs illimités',
-    'Plusieurs organisations · Sur vos serveurs',
-    'SLA 99,9 %',
-    'Support dédié',
-  ],
+  enterprise: ['enterpriseUsers', 'enterpriseOrgs', 'enterpriseSla', 'enterpriseSupport'],
 };
 
-function formatPrice(p: Price | undefined, fmt: BoundFormatters): string {
+type Translate = ReturnType<typeof useI18n>['t'];
+
+function formatPrice(p: Price | undefined, fmt: BoundFormatters, t: Translate): string {
   if (!p) return '—';
-  if (p.custom) return 'Sur devis';
-  if (p.amount === 0) return 'Gratuit';
-  if (p.currency === 'EUR') return `${p.amount} € / mois`;
-  return `${fmt.currency(p.amount, { currency: p.currency })} / mois`;
+  if (p.custom) return t('billing.custom');
+  if (p.amount === 0) return t('billing.freePrice');
+  const price = fmt.currency(p.amount, {
+    currency: p.currency,
+    // Whole euro amounts read "29 €", not "29,00 €".
+    fractionDigits: Number.isInteger(p.amount) ? 0 : undefined,
+  });
+  return t('billing.perMonth', { price });
 }
 
-const LIMIT_LABEL: Record<string, string> = {
-  users: 'Utilisateurs',
-  risks: 'Risques',
-  assets: 'Actifs',
-  integrations: 'Intégrations',
-  frameworks: 'Référentiels actifs',
-  automation_rules: 'Règles d’automatisation actives',
-  scan_sources: 'Sources de scan',
-  scans_per_month: 'Scans ce mois-ci',
-  approval_workflows: 'Circuits d’approbation',
-};
-
 export function BillingPanel() {
-  const fmt = useFormat();
+  const { t, fmt } = useI18n();
   const { data: ent, isLoading } = useEntitlements();
   const { data: billing } = useBilling();
   const startTrial = useStartTrial();
@@ -118,14 +90,14 @@ export function BillingPanel() {
       if (plan === 'free') {
         // #1037: change-plan is operator-only; a tenant ends its plan by cancelling.
         await cancel.mutateAsync();
-        toast.success('Résiliation enregistrée.');
+        toast.success(t('billing.cancelled'));
         return;
       }
       // Paid plan: trial if never subscribed, otherwise checkout when a provider
       // is configured, otherwise start the trial as a graceful fallback.
       if (!sub) {
         await startTrial.mutateAsync({ plan, region });
-        toast.success(`Essai ${PLAN_LABEL[plan]} de ${ent.trial_days} jours activé, sans carte.`);
+        toast.success(t('billing.trialStarted', { plan: PLAN_LABEL[plan], count: ent.trial_days }));
         return;
       }
       if (providers.length > 0) {
@@ -135,15 +107,15 @@ export function BillingPanel() {
       }
       // #1037 / D-136: no provider, so a paid plan is not purchasable here. The
       // server no longer lets a tenant switch plan; point to the OpenRisk team.
-      toast.info(`Le plan ${PLAN_LABEL[plan]} s'active via l'équipe OpenDefender Risk.`);
+      toast.info(t('billing.viaTeam', { plan: PLAN_LABEL[plan] }));
       window.location.href = `mailto:sales@openrisk.io?subject=OpenDefender Risk ${PLAN_LABEL[plan]}`;
     } catch (e: unknown) {
       // Never surface the backend string: it is English and not meant for tenants.
       const status = (e as { response?: { status?: number } }).response?.status;
       toast.error(
         plan === 'free' && status === 400
-          ? 'Aucun abonnement à résilier.'
-          : 'Le changement de plan n’a pas abouti. Réessayez plus tard.',
+          ? t('billing.nothingToCancel')
+          : t('billing.changeFailed'),
       );
     } finally {
       setBusyPlan(null);
@@ -156,7 +128,7 @@ export function BillingPanel() {
       <div className="or-card p-5">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <div className="text-[12px] text-ink-soft">Plan actuel</div>
+            <div className="text-[12px] text-ink-soft">{t('billing.current')}</div>
             <div className="disp text-[24px] font-medium text-ink flex items-center gap-2">
               {PLAN_LABEL[currentPlan]}
               {sub?.status === 'trialing' && ent.trial?.active && (
@@ -164,7 +136,7 @@ export function BillingPanel() {
                   className="text-[11px] font-medium px-2 py-0.5 rounded-full text-accent"
                   style={{ background: 'color-mix(in srgb,var(--accent) 14%,transparent)' }}
                 >
-                  Essai · {ent.trial.days_left} j restants
+                  {t('billing.trialLeft', { count: ent.trial.days_left })}
                 </span>
               )}
               {sub?.cancel_at_period_end && (
@@ -175,7 +147,7 @@ export function BillingPanel() {
                     background: 'color-mix(in srgb,var(--medium) 14%,transparent)',
                   }}
                 >
-                  Résiliation programmée
+                  {t('billing.cancelScheduled')}
                 </span>
               )}
             </div>
@@ -188,29 +160,26 @@ export function BillingPanel() {
                 onClick={async () => {
                   try {
                     await cancel.mutateAsync();
-                    toast.success('Résiliation enregistrée.');
+                    toast.success(t('billing.cancelled'));
                   } catch {
-                    toast.error('La résiliation n’a pas pu être enregistrée. Réessayez.');
+                    toast.error(t('billing.cancelFailed'));
                   }
                 }}
                 className="h-9 px-4 rounded-full text-[13px] font-medium"
                 style={{ border: '1px solid var(--border)', color: 'var(--ink-soft)' }}
               >
-                Résilier
+                {t('billing.cancel')}
               </button>
             )}
         </div>
         {providers.length === 0 && (
-          <div className="mt-3 text-[12.5px] text-ink-soft">
-            Aucun moyen de paiement n'est configuré sur cette instance. Les plans payants s'activent
-            en essai gratuit ou via l'équipe OpenDefender Risk.
-          </div>
+          <div className="mt-3 text-[12.5px] text-ink-soft">{t('billing.noProvider')}</div>
         )}
       </div>
 
       {/* Usage vs limits */}
       <div className="or-card p-5">
-        <div className="text-[13px] font-medium text-ink mb-3">Usage vs limites</div>
+        <div className="text-[13px] font-medium text-ink mb-3">{t('billing.usage')}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {Object.entries(ent.limits).map(([key, l]) => {
             const unlimited = l.limit < 0;
@@ -221,7 +190,7 @@ export function BillingPanel() {
             return (
               <div key={key}>
                 <div className="flex justify-between text-[12.5px] mb-1">
-                  <span className="text-ink-soft">{LIMIT_LABEL[key] ?? key}</span>
+                  <span className="text-ink-soft">{t(`billing.limit.${key}`, key)}</span>
                   <span className="font-medium text-ink">
                     {l.used} {unlimited ? '/ ∞' : `/ ${l.limit}`}
                   </span>
@@ -262,14 +231,15 @@ export function BillingPanel() {
                 <span className="disp text-[18px] font-medium text-ink">{PLAN_LABEL[plan]}</span>
                 {plan === 'pro' && <BadgeCheck size={14} className="text-accent" />}
               </div>
-              <div className="text-[12px] text-ink-soft mb-2">{PLAN_PITCH[plan]}</div>
+              <div className="text-[12px] text-ink-soft mb-2">{t(`billing.pitch.${plan}`)}</div>
               <div className="disp text-[20px] font-medium text-ink mb-3">
-                {formatPrice(price, fmt)}
+                {formatPrice(price, fmt, t)}
               </div>
               <ul className="space-y-1.5 mb-4 flex-1">
                 {PLAN_HIGHLIGHTS[plan].map((h) => (
                   <li key={h} className="flex items-start gap-1.5 text-[12.5px] text-ink-soft">
-                    <Check size={13} className="mt-0.5 shrink-0 text-accent" /> {h}
+                    <Check size={13} className="mt-0.5 shrink-0 text-accent" />{' '}
+                    {t(`billing.highlight.${h}`)}
                   </li>
                 ))}
               </ul>
@@ -284,16 +254,16 @@ export function BillingPanel() {
                 }
               >
                 {isCurrent
-                  ? 'Plan actuel'
+                  ? t('billing.current')
                   : plan === 'enterprise'
-                    ? 'Nous contacter'
+                    ? t('billing.contact')
                     : plan === 'free'
-                      ? 'Rétrograder'
+                      ? t('billing.downgrade')
                       : !sub
-                        ? `Essai ${ent.trial_days} j gratuit`
+                        ? t('billing.trial', { count: ent.trial_days })
                         : providers.length === 0
-                          ? 'Nous contacter'
-                          : `Choisir ${PLAN_LABEL[plan]}`}
+                          ? t('billing.contact')
+                          : t('billing.choose', { plan: PLAN_LABEL[plan] })}
               </button>
             </div>
           );
@@ -303,7 +273,7 @@ export function BillingPanel() {
       {/* Invoices */}
       {billing && billing.invoices.length > 0 && (
         <div className="or-card p-5">
-          <div className="text-[13px] font-medium text-ink mb-3">Factures</div>
+          <div className="text-[13px] font-medium text-ink mb-3">{t('billing.invoices')}</div>
           <div className="space-y-2">
             {billing.invoices.map((inv) => (
               <div key={inv.id} className="flex items-center justify-between text-[12.5px]">
@@ -321,7 +291,7 @@ export function BillingPanel() {
                       rel="noreferrer"
                       className="text-accent font-medium"
                     >
-                      Voir
+                      {t('billing.view')}
                     </a>
                   )}
                 </span>

@@ -13,7 +13,7 @@
 
 import { People } from '../../shared/people/People';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import {
   Boxes,
@@ -120,7 +120,23 @@ export function InventoryPage() {
   const canCreate = useAuthStore((s) => s.hasPermission('assets:create'));
   const canUpdate = useAuthStore((s) => s.hasPermission('assets:update'));
   const canDelete = useAuthStore((s) => s.hasPermission('assets:delete'));
+  // ?action=create opens the form on arrival: the "add an asset" step of the
+  // checklist links here (#1976). Read from the URL, so the two cannot disagree.
+  const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
+  const createOpen = creating || (canCreate && params.get('action') === 'create');
+  const closeCreate = () => {
+    setCreating(false);
+    if (!params.has('action')) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('action');
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const [editing, setEditing] = useState<Asset | undefined>(undefined);
   const [historyAssetId, setHistoryAssetId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Asset | null>(null);
@@ -562,7 +578,7 @@ export function InventoryPage() {
         />
       </TabPanel>
 
-      <CreateAssetModal isOpen={creating} onClose={() => setCreating(false)} />
+      <CreateAssetModal isOpen={createOpen} onClose={closeCreate} />
       <EditAssetModal
         asset={editTarget}
         onClose={closeEditor}

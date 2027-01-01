@@ -53,6 +53,7 @@ Budgets read `requests/window`.
 | `POST /api/v1/auth/password/forgot` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | 3 requests per address per hour (`domain.PasswordResetMaxPerHour`) |
 | `POST /api/v1/auth/password/reset` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | |
 | `POST /api/v1/auth/email/confirm` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | |
+| `POST /api/v1/auth/email/verify` | token | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | 256-bit single-use link, 24 hours (#1869) |
 | `POST /api/v1/auth/password/check` | secret | `ipQuota` 300/1m; `authLimits.Check` 120/5m | |
 | `GET /api/v1/setup/status` | public | `ipQuota` 300/1m; `authLimits.Check` 120/5m | Answers only `needs_setup` (#1917) |
 | `POST /api/v1/setup/admin` | secret | `ipQuota` 300/1m; `authLimits.Reset` 15/5m | 256-bit one-time token, constant-time compare; closed once a user exists (#1917) |
@@ -84,6 +85,7 @@ Budgets read `requests/window`.
 | `DELETE /api/v1/auth/sessions/others` | session | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m | |
 | `POST /api/v1/auth/password/change` | secret | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m; `authLimits.Reauth` 15/5m | |
 | `POST /api/v1/auth/email/change` | secret | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m; `authLimits.Reauth` 15/5m | 5 requests per user per hour (`domain.EmailChangeMaxPerHour`) |
+| `POST /api/v1/auth/email/verify/resend` | session | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m; `authLimits.Reauth` 15/5m | 5 links per user per hour (`domain.EmailVerificationMaxPerHour`) |
 | `DELETE /api/v1/auth/sessions/:id` | session | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m | |
 | `GET /api/v1/auth/organizations` | session | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m | |
 | `POST /api/v1/auth/switch-org` | session | `ipQuota` 300/1m; `tenantRateLimit` 1200/1m | |

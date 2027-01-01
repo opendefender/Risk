@@ -181,6 +181,13 @@ type RiskControlMapping struct {
 	ControlName   string `gorm:"-" json:"control_name,omitempty"`
 }
 
+// The changed fields a risk's trail entry names when a control is linked to it or
+// unlinked. The entry's `after` holds the control's label under the same key.
+const (
+	AuditFieldLinkedControl   = "linked_control"
+	AuditFieldUnlinkedControl = "unlinked_control"
+)
+
 func (RiskControlMapping) TableName() string { return "risk_control_mappings" }
 
 // Label is what the "Référentiel" badge shows: the framework, narrowed to the

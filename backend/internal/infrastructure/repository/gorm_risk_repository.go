@@ -24,6 +24,7 @@ import (
 	"github.com/opendefender/openrisk/internal/application/dashboard"
 	riskapp "github.com/opendefender/openrisk/internal/application/risk"
 	"github.com/opendefender/openrisk/internal/domain"
+	"github.com/opendefender/openrisk/internal/domain/scoring"
 )
 
 // GormRiskRepository implements domain.RiskRepository using GORM.
@@ -437,6 +438,21 @@ func (r *GormRiskRepository) CountRisksByCriticality(ctx context.Context, tenant
 	return out, nil
 }
 
+// CriticalRiskSeverity sums, over the risks CountRisksByCriticality counts as
+// critical, how far each one sits into the critical band: 0 at the threshold, 1
+// at the top of the scale (D-180). Tenant-scoped.
+func (r *GormRiskRepository) CriticalRiskSeverity(ctx context.Context, tenantID uuid.UUID) (float64, error) {
+	var sum float64
+	err := r.db.WithContext(ctx).
+		Model(&domain.Risk{}).
+		Select("COALESCE(SUM(CASE WHEN score > ? THEN ? WHEN score > ? THEN score - ? ELSE 0 END), 0)",
+			scoring.MaxRiskScore, scoring.MaxRiskScore-scoring.CriticalRiskThreshold,
+			scoring.CriticalRiskThreshold, scoring.CriticalRiskThreshold).
+		Where("tenant_id = ? AND LOWER(criticality) = ?", tenantID, "critical").
+		Scan(&sum).Error
+	return sum / (scoring.MaxRiskScore - scoring.CriticalRiskThreshold), err
+}
+
 // ListRisksForFinancial returns, for a tenant, every active (non-deleted) risk so
 // the CRQ financial model can be run in aggregate. It loads the full model (no
 // Preload, so associations stay empty) rather than a hand-written column list —
@@ -448,19 +464,19 @@ func (r *GormRiskRepository) CountRisksByCriticality(ctx context.Context, tenant
 // columns are immaterial.
 // SearchByText is a lightweight, tenant-scoped substring search over a risk's
 // name/title/description for the universal search palette. Unlike List's full-text
-// tsvector match (strict, whole-word), this ILIKE match is forgiving of partial
-// words (type-ahead) and returns only a capped, score-ordered slice. Concrete
+// tsvector match (strict, whole-word), this match is forgiving of partial words
+// (type-ahead) and of accents, and returns only a capped, score-ordered slice. Concrete
 // method (off the RiskRepository port, like ListRisksForFinancial), so mocks stay
 // intact.
 func (r *GormRiskRepository) SearchByText(ctx context.Context, tenantID uuid.UUID, q string, limit int) ([]domain.Risk, error) {
 	if limit <= 0 || limit > 50 {
 		limit = 8
 	}
-	like := "%" + strings.ToLower(strings.TrimSpace(q)) + "%"
+	cond, args := likeAnyFolded(r.db, q, "name", "title", "COALESCE(description,'')")
 	var risks []domain.Risk
 	err := r.db.WithContext(ctx).
 		Where("tenant_id = ?", tenantID).
-		Where("LOWER(name) LIKE ? OR LOWER(title) LIKE ? OR LOWER(COALESCE(description,'')) LIKE ?", like, like, like).
+		Where(cond, args...).
 		Order("score DESC").
 		Limit(limit).
 		Find(&risks).Error

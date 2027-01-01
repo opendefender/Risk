@@ -21,4 +21,5 @@
 - [Bulk operations posture](bulk-operations-posture.md) — #1215 2026-10-30 PASS; open debts: Get not owner-scoped, assign nil-tenant mitigation, no validation
 - [Canonical model ADR posture](canonical-model-adr-posture.md) — ADR 0008 FAIL (HIGH edge tenant); #1240 impl PASS 2026-11-03, credential-filter bypasses MEDIUM
 - [Control status engine posture](control-status-engine-posture.md) — #555 r1+r2 2026-11-18 PASS: Claim sole cross-tenant read, marks tenant-bound; no RLS in repo; fairness LOW for #1465
+- [Control link journal posture](control-link-journal-posture.md) — #1976 2026-12-31 PASS; asset relinks named in the trail; old links missing from kind=link_control (LOW)
 - [Display currency posture](display-currency-posture.md) — #1821 2026-12-31 PASS: closed set on write/read; AI amount guard has its own currency list, check it too

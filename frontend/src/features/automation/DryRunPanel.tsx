@@ -28,6 +28,8 @@ import {
   Database,
 } from 'lucide-react';
 import { Btn, Card } from '../../shared/ui';
+import { useI18n } from '../../hooks/useI18n';
+import { severityLabel } from '../../shared/labels';
 import { useUIStore } from '../../store/uiStore';
 import { useAutomationMutations } from './useAutomation';
 import { ACTION_META, pick } from './automationMeta';
@@ -196,6 +198,7 @@ function StepRow({ step, isFailure }: { step: DryRunStep; isFailure: boolean }) 
 
 export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: () => void }) {
   const lang = useUIStore((s) => s.lang);
+  const { t } = useI18n();
   const tr = (fr: string, en: string) => (lang === 'fr' ? fr : en);
   const { dryRun } = useAutomationMutations();
 
@@ -282,10 +285,11 @@ export function DryRunPanel({ rule, onClose }: { rule: AutomationRule; onClose: 
                 }}
               >
                 <option value="">{tr('(garder la valeur réelle)', '(keep the real value)')}</option>
-                <option value="critical">critical</option>
-                <option value="high">high</option>
-                <option value="medium">medium</option>
-                <option value="low">low</option>
+                {['critical', 'high', 'medium', 'low'].map((s) => (
+                  <option key={s} value={s}>
+                    {severityLabel(t, s)}
+                  </option>
+                ))}
               </select>
             </label>
             <Btn

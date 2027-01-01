@@ -12,7 +12,11 @@ import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 
 import type { AttributeDef } from '../../attackSurface/schemaTypes';
-import { attributeForServerError, missingRequiredAttributes } from '../createAssetErrors';
+import {
+  hasAttributes,
+  missingRequiredAttributes,
+  serverAttributeErrors,
+} from '../createAssetErrors';
 
 const mutateAsync = vi.fn();
 const toastSuccess = vi.fn();
@@ -37,12 +41,19 @@ const engine: AttributeDef = {
   type: 'string',
   required: true,
 };
+const host: AttributeDef = {
+  key: 'hostname',
+  label: "Nom d'hôte",
+  label_en: 'Hostname',
+  type: 'hostname',
+  required: true,
+};
 const version: AttributeDef = { key: 'version', label: 'Version', type: 'string' };
 
-function badRequest(message: string): AxiosError {
+function badRequest(message: string, errors?: object[]): AxiosError {
   const response = {
     status: 400,
-    data: { error: message },
+    data: { error: message, errors },
     statusText: '',
     headers: {},
     config: { headers: new AxiosHeaders() },
@@ -76,10 +87,25 @@ describe('createAssetErrors helpers', () => {
     );
   });
 
-  it('maps a server message to the attribute it names, in either language', () => {
-    expect(attributeForServerError([engine], 'Moteur is required')).toBe('engine');
-    expect(attributeForServerError([engine], 'Engine is required')).toBe('engine');
-    expect(attributeForServerError([engine], 'port must be at most 65535')).toBeNull();
+  it('marks every field the server refused, in words of the catalogue', () => {
+    const port: AttributeDef = { key: 'port', label: 'Port', type: 'integer', min: 1, max: 65535 };
+    const t = (key: string, p?: Record<string, string | number>) =>
+      p ? `${key} ${JSON.stringify(p)}` : key;
+    const err = badRequest('invalid attributes', [
+      { field: 'engine', message: 'engine is required', code: 'required' },
+      { field: 'port', message: 'port must be at most 65535', code: 'invalid' },
+      { field: 'unknown', message: 'x', code: 'invalid' },
+    ]);
+    expect(serverAttributeErrors(err, [engine, port], t)).toEqual({
+      engine: 'assets.form.requiredAttribute',
+      port: 'assets.form.invalid.between {"min":1,"max":65535}',
+    });
+  });
+
+  it('tells an untouched bag from one with an answer in it', () => {
+    expect(hasAttributes({})).toBe(false);
+    expect(hasAttributes({ engine: ' ' })).toBe(false);
+    expect(hasAttributes({ exposed: false })).toBe(true);
   });
 });
 
@@ -89,46 +115,78 @@ describe('asset creation dialog', () => {
     defs = [engine, version];
   });
 
-  it('names a missing required attribute in the dialog without calling the API', async () => {
+  const submit = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }));
+  const openDetails = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: /ajouter les détails/i }));
+
+  // #1976: name, type and criticality are enough.
+  it('creates an asset without its details, and sends none', async () => {
+    mutateAsync.mockResolvedValue({});
     const onClose = vi.fn();
     const user = await fillNameAndCategory(onClose);
-    await user.click(
-      screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }),
-    );
+    expect(screen.queryByLabelText(/Moteur/)).not.toBeInTheDocument();
+    await submit(user);
 
-    expect(await screen.findByTestId('create-asset-error')).toBeInTheDocument();
-    expect(screen.getByText(/champ obligatoire|required field/i)).toBeInTheDocument();
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      name: 'DB-01',
+      type: 'Database',
+      category: 'database',
+    });
+    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty('attributes');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('marks every missing field at once when some details are filled', async () => {
+    defs = [engine, host, version];
+    const onClose = vi.fn();
+    const user = await fillNameAndCategory(onClose);
+    await openDetails(user);
+    await user.type(screen.getByLabelText(/Version/), '16');
+    await submit(user);
+
+    expect(await screen.findByTestId('create-asset-error')).toHaveAttribute('role', 'alert');
+    expect(screen.getAllByText('Champ obligatoire')).toHaveLength(2);
+    expect(screen.getByLabelText(/Moteur/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Nom d'hôte/)).toHaveAttribute('aria-invalid', 'true');
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByPlaceholderText('Production-DB-01')).toHaveValue('DB-01');
+
+    // Filling one field clears its own mark only.
+    await user.type(screen.getByLabelText(/Moteur/), 'postgres');
+    expect(screen.getAllByText('Champ obligatoire')).toHaveLength(1);
   });
 
-  it('shows the server 400 in the dialog and keeps the input', async () => {
-    defs = [version];
-    mutateAsync.mockRejectedValue(badRequest('port must be at most 65535'));
+  it('marks the fields the server refuses, without its English', async () => {
+    mutateAsync.mockRejectedValue(
+      badRequest('invalid attributes: engine is required', [
+        { field: 'engine', message: 'engine is required', code: 'required' },
+      ]),
+    );
+    const user = await fillNameAndCategory();
+    await openDetails(user);
+    await user.type(screen.getByLabelText(/Moteur/), 'x');
+    await submit(user);
+
+    expect(await screen.findByText('Champ obligatoire')).toBeInTheDocument();
+    expect(screen.getByTestId('create-asset-error')).toHaveTextContent(
+      'Corrigez les champs signalés en rouge.',
+    );
+    expect(screen.queryByText(/is required/)).not.toBeInTheDocument();
+  });
+
+  it('shows any other refusal in the dialog and keeps the input', async () => {
+    mutateAsync.mockRejectedValue(badRequest('asset limit reached'));
     const onClose = vi.fn();
     const user = await fillNameAndCategory(onClose);
-    await user.click(
-      screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }),
-    );
+    await submit(user);
 
-    const alert = await screen.findByTestId('create-asset-error');
-    expect(alert).toHaveTextContent('port must be at most 65535');
-    expect(alert).toHaveAttribute('role', 'alert');
+    expect(await screen.findByTestId('create-asset-error')).toHaveTextContent(
+      'asset limit reached',
+    );
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByPlaceholderText('Production-DB-01')).toHaveValue('DB-01');
-  });
-
-  it('marks the field a server "is required" message names', async () => {
-    // The client check passes (engine filled), the server still refuses on it.
-    mutateAsync.mockRejectedValue(badRequest('Moteur is required'));
-    const user = await fillNameAndCategory();
-    await user.type(screen.getByLabelText(/Moteur/), 'x');
-    await user.click(
-      screen.getByRole('button', { name: /ajouter un actif|create asset|add asset/i }),
-    );
-
-    expect(await screen.findByTestId('create-asset-error')).toHaveTextContent('Moteur is required');
-    expect(screen.getAllByText('Moteur is required')).toHaveLength(2);
   });
 });

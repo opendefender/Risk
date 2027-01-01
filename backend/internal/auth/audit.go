@@ -66,6 +66,12 @@ const (
 	AuditActionEmailChangeRequest AuditAction = "email_change_request"
 	AuditActionEmailChange        AuditAction = "email_change"
 
+	// AuditActionEmailVerifySend and AuditActionEmailVerify record the
+	// confirmation of a sign-up address (#1869): a link asked for again, and a
+	// link used. Failures carry a reason ("rate_limited", "invalid_token").
+	AuditActionEmailVerifySend AuditAction = "email_verify_send"
+	AuditActionEmailVerify     AuditAction = "email_verify"
+
 	// AuditActionRegister records a sign-up refused because the address already
 	// has an account (#686), and the refusals once that address is rate
 	// limited. The address is in the reason, hashed.
