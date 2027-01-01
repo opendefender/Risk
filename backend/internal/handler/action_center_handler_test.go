@@ -67,6 +67,7 @@ func setupActionCenterApp(repo actioncenterapp.Repository, authenticated bool) *
 		if authenticated {
 			c.Locals("user_id", uuid.New())
 			c.Locals("tenant_id", uuid.New())
+			c.Locals("permissions", []string{"*"})
 		}
 		return c.Next()
 	})

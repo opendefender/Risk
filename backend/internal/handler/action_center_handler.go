@@ -57,6 +57,7 @@ func callerFromCtx(c *fiber.Ctx) actioncenterapp.Caller {
 	caller := actioncenterapp.Caller{
 		UserID:   safeGetUUID(c, "user_id"),
 		TenantID: safeGetUUID(c, "tenant_id"),
+		CanRead:  middleware.NewPermissionChecker(c).HasPermission,
 	}
 	claims := middleware.GetUserClaims(c)
 	if claims == nil {

@@ -6,6 +6,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -16,11 +17,14 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	appauto "github.com/opendefender/openrisk/internal/application/automation"
 	appreport "github.com/opendefender/openrisk/internal/application/report"
 	"github.com/opendefender/openrisk/internal/domain"
+	autoinfra "github.com/opendefender/openrisk/internal/infrastructure/automation"
 	"github.com/opendefender/openrisk/internal/infrastructure/repository"
 	"github.com/opendefender/openrisk/internal/middleware"
 	"github.com/opendefender/openrisk/internal/service"
@@ -221,4 +225,66 @@ func TestIncidentReport_NeedsIncidentsRead(t *testing.T) {
 
 	status, _ = callAs(t, app, with, http.MethodGet, "/reports/"+incident, nil)
 	assert.Equal(t, http.StatusOK, status)
+}
+
+// oneRule stands in for the rule table, whose Postgres defaults sqlite refuses.
+type oneRule struct {
+	domain.AutomationRuleRepository
+	rule *domain.AutomationRule
+}
+
+func (o oneRule) GetByID(_ context.Context, id, tenantID uuid.UUID) (*domain.AutomationRule, error) {
+	if id != o.rule.ID || tenantID != o.rule.TenantID {
+		return nil, nil
+	}
+	return o.rule, nil
+}
+
+// A dry run loads a real record, and its trace can be read again by id: both
+// follow the record's own read permission.
+func TestAutomationDryRun_NeedsIncidentsRead(t *testing.T) {
+	db := setupIncidentDB(t)
+	tenant := uuid.New()
+	inc := &domain.Incident{TenantID: tenant.String(), Title: "secret-breach", Severity: "high", Status: "open"}
+	require.NoError(t, db.Create(inc).Error)
+	rule := &domain.AutomationRule{ID: uuid.New(), TenantID: tenant, Name: "r", Trigger: domain.TriggerIncidentCreated}
+	engine := appauto.NewEngine(oneRule{rule: rule}, nil, nil, zerolog.Nop()).WithSubjectResolver(autoinfra.NewSubjectResolver(db))
+	h := NewAutomationHandler(nil, nil, nil, nil, engine)
+	app := permissionsApp(tenant)
+	app.Post("/automation/rules/:id/dry-run", h.DryRunRule)
+	app.Get("/automation/dry-runs/:id", h.GetDryRun)
+
+	path := "/automation/rules/" + rule.ID.String() + "/dry-run"
+	named := map[string]any{"subject_type": "incident", "subject_id": itoa(inc.ID)}
+	manager := presetPerms(t, domain.BusinessRoleRiskManager)
+
+	status, body := callAs(t, app, manager, http.MethodPost, path, named)
+	assert.Equal(t, http.StatusForbidden, status, body)
+	status, body = callAs(t, app, manager, http.MethodPost, path, map[string]any{})
+	assert.Equal(t, http.StatusOK, status, body)
+	assert.NotContains(t, body, "secret-breach")
+
+	status, body = callAs(t, app, "automation:read,incidents:read", http.MethodPost, path, named)
+	require.Equal(t, http.StatusOK, status, body)
+	require.Contains(t, body, "secret-breach")
+	var rep struct {
+		ID string `json:"id"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(body), &rep))
+	status, body = callAs(t, app, manager, http.MethodGet, "/automation/dry-runs/"+rep.ID, nil)
+	assert.Equal(t, http.StatusNotFound, status, body)
+	status, _ = callAs(t, app, "automation:read,incidents:read", http.MethodGet, "/automation/dry-runs/"+rep.ID, nil)
+	assert.Equal(t, http.StatusOK, status)
+}
+
+// The presets that open automation can read what a dry run may load, incidents
+// aside: the guard takes nothing else away from them.
+func TestAutomationPresets_KeepRisksAndVulnerabilities(t *testing.T) {
+	for _, role := range domain.ListBusinessRoles() {
+		perms := "," + presetPerms(t, role.Key) + ","
+		if strings.Contains(perms, ",automation:read,") {
+			assert.Contains(t, perms, ",risks:read,", string(role.Key))
+			assert.Contains(t, perms, ",vulnerabilities:read,", string(role.Key))
+		}
+	}
 }

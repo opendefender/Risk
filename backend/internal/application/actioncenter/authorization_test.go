@@ -13,23 +13,6 @@ import (
 	"github.com/opendefender/openrisk/internal/domain"
 )
 
-// categoryReadPermission names the permission a caller must already hold to read
-// the records a category is built from.
-var categoryReadPermission = map[int]domain.PermissionKey{
-	RankOverdueMitigation:  "mitigations:read",
-	RankCriticalRisk:       "risks:read",
-	RankOpenIncident:       "incidents:read",
-	RankExpiringEvidence:   "compliance:evidences:read",
-	RankOverdueRemediation: "compliance:remediations:read",
-	RankVulnerabilitySLA:   "vulnerabilities:read",
-	RankVendorFollowUp:     "vendors:read",
-	RankMitigationReview:   "mitigations:read",
-	RankExpiredAcceptance:  "risks:read",
-	// RankPendingApproval is absent on purpose: approvals are not gated by this
-	// map at all. Eligibility is decided per request by domain.CanSign, so there
-	// is no role→category grant here to check.
-}
-
 // The route deliberately carries no RequirePermission middleware: the gating is
 // finer-grained than any single permission string, because one endpoint spans
 // six resources. That decision is only defensible while the role→category map
@@ -80,5 +63,27 @@ func TestRoleCategoryMapUsesDeclaredRanksOnly(t *testing.T) {
 			require.Truef(t, valid[r], "role %q is granted unknown category rank %d", role, r)
 			require.Truef(t, r >= 1 && r <= 10, "rank %d for %q is outside the published 1..10 contract", r, role)
 		}
+	}
+}
+
+// An access token can be narrower than its owner: the job role alone must not
+// open a category, for a named role or for an administrator.
+func TestActionCenter_FollowsTheRequestPermissions(t *testing.T) {
+	for _, admin := range []bool{false, true} {
+		repo := newStub()
+		repo.role = domain.BusinessRoleRSSI
+		seedAll(repo)
+		who := caller()
+		who.IsAdmin = admin
+		who.CanRead = func(p string) bool { return p == "risks:read" }
+		res, err := newUC(repo).GetActionCenter(who, 100, 0)
+		require.NoError(t, err)
+		require.Equal(t, []ItemType{ItemTypeCriticalRisk}, types(res.Data), "admin=%v", admin)
+		require.Equal(t, 1, res.Total)
+
+		who.CanRead = nil
+		res, err = newUC(repo).GetActionCenter(who, 100, 0)
+		require.NoError(t, err)
+		require.Empty(t, res.Data, "no permission list must deny")
 	}
 }

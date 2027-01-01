@@ -59,7 +59,10 @@ API. Close the reads, or grant the permission to those roles?
 linked incidents on their risk and asset sheets; or guard the routes and add a narrow view.
 
 **Choice.** Guard each read route, and require the same permission for every operation on a
-report of type `incident`. No preset changes.
+report of type `incident`. No preset changes. An automation dry run and the action centre
+apply the same rule to every type of record they show (incidents, risks, vulnerabilities…):
+naming a record the caller cannot read is refused, and a dry run left to its trigger falls
+back to a synthetic subject, so a rule can still be tested.
 
 **Reason.** The presets and the interface already said these roles do not read incidents.
 Granting the permission would open the whole register to show a few linked rows. A narrow view
