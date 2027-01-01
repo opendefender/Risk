@@ -55,9 +55,10 @@ import type { RiskSuggestion } from '../../services/activationService';
 import type { LocaleCode } from '../../i18n/locales';
 import { ScoreLevelFields } from './ScoreLevelFields';
 import { riskScenarioSchema, riskTitleSchema } from './riskText';
-import { loadRiskDrafts, saveRiskDrafts, type RiskDraft, type RiskDraftValues } from './riskDraft';
+import { riskDraftSchema, type RiskDraftValues } from './riskDraft';
+import { useFormDraft } from '../../shared/drafts/useFormDraft';
+import { DraftOffer } from '../../shared/drafts/DraftOffer';
 import { apiErrorMessage } from '../../lib/apiError';
-import { formatDate } from '../../i18n/format';
 import { formatImpact, formatProbability, formatScoreOf30 } from './riskFormat';
 import { useRegisterMembers } from './useRiskRegisterData';
 import { memberName } from './riskMembers';
@@ -153,34 +154,20 @@ const CreateRiskDialog = ({
   const [importOpen, setImportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
-  /* ----------------------------------------------------------------- draft */
-  // The drafts of earlier forms. The latest is offered until it is resumed or
-  // deleted; none of them is replaced by what is typed here.
-  const [earlier, setEarlier] = useState(loadRiskDrafts);
-  const [resumed, setResumed] = useState(false);
-  const offered = resumed ? null : (earlier[0] ?? null);
-  const snapshot = JSON.stringify({ values, mappings });
-  const dirty = snapshot !== JSON.stringify({ values: initial, mappings: [] });
-  const thisForm = (): RiskDraft => ({ savedAt: new Date().toISOString(), values, mappings });
-  const keepDrafts = () => saveRiskDrafts(dirty ? [thisForm(), ...earlier] : earlier);
-  // Written at every change, so that a reload loses nothing either.
-  useEffect(() => {
-    keepDrafts();
-    // The snapshot holds everything the draft is made of.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot, dirty, earlier]);
-
-  const resumeDraft = () => {
-    if (!offered) return;
-    // What was already typed here becomes a draft in its turn.
-    const others = earlier.slice(1);
-    setEarlier(dirty ? [thisForm(), ...others] : others);
-    reset(offered.values);
-    setMappings(offered.mappings);
-    setMoreOpen(offered.values.tags.length > 0 || offered.mappings.length > 0);
-    setResumed(true);
-  };
-  const deleteDraft = () => setEarlier(earlier.slice(1));
+  const draft = useFormDraft({
+    form: 'new-risk',
+    schema: riskDraftSchema,
+    content: { values, mappings },
+    dirty:
+      JSON.stringify({ values, mappings }) !== JSON.stringify({ values: initial, mappings: [] }),
+    saving: isSubmitting,
+    keptMessage: t('drafts.kept.risk'),
+    restore: (kept) => {
+      reset(kept.values);
+      setMappings(kept.mappings);
+      setMoreOpen(kept.values.tags.length > 0 || kept.mappings.length > 0);
+    },
+  });
   // The assets the risk can be linked to are read when the modal opens.
   useEffect(() => {
     if (isOpen) void fetchAssets();
@@ -195,10 +182,7 @@ const CreateRiskDialog = ({
   const previewStale = previewQuery.isPlaceholderData || previewQuery.isFetching;
 
   const handleClose = () => {
-    if (dirty) {
-      if (keepDrafts()) toast.info(t('risks.new.draft.kept'));
-      else toast.error(t('risks.new.draft.notKept'));
-    }
+    draft.announce();
     onClose();
   };
 
@@ -237,11 +221,12 @@ const CreateRiskDialog = ({
       // whether this is a milestone. No client-side celebration.
       refreshActivation();
       toast.success(t('messages.riskCreatedSuccess'));
-      saveRiskDrafts(earlier);
+      draft.clear();
       onCreated?.(created);
       onClose();
     } catch (err) {
       console.error(err);
+      if (draft.failedAfterLeaving(apiErrorMessage(err))) return;
       toast.error(t('errors.failedToCreateRisk'), {
         description: apiErrorMessage(err) || t('errors.serverError'),
       });
@@ -305,53 +290,16 @@ const CreateRiskDialog = ({
           noValidate
           className="grid gap-4"
         >
-          {offered && (
-            <div
-              role="region"
-              aria-label={t('risks.new.draft.label')}
-              className="grid gap-2.5 rounded-[10px] border border-border-default bg-surface-1 px-3.5 py-3"
-              data-testid="risk-draft"
-            >
-              <p className="m-0 text-[12.5px] text-ink">
-                <span className="font-medium break-words">
-                  {offered.values.title.trim()
-                    ? t('risks.new.draft.named', { title: offered.values.title.trim() })
-                    : t('risks.new.draft.unnamed')}
-                </span>{' '}
-                <span className="text-ink-muted">
-                  {t('risks.new.draft.savedAt', {
-                    date: formatDate(locale, offered.savedAt, {
-                      day: 'numeric',
-                      month: 'long',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    }),
-                  })}
-                </span>
-                <span className="block text-ink-muted">{t('risks.new.draft.hint')}</span>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={resumeDraft}
-                  data-testid="risk-draft-resume"
-                >
-                  {t('risks.new.draft.resume')}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={deleteDraft}
-                  data-testid="risk-draft-delete"
-                >
-                  {t('risks.new.draft.delete')}
-                </Button>
-              </div>
-            </div>
-          )}
+          <DraftOffer
+            draft={draft}
+            name={
+              draft.offered?.values.title.trim()
+                ? t('drafts.named', { title: draft.offered.values.title.trim() })
+                : t('drafts.unnamed')
+            }
+            disabled={isSubmitting}
+            testId="risk-draft"
+          />
 
           <Field
             label={t('risks.new.titleLabel')}

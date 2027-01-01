@@ -34,11 +34,42 @@ import { ownershipService, type Assignee } from '../../services/ownershipService
 import type { IncidentSeverity, IncidentStakeholder } from './incidentService';
 import { LinkChecklist, type LinkOption } from './LinkChecklist';
 import { useAssetsForLinks, useRisksForLinks, withKept } from './linkSources';
+import { useFormDraft } from '../../shared/drafts/useFormDraft';
+import { DraftOffer } from '../../shared/drafts/DraftOffer';
 
 const declareSchema = z.object({
   title: z.string().trim().min(3, 'title'),
   description: z.string().trim().min(3, 'description'),
 });
+
+/** What is kept of an unfinished declaration (#2036). */
+const incidentDraftSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  severity: z.enum(SEVERITIES),
+  type: z.string(),
+  asset_ids: z.array(z.string()),
+  // With their titles: a kept risk may not be in the first results.
+  risks: z.array(z.object({ id: z.string(), label: z.string() })),
+  stakeholders: z.array(
+    z.object({
+      user_id: z.string().optional(),
+      role: z.string().optional(),
+      channels: z.array(z.string()).optional(),
+    }),
+  ),
+});
+type IncidentDraft = z.infer<typeof incidentDraftSchema>;
+
+const EMPTY: IncidentDraft = {
+  title: '',
+  description: '',
+  severity: 'high',
+  type: TYPES[0],
+  asset_ids: [],
+  risks: [],
+  stakeholders: [{ role: 'admin', channels: ['in_app', 'email'] }],
+};
 
 /**
  * The line under a required field. It keeps its height while empty: the message
@@ -83,20 +114,46 @@ export function DeclareIncidentModal({
   });
   const users: Assignee[] = assignable?.users ?? [];
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [severity, setSeverity] = useState<IncidentSeverity>('high');
-  const [type, setType] = useState(TYPES[0]);
+  const [title, setTitle] = useState(EMPTY.title);
+  const [description, setDescription] = useState(EMPTY.description);
+  const [severity, setSeverity] = useState<IncidentSeverity>(EMPTY.severity);
+  const [type, setType] = useState(EMPTY.type);
   const [riskIDs, setRiskIDs] = useState<string[]>([]);
   const [assetIDs, setAssetIDs] = useState<string[]>([]);
   // A ticked risk stays listed when the search moves on, so it can be unticked.
   const [pickedRisks, setPickedRisks] = useState<Record<string, LinkOption>>({});
-  const [stakeholders, setStakeholders] = useState<IncidentStakeholder[]>([
-    { role: 'admin', channels: ['in_app', 'email'] },
-  ]);
+  const [stakeholders, setStakeholders] = useState<IncidentStakeholder[]>(EMPTY.stakeholders);
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<{ title?: boolean; description?: boolean }>({});
   const [attempted, setAttempted] = useState(false);
+
+  const content: IncidentDraft = {
+    title,
+    description,
+    severity,
+    type,
+    asset_ids: assetIDs,
+    risks: riskIDs.map((id) => ({ id, label: pickedRisks[id]?.label ?? id })),
+    stakeholders,
+  };
+  const draft = useFormDraft({
+    form: 'new-incident',
+    schema: incidentDraftSchema,
+    content,
+    dirty: JSON.stringify(content) !== JSON.stringify(EMPTY),
+    saving,
+    keptMessage: t('drafts.kept.incident'),
+    restore: (kept) => {
+      setTitle(kept.title);
+      setDescription(kept.description);
+      setSeverity(kept.severity);
+      setType(kept.type);
+      setAssetIDs(kept.asset_ids);
+      setRiskIDs(kept.risks.map((r) => r.id));
+      setPickedRisks(Object.fromEntries(kept.risks.map((r) => [r.id, r])));
+      setStakeholders(kept.stakeholders);
+    },
+  });
 
   // Say why "Déclarer" will not go, next to the field, instead of greying the
   // button out without a word (#1878).
@@ -145,9 +202,11 @@ export function DeclareIncidentModal({
           'Incident declared. The alert is on its way to the people to notify.',
         ),
       );
+      draft.clear();
       onCreated?.(inc.id);
       onClose();
     } catch (e) {
+      if (draft.failedAfterLeaving(apiErrorMessage(e))) return;
       // Show the server's reason. A generic "the declaration failed" on its own tells
       // the user nothing and tells us nothing either.
       toast.error(
@@ -194,12 +253,13 @@ export function DeclareIncidentModal({
     <Modal
       open
       onClose={onClose}
+      dismissable={!saving}
       size="lg"
       title={tr('Déclarer un incident', 'Declare an incident')}
       closeLabel={tr('Fermer', 'Close')}
       footer={
         <>
-          <Btn label={tr('Annuler', 'Cancel')} onClick={onClose} />
+          <Btn label={tr('Annuler', 'Cancel')} onClick={onClose} disabled={saving} />
           <Btn
             label={saving ? tr('Déclaration…', 'Declaring…') : tr('Déclarer', 'Declare')}
             icon={Siren}
@@ -210,7 +270,17 @@ export function DeclareIncidentModal({
         </>
       }
     >
-      <div className="space-y-4">
+      <fieldset disabled={saving} className="m-0 min-w-0 space-y-4 border-0 p-0">
+        <DraftOffer
+          draft={draft}
+          name={
+            draft.offered?.title.trim()
+              ? t('drafts.named', { title: draft.offered.title.trim() })
+              : t('drafts.unnamed')
+          }
+          disabled={saving}
+          testId="incident-draft"
+        />
         <label className="block">
           <span className="text-[12px] font-medium" style={{ color: 'var(--fg-secondary)' }}>
             {tr('Que se passe-t-il ?', 'What is happening?')}
@@ -494,7 +564,7 @@ export function DeclareIncidentModal({
             )}
           </div>
         </div>
-      </div>
+      </fieldset>
     </Modal>
   );
 }

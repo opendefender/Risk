@@ -206,18 +206,7 @@
       },
       "assetsLabel": "Affected assets",
       "liveScoreError": "Preview unavailable: the score is computed when the risk is saved.",
-      "liveScoreRetry": "Try again",
-      "draft": {
-        "label": "Draft",
-        "named": "Draft “{title}”",
-        "unnamed": "Untitled draft",
-        "savedAt": "from {date}.",
-        "hint": "If you type another risk without creating it, it replaces this draft.",
-        "resume": "Resume",
-        "delete": "Delete the draft",
-        "kept": "Draft kept. It will be offered at the next “New risk”.",
-        "notKept": "The browser refused to save the draft: what you typed is lost."
-      }
+      "liveScoreRetry": "Try again"
     },
     "scoreName": "P×I×C score",
     "scoreMoved": "Score {from} → {to}",
@@ -4025,5 +4014,27 @@
     "emptyTitle": "Every open risk has a control",
     "emptyBody": "A new risk without a control will show up here.",
     "open": "Open {title}"
+  },
+  "drafts": {
+    "label": "Draft",
+    "named": "Draft “{title}”",
+    "unnamed": "Untitled draft",
+    "unsaved": "Unsaved changes",
+    "savedAt": "from {date}.",
+    "hint": "Starting something else will not replace it.",
+    "resume": "Resume",
+    "delete": "Delete the draft",
+    "notKept": "The browser refused to save the draft: what you typed is lost.",
+    "kept": {
+      "risk": "Draft kept. It will be offered at the next “New risk”.",
+      "incident": "Draft kept. It will be offered the next time you declare an incident.",
+      "mitigation": "Draft kept. It will be offered the next time you create one from this page.",
+      "mitigationOfRisk": "Draft kept. It will be offered the next time you create one from this risk.",
+      "weights": "The weights are not saved. Your settings are kept and will be offered when you come back.",
+      "profile": "Your profile is not saved. Your changes are kept and will be offered when you come back.",
+      "organization": "The organization profile is not saved. Your changes are kept and will be offered when you come back."
+    },
+    "saveFailed": "The save failed.",
+    "unsavedHint": "This page shows the saved values. Resume to get yours back."
   }
 }
